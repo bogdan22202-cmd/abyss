@@ -444,7 +444,7 @@ function lightPass(t,Z,sx,sy){
  g.globalCompositeOperation='source-over';g.setTransform(1,0,0,1,0,0);g.fillStyle='rgb(1,4,8)';g.globalAlpha=S.view?.72:biomeAt(sub.x+SCX).amb;g.fillRect(0,0,w,h);g.globalAlpha=1;
  g.globalCompositeOperation='destination-out';
  g.setTransform(LS*Z,0,0,LS*Z,LS*(W/2-cam.x*Z+sx),LS*(H/2-cam.y*Z+sy));
- {const so=stOff();if(so){const st=so[0],ox=st.ox+so[1],oy=st.oy+so[2];g.fillStyle='rgba(0,0,0,.93)';g.beginPath();g.roundRect(ox-14,oy-110,st.w+28,st.H+124,34);g.fill();if(S.docked){if(st.dm==='top')g.fillRect(ox+st.hatch-26,oy+st.H,52,-st.oy-st.H+4);else if(st.dm==='bottom')g.fillRect(ox+st.hatch-26,GH*T,52,oy-GH*T+4);else g.fillRect(ox+st.w-4,oy+st.floors[0]-90,164,98)}lamp(g,ox+st.w/2,oy+st.H/2,st.w*.9,.5)}}
+ {const so=stOff();if(so){const st=so[0],ox=st.ox+so[1],oy=st.oy+so[2];g.fillStyle='rgba(0,0,0,.93)';g.beginPath();g.roundRect(ox-14,oy-110,st.w+28,st.H+124,34);g.fill();if(S.docked){if(st.dm==='top')g.fillRect(ox+st.hatch-26,oy+st.H,52,-st.oy-st.H+4);else if(st.dm==='bottom')g.fillRect(ox+st.hatch-26,GH*T,52,oy-GH*T+4);else g.fillRect(ox+st.w-4,oy+st.floors[0]-90,164,98)}lamp(g,ox+st.w/2,oy+st.H/2,st.w*.9,st.dead?.13:.5);if(st.dead&&S.onSt&&st.p){const pf=st.p.tube?st.p.tube.y:(st.pf||st.floors[st.p.f]);lamp(g,ox+st.p.x+st.p.face*30,oy+pf-36,190,.75)}}}
  // снаружи
  const inMode=!S.view&&!S.gun&&!S.helm&&!S.P.out&&!S.P.dead&&!S.onSt;
  if(inMode){for(const h of S.hull){if(!h.win||h.room<0||!VIS[h.room])continue;const[wx,wy]=tileW(h),a=Math.atan2(h.ny,h.nx)+sub.p;cone(g,wx,wy,a,720,.55,.85)}}

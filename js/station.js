@@ -25,13 +25,13 @@ function buildStation(){const n=curNode(),ty=n.type;
  const ds=ST.secs.find(s=>s.k==='dock');ST.dm=dm;ST.df=ds.f;ST.hatch=ds.x0+5*T;ST.dock={x:ds.x0+48};ST.p.x=ST.hatch;ST.p.f=ds.f;
  // где стоит станция относительно лодки: сбоку (кормовой шлюз), сверху (люк в потолке Коридора) или снизу (люк в полу Трюма)
  if(dm==='top'){ST.ox=LX-ST.hatch;ST.oy=-ST.H-150}else if(dm==='bottom'){ST.ox=LX-ST.hatch;ST.oy=GH*T+170}else{ST.ox=-(ST.w+152);ST.oy=5*T-fl0}
- STBUF=null}
+ STBUF=null;if(typeof outpostSetup==='function')outpostSetup()}
 // тип причала у станции: задан в узле карты или выбирается по типу и номеру узла
 function dockMode(n){if(n.dock)return n.dock;const h=Math.abs(Math.round((n.x||0)*7+(n.y||0)*13+(n.name||'').length*5));
  const m=n.type==='mine'?'bottom':n.type==='sci'?'top':['side','top','bottom'][h%3];n.dock=m;return m}
 const DOCKN={side:'боковой шлюз',top:'верхний люк',bottom:'нижний люк'};
 
-function stationTarget(){const p=ST.p;if(p.climbT>0||p.tube)return null;
+function stationTarget(){const p=ST.p;if(p.climbT>0||p.tube)return null;{const o=typeof outpostTarget==='function'&&outpostTarget();if(o)return o}
  if(Math.abs(p.x-ST.lift)<26)return{lab:p.f?'Лестница ↓ вниз':'Лестница ↑ наверх',f:()=>{p.climbT=1;p.climbTo=1-p.f;p.x=ST.lift;sfx('latch')}};
  let b=null,bd=60;for(const c of ST.npcs)if(c.job&&c.f===p.f){const d=Math.abs(c.x-p.x);if(d<bd){bd=d;b=c}}
  if(ST.dm==='side'&&p.f===0&&p.x>ST.w-6)return{lab:'⚓ На борт',f:()=>goSub()};
@@ -45,7 +45,7 @@ function stDrainTick(dt){if(!ST||!(ST.drain>0))return;ST.drain=Math.max(0,ST.dra
 function goSub(){if(ST.drain>0){toast('Идёт откачка воды из перехода — подожди','drn');return}if(ST.dm==='side'){boardSub();return}startTube(ST.dm==='top'?'down':'up')}
 function tubeY(where){return where==='sub'?(ST.dm==='top'?-ST.oy+T+46:13*T-ST.oy):ST.floors[ST.df]}
 function startTube(dir){const p=ST.p;p.tube={dir,y:dir==='up'?tubeY(ST.dm==='top'?'sub':'st'):tubeY(ST.dm==='top'?'st':'sub'),to:dir==='up'?tubeY(ST.dm==='top'?'st':'sub'):tubeY(ST.dm==='top'?'sub':'st')};p.x=Math.floor(ST.hatch/T)*T+T/2;p.climb=true;sfx('latch')}
-function updateStation(dt){const p=ST.p;ST.t+=dt;
+function updateStation(dt){const p=ST.p;ST.t+=dt;if(typeof outpostTick==='function')outpostTick(dt);
  if(p.tube){const tb=p.tube,d=tb.to-tb.y,sp=95*dt;p.anim+=dt*7;p.vx=0;p.face=1;if(Math.abs(d)<=sp){p.tube=null;p.climb=false;
    const toSub=(ST.dm==='top')===(d>0);if(toSub){boardSub(true);return}p.f=ST.df;p.x=ST.hatch;p.vy=0;return}
   tb.y+=Math.sign(d)*sp;p.vy=Math.sign(d)*95;return}
@@ -176,6 +176,7 @@ function stBuildBuf(){const st=ST,Wp=st.w,Hp=st.H;const c=document.createElement
  // лестница в шахте
  const L=st.lift;g.strokeStyle='#8a6a32';g.lineWidth=3;g.beginPath();g.moveTo(L-8,T+4);g.lineTo(L-8,ST_ROWS.f0*T);g.moveTo(L+8,T+4);g.lineTo(L+8,ST_ROWS.f0*T);g.stroke();g.strokeStyle='#c8a050';g.lineWidth=1;g.stroke();
  g.strokeStyle='#a8884a';g.lineWidth=2.2;g.beginPath();for(let y=T+10;y<ST_ROWS.f0*T;y+=10){g.moveTo(L-8,y);g.lineTo(L+8,y)}g.stroke();
+ if(st.dead&&typeof stDecay==='function')stDecay(g);
  STBUF=c;STBUF_FOR=st}
 
 // открытый проём переборки: створка убрана вверх, видно продолжение пола
@@ -218,7 +219,7 @@ function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=
  if(st.dm!=='side'){const hy=st.dm==='top'?(ST_ROWS.H-1)*T:0,sx=Math.floor(st.hatch/T)*T;if(st.dm==='bottom'){X.strokeStyle='#8a9aa0';X.lineWidth=2;X.beginPath();X.moveTo(sx+3,hy+T);X.lineTo(sx+3,st.floors[1]);X.moveTo(sx+T-3,hy+T);X.lineTo(sx+T-3,st.floors[1]);for(let y=hy+T+6;y<st.floors[1];y+=9){X.moveTo(sx+3,y);X.lineTo(sx+T-3,y)}X.stroke()}drawHatch({oa:tube&&!(st.drain>0)?.95:0},sx,hy)}
  drawHatch({oa:.95},Math.floor(st.lift/T)*T,ST_ROWS.f1*T);
  // живое освещение
- for(const s of st.secs){const cx=(s.x0+s.x1)/2,g2=X.createRadialGradient(cx,s.y0+16,2,cx,s.y0+16,(s.x1-s.x0)*.75);g2.addColorStop(0,'rgba(255,240,200,.15)');g2.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g2;X.fillRect(s.x0,s.y0,s.x1-s.x0,s.fl-s.y0);
+ if(!st.dead)for(const s of st.secs){const cx=(s.x0+s.x1)/2,g2=X.createRadialGradient(cx,s.y0+16,2,cx,s.y0+16,(s.x1-s.x0)*.75);g2.addColorStop(0,'rgba(255,240,200,.15)');g2.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g2;X.fillRect(s.x0,s.y0,s.x1-s.x0,s.fl-s.y0);
   if(s.k==='bar'){const a=.75+.25*Math.sin(t*7)*(Math.sin(t*1.3)>.8?1:0);X.save();X.shadowColor='#ff7ab0';X.shadowBlur=10;X.fillStyle=`rgba(255,140,190,${a})`;X.font='700 15px Oswald,Inter';X.fillText('БАР',s.x0+46,s.y0+48);X.restore();X.fillStyle=`rgba(255,170,90,${.08+.03*Math.sin(t*2)})`;X.fillRect(s.x0,s.y0,s.x1-s.x0,s.fl-s.y0)}
   if(s.k==='hall'){const wx=s.x0+18,wy=s.y0+24,ww=s.x1-s.x0-36;X.save();X.beginPath();X.roundRect(wx,wy,ww,40,7);X.clip();for(let i=0;i<4;i++){const fx=wx+((t*(14+i*5)+i*60)%(ww+40))-20,fy=wy+10+i*8+Math.sin(t+i)*3;X.fillStyle='rgba(150,220,220,.5)';X.beginPath();X.ellipse(fx,fy,6,2.2,0,0,7);X.moveTo(fx-6,fy);X.lineTo(fx-10,fy-3);X.lineTo(fx-10,fy+3);X.fill()}X.restore()}
   if(s.k==='sci')for(let i=0;i<3;i++){const tx=s.x0+30+i*30,q=X.createRadialGradient(tx,s.fl-40,1,tx,s.fl-40,18);q.addColorStop(0,`rgba(120,240,255,${.35+.15*Math.sin(t*2+i)})`);q.addColorStop(1,'rgba(120,240,255,0)');X.fillStyle=q;X.fillRect(tx-18,s.fl-70,36,60)}
@@ -226,6 +227,7 @@ function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=
   if(s.k==='board'){X.fillStyle=`rgba(110,255,176,${.05+.04*Math.sin(t*3)})`;X.fillRect(s.x0+18,s.y0+24,128,44);const a=t*1.5,cx=s.x1-36,cy=s.y0+46;X.strokeStyle='rgba(110,255,176,.7)';X.lineWidth=1;X.beginPath();X.moveTo(cx,cy);X.lineTo(cx+Math.cos(a)*16,cy+Math.sin(a)*16);X.stroke()}
   if(s.k==='med'){const bx=s.x0+124+((t*30)%34);X.fillStyle='rgba(110,255,176,.8)';X.fillRect(bx,s.y0+43,2,2)}}
  {const ax=(st.cols[3][0]+3)*T;X.fillStyle=Math.sin(t*3)>0?'#ff4040':'#401010';X.beginPath();X.arc(ax,-98,3.5,0,7);X.fill()}
+ if(typeof outpostDraw==='function')outpostDraw(t);
  // люди
  if(showP){p.y=p.tube?p.tube.y:pf;if(p.climbT>0)p.x=st.lift}
  const all=showP?[...st.npcs,p]:st.npcs;for(const c of all){if(c!==p)c.y=st.floors[c.f];drawChar(c,t)}

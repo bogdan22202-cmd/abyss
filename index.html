@@ -98,6 +98,7 @@ svg.body2 .drop{animation:drp 1s ease-in-out infinite}@keyframes drp{50%{opacity
 .rtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:4px 0}.rt{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 8px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:center}.rt i{grid-row:1/span 2;font-style:normal;font-size:18px}.rt b{font:700 17px Oswald,sans-serif}.rt span{font-size:10px;opacity:.7}.rt.warn b{color:#ffb84a}.rt.bad b{color:#ff6b6b}.rt.ok b{color:#6effb0}
 .rsec{font:600 12px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);margin-top:4px}.rl{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}.rl i{font-style:normal;text-align:center}.rl.ok i,.rl.ok b{color:#6effb0}.rl.bad i{color:#ff6b6b}.rl b{font:700 13px Oswald,sans-serif;color:var(--brass)}.rl.bad b{color:#ff6b6b}
 @media (max-width:520px){#sth{flex-wrap:wrap}#sth>div{flex:1 1 100%}#sth .money{font-size:18px;padding:2px 10px}#sth button{min-height:38px}}
+#comm .cmm{font-size:12px;background:rgba(0,0,0,.25);border-radius:8px;padding:4px 8px;margin:3px 0}#comm .mr2{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}#comm .mr2 button{flex:1 1 auto;min-height:40px}
 details.hlp{margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:2px 8px;background:rgba(4,16,22,.4)}details.hlp summary{font:600 12px Inter,sans-serif;color:#9fb7b3;cursor:pointer;padding:6px 0}details.hlp p{margin:2px 0 6px}
 @media(orientation:landscape){#sheet.wide{width:min(900px,94vw)!important}#sheet.wide .cg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}#sheet.wide #son{max-width:min(100%,calc(100vh - 90px))}}
 .ch h2{margin:0;font:700 20px Oswald,sans-serif;color:var(--brass);flex:1}
@@ -308,6 +309,7 @@ body.hm #top,body.hm #btns,body.hm #hot,body.hm #me,body.hm #hpbtn,body.hm #snd,
 #sthud[hidden]{display:none}#sthud>div{flex:1;display:flex;flex-direction:column}#sthud b{font:700 18px Oswald,sans-serif;color:var(--brass)}#sthud span{font:600 13px Oswald,sans-serif;color:#ffd98a}
 #sthud button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#12333d;color:var(--ink);font:600 13px Inter,sans-serif;padding:0 12px}#sthud p{flex-basis:100%;margin:0;font-size:11px;opacity:.65}
 body.stm #top,body.stm #me,body.stm #hpbtn,body.stm #hot,body.stm #act,body.stm #ov,body.stm #snd,body.stm #toast{display:none!important}
+body.stm.stdead #act,body.stm.stdead #me,body.stm.stdead #toast{display:grid!important}body.stm.stdead #me{display:block!important}body.stm.stdead #hot{display:flex!important}
 #wmap{position:fixed;inset:0;z-index:13;background:#020c10;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}#wmap[hidden]{display:none}
 #wmap .mh{display:flex;align-items:center;gap:10px}#wmap h2{margin:0;font:700 22px Oswald,sans-serif;color:var(--brass)}#wmap .mh .mbtn{flex:0 0 auto}
 #mapc{flex:1 1 0;height:0;width:100%;min-height:150px;display:block;border-radius:14px;border:1px solid rgba(79,209,197,.25);touch-action:manipulation}
@@ -462,6 +464,7 @@ body.nocrew #crew{display:none}
 <script src="js/painted.js"></script>
 <script src="js/art.js"></script>
 <script src="js/station.js"></script>
+<script src="js/outpost.js"></script>
 <script src="js/render.js"></script>
 <script src="js/corpse.js"></script>
 <script src="js/ui.js"></script>

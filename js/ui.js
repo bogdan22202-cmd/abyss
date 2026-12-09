@@ -138,7 +138,7 @@ function openCon(d){closeAll();S.con=d;const sh=$('sh');$('sheet').hidden=false;
    <div id="misl" class="note"></div>
    <div class="gau"><span>До станции</span><s><i id="gdist"></i></s><span class="num" id="vdist"></span></div>
    <div class="gau"><span>Дифферент</span><s><i id="gpitch"></i></s><span class="num" id="vpitch"></span></div>
-   <div class="gau"><span>Балласт</span><s><i id="gbal"></i></s><span class="num" id="vbal"></span></div></div></div>`;break;
+   <div class="gau"><span>Балласт</span><s><i id="gbal"></i></s><span class="num" id="vbal"></span></div><div id="comm">${typeof commHTML==='function'?commHTML():''}</div></div></div>`;break;
   case'reactor':h+=`<div class="cg"><div class="cgl"><div class="gau"><span>Выход / нагрузка</span><s><i id="gout"></i><u id="gload"></u></s><span class="num" id="vout"></span></div>
    <div class="gau"><span>Температура</span><s><i id="gtemp"></i></s><span class="num" id="vtemp"></span></div>
    <div class="gau"><span>Сеть</span><s><i id="gpw"></i></s><span class="num" id="vpw"></span></div>
@@ -186,6 +186,7 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
  if(a==='takeall'||a==='putall'){const c=cont();if(!c)return;let n=0;if(a==='takeall'){for(let i=c.items.length-1;i>=0;i--)if(give(S.P,c.items[i])){c.items.splice(i,1);n++}if(c.items.length)toast('Инвентарь полон');}
   else{S.P.bag.forEach((it,i)=>{if(it&&(!c.acc||c.acc.includes(it.k))&&c.items.length<c.n){c.items.push(it);S.P.bag[i]=null;n++}})}if(n)sfx('pick');invDirty=1;renderInv();return}
  if(a==='auto'){sub.auto=!sub.auto;if(sub.auto&&!ok(d))toast('Пульт не работает')}
+ if(a==='sosr'||a==='dockq'){commAct(a);setTimeout(()=>{const c=$('comm');if(c&&typeof commHTML==='function')c.innerHTML=commHTML()},1600);return}
  if(a==='ping'){if(ok(d)){doPing()}else toast('Нет питания')}
  if(a==='zap'){if(ok(d))hullZap();else toast('Нет питания')}
  if(a==='stop'){sub.thr=0;sub.dvy=0;sub.auto=false}
@@ -417,7 +418,7 @@ function hudFast(){if(S&&S.onSt&&ST)return;const t=state==='play'&&!S.gun?target
 /* ----- цикл ----- */
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
- if(S&&state==='play'&&!paused&&!S.pick){readInput();if(S.onSt&&ST){S.P.inp.mx=0;S.P.inp.my=0;S.P.act=false;let mx=jo.mx;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;let my=jo.my;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;const fr=$('station').hidden&&$('wmap').hidden;J.mx=fr?mx:0;J.my=fr?my:0;updateStation(dt);if(S.onSt&&ST){const tg=stationTarget(),lab=tg?tg.lab:'—';if(useB.textContent!==lab)useB.textContent=lab;useB.disabled=!tg}}const n=dt>.025?2:1;for(let i=0;i<n&&state==='play';i++)update(dt/n);shake=Math.max(0,shake-dt*1.5);
+ if(S&&state==='play'&&!paused&&!S.pick){readInput();if(S.onSt&&ST){if(S.P.act&&ST.dead&&typeof stAttack==='function')stAttack();S.P.inp.mx=0;S.P.inp.my=0;S.P.act=false;let mx=jo.mx;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;let my=jo.my;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;const fr=$('station').hidden&&$('wmap').hidden;J.mx=fr?mx:0;J.my=fr?my:0;updateStation(dt);if(S.onSt&&ST){const tg=stationTarget(),lab=tg?tg.lab:'—';if(useB.textContent!==lab)useB.textContent=lab;useB.disabled=!tg}}const n=dt>.025?2:1;for(let i=0;i<n&&state==='play';i++)update(dt/n);shake=Math.max(0,shake-dt*1.5);
   if(S.gun&&(S.P.uncon||S.P.dead))exitGun();
   if(S.helm){if(S.P.uncon||S.P.dead||S.P.room!==S.D.nav.r||Math.abs(S.P.x-S.D.nav.px)>60)exitHelm();else{S._hh=(S._hh||0)-dt;if(S._hh<=0){S._hh=.12;helmHud()}}}
   if(S.gun){const tu=S.turs[S.gi];if(tu.aimT){if(!tu.aim)tu.aim=tu.aimT.slice();tu.aim[0]+=(tu.aimT[0]-tu.aim[0])*.3;tu.aim[1]+=(tu.aimT[1]-tu.aim[1])*.3}}
