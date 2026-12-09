@@ -162,7 +162,11 @@ function pushOut(p,rad){const[lx,ly]=W2L(p.x,p.y),d=sdSub(lx,ly);if(d>=rad)retur
  const[wx,wy]=L2W(lx+nx*(rad-d),ly+ny*(rad-d));p.x=wx;p.y=wy;
  if(p.vx!==undefined){const c=Math.cos(S.sub.p),s=Math.sin(S.sub.p),wnx=nx*c-ny*s,wny=nx*s+ny*c,vn=p.vx*wnx+p.vy*wny;if(vn<0){p.vx-=vn*wnx*1.3;p.vy-=vn*wny*1.3}}
  return d}
-function nearHullL(lx,ly){let best=null,bd=1e9;for(const h of S.hull){const d=hyp(lx-(h.x+.5)*T,ly-(h.y+.5)*T);if(d<bd){bd=d;best=h}}return best}
+// только внешняя обшивка (у внутренних стен нормаль нулевая — за них твари цепляться не должны)
+// тварь заплывает внутрь через пробоину: короткий рывок от наружной стороны обшивки в отсек
+function swimIn(h,o){const cx=(h.x+.5)*T,cy=(h.y+.5)*T,sx=cx+h.nx*T*.6,sy=cy+h.ny*T*.6+10,R=ROOMS[h.room],tx=clamp(cx-h.nx*T*1.2,R.L+12,R.R-12),ty=h.ny>0?R.floor:h.ny<0?R.top+30:clamp(cy+12,R.top+20,R.floor);
+ burst(S.pl,cx,cy,'#9fd8ff',14,120);return Object.assign({x:sx,y:sy,vx:(tx-sx)/.45,vy:(ty-sy)/.45,enterT:.45,room:h.room,cd:.5,flash:0,ph:0},o)}
+function nearHullL(lx,ly){let best=null,bd=1e9;for(const h of S.hull){if(!h.nx&&!h.ny)continue;const d=hyp(lx-(h.x+.5)*T,ly-(h.y+.5)*T);if(d<bd){bd=d;best=h}}return best}
 function dmgTile(h,a){if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
  for(let i=0;i<8;i++)S.pw.push({x:wx,y:wy,vx:rnd(-80,80),vy:rnd(-80,80),l:.6,c:'#c8d4d8',s:2});
  if(h.room>=0){const ix=(h.x+.5)*T-h.nx*10,iy=(h.y+.5)*T-h.ny*10;S.pl.push({x:ix,y:iy,vx:-h.nx*80,vy:-h.ny*80,l:.4,c:'#e8f0f0',s:3,g:1});
@@ -312,7 +316,7 @@ function update(dt){
  S.evT-=dt;if(!S.docked&&S.evT<=0&&cx>800&&cx<S.L-600){S.evT=rnd(40,65)/((RUN?RUN.dg:1)*DF().m);monEvent()}
  for(const m of S.mons)mon(m,dt);
  for(const m of S.mons)if(m.boss&&m.hp<=0){S.bossDead=true;if(m.qboss)S.qbossDead=true}
- for(const m of S.mons)if(m.hp<=0)makeCorpse(m,m.gib);
+ for(const m of S.mons)if(m.hp<=0&&!m.gone)makeCorpse(m,m.gib);
  S.mons=S.mons.filter(m=>m.hp>0&&(m.boss||m.x>cx-3000));
  for(const m of S.inside)monIn(m,dt);
  for(const m of S.inside)if(m.hp<=0){if(!S.inC)S.inC=[];S.kills=(S.kills||0)+1;S.inC.push({kind:m.kind,x:m.x,y:m.y,room:m.room,f:m.vx<0?-1:1});if(S.inC.length>14)S.inC.shift()}
@@ -475,17 +479,17 @@ function mon(m,dt){
  const dx=tx-m.x,dy=ty-m.y,dd=hyp(dx,dy)||1;let vx=dx/dd*mt.sp,vy=dy/dd*mt.sp,k=2.5;
  if(!m.boss&&(m.life<0||m.hp<m.mhp*.3)){if(dd>1800){m.hp=0;return}m.st='leave';vx=-dx/dd*mt.sp*.8;vy=-dy/dd*mt.sp*.8}
  else if(m.t==='crawl'){
-  if(m.st==='latch'){const h=m.lh;const[wx,wy]=L2W((h.x+.5)*T+h.nx*15,(h.y+.5)*T+h.ny*15);m.x=wx;m.y=wy;m.vx=sub.vx;m.vy=sub.vy;m.ang=Math.atan2(-h.ny,-h.nx)+sub.p;m.ph+=dt*6;
+  if(m.st==='latch'){const h=m.lh;const[wx,wy]=L2W((h.x+.5)*T+h.nx*24,(h.y+.5)*T+h.ny*24);m.x=wx;m.y=wy;m.vx=sub.vx;m.vy=sub.vy;m.ang=Math.atan2(-h.ny,-h.nx)+sub.p;m.ph+=dt*6;
    m.lt=(m.lt||0)+dt;if(m.cd<=0){m.cd=.45;dmgTile(h,4.5);m.bite=.2}
    if(m.lt>22&&h.hp>0){m.st='go';m.lh=null;m.lt=0;m.cd=3;m.vx=-h.nx*60;m.vy=-h.ny*60;return}
-   if(h.hp<=0){m.hp=0;S.inside.push({kind:'crawl',x:(h.x+.5)*T-h.nx*T*.8,y:(h.y+.5)*T-h.ny*T+14,vx:0,vy:0,hp:60,mhp:60,room:h.room,cd:0,flash:0,ph:0});toast('Буравчик пробрался внутрь: '+ROOMS[h.room].n+'!');radio(null,'Буравчик внутри — '+ROOMS[h.room].n+'! Охрана, на зачистку','in'+h.room,10);shout(h.room,'mon');shake=.5}
+   if(h.hp<=0){m.hp=0;m.gone=1;S.inside.push(swimIn(h,{kind:'crawl',hp:60,mhp:60}));toast('Буравчик пробрался внутрь: '+ROOMS[h.room].n+'!');radio(null,'Буравчик внутри — '+ROOMS[h.room].n+'! Охрана, на зачистку','in'+h.room,10);shout(h.room,'mon');shake=.5}
    if(m.hp<m.mhp*.3){m.st='go';m.life=-1}
    m.bite=Math.max(0,(m.bite||0)-dt);return}
-  if(th&&!tc){let h=th;if(h.room<0||ROOMS[h.room].bal){let bd=90;h=null;for(const q of S.hull){if(q.room<0||ROOMS[q.room].bal)continue;const dq=hyp(lx-(q.x+.5)*T,ly-(q.y+.5)*T);if(dq<bd){bd=dq;h=q}}}
+  if(th&&!tc){let h=th;if(h.room<0||ROOMS[h.room].bal){let bd=90;h=null;for(const q of S.hull){if(q.room<0||ROOMS[q.room].bal||!q.nx&&!q.ny)continue;const dq=hyp(lx-(q.x+.5)*T,ly-(q.y+.5)*T);if(dq<bd){bd=dq;h=q}}}
    if(h){m.st='latch';m.lh=h;m.cd=.8;toast('Что-то вцепилось в корпус: '+ROOMS[h.room].n,'latch'+h.room)}}}
  else if(m.t==='spine'){if(sd<60){vx=vx*.2+m.td*70;vy=vy*.2+Math.sin(m.ph*2)*60;if(m.ph%1.5<dt)m.td=rnd(-1,1)}
   if(th&&m.cd<=0&&!tc){m.cd=1.2;dmgTile(th,8);m.bite=.3;
-   if(th.hp<=0&&th.room>=0&&!ROOMS[th.room].bal&&Math.random()<.35){m.hp=0;S.inside.push({x:(th.x+.5)*T-th.nx*T,y:(th.y+.5)*T-th.ny*T+7,vx:0,vy:0,hp:35,room:th.room,cd:0,flash:0,ph:0});toast('Тварь проникла в отсек: '+ROOMS[th.room].n);radio(null,'Тварь внутри — '+ROOMS[th.room].n+'! Охрана, на зачистку','in'+th.room,10)}}}
+   if(th.hp<=0&&th.room>=0&&!ROOMS[th.room].bal&&Math.random()<.35){m.hp=0;m.gone=1;S.inside.push(swimIn(th,{hp:35,mhp:35}));toast('Тварь проникла в отсек: '+ROOMS[th.room].n);radio(null,'Тварь внутри — '+ROOMS[th.room].n+'! Охрана, на зачистку','in'+th.room,10)}}}
  else if(m.t==='dart'){if(m.st==='go'){if(dd<650){vx=-dy/dd*120;vy=dx/dd*120}if(m.stT<=0&&dd<900){m.st='ch';m.dir=[dx/dd,dy/dd];m.stT=2.5}}
   else if(m.st==='ch'){vx=m.dir[0]*mt.sp;vy=m.dir[1]*mt.sp;k=6;if(th&&!tc){dmgTile(th,30);m.st='bk';m.stT=1.6;m.vx*=-.5;m.vy*=-.5}if(m.stT<=0){m.st='go';m.stT=rnd(2,4)}}
   else{vx=-m.dir[0]*200;vy=-m.dir[1]*200;if(m.stT<=0){m.st='go';m.stT=rnd(2,4)}}}
@@ -507,7 +511,7 @@ function mon(m,dt){
  if(Math.random()<dt*2)S.pw.push({x:m.x,y:m.y,vx:rnd(-10,10),vy:-rnd(10,30),l:1.5,c:'rgba(160,230,255,.6)',s:1.5,bub:1});
 }
 function nearestRoomTo(h){let b=0,bd=1e9;ROOMS.forEach((r,i)=>{const d=hyp(r.cx-(h.x+.5)*T,(r.y0+r.y1)/2*T-h.y*T);if(d<bd){bd=d;b=i}});return b}
-function monIn(m,dt){if(solidIn(Math.floor(m.x/T),Math.floor((m.y-8)/T))){const R=ROOMS[m.room];if(R){m.x=clamp(m.x,R.L+14,R.R-14);m.y=R.floor;if(solidIn(Math.floor(m.x/T),Math.floor((m.y-8)/T)))m.x=R.cx}}
+function monIn(m,dt){if(m.enterT>0){m.enterT-=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;if(m.enterT<=0){m.vx=0;m.vy=0}return}if(solidIn(Math.floor(m.x/T),Math.floor((m.y-8)/T))){const R=ROOMS[m.room];if(R){m.x=clamp(m.x,R.L+14,R.R-14);m.y=R.floor;if(solidIn(Math.floor(m.x/T),Math.floor((m.y-8)/T)))m.x=R.cx}}
  m.cd-=dt;m.ph+=dt;m.flash=Math.max(0,m.flash-dt*3);m.zapfx=Math.max(0,(m.zapfx||0)-dt);
  if(m.stun>0){m.stun-=dt;m.vx*=.85;const sw=surfAt(m.room,m.x)<m.y-6;if(!sw)m.vy=Math.min(m.vy+700*dt,500);else m.vy*=.9;mv(m,dt,solidIn,8,14);if(m.hp<=0){burst(S.pl,m.x,m.y,'#c86bff',20,120);toast('Тварь убита')}return}const big=m.kind==='crawl',sp=big?100:90;
  const sw=surfAt(m.room,m.x)<m.y-6;let t=null,bd=1e9,tr=null;
