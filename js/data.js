@@ -62,6 +62,7 @@ const IT={
  light:{n:'Фонарь',s:'Фонарь',d:'Светит, пока в руке. Тратит заряд аккумулятора — перетащи на фонарь заряженный.',c:'#ffe066'},
  cutter:{n:'Кислородный резак',s:'Резак',d:'Режет двери (даже запертые) и обжигает тварей вплотную. Работает на баллоне сжатого кислорода: перетащи баллон на резак.',c:'#d86a2a'},
  oxy:{n:'Баллон сжатого кислорода',s:'Кислород',d:'Для резака. ВЗРЫВООПАСЕН: в огне может рвануть, повредив корпус и людей рядом. Продаётся только на шахтёрских аванпостах.',c:'#e8e8e8'},
+ ore:{n:'Кристаллы руды',s:'Руда',d:'Светящиеся кристаллы со стен пещеры. Собираются снаружи, продаются на станциях (Скупка).',c:'#7ae0c8',st:6},
  pipe:{n:'Кусок трубы',s:'Труба',d:'Тяжёлый обрезок трубы: бьёт сильнее кулака, громко стучит по металлу.',c:'#8a9096'},
  pistol:{n:'Пистолет',s:'Пистолет',d:'Огнестрельное оружие для боя внутри лодки. 12 патронов, точный одиночный выстрел. Заряжается патронами 9 мм (перетащи их на пистолет). Под водой не стреляет.',c:'#4a5056'},
  smg:{n:'Пистолет-пулемёт',s:'ПП',d:'Автоматическое оружие охраны: держи «Огонь» — очередь. 30 патронов 9 мм. Под водой не стреляет.',c:'#3a4046'},
@@ -151,6 +152,7 @@ function drawIcon(g,k,s){
  case'cutter':g.translate(24,26);g.rotate(-.35);g.fillStyle=gr(0,-6,0,6,'#e08040','#904010');g.beginPath();g.roundRect(-18,-5,22,10,3);g.fill();ol();g.fillStyle='#5a6268';g.fillRect(4,-3,14,6);g.fillStyle='#c8d0d4';g.fillRect(18,-1.5,6,3);g.fillStyle='#ffd080';g.beginPath();g.moveTo(24,0);g.lineTo(30,-3);g.lineTo(30,3);g.fill();g.strokeStyle='#333';g.lineWidth=2;g.beginPath();g.moveTo(-14,5);g.quadraticCurveTo(-14,16,-4,16);g.stroke();break;
  case'oxy':g.fillStyle=gr(14,0,34,0,'#f4f4f4','#9aa0a4');g.beginPath();g.roundRect(15,10,18,34,8);g.fill();ol();g.fillStyle='#2a5ab8';g.fillRect(15,18,18,5);g.fillStyle='#444';g.fillRect(20,4,8,7);g.fillStyle='#c82a2a';g.font='700 9px Inter';g.textAlign='center';g.fillText('O₂',24,36);g.fillStyle='#ffd040';g.beginPath();g.moveTo(24,25);g.lineTo(28,31);g.lineTo(20,31);g.fill();break;
  case'pipe':g.translate(24,24);g.rotate(-.7);g.fillStyle=gr(0,-5,0,5,'#b8c0c4','#5a6268');g.fillRect(-20,-5,40,10);g.strokeStyle='#0a1418';g.lineWidth=2;g.strokeRect(-20,-5,40,10);g.fillStyle='#2a3034';g.beginPath();g.ellipse(20,0,2.5,5,0,0,7);g.fill();g.fillStyle='rgba(120,60,20,.5)';g.fillRect(-8,-5,6,10);break;
+ case'ore':g.shadowColor='#7ae0c8';g.shadowBlur=10;for(const[x,y,h,a]of[[18,40,22,-.3],[26,40,28,.1],[33,40,18,.4]]){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=gr(-4,0,4,0,'#c8fff0','#2a9a88');g.beginPath();g.moveTo(-5,0);g.lineTo(0,-h);g.lineTo(5,0);g.closePath();g.fill();g.restore()}g.shadowBlur=0;g.fillStyle='#3a3430';g.beginPath();g.ellipse(25,41,15,4,0,0,7);g.fill();break;
  }
  g.restore();
 }

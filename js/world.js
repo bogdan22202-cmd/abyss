@@ -35,6 +35,7 @@ function worldFeatures(){S.vents=[];S.wrecks=[];const L=S.L;
  if(EV.includes('distress')){const x=rnd(L*.3,L*.8),c=tAt(S.ter.C,x),f=tAt(S.ter.F,x);S.pod={x,y:rnd(c+120,f-120),got:false}}
  if(RUN&&(RUN.b[0]==='ice'||RUN.b[1]==='ice')&&SAVE&&qStep()&&qStep().t==='samples'){for(let x=1500;x<L-500;x+=rnd(500,900))if(biomeKeyAt(x)==='ice')S.samples.push({x,y:tAt(S.ter.F,x)-10,got:false})}
  if(SAVE&&qStep()&&qStep().t==='bbox'){const x=rnd(L*.4,L*.85);S.wrecks.push({x,y:tAt(S.ter.F,x)-8,loot:[mk('bbox'),mk('valu')],taken:false,a:rnd(-.2,.2),quest:1})}
+ S.ores=[];for(let x=1800;x<L-800;x+=rnd(900,1700)){if(Math.random()<.55){const top=Math.random()<.3;S.ores.push({x,y:top?tAt(S.ter.C,x)+6:tAt(S.ter.F,x)-6,top,n:2+Math.floor(Math.random()*3),ph:rnd(0,6)})}}
  S.presT=25}
 function worldTick(dt){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;
  for(const v of S.vents){const top=v.y-650;if(Math.abs(cx-v.x)<HB.hx*.8&&cy>top&&cy<v.y){sub.vy-=55*dt;if(Math.random()<dt*.5)toast('Горячий гейзер толкает лодку вверх!','vent')}

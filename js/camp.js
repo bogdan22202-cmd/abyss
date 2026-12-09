@@ -22,7 +22,7 @@ function priceOf(k){return Math.max(1,Math.round(priceOf0(k)*(1-clamp(repOf(curN
 function priceOf0(k){const ty=curNode().type,p=PRICE[k];if(CHEAP[ty]&&CHEAP[ty].includes(k))return Math.round(p*.55);if(ty==='mine')return Math.round(p*1.25);if(ty==='yard'||ty==='sci')return Math.round(p*1.1);return p}
 const RARE={trade:['hullkit'],yard:['hullkit'],hosp:['stim'],mine:['hullkit'],sci:['stim']};
 const SHOPCATS={trade:['food','tool','med','arms','ammo','gear','parts'],hosp:['food','med'],mine:['food','gear','parts','tool','ammo','outp'],outpost:['food','outp','ammo','parts'],sos:['food'],sci:['food','tool','med','gear'],yard:['food','tool','gear','parts','ammo']};
-const SELLP={valu:90,art:150};function sellOf(k){const ty=curNode().type;return Math.round(SELLP[k]*(ty==='sci'&&k==='art'?2:ty==='trade'?1:.6))}
+const SELLP={valu:90,art:150,ore:28};function sellOf(k){const ty=curNode().type;return Math.round(SELLP[k]*(ty==='sci'&&k==='art'?2:ty==='trade'?1:.6))}
 let CHEER=false,SAVE=null,STAB='mis',REPORT=null,CART={},SC='food';
 const SCAT=[['food','🍞 Провизия',['ration','can']],['tool','🔧 Инструменты',['weld','wrench','screw','ext','light','jug']],['med','✚ Медицина',['band','suture','splint','gel','med','anti','abx','plasma','morph','adr','heat']],['arms','🔫 Оружие',['pistol','smg','shotgun','harp','baton']],['ammo','📦 Боеприпасы',['rounds','shells','spear','ammo']],['gear','🤿 Снаряжение',['suit','tank','mask','vest','helmet']],['parts','⚙ Запчасти и топливо',['rod','fuel','wire']],['outp','⛏ Аванпост',['oxy','cutter']]];
 const PACK={spear:6,band:3,ration:5,can:3,rounds:30,shells:12};
@@ -106,7 +106,7 @@ function end(win,why){if(S.over)return;glog((win?'Рейс завершён':'Р
     if(m.t==='relic'){const has=items.some(i=>i.k==='art');pay=has?m.reward:0;txt=has?'Артефакт доставлен':'Артефакт не доставлен'}
     rep.lines.push((pay?'✔ ':'✘ ')+txt+(pay?' — +'+pay+' кр':''));rep.sum+=pay;if(pay)SAVE.stats.done++;if(m.from)addRep(m.from,pay?8:-6)}
    const base=60+SAVE.route*20;rep.sum+=base;rep.lines.unshift('Оплата рейса: +'+base+' кр');
-   const relicPaid=S.mis.some(m=>m.t==='relic')&&items.some(i=>i.k==='art')?1:0;let artN=-relicPaid;for(const i of items){if(i.k==='valu')SAVE.goods.push('valu');if(i.k==='art'){if(artN>=0)SAVE.goods.push('art');artN++}}
+   const relicPaid=S.mis.some(m=>m.t==='relic')&&items.some(i=>i.k==='art')?1:0;let artN=-relicPaid;for(const i of items){if(i.k==='valu')SAVE.goods.push('valu');if(i.k==='ore')for(let q=0;q<(i.n||1);q++)SAVE.goods.push('ore');if(i.k==='art'){if(artN>=0)SAVE.goods.push('art');artN++}}
    if(S.pod&&S.pod.got){const pp=150+curNode().layer*20;rep.sum+=pp;rep.lines.push('✔ Спасённые из капсулы — +'+pp+' кр')}
    {const ns=items.filter(i=>i.k==='sample').reduce((a,i)=>a+(i.n||1),0);if(ns&&qStep()&&qStep().t==='samples')SAVE.qs+=ns}
    const gv=items.filter(i=>i.k==='valu').length;if(gv)rep.lines.push('Ценности в трюме: '+gv+' — продай на торговой или научной станции');

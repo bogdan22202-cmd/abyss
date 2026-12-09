@@ -123,6 +123,7 @@ const eff=d=>ok(d)?(d.box===undefined?1:S.sub.pw):0;
 // помехи: далеко или за бортом — слова рвутся (на будущее: сигналы SOS аванпостов и обломков тоже через garble)
 function radioNoise(c){const P=S.P;const[ax,ay]=c.out?L2W(c.x,c.y):L2W(c.x,c.y),[bx,by]=L2W(P.x,P.y);let d=hyp(ax-bx,ay-by);if(c.out!==P.out)d+=700;return clamp((d-450)/1400,0,.85)}
 function garble(s,q){const N='▒░·—';let o='';for(const ch of s)o+=ch!==' '&&Math.random()<q?N[(Math.random()*4)|0]:ch;return o}
+const TETHER=1700;
 function radio(c,txt,key,cd){if(!S)return;if(!S.rseen)S.rseen={};if(key){if(S.rseen[key]&&S.t-S.rseen[key]<(cd||20))return;S.rseen[key]=S.t}if(!S.radio)S.radio=[];
  const q=c&&S.P&&c!==S.P?radioNoise(c):0;S.radio.push({n:c?c.name:'Тревога',col:c?ROLES[c.role].c:'#ff6b6b',txt:q>0?garble(txt,q):txt,t:S.t,q});if(S.radio.length>5)S.radio.shift();glog((c?c.name:'Тревога')+': '+txt,'РАЦИЯ');if(typeof sfx==='function')sfx('static',.15)}
 function toast(s,key){if(key){if(S.seen[key]&&S.t-S.seen[key]<8)return;S.seen[key]=S.t}glog(s);S.msgs.push({s,t:4});if(S.msgs.length>3)S.msgs.shift()}
@@ -274,6 +275,12 @@ function update(dt){
  if(S.docked){sub.vx=0;sub.vy=0}else{sub.x+=sub.vx*dt;sub.y+=sub.vy*dt}
  if(sub.x+SCX<-500){sub.x=-500-SCX;sub.vx=Math.max(0,sub.vx)}
  for(const c of S.crew)if(c.out){c.x-=sub.vx*dt*.3;c.y-=sub.vy*dt*.3}
+ // трос водолаза: от шлюза, длина TETHER; «Вытянуть трос» (c.reel) подтягивает к шлюзу
+ for(const c of S.crew){if(!c.out||c.dead)continue;const ax=-6,ay=3*T+10,dx=c.x-ax,dy=c.y-20-ay,d=hyp(dx,dy)||1;
+  if(c.reel>0){c.reel-=dt;c.x-=dx/d*130*dt;c.y-=dy/d*130*dt;c.vx*=.9;c.vy*=.9;if(d<40&&S.doors[0].open){c.out=false;c.room=0;c.x=40;c.y=5*T;c.reel=0}}
+  else if(d>TETHER){const k=(d-TETHER);c.x-=dx/d*k;c.y-=dy/d*k;const vr=(c.vx*dx+c.vy*dy)/d;if(vr>0){c.vx-=dx/d*vr;c.vy-=dy/d*vr}if(!c.bot)toast('Трос натянут — дальше не уплыть','teth')}
+  if(c.suit&&c.suit.tank&&c.suit.tank.v<25&&c.bot)radio(c,'Воздух на исходе, возвращаюсь!','air'+c.id,40);
+  if(S.ores){const[wx,wy]=L2W(c.x,c.y-20);for(const o of S.ores)if(o.n>0&&hyp(o.x-wx,o.y-wy)<60){const it=mk('ore',1);if(give(c,it)){o.n--;sfx('pick');burst(S.pw,o.x,o.y,'#7ae0c8',8,60);if(!c.bot)toast('Собраны кристаллы руды');invDirty=1}break}}}
  // плескание воды при ускорении
  S.rs.forEach((rs,i)=>{if(rs.w<.05)return;const r=ROOMS[i];for(let c=0;c<r.nc;c++)rs.vel[c]+=(c/r.nc-.5)*(ax*.03+(tp-sub.p)*40)*dt*10})
  // --- скалы

@@ -152,7 +152,7 @@ function openCon(d){closeAll();S.con=d;const sh=$('sh');$('sheet').hidden=false;
    <div class="cgr"><div class="sec">Линии щита</div><div id="lines">${d.wires.map((w,k)=>{const x=w.d>=0?S.dev[w.d]:null;return`<div class="ln" data-w="${k}"><i class="wc"></i><span class="lnn">${esc(WN(d,w))}<small>${x?esc(ROOMS[x.r].n):'свет в отсеках'}</small></span><s><b></b></s>${x?`<button class="sw" data-a="brk" data-d="${w.d}"><i></i><em></em></button>`:'<span class="sw0"></span>'}<button class="rw" data-a="rew" data-w="${k}">Заменить</button></div>`}).join('')}</div></div></div>`;break;
   case'bat':h+=`<div class="gau"><span>Заряд</span><s><i id="gch"></i></s><span class="num" id="vch"></span></div><label>Скорость зарядки: <b id="vrate"></b></label><input type="range" id="rrate" min="0" max="30" step="1"><p class="note">Аккумулятор отдаёт ток, когда реактора не хватает.</p>`;break;
   case'airlock':h+=`<div class="gau"><span>Вода в шлюзе</span><s><i id="gaw"></i></s><span class="num" id="vaw"></span></div>
-   <div class="row"><button data-a="drain" id="bdrain">Откачка</button><button data-a="outer" id="bouter">Наружная дверь</button><button data-a="inner" id="binner">Внутренняя дверь</button></div>
+   <div class="row"><button data-a="drain" id="bdrain">Откачка</button><button data-a="outer" id="bouter">Наружная дверь</button><button data-a="inner" id="binner">Внутренняя дверь</button></div><div class="row"><button data-a="reel">🪢 Вытянуть трос (всех снаружи — к шлюзу)</button></div>
    <p class="note">Порядок выхода: надеть скафандр с баллоном → закрыть внутреннюю дверь → открыть наружную. Обратно: закрыть наружную → откачать → открыть внутреннюю.</p>`;break;
   case'pump':h+=`<div class="row"><button data-a="pump" id="bpump">Насосы</button></div><p class="note">Откачивает только отсеки, где есть сливные решётки (трубы от этого насоса): ${d.serve.map(i=>esc(ROOMS[i].n)).join(', ')}. Из отсеков без решёток воду надо спустить через открытую дверь к соседнему отсеку с насосом.</p><div id="rlev"></div>`;break;
   case'o2':h+=`<div class="row"><button data-a="o2" id="bo2">Генератор</button><button data-a="vent" id="bvent">Вытяжка</button></div><p class="note">Вытяжка убирает дым из всех отсеков (+6 ед. тока).</p><div id="rlev"></div>`;break;
@@ -187,6 +187,7 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
   else{S.P.bag.forEach((it,i)=>{if(it&&(!c.acc||c.acc.includes(it.k))&&c.items.length<c.n){c.items.push(it);S.P.bag[i]=null;n++}})}if(n)sfx('pick');invDirty=1;renderInv();return}
  if(a==='auto'){sub.auto=!sub.auto;if(sub.auto&&!ok(d))toast('Пульт не работает')}
  if(a==='sosr'||a==='dockq'){commAct(a);setTimeout(()=>{const c=$('comm');if(c&&typeof commHTML==='function')c.innerHTML=commHTML()},1600);return}
+ if(a==='reel'){const L=S.crew.filter(c=>c.out&&!c.dead);if(!L.length){toast('Снаружи никого нет');return}L.forEach(c=>c.reel=6);if(!S.doors[0].open)toast('Открой наружную дверь — тянем к шлюзу');else toast('Тянем трос!');sfx('stretch');return}
  if(a==='ping'){if(ok(d)){doPing()}else toast('Нет питания')}
  if(a==='zap'){if(ok(d))hullZap();else toast('Нет питания')}
  if(a==='stop'){sub.thr=0;sub.dvy=0;sub.auto=false}
