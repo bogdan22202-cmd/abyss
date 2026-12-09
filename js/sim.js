@@ -123,7 +123,7 @@ function solidOut(tx,ty){if(ty<0||ty>=GH||tx<0||tx>=GW)return false;const g=S.gr
 function hitBox(x0,y0,x1,y1,sol){for(let ty=Math.floor(y0/T);ty<=Math.floor(y1/T);ty++)for(let tx=Math.floor(x0/T);tx<=Math.floor(x1/T);tx++)if(sol(tx,ty))return true;return false}
 function mv(o,dt,sol,hw,hh){
  o.ground=false;let nx=o.x+o.vx*dt;
- if(hitBox(nx-hw,o.y-hh,nx+hw,o.y-.01,sol)){nx=o.vx>0?Math.floor((nx+hw)/T)*T-hw-.01:Math.ceil((nx-hw)/T)*T+hw+.01;if(hitBox(nx-hw,o.y-hh,nx+hw,o.y-.01,sol))nx=o.x;o.vx=0}
+ if(hitBox(nx-hw,o.y-hh,nx+hw,o.y-.01,sol)){nx=o.vx>0?Math.floor((nx+hw)/T)*T-hw-.01:Math.ceil((nx-hw)/T)*T+hw+.01;if(hitBox(nx-hw,o.y-hh,nx+hw,o.y-.01,sol))nx=o.x;if(o.knock>0){if(Math.abs(o.vx)>120&&typeof sfx==='function')sfx('thud',.4);o.vx=-o.vx*.45}else o.vx=0}
  o.x=nx;let ny=o.y+o.vy*dt;
  if(hitBox(o.x-hw,ny-hh,o.x+hw,ny-.01,sol)){if(o.vy>0){ny=Math.floor(ny/T)*T;o.ground=true}else ny=Math.ceil((ny-hh)/T)*T+hh+.01;if(hitBox(o.x-hw,ny-hh,o.x+hw,ny-.01,sol))ny=o.y;o.vy=0}
  o.y=ny;
@@ -238,12 +238,12 @@ function update(dt){
  for(const h of S.hull){const[wx,wy]=tileW(h),c=tAt(S.ter.C,wx),f=tAt(S.ter.F,wx);
   if(wy-12<c){pd=Math.max(pd,c-(wy-12));hitT.push(h)}if(wy+12>f){pu=Math.max(pu,wy+12-f);hitT.push(h)}}
  if(hitT.length){const sp=hyp(sub.vx,sub.vy);
-  if(sub.hitCd<=0&&sp>10){sub.hitCd=.6;S.rockN=(S.rockN||0)+1;hitT.slice(0,6).forEach(h=>dmgTile(h,sp*.45));shake=.5;toast('Удар о скалу!','rock');sfx('rock')}
+  if(sub.hitCd<=0&&sp>10){sub.hitCd=.6;S.rockN=(S.rockN||0)+1;if(sp>40)for(const c of S.crew)if(!c.dead&&!c.out&&!c.climb){const f=Math.min(1,sp/160);if(c.rag){for(const q of c.rag.p)q.ox+=Math.sign(sub.vx||1)*f*6}else{c.vx-=Math.sign(sub.vx||1)*f*220;c.vy=Math.min(c.vy,-f*120);c.knock=.2+f*.3}}hitT.slice(0,6).forEach(h=>dmgTile(h,sp*.45));shake=.5;toast('Удар о скалу!','rock');sfx('rock')}
   sub.y+=pd-pu;if(pd>0&&sub.vy<0)sub.vy=-sub.vy*.3;if(pu>0&&sub.vy>0)sub.vy=-sub.vy*.3;sub.vx*=1-1.5*dt}
  // --- вода
  const depth=sub.depth=2600+(sub.y+SCY)/16,pf=1+Math.max(0,depth-2600)/500;
  for(const h of S.hull){h.leak=0;if(h.hp>=100||h.room<0)continue;const rs=S.rs[h.room],r=ROOMS[h.room];
-  const q=Math.pow(1-h.hp/100,1.3)*(h.hp<=0?3.2:h.hp<30?1.35:.9)*pf*(r.bal?.45:1);h.leak=q;rs.w=Math.min(r.vol,rs.w+q*dt);
+  const q=Math.pow(1-h.hp/100,1.3)*(h.hp<=0?2.3:h.hp<30?1.35:.9)*pf*(r.bal?.45:1);h.leak=q;rs.w=Math.min(r.vol,rs.w+q*dt);
   const ix=(h.x+.5)*T-h.nx*12,iy=(h.y+.5)*T-h.ny*12;
   if(Math.random()<dt*14*q){S.pl.push({x:ix,y:iy,vx:-h.nx*rnd(80,180)+rnd(-30,30),vy:-h.ny*rnd(80,180)+rnd(-30,10),l:.6,c:'#9ad8ff',s:2.5,g:1,drop:1})}
   if(!r.bal){const sx=h.nx?ix-h.nx*60:ix;disturb(h.room,sx,-q*30*dt*20)}}
@@ -351,8 +351,8 @@ function phys(c,dt){
  const lx=Math.abs(c.x-LX)<Math.abs(c.x-LX2)?LX:LX2,onL=inside&&Math.abs(c.x-lx)<12&&c.y>T+2&&c.y-20<(GH-1)*T;
  if(!onL)c.climb=false;
  if(swim){c.climb=false;const sp=c.suit?95:110;c.vx+=(i.mx*sp-c.vx)*Math.min(1,5*dt);c.vy+=(i.my*sp-c.vy)*Math.min(1,5*dt);c.vy+=(c.suit?25:8)*dt}
- else if(onL&&(c.climb||Math.abs(i.my)>.35)){c.climb=true;c.vx=i.mx*55;c.vy=i.my*95;if(Math.abs(i.mx)<.3)c.x+=(lx-c.x)*Math.min(1,10*dt);else{const ft=Math.round(c.y/T)*T;if(c.y>ft&&c.y-ft<10&&!hitBox(c.x-7,ft-38,c.x+7,ft-.01,sol)){c.y=ft;c.vy=0}}}
- else{const sp=(wade?75:115)*slowF(c);if(c.vy>520&&c.wasAir){}c.vx+=(i.mx*sp-c.vx)*Math.min(1,12*dt);c.vy=Math.min(c.vy+900*dt,600)}
+ else if(onL&&!(c.knock>0)&&(c.climb||Math.abs(i.my)>.35)){c.climb=true;c.vx=i.mx*55;c.vy=i.my*95;if(Math.abs(i.mx)<.3)c.x+=(lx-c.x)*Math.min(1,10*dt);else{const ft=Math.round(c.y/T)*T;if(c.y>ft&&c.y-ft<10&&!hitBox(c.x-7,ft-38,c.x+7,ft-.01,sol)){c.y=ft;c.vy=0}}}
+ else{const sp=(wade?75:115)*slowF(c);if(c.knock>0){c.knock-=dt;c.vx+=(0-c.vx)*Math.min(1,(c.ground?7:.6)*dt)}else c.vx+=(i.mx*sp-c.vx)*Math.min(1,12*dt);c.vy=Math.min(c.vy+900*dt,600)}
  // струи из пробоин
  if(inside)for(const h of S.hull){if(!h.leak||h.room!==c.room)continue;const ix=(h.x+.5)*T,iy=(h.y+.5)*T,d=hyp(ix-c.x,iy-(c.y-20));if(d<70){const f=h.leak*(1-d/70)*900*(c.suit?.5:1);c.vx-=h.nx*f*dt;c.vy-=h.ny*f*dt}}
  const vy0=c.vy;mv(c,dt,sol,7,38);if(c.ground&&vy0>540&&!c.swim&&!c.climb){hurt(c,15,{kind:'fall',frac:.6})}
@@ -507,7 +507,7 @@ function monIn(m,dt){m.cd-=dt;m.ph+=dt;m.flash=Math.max(0,m.flash-dt*3);m.zapfx=
   else{const down=ROOMS[nx].y0>ROOMS[m.room].y0,hx=(e.x+.5)*T;gx=hx;if(Math.abs(m.x-hx)<14){if(e.open){climb=true;m.vy=down?110:-110;m.vx=(hx-m.x)*4}else if(m.cd<=0&&(down?m.y>ROOMS[m.room].floor-6:true)){m.cd=.35;e.hp=Math.max(0,e.hp-(big?9:6));if(e.hp<=0){e.broken=true;e.open=true;toast('Тварь выломала люк!')}}
     else if(!down&&!e.open){m.vy=Math.min(m.vy,-60)}}}}
  else if(t){gx=t.x;const dy=t.y-10-m.y;if(sw)m.vy+=(clamp(dy,-1,1)*100-m.vy)*4*dt;
-  if(Math.abs(t.x-m.x)<(big?30:26)&&Math.abs(t.y-m.y)<40&&m.cd<=0){m.cd=big?.8:.9;sfx('bite');hurt(t,big?14:10,{kind:'bite',bleed:.6,pois:big?12:18});m.bite=.3;burst(S.pl,t.x,t.y-20,'#c33',6,60);if(t===S.P){toast('Тебя кусают!','bite');shake=Math.max(shake,.25)}else say(t,'Ай! Помогите!')}}
+  if(Math.abs(t.x-m.x)<(big?30:26)&&Math.abs(t.y-m.y)<40&&m.cd<=0){m.cd=big?.8:.9;sfx('bite');hurt(t,big?14:10,{kind:'bite',bleed:.6,pois:big?12:18,kx:t.x-m.x});m.bite=.3;burst(S.pl,t.x,t.y-20,'#c33',6,60);if(t===S.P){toast('Тебя кусают!','bite');shake=Math.max(shake,.25)}else say(t,'Ай! Помогите!')}}
  else{let dv=null,dd=1e9;for(const d of S.dev)if(d.r===m.room&&d.cond>0&&d.tool){const q=Math.abs(d.px-m.x);if(q<dd){dd=q;dv=d}}if(dv){gx=dv.px;if(dd<24&&m.cd<=0){m.cd=.6;dv.cond=Math.max(0,dv.cond-6);m.bite=.3;spark({out:false},dv.px,dv.py-20,'#ffd36b')}}}
  if(gx!==null&&!climb){const dx=gx-m.x;m.vx+=((Math.abs(dx)>4?Math.sign(dx):0)*(sw?120:sp)-m.vx)*4*dt}
  m.bite=Math.max(0,(m.bite||0)-dt);

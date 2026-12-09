@@ -78,7 +78,7 @@ function drawCorpses(t,vx0,vx1){
   if(c.t==='jelly')X.scale(1+c.roll*.25,1-c.roll*.35);
   else{X.rotate(c.ang);X.scale(1,Math.cos(c.roll*Math.PI));X.rotate(-c.ang)}
   X.translate(-c.x,-c.y);
-  drawMon(m,c.t0);X.restore()}
+  drawMon(m,c.t===('jelly')?c.t0+S.t*.25:c.t0);X.restore()}
  MDEAD=false;
  if(S.gibs)for(const g of S.gibs)if(g.x>vx0-100&&g.x<vx1+100)drawGib(g);
  X.globalAlpha=1}

@@ -242,7 +242,7 @@ function drawChar(c,t){
  if(c.swim){X.translate(0,-20);X.rotate(clamp(c.vx/160,-1,1)*.9);X.translate(0,20)}
  const low=!c.station&&!c.out&&!c.swim&&!c.climb&&ROOMS[c.room].ht<3;
  const crouch=low?7:!c.swim&&!c.climb&&c.act&&c.using&&c.using[1]>c.y-22?5:0;if(crouch)X.translate(0,crouch);
- X.scale(c.face,1);
+ X.scale(c.face,1);if(c.climb){X.translate(0,-Math.abs(Math.sin(c.y/24*Math.PI))*1.5);X.rotate(.05)}
  const mv=Math.abs(c.vx)>12||(c.climb||c.swim)&&Math.abs(c.vy)>8,w=Math.sin(c.anim*1.3)*(mv?1:0),br=Math.sin(t*2+c.id)*.6;
  const body=suit?'#bb7042':CREW_PALETTE[c.role]||ro.c,pants=suit?'#6b5144':c.role==='med'?'#50676d':'#303f49',arm=body;
  // Контактная тень и снаряжение за телом; координаты скелета остаются прежними.
@@ -252,14 +252,15 @@ function drawChar(c,t){
  // ноги
  let la1=-w*.55,la2=Math.max(0,w)*.7+.12,ra1=w*.55,ra2=Math.max(0,-w)*.7+.12;
  const lb=c.lb,fL=lb.ll.fr||lb.rl.fr;if(fL&&mv&&!(lb.ll.sp||lb.rl.sp)){ra1=w*.25;ra2=.05}
- if(c.climb){la1=-.3+w*.5;ra1=-.3-w*.5;la2=.9;ra2=.9}
+ const cs=c.climb?Math.sin(c.y/24*Math.PI):0,cp=Math.max(0,cs),cn=Math.max(0,-cs);
+ if(c.climb){la1=.15+.75*cp;la2=-(.15+1.5*cp);ra1=.15+.75*cn;ra2=-(.15+1.5*cn)}
  if(c.swim){la1=.2+w*.4;ra1=.2-w*.4;la2=.3;ra2=.3}
  if(low){la1=1.03+w*.06;ra1=.86+w*.06;la2=2.2;ra2=2.14}
  const[rfx,rfy]=limb(-1,-19,ra1,10,-ra2,10,suit?6:4.5,shade(pants,.8));if(!c.swim)boot(rfx,rfy,suit?'#3a3a3a':'#1e1e22');
  const legMark=(L,x0,a1,fx,fy)=>{if(L.fr||L.bd>0||L.bl>0){X.strokeStyle=L.fr&&L.sp?'#e8dcc0':L.bd>0?'#f4f0e8':'#b02020';X.lineWidth=L.sp?3:2.2;X.beginPath();X.moveTo(x0+Math.sin(a1)*10,-19+Math.cos(a1)*10);X.lineTo(fx,fy);X.stroke()}};legMark(lb.rl,-1,ra1,rfx,rfy);
  const act=c.act||c.punch>0;c.punch=Math.max(0,(c.punch||0)-.016);
  // задняя рука
- let ba1=c.climb?Math.PI-.4-w*.6:-w*.45+.08,ba2=c.climb?.4:.3+br*.05;
+ let ba1=c.climb?Math.PI-.2-.5*cp:-w*.45+.08,ba2=c.climb?-(.1+1.1*cp):.3+br*.05;
  if(c.swim){ba1=1.2-w*.6;ba2=.4}
  if(it&&!c.climb&&!c.swim&&(it.k==='harp'||it.k==='weld'||it.k==='ext')){ba1=.9;ba2=.7}
  {const[hx2,hy2]=limb(-2,-32,ba1,8,ba2,8,suit?5.5:4,shade(arm,.75));cap(hx2,hy2,suit?3:2.4,suit?'#555':shade(c.skin,.85))}
@@ -313,7 +314,7 @@ function drawChar(c,t){
  X.restore();X.translate(0,hb*.5);
  // передняя рука и предмет
  let a1,a2;
- if(c.climb){a1=Math.PI+.4+w*.6;a2=.4}
+ if(c.climb){a1=Math.PI-.2-.5*cn;a2=-(.1+1.1*cn)}
  else if(c.swim){a1=1.3+w*.6;a2=.3}
  else if(act&&c.using){const dx=(c.using[0]-c.x)*c.face-2,dy=c.using[1]-c.y+32;a1=Math.atan2(dx,dy);a2=0}
  else if(c.punch>0){a1=1.57;a2=0}
@@ -340,7 +341,7 @@ function ragStep(c){const R=c.rag,p=R.p;let fl,L0,R0,surf=1e9;if(!c.out){const r
   q.x+=Math.sin(S.sub.p)*(c.out?0:.02);}
  for(let k=0;k<4;k++){for(const[a,b,l]of RB){const A=p[a],B=p[b],dx=B.x-A.x,dy=B.y-A.y,d=hyp(dx,dy)||1,df=(d-l)/d*.5;A.x+=dx*df;A.y+=dy*df;B.x-=dx*df;B.y-=dy*df}
   if(c.dragBy){const D=c.dragBy;p[1].x=D.x-D.face*10;p[1].y=D.y-26}
-  for(const q of p){if(q.y>fl-1.5){q.y=fl-1.5;q.ox+=(q.x-q.ox)*.35}if(q.x<L0)q.x=L0;if(q.x>R0)q.x=R0;if(q.y<(c.out?-1e9:ROOMS[c.room].top+3))q.y=ROOMS[c.room].top+3}}
+  for(const q of p){if(q.y>fl-1.5){q.y=fl-1.5;q.ox+=(q.x-q.ox)*.35}if(q.x<L0){const v=q.x-q.ox;q.x=L0;q.ox=L0+v*.45}if(q.x>R0){const v=q.x-q.ox;q.x=R0;q.ox=R0+v*.45}if(q.y<(c.out?-1e9:ROOMS[c.room].top+3))q.y=ROOMS[c.room].top+3}}
  const cx=p[2].x,cy=p[2].y;if(hyp(cx-c.x,cy-(c.y-10))>60){c.rag=mkRag(c)}}
 function drawRag(c,t){if(!c.rag)c.rag=mkRag(c);ragStep(c);const p=c.rag.p,ro=ROLES[c.role],suit=c.suit,body=suit?'#cf6a1e':ro.c,pants=suit?'#a8551a':shade(ro.c==='#e8eef0'?'#8898a8':ro.c,.55);
  const seg=(a,b,w,col)=>{X.lineCap='round';X.strokeStyle=OL;X.lineWidth=w+2.5;X.beginPath();X.moveTo(p[a].x,p[a].y);X.lineTo(p[b].x,p[b].y);X.stroke();X.strokeStyle=col;X.lineWidth=w;X.stroke()};
