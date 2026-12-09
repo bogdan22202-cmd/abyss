@@ -20,13 +20,13 @@ const ROOMS=[
 ].map(a=>{const r={n:a[0],x0:a[1],x1:a[2],y0:a[3],y1:a[4],box:a[5],bal:!!a[6]};r.wd=r.x1-r.x0+1;r.ht=r.y1-r.y0+1;r.vol=r.wd*r.ht;r.floor=(r.y1+1)*T;r.top=r.y0*T;r.cx=(r.x0+r.x1+1)/2*T;r.L=r.x0*T;r.R=(r.x1+1)*T;r.nc=r.wd*4;return r});
 
 const IT={
- weld:{n:'Сварочный аппарат',s:'Сварка',d:'Заваривает пробоины в корпусе. Тратит горючее: перетащи на сварку баллон с горючим.',c:'#ffb84a'},
+ weld:{n:'Сварочный аппарат',s:'Сварка',d:'Заваривает пробоины и двери; дугой можно обжечь тварь вплотную. Работает от аккумулятора: перетащи заряженный на сварку — разряженный вернётся к тебе.',c:'#ffb84a'},
  wrench:{n:'Гаечный ключ',s:'Ключ',d:'Чинит механику: двигатель, насосы, балласт, реактор.',c:'#b8c4c8'},
  screw:{n:'Отвёртка',s:'Отвёртка',d:'Чинит электрику: щиты, пульты, генератор O₂, аккумулятор. Сгоревший щит требует провод в инвентаре.',c:'#e8c840'},
  ext:{n:'Огнетушитель',s:'Огнетуш.',d:'Держи «Действие», чтобы тушить пожар в отсеке.',c:'#e03a3a'},
  suit:{n:'Водолазный скафандр',s:'Скафандр',d:'Защищает от давления и воды, светит фонарём. Дышит из баллона внутри: перетащи баллон на скафандр.',c:'#ff8c2a'},
  tank:{n:'Баллон O₂',s:'Баллон O₂',d:'Кислород для скафандра. Пустые баллоны заправляются в заправщике в шлюзе.',c:'#4a9cff'},
- fuel:{n:'Баллон с горючим',s:'Горючее',d:'Заправка для сварочного аппарата: перетащи на сварку.',c:'#ff6a2a'},
+ fuel:{n:'Аккумулятор',s:'Аккумулятор',d:'Питание для сварочного аппарата и фонаря: перетащи на прибор — разряженный вернётся. Заряжается в зарядной станции (Реакторная).',c:'#6ac84a'},
  rod:{n:'Топливный стержень',s:'Стержень',d:'Топливо реактора. Клади в гнёзда реактора.',c:'#6cc94a'},
  med:{n:'Аптечка',s:'Аптечка',d:'+35 здоровья, останавливает кровь, приводит в сознание. Действие — лечит ближайшего раненого или тебя.',c:'#f0f0f0',st:3},
  band:{n:'Бинт',s:'Бинт',d:'Останавливает кровотечение, +10 здоровья.',c:'#e8e0d0',st:6},
@@ -59,7 +59,10 @@ const IT={
  card_gun:{n:'Ключ-карта стрелка',s:'Карта стр.',d:'Арсенал и склад боеприпасов.',c:'#5ab05a'},
  crate:{n:'Ящик с грузом',s:'Груз',d:'Груз по заданию. Довези до станции сухим: в воде портится.',c:'#a8803a'},
  art:{n:'Древний артефакт',s:'Артефакт',d:'Странный светящийся предмет со дна. Учёные станции хорошо заплатят.',c:'#c86bff'},
- light:{n:'Фонарь',s:'Фонарь',d:'Светит, пока в руке.',c:'#ffe066'},
+ light:{n:'Фонарь',s:'Фонарь',d:'Светит, пока в руке. Тратит заряд аккумулятора — перетащи на фонарь заряженный.',c:'#ffe066'},
+ cutter:{n:'Кислородный резак',s:'Резак',d:'Режет двери (даже запертые) и обжигает тварей вплотную. Работает на баллоне сжатого кислорода: перетащи баллон на резак.',c:'#d86a2a'},
+ oxy:{n:'Баллон сжатого кислорода',s:'Кислород',d:'Для резака. ВЗРЫВООПАСЕН: в огне может рвануть, повредив корпус и людей рядом. Продаётся только на шахтёрских аванпостах.',c:'#e8e8e8'},
+ pipe:{n:'Кусок трубы',s:'Труба',d:'Тяжёлый обрезок трубы: бьёт сильнее кулака, громко стучит по металлу.',c:'#8a9096'},
  pistol:{n:'Пистолет',s:'Пистолет',d:'Огнестрельное оружие для боя внутри лодки. 12 патронов, точный одиночный выстрел. Заряжается патронами 9 мм (перетащи их на пистолет). Под водой не стреляет.',c:'#4a5056'},
  smg:{n:'Пистолет-пулемёт',s:'ПП',d:'Автоматическое оружие охраны: держи «Огонь» — очередь. 30 патронов 9 мм. Под водой не стреляет.',c:'#3a4046'},
  rounds:{n:'Патроны 9 мм',s:'Патроны 9мм',d:'Для пистолета и пистолета-пулемёта.',c:'#d0a040',st:30},
@@ -83,7 +86,7 @@ const ROLES={
  pris:{n:'Заключённый',c:'#e07020',d:'',hat:'none'},
  sec:{n:'Охранник',c:'#4a5266',d:'Шокер и пистолет-пулемёт: твари и беглецы внутри лодки',hat:'sec'}
 };
-const DN={locker:'Шкаф',fridge:'Холодильник',o2fill:'Заправщик O₂',airlock:'Пульт шлюза',loader:'Заряжатель орудий',turret:'Пульт орудий',nav:'Навигация и сонар',engine:'Двигатель',bat:'Аккумулятор',reactor:'Реактор',o2:'Генератор O₂',pump:'Трюмные насосы',med:'Медшкаф',balA:'Насос балласта (корма)',balB:'Насос балласта (нос)',cargo:'Грузовой ящик',fab:'Фабрикатор',magazine:'Боекомплект',firectl:'Пульт управления огнём',bilge:'Сточная цистерна',box:'Электрощит'};
+const DN={locker:'Шкаф',charger:'Зарядная станция',fridge:'Холодильник',o2fill:'Заправщик O₂',airlock:'Пульт шлюза',loader:'Заряжатель орудий',turret:'Пульт орудий',nav:'Навигация и сонар',engine:'Двигатель',bat:'Аккумулятор',reactor:'Реактор',o2:'Генератор O₂',pump:'Трюмные насосы',med:'Медшкаф',balA:'Насос балласта (корма)',balB:'Насос балласта (нос)',cargo:'Грузовой ящик',fab:'Фабрикатор',magazine:'Боекомплект',firectl:'Пульт управления огнём',bilge:'Сточная цистерна',box:'Электрощит'};
 const REC=[['mask',1,20],['jug',1,20],['band',3,15],['suture',2,25],['plasma',1,40],['abx',2,30],['heat',2,15],['splint',2,20],['gel',2,25],['anti',2,30],['morph',2,30],['adr',1,40],['wire',2,20],['fuel',1,30],['spear',6,25],['ammo',1,45],['med',1,40],['tank',1,35],['ext',1,40],['rod',1,100]];
 const SLOTS=[['cap','cap',4],['eng','eng',6],['mech','mech',5],['med','med',9],['eng2','eng',5],['mech2','mech',13],['med2','med',9],['g0','gun',3,0],['g1','gun',17,1],['g2','gun',4,2],['g3','gun',1,3],['sec','sec',18]];
 const DEFN=['Орлов','Вера','Тимур','Лиза','Глеб','Роман','Майя','Гордей','Савва','Ника','Захар','Мирон'];
@@ -107,7 +110,8 @@ function drawIcon(g,k,s){
  case'screw':g.translate(24,24);g.rotate(-.8);g.fillStyle=gr(-6,0,6,0,'#ffe066','#c89a1a');g.beginPath();g.roundRect(-6,4,12,18,5);g.fill();ol();g.fillStyle='#e03a3a';g.fillRect(-6,10,12,4);g.fillStyle='#c8d0d4';g.fillRect(-1.5,-20,3,24);g.strokeStyle='#0a1418';g.lineWidth=1;g.strokeRect(-1.5,-20,3,24);break;
  case'ext':g.fillStyle=gr(12,0,30,0,'#ff6a6a','#a81818');g.beginPath();g.roundRect(13,12,18,32,7);g.fill();ol();g.fillStyle='#eee';g.fillRect(15,24,14,8);g.fillStyle='#222';g.fillRect(18,6,8,7);g.strokeStyle='#222';g.lineWidth=3;g.beginPath();g.moveTo(26,9);g.quadraticCurveTo(38,10,36,22);g.stroke();break;
  case'suit':g.fillStyle=gr(0,20,0,46,'#ff9a3a','#b04a10');g.beginPath();g.roundRect(10,22,28,22,8);g.fill();ol();g.fillStyle=gr(0,4,0,26,'#e8eef0','#8a9aa0');g.beginPath();g.arc(24,16,12,0,7);g.fill();ol();g.fillStyle='#1b3a44';g.beginPath();g.ellipse(26,16,7,7.5,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.ellipse(23,13,2.5,3.5,.4,0,7);g.fill();g.fillStyle='#c9a227';g.fillRect(12,24,24,3);break;
- case'tank':case'fuel':g.fillStyle=k==='tank'?gr(14,0,34,0,'#7ab8ff','#2a5ab8'):gr(14,0,34,0,'#ff9a5a','#b83a10');g.beginPath();g.roundRect(15,10,18,34,8);g.fill();ol();g.fillStyle='#444';g.fillRect(20,4,8,7);g.fillStyle='#fff';g.font='700 10px Inter';g.textAlign='center';g.fillText(k==='tank'?'O₂':'Г',24,31);break;
+ case'fuel':g.fillStyle=gr(12,0,36,0,'#4a5458','#22282a');g.beginPath();g.roundRect(12,12,24,30,4);g.fill();ol();g.fillStyle='#8a9498';g.fillRect(19,7,10,6);g.fillStyle='#6ac84a';g.fillRect(16,18,16,4);g.fillRect(16,25,16,4);g.fillRect(16,32,16,4);g.fillStyle='#ffe066';g.beginPath();g.moveTo(26,14);g.lineTo(20,25);g.lineTo(24,25);g.lineTo(21,36);g.lineTo(29,22);g.lineTo(25,22);g.closePath();g.globalAlpha=.85;g.fill();g.globalAlpha=1;break;
+ case'tank':g.fillStyle=k==='tank'?gr(14,0,34,0,'#7ab8ff','#2a5ab8'):gr(14,0,34,0,'#ff9a5a','#b83a10');g.beginPath();g.roundRect(15,10,18,34,8);g.fill();ol();g.fillStyle='#444';g.fillRect(20,4,8,7);g.fillStyle='#fff';g.font='700 10px Inter';g.textAlign='center';g.fillText(k==='tank'?'O₂':'Г',24,31);break;
  case'rod':g.translate(24,24);g.rotate(-.6);g.shadowColor='#6eff6a';g.shadowBlur=10;g.fillStyle=gr(-5,0,5,0,'#a0ff8a','#2a8a2a');g.fillRect(-5,-16,10,32);g.shadowBlur=0;g.strokeStyle='#0a1418';g.lineWidth=2;g.strokeRect(-5,-16,10,32);g.fillStyle='#8a9aa0';g.fillRect(-7,-20,14,6);g.fillRect(-7,14,14,6);break;
  case'med':g.fillStyle=gr(0,10,0,42,'#ffffff','#c8d0d4');g.beginPath();g.roundRect(8,12,32,26,4);g.fill();ol();g.fillStyle='#e03a4a';g.fillRect(21,16,6,18);g.fillRect(15,22,18,6);g.fillStyle='#888';g.fillRect(19,8,10,5);break;
  case'band':g.fillStyle=gr(0,12,0,38,'#fffaf0','#c8bca8');g.beginPath();g.ellipse(24,26,14,12,0,0,7);g.fill();ol();g.fillStyle='#d8ccb8';g.beginPath();g.ellipse(24,26,5,4,0,0,7);g.fill();g.fillStyle='#fffaf0';g.fillRect(34,22,10,8);break;
@@ -144,6 +148,9 @@ function drawIcon(g,k,s){
  case'can':g.fillStyle=gr(12,0,36,0,'#e0e6ea','#7a868c');g.beginPath();g.roundRect(13,12,22,28,3);g.fill();ol();g.fillStyle='#c8402a';g.fillRect(13,19,22,13);g.fillStyle='#fff';g.font='700 6px Inter';g.textAlign='center';g.fillText('МЯСО',24,28);g.strokeStyle='#5a6266';g.lineWidth=1;g.beginPath();g.ellipse(24,13,10,2.5,0,0,7);g.stroke();break;
  case'vest':g.fillStyle=gr(0,8,0,42,'#6a7458','#323a28');g.beginPath();g.moveTo(12,8);g.lineTo(20,8);g.lineTo(24,14);g.lineTo(28,8);g.lineTo(36,8);g.lineTo(40,20);g.lineTo(38,42);g.lineTo(10,42);g.lineTo(8,20);g.closePath();g.fill();ol();g.fillStyle='#262c20';g.fillRect(14,22,8,8);g.fillRect(26,22,8,8);g.fillRect(14,32,20,5);break;
  case'helmet':g.fillStyle=gr(0,10,0,36,'#7a8060','#3a3e2c');g.beginPath();g.ellipse(24,28,17,14,0,Math.PI,0);g.lineTo(43,30);g.lineTo(5,30);g.closePath();g.fill();ol();g.fillStyle='rgba(140,200,255,.55)';g.fillRect(12,28,24,5);g.fillStyle='#2a2e22';g.fillRect(22,14,4,6);break;
+ case'cutter':g.translate(24,26);g.rotate(-.35);g.fillStyle=gr(0,-6,0,6,'#e08040','#904010');g.beginPath();g.roundRect(-18,-5,22,10,3);g.fill();ol();g.fillStyle='#5a6268';g.fillRect(4,-3,14,6);g.fillStyle='#c8d0d4';g.fillRect(18,-1.5,6,3);g.fillStyle='#ffd080';g.beginPath();g.moveTo(24,0);g.lineTo(30,-3);g.lineTo(30,3);g.fill();g.strokeStyle='#333';g.lineWidth=2;g.beginPath();g.moveTo(-14,5);g.quadraticCurveTo(-14,16,-4,16);g.stroke();break;
+ case'oxy':g.fillStyle=gr(14,0,34,0,'#f4f4f4','#9aa0a4');g.beginPath();g.roundRect(15,10,18,34,8);g.fill();ol();g.fillStyle='#2a5ab8';g.fillRect(15,18,18,5);g.fillStyle='#444';g.fillRect(20,4,8,7);g.fillStyle='#c82a2a';g.font='700 9px Inter';g.textAlign='center';g.fillText('O₂',24,36);g.fillStyle='#ffd040';g.beginPath();g.moveTo(24,25);g.lineTo(28,31);g.lineTo(20,31);g.fill();break;
+ case'pipe':g.translate(24,24);g.rotate(-.7);g.fillStyle=gr(0,-5,0,5,'#b8c0c4','#5a6268');g.fillRect(-20,-5,40,10);g.strokeStyle='#0a1418';g.lineWidth=2;g.strokeRect(-20,-5,40,10);g.fillStyle='#2a3034';g.beginPath();g.ellipse(20,0,2.5,5,0,0,7);g.fill();g.fillStyle='rgba(120,60,20,.5)';g.fillRect(-8,-5,6,10);break;
  }
  g.restore();
 }

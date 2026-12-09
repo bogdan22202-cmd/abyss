@@ -59,6 +59,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('bilge',13,16,{px:ROOMS[13].R-35,box:2,tool:'m'}),
   dv('engine',5,3,{box:2,tool:'m',px:4*T}),
   dv('bat',6,10,{box:-1,tool:'e',charge:60,rate:10}),
+  dv('charger',6,15,{px:ROOMS[6].R-16,box:2,tool:'e',cont:{n:4,acc:['fuel'],items:[mk('fuel'),Object.assign(mk('fuel'),{v:40})]}}),
   dv('reactor',6,13,{tool:'m',cont:{n:4,acc:['rod'],items:[rodA,rodB]}}),
   dv('o2',8,24,{box:3,tool:'e'}),
   dv('pump',13,12,{px:ROOMS[13].L+30,box:2,tool:'m',serve:[13,11,6,7]}),dv('pump',14,31,{box:3,tool:'m',serve:[14,17,8]}),
@@ -75,7 +76,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('pump',22,58,{px:ROOMS[22].R-18,box:5,tool:'m',serve:[22,21,20],small:1}),
   dv('locker',20,53,{cont:{n:14,items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo'),mk('shells',12),mk('shells',12),mk('rounds',30),mk('rounds',30),mk('spear',12),mk('spear',12)]}}),
   dv('locker',20,57,{cont:{n:10,items:[mk('ammo'),mk('ammo'),mk('shotgun'),mk('smg'),mk('pistol'),mk('harp'),mk('baton')]}}),
-  dv('locker',17,27,{px:ROOMS[17].R-16,cont:{n:10,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw')]}})];
+  dv('locker',17,27,{px:ROOMS[17].R-16,cont:{n:12,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw'),mk('cutter'),mk('oxy'),mk('pipe')]}})];
  const boxes=[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29],['Щит Д',4,45],['Щит Е',18,45]].map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:ROOMS[b[1]].top+30,cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
  boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;boxes[4].px=ROOMS[4].R-16;boxes[5].px=ROOMS[18].L+16;
  if(!RUN&&!dock)RUN={b:['shelf','shelf'],len:19000+lvl*2500,dg:1+lvl*.12,dest:-1};
@@ -166,6 +167,21 @@ function pushOut(p,rad){const[lx,ly]=W2L(p.x,p.y),d=sdSub(lx,ly);if(d>=rad)retur
 // тварь заплывает внутрь через пробоину: короткий рывок от наружной стороны обшивки в отсек
 function swimIn(h,o){const cx=(h.x+.5)*T,cy=(h.y+.5)*T,sx=cx+h.nx*T*.6,sy=cy+h.ny*T*.6+10,R=ROOMS[h.room],tx=clamp(cx-h.nx*T*1.2,R.L+12,R.R-12),ty=h.ny>0?R.floor:h.ny<0?R.top+30:clamp(cy+12,R.top+20,R.floor);
  burst(S.pl,cx,cy,'#9fd8ff',14,120);return Object.assign({x:sx,y:sy,vx:(tx-sx)/.45,vy:(ty-sy)/.45,enterT:.45,room:h.room,cd:.5,flash:0,ph:0},o)}
+// взрывоопасные баллоны (кислород для резака сильнее, воздушные слабее) рвутся в огне
+const BOOMK={oxy:1,tank:.55};
+function boomCheck(){ROOMS.forEach((r,i)=>{const f=S.rs[i].fire;if(f<.25)return;const C=[];
+  for(const d of S.dev)if(d.r===i&&d.cont)d.cont.items.forEach(it=>{if(BOOMK[it.k])C.push({ci:d.cont.items,it,x:d.px,y:d.py-30})});
+  for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){for(const a of[c.belt,c.bag])a.forEach((it,j)=>{if(it&&BOOMK[it.k])C.push({a,j,it,x:c.x,y:c.y-24})});if(c.suit&&c.suit.tank&&c.suit.tank.v>5&&f>.6)C.push({suit:c.suit,it:c.suit.tank,x:c.x,y:c.y-24})}
+  for(const q of S.items){const rr=S.ra[Math.floor((q.y-4)/T)]&&S.ra[Math.floor((q.y-4)/T)][Math.floor(q.x/T)];if(rr===i&&BOOMK[q.it.k])C.push({item:q,it:q.it,x:q.x,y:q.y})}
+  for(const e of C){if(Math.random()>f*.09*(e.it.v>10?1:.3))continue;const pw=BOOMK[e.it.k]*(.4+e.it.v/170);if(e.suit)e.suit.tank=null;else if(e.item)e.item.dead=1;else if(e.ci)e.ci.splice(e.ci.indexOf(e.it),1);else e.a[e.j]=null;explode(i,e.x,e.y,pw);invDirty=1;break}});
+ S.items=S.items.filter(q=>!q.dead)}
+function explode(room,x,y,pw){sfx('boom',1);shake=Math.max(shake,.5+pw*.6);burst(S.pl,x,y,'#ffb050',50,260*pw);burst(S.pl,x,y,'#fff4c0',20,160);S.rs[room].fire=Math.min(1,S.rs[room].fire+.3*pw);S.rs[room].smoke=Math.min(1,(S.rs[room].smoke||0)+.4);
+ for(const c of S.crew)if(!c.dead&&!c.out){const d=hyp(c.x-x,c.y-24-y);if(d<110*pw+30)hurt(c,(55*pw)*(1-d/(110*pw+40)),{burn:30*pw,bleed:.6,kx:c.x-x,all:1})}
+ for(const h of S.hull){const d=hyp((h.x+.5)*T-x,(h.y+.5)*T-y);if(d<70*pw+20)dmgTile(h,60*pw*(1-d/(70*pw+40)))}
+ for(const d of S.dev)if(d.r===room&&hyp(d.px-x,d.py-30-y)<90*pw+20)d.cond=Math.max(0,d.cond-40*pw);
+ for(const d of S.doors){const dx=(d.x+.5)*T,dy=d.v?(d.y0+d.y1+1)/2*T:(d.y0+.5)*T;if(hyp(dx-x,dy-y)<80*pw+20){d.hp=Math.max(0,d.hp-60*pw);if(d.hp<=0){d.broken=true;d.open=true}}}
+ for(const m of S.inside)if(hyp(m.x-x,m.y-y)<100*pw+20)m.hp-=80*pw;
+ toast('Взрыв баллона: '+ROOMS[room].n+'!');radio(null,'Взрыв в отсеке «'+ROOMS[room].n+'»!','boom'+room,5)}
 function nearHullL(lx,ly){let best=null,bd=1e9;for(const h of S.hull){if(!h.nx&&!h.ny)continue;const d=hyp(lx-(h.x+.5)*T,ly-(h.y+.5)*T);if(d<bd){bd=d;best=h}}return best}
 function dmgTile(h,a){if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
  for(let i=0;i<8;i++)S.pw.push({x:wx,y:wy,vx:rnd(-80,80),vy:rnd(-80,80),l:.6,c:'#c8d4d8',s:2});
@@ -309,6 +325,9 @@ function update(dt){
   if(c.hp<=0){c.dead=true;sfx('death');c.hp=0;if(c.drag){c.drag.dragBy=null;c.drag=null}toast(c.bot?c.name+' погиб(ла)':'Ты погиб');if(!c.bot){const al=S.crew.filter(q=>!q.dead&&!q.pris);if(!al.length)return end(false,'Весь экипаж погиб');S.pick=true;if(typeof showPick==='function')showPick()}}
  }
  if(S.docked&&typeof ST!=='undefined'&&ST&&ST.drain>0)stDrainTick(dt);
+  for(const d of S.dev)if(d.k==='charger'){const e=eff(d);if(e>0)for(const q of d.cont.items)q.v=Math.min(100,q.v+4*e*dt)}
+ for(const c of S.crew){const it=held(c);if(it&&it.k==='light'&&it.v>0&&!c.dead)it.v=Math.max(0,it.v-.3*dt)}
+ S.boomT=(S.boomT||0)-dt;if(S.boomT<=0){S.boomT=.5;boomCheck()}
  // --- твари
  while(S.spawns.length&&cx>S.spawns[0].x-1700){const s=S.spawns.shift();
   s.g.forEach(t=>{if(s.boss){const x=cx+1500,c=tAt(S.ter.C,x),f=tAt(S.ter.F,x);spawnMon('levi',x,(c+f)/2);const m=S.mons[S.mons.length-1];m.boss=true;m.qboss=!!s.qboss;m.hp=m.mhp=m.hp*1.7;toast('Сонар: цель охоты — Матёрый Пастырь!');return}const behind=t!=='levi'&&Math.random()<.25,x=cx+(behind?-rnd(1100,1400):rnd(1200,1600)),c=tAt(S.ter.C,x),f=tAt(S.ter.F,x);spawnMon(t,x,rnd(c+60,f-60))});
@@ -407,7 +426,13 @@ function nearTile(c,reach){let b=null,bd=reach;for(const h of S.hull){if(h.hp>=1
 function spark(c,x,y,col){(c.out?S.pw:S.pl).push(c.out?(()=>{const[wx,wy]=L2W(x,y);return{x:wx,y:wy,vx:rnd(-90,90),vy:rnd(-90,30),l:.3,c:col,s:2}})():{x,y,vx:rnd(-90,90),vy:rnd(-90,30),l:.3,c:col,s:2,g:1})}
 function action(c,dt){
  const it=held(c),k=it&&it.k;c.using=null;
- if(k==='weld'){if(it.v<=0){if(!c.bot)toast('В сварке нет горючего — перетащи на неё баллон с горючим','wf');return}
+ if(k==='cutter'){if(c.out){if(!c.bot)toast('Под водой резак не горит','cto');c.act=false;return}if(it.v<=0){if(!c.bot)toast('Резак пуст — перетащи на него баллон сжатого кислорода','ct0');c.act=false;return}
+  const ax=c.aim?c.aim[0]:c.x+c.face*30,ay=c.aim?c.aim[1]:c.y-24;c.using=[ax,ay];it.v=Math.max(0,it.v-3*dt);if(Math.random()<.9)spark(c,ax+rnd(-4,4),ay+rnd(-6,6),'#ffb050');
+  for(const m of S.inside)if(hyp(m.x-ax,m.y-8-ay)<26){m.hp-=26*dt;m.flash=1}for(const q of S.crew)if(q!==c&&!q.dead&&!q.out&&hyp(q.x-ax,q.y-24-ay)<20)hurt(q,14*dt,{burn:20*dt});
+  let dr=null,bd2=40;for(const d of S.doors){if(d.broken||d.outer||c.out)continue;const dx=(d.x+.5)*T,dy=d.v?(d.y0+d.y1+1)/2*T:(d.y0+.5)*T;const q=hyp(dx-ax,dy-ay);if(q<bd2&&boxDist(c,dx,dy)<60){bd2=q;dr=d}}
+  if(dr){dr.hp=Math.max(0,dr.hp-12*dt);c.using=[(dr.x+.5)*T,dr.v?(dr.y0+dr.y1+1)/2*T:(dr.y0+.5)*T];if(dr.hp<=0){dr.broken=true;dr.open=true;dr.lock=null;toast('Дверь прорезана');sfx('slam')}}return}
+ if(k==='weld'&&it.v>0&&!c.out){const ax=c.aim?c.aim[0]:c.x+c.face*24,ay=c.aim?c.aim[1]:c.y-20;for(const m of S.inside)if(hyp(m.x-ax,m.y-8-ay)<24){m.hp-=16*dt;m.flash=1}}
+ if(k==='weld'){if(it.v<=0){if(!c.bot)toast('Аккумулятор сварки сел — перетащи на неё заряженный аккумулятор','wf');return}
   {let dr=null,bd2=c.aim?26:40;for(const d of S.doors){if(d.hp>=100||c.out)continue;const dx=(d.x+.5)*T,dy=(d.y0+d.y1+1)/2*T;const q=c.aim?hyp(dx-c.aim[0],dy-c.aim[1]):boxDist(c,dx,dy);if(q<bd2&&boxDist(c,dx,dy)<50){bd2=q;dr=d}}
    if(dr&&(c.aim||!nearTile(c,50))){dr.hp=Math.min(100,dr.hp+22*skill(c,'weld')*dt);it.v=Math.max(0,it.v-1.2*dt);c.using=[(dr.x+.5)*T,(dr.y0+dr.y1+1)/2*T];if(Math.random()<.7)spark(c,c.using[0]+rnd(-6,6),c.using[1]+rnd(-20,20),'#ffd36b');if(dr.hp>=100&&dr.broken){dr.broken=false;toast('Дверь заварена и снова закрывается')}return}}
   let h;if(c.aim){h=null;let bd=30;for(const q of S.hull){if(q.hp>=100)continue;const qx=(q.x+.5)*T,qy=(q.y+.5)*T,da=hyp(qx-c.aim[0],qy-c.aim[1]);if(da<bd&&boxDist(c,qx,qy)-12<(c.out?44:60)){bd=da;h=q}}
@@ -448,13 +473,18 @@ function action(c,dt){
    S.lshots.push({x:c.x+c.face*12,y:c.y-24,vx:ax*600,vy:ay*600,l:.8,dmg:25,by:c.id})}
   if(!c.bot)c.act=false;return}
  if(k==='suit'){wear(c,c.hand);c.act=false;return}
- if(k&&!c.bot&&['tank','fuel','spear','rod','ammo','wire'].includes(k)){toast({tank:'Перетащи баллон на скафандр в инвентаре',fuel:'Перетащи горючее на сварку в инвентаре',spear:'Перетащи гарпуны на ружьё в инвентаре',rod:'Стержень кладут в гнездо реактора',ammo:'Снаряды кладут в заряжатель в орудийной',wire:'Провод нужен для ремонта сгоревшего щита'}[k],'hint'+k);c.act=false;return}
- melee(c,8);
+ if(k&&!c.bot&&['tank','fuel','oxy','spear','rod','ammo','wire'].includes(k)){toast({tank:'Перетащи баллон на скафандр в инвентаре',fuel:'Перетащи аккумулятор на сварку или фонарь в инвентаре',oxy:'Перетащи баллон кислорода на резак в инвентаре',spear:'Перетащи гарпуны на ружьё в инвентаре',rod:'Стержень кладут в гнездо реактора',ammo:'Снаряды кладут в заряжатель в орудийной',wire:'Провод нужен для ремонта сгоревшего щита'}[k],'hint'+k);c.act=false;return}
+ melee(c,k==='pipe'?16:8);
 }
+// стук по металлу: дверь или стена рядом — звон (труба, дубинка, ключ) или глухой стук рукой
+function knockMetal(c){const it=held(c),hard=it&&['pipe','baton','wrench','weld','cutter','harp','shotgun','pistol','smg'].includes(it.k);let near=false;
+ for(const d of S.doors){const dx=(d.x+.5)*T,dy=d.v?(d.y0+d.y1+1)/2*T:(d.y0+.5)*T;if(Math.abs(dx-c.x)<30&&Math.abs(dy-(c.y-24))<50){near=true;d.knock=S.t;break}}
+ if(!near){const tx=Math.floor((c.x+c.face*14)/T),ty=Math.floor((c.y-24)/T);near=solidIn(tx,ty)}
+ if(near){sfx(hard?'clang':'thud',hard?.7:.4);spark(c,c.x+c.face*14,c.y-26,hard?'#ffe0a0':'#c8c8c8');S.noise=Math.max(S.noise||0,hard?1:.5)}}
 function melee(c,dmg,stun){if(c.cd>0)return;c.cd=stun?.6:.5;let b=null,bd=48;for(const m of S.inside){const q=hyp(m.x-c.x,m.y-7-(c.y-22));if(q<bd){bd=q;b=m}}
  for(const q of S.crew)if(q.pris&&!q.dead&&q.pst==='esc'&&!c.pris&&!c.out&&!q.out){const dd=hyp(q.x-c.x,q.y-c.y);if(dd<44){c.punch=.2;hurt(q,dmg*.6,{kind:'bite'});const it=held(c);if(stun&&it&&it.v>=10){it.v-=10;q.stunT=2.5;q.will=(q.will||100)-40;burst(S.pl,q.x,q.y-30,'#a8c8ff',14,140);sfx('zap')}else{q.will=(q.will||100)-12;sfx('hit')}if(c.bot)say(c,pick(['Стоять!','На место!','Лежать!']));return}}
  if(c.out){const[wx,wy]=L2W(c.x,c.y-22);for(const m of S.mons){const q=hyp(m.x-wx,m.y-wy);if(q<bd+MT[m.t].r){bd=q;b=m}}}
- c.punch=.2;if(b){dmg*=1+.1*lvOf(c,'f');b.hp-=dmg;gain(c,'f',b.hp<=0?6:1);b.flash=1;burst(c.out?S.pw:S.pl,b.x,b.y,'#c86bff',6,80);const it=held(c);if(stun&&it&&it.v>=10){it.v-=10;b.stun=b.kind===undefined&&b.t?1.3:b.kind==='crawl'?1.8:3.2;b.zapfx=.4;burst(c.out?S.pw:S.pl,b.x,b.y-6,'#a8c8ff',14,140);sfx('zap')}else sfx('hit')}}
+ c.punch=.2;if(!b&&!c.out)knockMetal(c);if(b){dmg*=1+.1*lvOf(c,'f');b.hp-=dmg;gain(c,'f',b.hp<=0?6:1);b.flash=1;burst(c.out?S.pw:S.pl,b.x,b.y,'#c86bff',6,80);const it=held(c);if(stun&&it&&it.v>=10){it.v-=10;b.stun=b.kind===undefined&&b.t?1.3:b.kind==='crawl'?1.8:3.2;b.zapfx=.4;burst(c.out?S.pw:S.pl,b.x,b.y-6,'#a8c8ff',14,140);sfx('zap')}else sfx('hit')}}
 function hullZap(){const sub=S.sub,B=S.D.bat;if(S.t<(sub.zapT||0)){toast('Разрядник заряжается: '+Math.ceil(sub.zapT-S.t)+' с');return false}if(B.charge<20||B.cond<=0){toast('Мало заряда в аккумуляторе для разряда');return false}
  B.charge-=20;sub.zapT=S.t+20;S.zapFx=.6;shake=Math.max(shake,.35);sfx('discharge');let n=0;
  for(const m of S.mons){const[lx,ly]=W2L(m.x,m.y);if(sdSub(lx,ly)<MT[m.t].r+80){m.hp-=m.t==='levi'?25:40;m.stun=2.5;m.flash=1;n++;if(m.st==='latch'){m.st='go';m.life=-1;m.vx=(m.x-sub.x-SCX)*.5;m.vy=(m.y-sub.y-SCY)*.5}}}

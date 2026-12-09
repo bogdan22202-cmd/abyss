@@ -14,7 +14,7 @@ function jmove(e){let dx=e.clientX-jo.x,dy=e.clientY-jo.y;const d=hyp(dx,dy),m=4
  jo.mx=Math.abs(dx/m)<.18?0:dx/m;jo.my=Math.abs(dy/m)<.25?0:dy/m}
 addEventListener('keydown',e=>{keys[e.code]=1;if(state!=='play')return;
  if(e.code==='KeyE')useBtn();if(e.code==='Space'){S.P.act=true;e.preventDefault()}if(e.code==='Escape')closeAll();if(e.code==='KeyI')openInv();if(e.code==='KeyO')togView();
- if(/^Digit[1-4]$/.test(e.code))S.P.hand=+e.code[5]-1;if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=true});
+ if(/^Digit[1-4]$/.test(e.code))S.P.hand=+e.code[5]-1;if(e.code==='Backquote'){S.P.hand=-1;invDirty=1}if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=true});
 addEventListener('keyup',e=>{keys[e.code]=0;if(state!=='play')return;if(e.code==='Space')S.P.act=false;if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=false});
 function readInput(){let mx=jo.mx,my=jo.my;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;
  if(S.gun||!$('sheet').hidden&&jo.id===null){mx=jo.mx;my=jo.my}
@@ -59,7 +59,8 @@ function moveItem(a,b){if(a===b)return;const A=gS(a),B=gS(b);if(!A)return;
  if((a==='su'||b==='su')&&S.P.out){toast('Снаружи скафандр не снять');return}
  if(B){
   if(A.k==='tank'&&B.k==='suit'){const o=B.tank||null;B.tank=A;sS(a,o);toast('Баллон вставлен в скафандр');return}
-  if(A.k==='fuel'&&B.k==='weld'){const m=Math.min(A.v,100-B.v);B.v+=m;A.v-=m;if(A.v<=0)sS(a,null);toast('Сварка заправлена: '+Math.round(B.v)+'%');return}
+  if(A.k==='fuel'&&(B.k==='weld'||B.k==='light')){const o=B.v;B.v=A.v;A.v=o;toast((B.k==='weld'?'Сварка':'Фонарь')+': аккумулятор '+Math.round(B.v)+'%, старый — '+Math.round(A.v)+'%');sfx('click');invDirty=1;return}
+  if(A.k==='oxy'&&B.k==='cutter'){const m=Math.min(A.v,100-B.v);B.v+=m;A.v-=m;if(A.v<=0)sS(a,null);toast('Резак заправлен: '+Math.round(B.v)+'%');return}
   if(A.k==='rounds'&&FA[B.k]){const cp=FA[B.k].cap,m=Math.min(A.n,cp-B.v);if(m<=0){toast(IT[B.k].n+' уже заряжен');return}B.v+=m;A.n-=m;if(A.n<=0)sS(a,null);toast(IT[B.k].n+' заряжен: '+B.v+'/'+cp);return}
   if(A.k==='shells'&&B.k==='shotgun'){const m=Math.min(A.n,6-B.v);B.v+=m;A.n-=m;if(A.n<=0)sS(a,null);toast('Дробовик заряжен: '+B.v+'/6');return}
   if(A.k==='spear'&&B.k==='harp'){const m=Math.min(A.n,6-B.v);B.v+=m;A.n-=m;if(A.n<=0)sS(a,null);toast('Ружьё заряжено: '+B.v+'/6');return}
@@ -78,12 +79,12 @@ function quick(id){// быстрый перенос при открытом ко
  if(c&&(!c.acc||c.acc.includes(it.k))&&c.items.length<c.n){sS(id,null);c.items.push(it);return}
  return showInfo(id)}
 function slotHTML(id,cls,nm){const it=gS(id),p=S.P;let s='',v='';
- if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(FA[it.k])v=it.v+'/'+FA[it.k].cap;else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug'].includes(it.k))v=Math.round(it.v)+'%';
-  const low=['weld','ext','tank','fuel','rod','harp','ammo'].includes(it.k)&&it.v<=(it.k==='harp'||it.k==='ammo'?0:15);
+ if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(FA[it.k])v=it.v+'/'+FA[it.k].cap;else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug','light','cutter','oxy'].includes(it.k))v=Math.round(it.v)+'%';
+  const low=['weld','ext','tank','fuel','rod','harp','ammo','light','cutter','oxy'].includes(it.k)&&it.v<=(it.k==='harp'||it.k==='ammo'?0:15);
   s=`<img src="${ICONURL[it.k]}" alt=""><small class="${low?'lo':''}">${esc(v)}</small>${nm?`<em>${esc(itN(it,'s'))}</em>`:''}`}
  const sel=id[0]==='b'&&p.hand===+id[1]?' sel':'';
  return`<button class="slot${sel} ${cls||''}" data-s="${id}" aria-label="${it?esc(itN(it,'n')):'пусто'}">${s}${id[0]==='b'?`<sup>${+id[1]+1}</sup>`:''}</button>`}
-function renderHot(){const h=$('hot').querySelector('.hs');h.innerHTML=[0,1,2,3].map(i=>slotHTML('b'+i)).join('')}
+function renderHot(){const h=$('hot').querySelector('.hs');h.innerHTML=`<button class="slot hand${S.P.hand<0?' sel':''}" data-s="bh" aria-label="Свободная рука"><span>✋</span><sup>Ё</sup></button>`+[0,1,2,3].map(i=>slotHTML('b'+i)).join('')}
 // Окно инвентаря: при открытом шкафу — две панели (шкаф | ты), у каждой ячейки подпись.
 function invHTML(){const p=S.P,c=cont(),N=(ids,cls)=>ids.map(i=>slotHTML(i,cls,1)).join('');
  const me=`<div class="lbl">Пояс <small>в руке: ${esc(held(p)?IT[held(p).k].s:'пусто')}</small></div><div class="slots g">${N(['b0','b1','b2','b3'])}</div>`+
@@ -105,6 +106,7 @@ function pend(e){ptr=Math.max(0,ptr-1);if(!drag||e.pointerId!==drag.pid)return;c
  invDirty=1;renderInv()}
 document.addEventListener('pointerup',pend);document.addEventListener('pointercancel',pend);
 function tapSlot(id){const p=S.P;if(cont()&&!$('sheet').hidden)return quick(id);
+ if(id==='bh'){p.hand=-1;toast('Свободная рука');invDirty=1;return}
  if(id[0]==='b'){const i=+id[1];if(p.hand!==i){p.hand=i;const it=p.belt[i];if(it)toast('В руке: '+IT[it.k].s);invDirty=1;return}}
  showInfo(id)}
 function showInfo(id){const it=gS(id),el=$('info');if(!it){el.hidden=true;return}const p=S.P,I=it.arm?Object.assign({},IT[it.k],{n:itN(it,'n'),s:itN(it,'s'),d:itN(it,'d')}):IT[it.k];
@@ -397,7 +399,7 @@ function hud(){const sub=S.sub,p=S.P;
  $('ko').hidden=!p.uncon;if(p.uncon)$('ko').innerHTML=`Без сознания…<small>${esc(p.koWhy?'Причина: '+p.koWhy:'')}</small><small>Жди помощи медика или приходи в себя</small>`;
  if(S.gun){const tu=S.turs[S.gi],n=turRounds(tu),ht=tu.heat||0;$('ginfo').innerHTML=`${esc(tu.n)} · Снарядов: <b>${n}</b> · Заряд <span class="hb"><i style="width:${tu.ch*100}%;background:#ffb84a"></i></span> Нагрев <span class="hb"><i style="width:${Math.min(1,ht)*100}%;background:${tu.over?'#ff3030':'#ff8a3a'}"></i></span>${tu.over?' <b style="color:#ff6b6b">ПЕРЕГРЕВ</b>':''}${ok(tu.dev)?'':' · <span style="color:#ff6b6b">нет питания</span>'}${n?'':' · <span style="color:#ff6b6b">нет снарядов</span>'}`}}
 function hudFast(){if(S&&S.onSt&&ST)return;const t=state==='play'&&!S.gun?targets()[0]:null;const lab=t?t.lab:(!$('sheet').hidden?'Закрыть':'—');if(useB.textContent!==lab)useB.textContent=lab;useB.disabled=!t&&$('sheet').hidden&&!S.gun;
- const it=held(S.P);const al=it?{weld:'Варить',wrench:'Чинить',screw:'Чинить',ext:'Тушить',med:'Лечить',band:'Лечить',harp:'Огонь',suit:'Надеть',light:'Удар',baton:'Шокер',shotgun:'Огонь',pistol:'Огонь',smg:'Огонь',ration:'Съесть',can:'Съесть',hullkit:'Заделать',stim:'Уколоть',jug:'Набрать',suture:'Шить',abx:'Лечить',plasma:'Лечить',heat:'Лечить',splint:'Шина',gel:'Лечить',anti:'Лечить',morph:'Лечить',adr:'Лечить'}[it.k]||'Удар':'Удар';if(actB.textContent!==al)actB.textContent=al}
+ const it=held(S.P);const al=it?{weld:'Варить',wrench:'Чинить',screw:'Чинить',ext:'Тушить',med:'Лечить',band:'Лечить',harp:'Огонь',suit:'Надеть',light:'Удар',baton:'Шокер',shotgun:'Огонь',cutter:'Резать',pipe:'Удар',pistol:'Огонь',smg:'Огонь',ration:'Съесть',can:'Съесть',hullkit:'Заделать',stim:'Уколоть',jug:'Набрать',suture:'Шить',abx:'Лечить',plasma:'Лечить',heat:'Лечить',splint:'Шина',gel:'Лечить',anti:'Лечить',morph:'Лечить',adr:'Лечить'}[it.k]||'Удар':'Удар';if(actB.textContent!==al)actB.textContent=al}
 
 /* ----- цикл ----- */
 let last=performance.now();

@@ -67,7 +67,7 @@ function personal(b){
  if(r===0&&b.suit&&!S.doors[1].open&&(S.doors[0].open||S.rs[0].w>ROOMS[0].vol*.12))return{t:'drain',id:'drain',r:0,x:4*T,txt:'Откачиваю шлюз'};
  if(b.suit&&(!b.suit.tank||b.suit.tank.v<30)){if(hasUsable(b,'tank')){const f=allInv(b).find(t=>t&&t.k==='tank'&&usable(t));const a=b.belt.includes(f)?b.belt:b.bag,i=a.indexOf(f);const o=b.suit.tank;b.suit.tank=f;a[i]=o;return null}
   const p=fetchPlan(b,'tank');if(p)return Object.assign({t:'get',id:'gt'+b.id,txt:'Меняю баллон'},p)}
- const wf=allInv(b).find(t=>t&&t.k==='weld');if(wf&&wf.v<10){const fu=findItem(b,'fuel');if(fu){wf.v=Math.min(100,wf.v+fu.a[fu.i].v);fu.a[fu.i]=null}}
+ const wf=allInv(b).find(t=>t&&t.k==='weld');if(wf&&wf.v<10){const fu=allInv(b).find(t=>t&&t.k==='fuel'&&t.v>30);if(fu){const o=wf.v;wf.v=fu.v;fu.v=o}}
  const flo=i=>i!==undefined&&i>=0&&!ROOMS[i].bal&&lvlT(i)/ROOMS[i].ht>.45;
  if(!b.suit&&(flo(b.room)||b.task&&flo(b.task.r))||ROOMS.some((q,i)=>!q.bal&&lvlT(i)/q.ht>.6)&&!b.suit&&['mech','eng'].includes(b.role)){const p=fetchPlan(b,'suit');if(p)return Object.assign({t:'get',id:'gs'+b.id,txt:'Беру скафандр',wear:1},p)}
  if(b.food<8||b.food<30&&!S.inside.length&&!S.mons.some(m=>m.st!=='leave'&&hyp(m.x-S.sub.x-SCX,m.y-S.sub.y-SCY)<1500)||b.eatT>S.t&&b.task&&b.task.t==='eat'){const ml=meal(b);if(ml)return ml}

@@ -469,7 +469,7 @@ function lightPass(t,Z,sx,sy){
   for(const d of S.dev)if(d.r===i&&ok(d)&&d.box!==undefined)lamp(g,d.px,d.py-44,34,.4);
   if(d_reactor_glow(i))lamp(g,S.D.reactor.px,S.D.reactor.py-40,90,.55);
   for(const b of S.boxes)if(b.r===i&&b.spark>0)lamp(g,b.px,b.py,60,.8);
-  for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){const it=held(c);if(c.suit||it&&it.k==='light')cone(g,c.x+c.face*6,c.y-44,c.face>0?.12:Math.PI-.12,c.suit?240:300,.4,.9);if(c.act&&it&&it.k==='weld'&&it.v>0&&c.using)lamp(g,c.using[0],c.using[1],70,.9)}
+  for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){const it=held(c);if(c.suit||it&&it.k==='light'&&it.v>0)cone(g,c.x+c.face*6,c.y-44,c.face>0?.12:Math.PI-.12,c.suit?240:300,.4,.9);if(c.act&&it&&it.k==='weld'&&it.v>0&&c.using)lamp(g,c.using[0],c.using[1],70,.9)}
   g.restore()});
  g.restore();
  X.setTransform(1,0,0,1,0,0);X.save();X.scale(dpr,dpr);X.imageSmoothingEnabled=true;X.drawImage(LM,0,0,w,h,0,0,W,H);X.restore();
@@ -634,6 +634,9 @@ function devArt(d,t,on,e){const k=d.k;if((typeof paintedMachine==='function'&&pa
   X.fillStyle='#c33';X.fillRect(-9,-56,5,4);X.fillStyle='#333';X.fillRect(4,-56,5,4);return true}
  if(k==='airlock'){panel(-14,-60,28,34,'#56666e','#2c3a40');crt(-10,-56,20,16,on,'#03241a',()=>{X.fillStyle='#4fd1c5';X.fillRect(-8,-44,16*(S.rs[0].w/ROOMS[0].vol),3);X.fillStyle=S.doors[0].open?'#ff6b6b':'#6effb0';X.font='5px Inter';X.fillText(S.doors[0].open?'ОТКР':'ЗАКР',-8,-48)});
   X.fillStyle=d.drain?'#4fd1c5':'#334';X.beginPath();X.arc(-6,-34,3,0,7);X.fill();X.fillStyle=S.doors[0].open?'#ff3030':'#334';X.beginPath();X.arc(6,-34,3,0,7);X.fill();return true}
+ if(k==='charger'){X.fillStyle=lg(-15,0,15,0,'#4a565c','#2a3236');rr(-15,-40,30,40,3);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke();
+  for(let i=0;i<4;i++){const it=d.cont.items[i],bx=-12+i*6.2;X.fillStyle='#14191c';X.fillRect(bx,-34,5,20);if(it){X.fillStyle='#3a4448';X.fillRect(bx+.5,-33,4,18);X.fillStyle=it.v>=99?'#6effb0':on?`rgba(255,220,90,${.6+.4*Math.sin(t*4+i)})`:'#5a5a2a';X.fillRect(bx+.5,-15-17*it.v/100,4,17*it.v/100)}}
+  X.fillStyle=on?'#6effb0':'#433';X.fillRect(-3,-9,6,3);X.fillStyle='#e0a940';X.font='700 5px Inter';X.textAlign='center';X.fillText('ЗАРЯД',0,-36);X.textAlign='start';return true}
  if(k==='fridge'){const n=d.cont.items.reduce((a,q)=>a+(q.n||1),0);X.fillStyle=lg(-15,0,15,0,'#dfe6e8','#9aa6aa');rr(-15,-64,30,64,4);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke();
   X.strokeStyle='rgba(0,0,0,.35)';X.lineWidth=1;X.beginPath();X.moveTo(-15,-40);X.lineTo(15,-40);X.stroke();X.fillStyle='#5a666a';X.fillRect(9,-60,2.5,14);X.fillRect(9,-36,2.5,20);
   X.fillStyle='#0b1418';rr(-11,-60,16,9,2);X.fill();X.fillStyle=n?'#6effb0':'#ff6b6b';X.font='700 6px Inter';X.textAlign='center';X.fillText(n?'+4°':'ПУСТ',-3,-53);X.textAlign='start';
