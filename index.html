@@ -76,6 +76,12 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .fjob s{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:5px}.fjob s i{display:block;height:100%;background:var(--brass)}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:5px;margin:3px 0 6px}#sheet button.rcp{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:62px;padding:4px 2px;font-size:10.5px}.rcp img{width:24px;height:24px}.rcp small{font-size:9px;opacity:.65}
 #sheet button.rcp.on{background:#3b3c2b;border-color:var(--brass)}
+.hpfig{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:6px}
+svg.body2{width:130px;height:216px;display:block}svg.body2 .bp{cursor:pointer}svg.body2 .bp>*:first-child{stroke:#0b1215;stroke-width:2}svg.body2 .bp.sel>*:first-child{stroke:#e0a940;stroke-width:4;filter:drop-shadow(0 0 4px rgba(224,169,64,.7))}
+svg.body2 .drop{animation:drp 1s ease-in-out infinite}@keyframes drp{50%{opacity:.35}}
+.hplg{display:flex;flex-direction:column;gap:4px;font-size:10px;opacity:.75}.hplg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.hpcard{background:rgba(6,26,32,.85);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 10px;margin-bottom:6px}.hph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}.hph b{font:600 15px Oswald,Inter,sans-serif;color:var(--brass)}.hph span{font-size:11px}
+.meds.rec button{min-height:56px!important}.cst.ok{color:#6effb0}.cst.warn{color:#ffb84a}.cst.bad{color:#ff6b6b}
 details.hlp{margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:2px 8px;background:rgba(4,16,22,.4)}details.hlp summary{font:600 12px Inter,sans-serif;color:#9fb7b3;cursor:pointer;padding:6px 0}details.hlp p{margin:2px 0 6px}
 @media(orientation:landscape){#sheet.wide{width:min(900px,94vw)!important}#sheet.wide .cg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}#sheet.wide #son{max-width:min(100%,calc(100vh - 90px))}}
 .ch h2{margin:0;font:700 20px Oswald,sans-serif;color:var(--brass);flex:1}
