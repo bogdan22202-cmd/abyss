@@ -295,6 +295,7 @@ function update(dt){
   c.cd-=dt;if(c.act&&!c.uncon&&!(c.stunT>0))action(c,dt);
   if(c.hp<=0){c.dead=true;sfx('death');c.hp=0;if(c.drag){c.drag.dragBy=null;c.drag=null}toast(c.bot?c.name+' погиб(ла)':'Ты погиб');if(!c.bot){const al=S.crew.filter(q=>!q.dead&&!q.pris);if(!al.length)return end(false,'Весь экипаж погиб');S.pick=true;if(typeof showPick==='function')showPick()}}
  }
+ if(S.docked&&typeof ST!=='undefined'&&ST&&ST.drain>0)stDrainTick(dt);
  // --- твари
  while(S.spawns.length&&cx>S.spawns[0].x-1700){const s=S.spawns.shift();
   s.g.forEach(t=>{if(s.boss){const x=cx+1500,c=tAt(S.ter.C,x),f=tAt(S.ter.F,x);spawnMon('levi',x,(c+f)/2);const m=S.mons[S.mons.length-1];m.boss=true;m.qboss=!!s.qboss;m.hp=m.mhp=m.hp*1.7;toast('Сонар: цель охоты — Матёрый Пастырь!');return}const behind=t!=='levi'&&Math.random()<.25,x=cx+(behind?-rnd(1100,1400):rnd(1200,1600)),c=tAt(S.ter.C,x),f=tAt(S.ter.F,x);spawnMon(t,x,rnd(c+60,f-60))});

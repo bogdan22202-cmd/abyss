@@ -31,20 +31,29 @@ function dockMode(n){if(n.dock)return n.dock;const h=Math.abs(Math.round((n.x||0
  const m=n.type==='mine'?'bottom':n.type==='sci'?'top':['side','top','bottom'][h%3];n.dock=m;return m}
 const DOCKN={side:'боковой шлюз',top:'верхний люк',bottom:'нижний люк'};
 
-function stationTarget(){const p=ST.p;if(p.climbT>0)return null;
+function stationTarget(){const p=ST.p;if(p.climbT>0||p.tube)return null;
  if(Math.abs(p.x-ST.lift)<26)return{lab:p.f?'Лестница ↓ вниз':'Лестница ↑ наверх',f:()=>{p.climbT=1;p.climbTo=1-p.f;p.x=ST.lift;sfx('latch')}};
  let b=null,bd=60;for(const c of ST.npcs)if(c.job&&c.f===p.f){const d=Math.abs(c.x-p.x);if(d<bd){bd=d;b=c}}
- if(ST.dm==='side'&&p.f===0&&p.x>ST.w-6)return{lab:'⚓ На борт',f:()=>boardSub()};
- if(ST.dm!=='side'&&p.f===ST.df&&Math.abs(p.x-ST.hatch)<24)return{lab:ST.dm==='top'?'⚓ На борт: люк ↓':'⚓ На борт: люк ↑',f:()=>boardSub()};
+ if(ST.dm==='side'&&p.f===0&&p.x>ST.w-6)return{lab:'⚓ На борт',f:()=>goSub()};
+ if(ST.dm!=='side'&&p.f===ST.df&&Math.abs(p.x-ST.hatch)<24)return{lab:ST.dm==='top'?'⚓ На борт: люк ↓':'⚓ На борт: люк ↑',f:()=>goSub()};
  if(p.f===0&&Math.abs(p.x-ST.dock.x)<34&&(!b||Math.abs(p.x-ST.dock.x)<bd))return{lab:'🗺 Карта маршрутов',f:()=>openMap()};
  if(b)return{lab:b.name,f:()=>{say(b,pick(['Чем помочь?','Заходи, смотри.','Есть работа.','Слушаю.']));stationPanel(b.job)}};return null}
 
+// переход по трубе: персонаж лезет по лестнице между лодкой и станцией (не телепорт)
+// откачка воды из перехода после стыковки (идёт и когда игрок в лодке)
+function stDrainTick(dt){if(!ST||!(ST.drain>0))return;ST.drain=Math.max(0,ST.drain-dt*.22);if(Math.random()<dt*3)sfx('empty',.3);if(ST.drain<=0){sfx('latch');toast('Переход осушен — люк открыт');if(S&&S.docked&&ST.dm==='side')S.doors[0].open=true}}
+function goSub(){if(ST.drain>0){toast('Идёт откачка воды из перехода — подожди','drn');return}if(ST.dm==='side'){boardSub();return}startTube(ST.dm==='top'?'down':'up')}
+function tubeY(where){return where==='sub'?(ST.dm==='top'?-ST.oy+T+46:13*T-ST.oy):ST.floors[ST.df]}
+function startTube(dir){const p=ST.p;p.tube={dir,y:dir==='up'?tubeY(ST.dm==='top'?'sub':'st'):tubeY(ST.dm==='top'?'st':'sub'),to:dir==='up'?tubeY(ST.dm==='top'?'st':'sub'):tubeY(ST.dm==='top'?'sub':'st')};p.x=Math.floor(ST.hatch/T)*T+T/2;p.climb=true;sfx('latch')}
 function updateStation(dt){const p=ST.p;ST.t+=dt;
+ if(p.tube){const tb=p.tube,d=tb.to-tb.y,sp=95*dt;p.anim+=dt*7;p.vx=0;p.face=1;if(Math.abs(d)<=sp){p.tube=null;p.climb=false;
+   const toSub=(ST.dm==='top')===(d>0);if(toSub){boardSub(true);return}p.f=ST.df;p.x=ST.hatch;p.vy=0;return}
+  tb.y+=Math.sign(d)*sp;p.vy=Math.sign(d)*95;return}
  ST.pf=p.climbT>0?lerp(ST.floors[p.climbTo],ST.floors[p.f],clamp(p.climbT,0,1)):ST.floors[p.f];
  if(p.climbT>0){p.climbT-=dt;p.vx=0;p.climb=true;p.vy=-30;p.anim+=dt*6;if(p.climbT<=0){p.f=p.climbTo;p.climb=false;p.vy=0}return}
  const mx=J.mx;p.vx+=(mx*130-p.vx)*Math.min(1,10*dt);const xmin=T+12,xmax=ST.dm==='side'&&p.f===0&&S&&S.docked?ST.w+130:ST.w-T-12;
- if(ST.dm!=='side'&&S&&S.docked&&p.f===ST.df&&Math.abs(p.x-ST.hatch)<20&&(ST.dm==='top'?J.my>.6:J.my<-.6)){boardSub();return}
- p.x=clamp(p.x+p.vx*dt,xmin,xmax);if(p.f===0&&p.x>=ST.w+126&&mx>.3&&S&&S.docked){boardSub();return}if(Math.abs(mx)>.2)p.face=Math.sign(mx);p.anim+=Math.abs(p.vx)*dt*.11;
+ if(ST.dm!=='side'&&S&&S.docked&&p.f===ST.df&&Math.abs(p.x-ST.hatch)<20&&(ST.dm==='top'?J.my>.6:J.my<-.6)){goSub();return}
+ p.x=clamp(p.x+p.vx*dt,xmin,xmax);if(p.f===0&&p.x>=ST.w+126&&mx>.3&&S&&S.docked){goSub();return}if(Math.abs(mx)>.2)p.face=Math.sign(mx);p.anim+=Math.abs(p.vx)*dt*.11;
  if(Math.abs(p.x-ST.lift)<26&&Math.abs(J.my)>.6&&!p.climbT){const to=J.my<0?1:0;if(to!==p.f){p.climbT=1;p.climbTo=to;p.x=ST.lift;sfx('latch')}}
  for(const c of ST.npcs){c.sayT-=dt;if(c.fixed){if(c.f===p.f)c.face=Math.sign(p.x-c.x)||c.face;if(c.f===p.f&&Math.abs(p.x-c.x)<60&&c.sayT<-6&&Math.random()<dt)say(c,pick(['Привет, моряк!','Подходи!','Есть дело.']));continue}
   const lo=T*2,hi=ST.w-T*2;
@@ -160,7 +169,7 @@ function stBuildBuf(){const st=ST,Wp=st.w,Hp=st.H;const c=document.createElement
  // переборки, перекрытия, обшивка
  const door=(x,y)=>st.cols.some((c,i)=>i<st.cols.length-1&&x===c[1]+1)&&(y>=2&&y<=4||y>=7&&y<=9);
  const hatchC=Math.floor(st.lift/T);
- for(let y=0;y<ST_ROWS.H;y++)for(let x=0;x<st.W+1;x++){const inRoom=st.cols.some(c=>x>=c[0]&&x<=c[1])&&(y>=1&&y<=4||y>=6&&y<=9);if(inRoom)continue;if(door(x,y))continue;if(y===ST_ROWS.f1&&x===hatchC)continue;if(x===st.W&&y>=7&&y<=9)continue;
+ for(let y=0;y<ST_ROWS.H;y++)for(let x=0;x<st.W+1;x++){const inRoom=st.cols.some(c=>x>=c[0]&&x<=c[1])&&(y>=1&&y<=4||y>=6&&y<=9);if(inRoom)continue;if(door(x,y))continue;if(y===ST_ROWS.f1&&x===hatchC)continue;if(x===st.W&&y>=7&&y<=9&&st.dm==='side')continue;
   const hull=y===0||y===ST_ROWS.H-1||x===0||x===st.W;stBlock(g,x*T,y*T,hull)}
  // иллюминаторы в обшивке
  for(let x=3;x<st.W-1;x+=6){stPort(g,x*T+T/2,T/2,6.5);stPort(g,x*T+T/2,(ST_ROWS.H-1)*T+T/2,6.5)}stPort(g,T/2,3*T,6.5);stPort(g,T/2,8*T,6.5);stPort(g,st.W*T+T/2,3*T,6.5);
@@ -177,16 +186,24 @@ function stDoorway(x,y,hh){X.fillStyle=lg(0,y,0,y+hh,'#3e4a50','#262e32');X.fill
 /* ---------- кадр ---------- */
 // вертикальный переход к люку лодки
 function stVTube(st,Hp){const x=Math.floor(st.hatch/T)*T+T/2,y0=st.dm==='top'?Hp+8:13*T+T-st.oy,y1=st.dm==='top'?-st.oy+2:-8,a=Math.min(y0,y1),h=Math.abs(y1-y0);
- X.fillStyle=lg(x-24,0,x+24,0,'#2e3a40','#7a8a92','#2e3a40');X.beginPath();X.roundRect(x-24,a,48,h,8);X.fill();X.strokeStyle='#0b1215';X.lineWidth=2.5;X.stroke();
- X.fillStyle='#232c30';X.fillRect(x-17,a,34,h);for(let y=a+12;y<a+h;y+=22){X.fillStyle='#2a3236';X.fillRect(x-26,y,52,6);X.fillStyle='rgba(255,255,255,.08)';X.fillRect(x-26,y,52,1)}
- X.strokeStyle='#8a9aa0';X.lineWidth=2;X.beginPath();X.moveTo(x-9,a);X.lineTo(x-9,a+h);X.moveTo(x+9,a);X.lineTo(x+9,a+h);for(let y=a+5;y<a+h;y+=9){X.moveTo(x-9,y);X.lineTo(x+9,y)}X.stroke();
- X.fillStyle='rgba(255,240,200,.45)';X.fillRect(x-15,a+h/2,3,14)}
+ // глухая герметичная труба: толстые стенки, освещённое нутро, рёбра жёсткости, лестница
+ X.fillStyle=lg(x-28,0,x+28,0,'#26323a','#6e7e86','#26323a');X.beginPath();X.roundRect(x-28,a,56,h,6);X.fill();X.strokeStyle='#0b1215';X.lineWidth=2.5;X.stroke();
+ X.fillStyle=lg(x-18,0,x+18,0,'#3a4448','#5a666a','#3a4448');X.fillRect(x-18,a,36,h);
+ for(let y=a+14;y<a+h;y+=26){X.fillStyle='#1e282c';X.fillRect(x-30,y,60,7);X.fillStyle='rgba(255,255,255,.1)';X.fillRect(x-30,y,60,1.5);X.fillStyle='#14191c';X.fillRect(x-26,y+2,3,3);X.fillRect(x+23,y+2,3,3);X.fillStyle='rgba(0,0,0,.25)';X.fillRect(x-18,y+7,36,4)}
+ X.strokeStyle='#8a6a32';X.lineWidth=2.5;X.beginPath();X.moveTo(x-9,a);X.lineTo(x-9,a+h);X.moveTo(x+9,a);X.lineTo(x+9,a+h);X.stroke();X.strokeStyle='#c8a050';X.lineWidth=2;X.beginPath();for(let y=a+5;y<a+h;y+=10){X.moveTo(x-9,y);X.lineTo(x+9,y)}X.stroke();
+ for(let y=a+30;y<a+h-10;y+=78){X.fillStyle='rgba(255,240,200,.9)';X.fillRect(x+12,y,4,10);const g=X.createRadialGradient(x+14,y+5,1,x+14,y+5,26);g.addColorStop(0,'rgba(255,240,200,.25)');g.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g;X.fillRect(x-18,y-20,36,50)}
+ const w=st.drain||0;if(w>0){const wh=h*w,wy=st.dm==='top'?a+h-wh:a+h-wh;X.fillStyle='rgba(40,120,150,.6)';X.fillRect(x-18,wy,36,wh);X.fillStyle='rgba(180,240,255,.5)';X.fillRect(x-18,wy,36,2);
+  for(let k=0;k<4;k++){const by=wy+((performance.now()/20+k*40)%Math.max(10,wh));X.fillStyle='rgba(200,240,255,.5)';X.beginPath();X.arc(x-10+k*7,a+h-(by-wy),2,0,7);X.fill()}}}
+function stTruss(st){const xs=[st.cols[0][0]*T+60,st.w*.5,st.w-T*5],top=-760,y0=-8;
+ X.save();for(const x of xs){X.fillStyle='#1e282c';X.fillRect(x-14,top,4,y0-top);X.fillRect(x+10,top,4,y0-top);X.strokeStyle='#2c383e';X.lineWidth=2.5;X.beginPath();for(let y=y0;y>top;y-=34){X.moveTo(x-12,y);X.lineTo(x+12,y-34);X.moveTo(x+12,y);X.lineTo(x-12,y-34);X.moveTo(x-14,y);X.lineTo(x+14,y)}X.stroke();
+  X.fillStyle='#3a464c';X.fillRect(x-24,y0-10,48,12);X.fillStyle='#14191c';X.fillRect(x-20,y0-7,4,4);X.fillRect(x+16,y0-7,4,4)}
+ X.fillStyle='#26323a';X.fillRect(xs[0]-14,-150,xs[2]-xs[0]+28,8);X.strokeStyle='#2c383e';X.lineWidth=2;X.beginPath();for(let i=0;i<xs.length-1;i++){X.moveTo(xs[i],-142);X.lineTo((xs[i]+xs[i+1])/2,-60);X.lineTo(xs[i+1],-142)}X.stroke();X.restore()}
 function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=st.floors[1],pf=st.pf||fl0,Wp=st.w,Hp=st.H;
  if(!STBUF||STBUF_FOR!==st)stBuildBuf();
  for(let k=0;k<10;k++){const fx=((t*18+k*170)%(Wp+900))-300,fy=-180+k*37%300+(k%3)*130;X.fillStyle='rgba(120,200,210,.25)';X.beginPath();X.ellipse(fx,fy,7,2.5,0,0,7);X.moveTo(fx-7,fy);X.lineTo(fx-12,fy-3);X.lineTo(fx-12,fy+3);X.fill()}
  // опоры до дна (у висячей станции — тросы к своду)
- if(st.dm==='top'){X.strokeStyle='#3a464c';X.lineWidth=5;X.beginPath();for(const lx of[st.cols[0][0]*T+40,st.w*.45,st.w-T*6]){X.moveTo(lx,-60);X.lineTo(lx,-700)}X.stroke();X.strokeStyle='#5a6a72';X.lineWidth=1.5;X.stroke()}
- else for(const lx of[st.cols[0][0]*T+40,st.w-T*6]){X.fillStyle=lg(lx-12,0,lx+12,0,'#2a363c','#46545a','#1c262b');X.fillRect(lx-12,Hp+6,24,440);X.fillStyle='#14191c';for(let y=Hp+30;y<Hp+440;y+=48)X.fillRect(lx-14,y,28,5)}
+ if(st.dm!=='bottom')stTruss(st);
+ if(st.dm!=='top')for(const lx of[st.cols[0][0]*T+40,st.w-T*6]){X.fillStyle=lg(lx-12,0,lx+12,0,'#2a363c','#46545a','#1c262b');X.fillRect(lx-12,Hp+6,24,440);X.fillStyle='#14191c';for(let y=Hp+30;y<Hp+440;y+=48)X.fillRect(lx-14,y,28,5)}
  if(st.dm!=='top'){X.strokeStyle='#26323a';X.lineWidth=4;X.beginPath();for(let y=Hp+20;y<Hp+420;y+=60){const a=st.cols[0][0]*T+40,b=st.w-T*6;X.moveTo(a,y);X.lineTo(b,y+60);X.moveTo(b,y);X.lineTo(a,y+60)}X.stroke();
  X.strokeStyle='#4a5a62';X.lineWidth=6;X.beginPath();X.moveTo(st.w*.45,Hp+8);X.lineTo(st.w*.45,Hp+440);X.stroke();X.strokeStyle='#6a7a82';X.lineWidth=1.5;X.stroke();}
  // переход к лодке
@@ -196,9 +213,9 @@ function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=
   for(const rx of[tx+30,tx+tw-30]){X.fillStyle='#2a3236';X.fillRect(rx-4,fl0-92,8,104)}X.fillStyle='#5a5446';X.fillRect(tx+4,fl0-5,tw-8,5);X.fillStyle='rgba(255,240,200,.5)';X.fillRect(tx+50,fl0-76,24,2);X.fillRect(tx+96,fl0-76,24,2)}
  X.drawImage(STBUF,-SB_PAD.l,-SB_PAD.t,Wp+SB_PAD.l+SB_PAD.r,Hp+SB_PAD.t+SB_PAD.b);
  // двери переборок (открыты) и наружная дверь шлюза
- for(let i=0;i<st.cols.length-1;i++){const dx=(st.cols[i][1]+1)*T;for(const y of[2,7])stDoorway(dx,y*T,3*T)}
- drawDoorV({oa:tube&&st.dm==='side'?1:0,i:9},st.W*T,7*T,3*T,t);
- if(st.dm!=='side'){const hy=st.dm==='top'?(ST_ROWS.H-1)*T:0,sx=Math.floor(st.hatch/T)*T;if(st.dm==='bottom'){X.strokeStyle='#8a9aa0';X.lineWidth=2;X.beginPath();X.moveTo(sx+3,hy+T);X.lineTo(sx+3,st.floors[1]);X.moveTo(sx+T-3,hy+T);X.lineTo(sx+T-3,st.floors[1]);for(let y=hy+T+6;y<st.floors[1];y+=9){X.moveTo(sx+3,y);X.lineTo(sx+T-3,y)}X.stroke()}drawHatch({oa:tube?.95:0},sx,hy)}
+ for(let i=0;i<st.cols.length-1;i++){const dx=(st.cols[i][1]+1)*T;for(const y of[2,7]){stDoorway(dx,y*T,3*T);drawDoorV({oa:1,i:20+i*2+y,hp:100},dx,y*T,3*T,t)}}
+ if(st.dm==='side')drawDoorV({oa:tube&&!(st.drain>0)?1:0,i:9},st.W*T,7*T,3*T,t);
+ if(st.dm!=='side'){const hy=st.dm==='top'?(ST_ROWS.H-1)*T:0,sx=Math.floor(st.hatch/T)*T;if(st.dm==='bottom'){X.strokeStyle='#8a9aa0';X.lineWidth=2;X.beginPath();X.moveTo(sx+3,hy+T);X.lineTo(sx+3,st.floors[1]);X.moveTo(sx+T-3,hy+T);X.lineTo(sx+T-3,st.floors[1]);for(let y=hy+T+6;y<st.floors[1];y+=9){X.moveTo(sx+3,y);X.lineTo(sx+T-3,y)}X.stroke()}drawHatch({oa:tube&&!(st.drain>0)?.95:0},sx,hy)}
  drawHatch({oa:.95},Math.floor(st.lift/T)*T,ST_ROWS.f1*T);
  // живое освещение
  for(const s of st.secs){const cx=(s.x0+s.x1)/2,g2=X.createRadialGradient(cx,s.y0+16,2,cx,s.y0+16,(s.x1-s.x0)*.75);g2.addColorStop(0,'rgba(255,240,200,.15)');g2.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g2;X.fillRect(s.x0,s.y0,s.x1-s.x0,s.fl-s.y0);
@@ -210,7 +227,7 @@ function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=
   if(s.k==='med'){const bx=s.x0+124+((t*30)%34);X.fillStyle='rgba(110,255,176,.8)';X.fillRect(bx,s.y0+43,2,2)}}
  {const ax=(st.cols[3][0]+3)*T;X.fillStyle=Math.sin(t*3)>0?'#ff4040':'#401010';X.beginPath();X.arc(ax,-98,3.5,0,7);X.fill()}
  // люди
- if(showP){p.y=pf;if(p.climbT>0)p.x=st.lift}
+ if(showP){p.y=p.tube?p.tube.y:pf;if(p.climbT>0)p.x=st.lift}
  const all=showP?[...st.npcs,p]:st.npcs;for(const c of all){if(c!==p)c.y=st.floors[c.f];drawChar(c,t)}
  X.font='600 9px Inter';X.textAlign='center';for(const c of st.npcs){const fy=st.floors[c.f];X.fillStyle=c.job?'#ffd98a':'rgba(220,240,240,.7)';X.fillText(c.name,c.x,fy-58);if(c.sayT>0&&c.sayS){X.font='600 10px Inter';const w=X.measureText(c.sayS).width+12;X.fillStyle='rgba(255,255,255,.95)';rr(c.x-w/2,fy-92,w,18,8);X.fill();X.fillStyle='#10202a';X.fillText(c.sayS,c.x,fy-79);X.font='600 9px Inter'}}
  if(showP){X.fillStyle='#fff';X.fillText('▼',p.x,pf-56)}X.textAlign='start'}

@@ -117,7 +117,7 @@ function end(win,why){if(S.over)return;S.over=true;state='over';closeAll();clear
  setTimeout(()=>{if(SAVE)openStation();else{$('menu').hidden=false}},900)}
 
 /* --- экран станции --- */
-function openStation(){$('menu').hidden=true;$('wmap').hidden=true;RUN=null;role=SAVE.role;lvl=SAVE.route;buildStation();newGame({dock:true});state='play';S.wires=null;wallP=null;INT=null;EXT=null;S.P.x=3*T;S.P.y=5*T;S.P.room=0;closeAll();invDirty=1;stUI(true);ST.cx=null;cam.x=ST.ox+ST.p.x;cam.y=ST.oy+ST.floors[0]-50;cam.z=1;$('stname').textContent=STYPE[curNode().type].ic+' '+curNode().name;$('stmoney').textContent=SAVE.money+' кр';$('station').hidden=!REPORT;if(REPORT){STAB='mis';renderStation()}}
+function openStation(){$('menu').hidden=true;$('wmap').hidden=true;RUN=null;role=SAVE.role;lvl=SAVE.route;buildStation();if(REPORT)ST.drain=1;newGame({dock:true});if(ST.drain>0)S.doors[0].open=false;state='play';S.wires=null;wallP=null;INT=null;EXT=null;S.P.x=3*T;S.P.y=5*T;S.P.room=0;closeAll();invDirty=1;stUI(true);ST.cx=null;cam.x=ST.ox+ST.p.x;cam.y=ST.oy+ST.floors[0]-50;cam.z=1;$('stname').textContent=STYPE[curNode().type].ic+' '+curNode().name;$('stmoney').textContent=SAVE.money+' кр';$('station').hidden=!REPORT;if(REPORT){STAB='mis';renderStation()}}
 // портреты для меню станции: голова с головным убором по роли, цвет кожи и волос — по имени
 const AVC={};
 function avatar(role,seed){const key=role+'|'+seed;if(AVC[key])return AVC[key];const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');let h=0;for(const ch of String(seed))h=(h*31+ch.charCodeAt(0))>>>0;
@@ -284,8 +284,8 @@ $('pick').addEventListener('click',e=>{const b=e.target.closest('button[data-c]'
 
 /* --- стыковка: станция и лодка в одном мире --- */
 function stUI(on){document.body.classList.toggle('stm',!!on);$('sthud').hidden=!on;if(on&&ST){$('stname').textContent=STYPE[ST.ty].ic+' '+ST.n.name;$('stmoney').textContent=SAVE.money+' кр'}}
-function enterSt(){if(!S||!ST||S.onSt)return;S.onSt=true;const p=ST.p;p.f=ST.dm==='side'?0:ST.df;p.x=ST.dm==='side'?ST.w+118:ST.hatch;p.face=-1;p.vx=0;p.climbT=0;stUI(true);closeAll();sfx('door')}
-function boardSub(){if(!S||!ST)return;const sd=!ST.dm||ST.dm==='side';if(sd&&!S.doors[0].open){toast('Шлюз лодки закрыт');return}S.onSt=false;const P=S.P;P.vx=0;P.vy=0;if(sd){P.x=2.4*T;P.y=5*T;P.room=0}else if(ST.dm==='top'){P.x=LX;P.y=ROOMS[2].floor;P.room=2}else{P.x=LX;P.y=ROOMS[11].floor;P.room=11}P.face=1;P.out=false;stUI(false);$('station').hidden=true;$('wmap').hidden=true;sfx('door');hud();invDirty=1}
+function enterSt(){if(!S||!ST||S.onSt)return;if(ST.drain>0){toast('Идёт откачка воды из перехода — подожди','drn');return}S.onSt=true;const p=ST.p;p.f=ST.dm==='side'?0:ST.df;p.x=ST.dm==='side'?ST.w+118:ST.hatch;if(ST.dm!=='side')startTube(ST.dm==='top'?'up':'down');p.face=-1;p.vx=0;p.climbT=0;stUI(true);closeAll();sfx('door')}
+function boardSub(fromTube){if(!S||!ST)return;const sd=!ST.dm||ST.dm==='side';if(sd&&!S.doors[0].open){toast('Шлюз лодки закрыт');return}S.onSt=false;const P=S.P;P.vx=0;P.vy=0;if(sd){P.x=2.4*T;P.y=5*T;P.room=0}else if(ST.dm==='top'){P.x=LX;P.y=fromTube?T+46:ROOMS[2].floor;P.room=2;if(fromTube)P.climb=true}else{P.x=LX;P.y=ROOMS[11].floor;P.room=11}P.face=1;P.out=false;stUI(false);$('station').hidden=true;$('wmap').hidden=true;sfx('door');hud();invDirty=1}
 function undock(){if(!S||!S.docked)return;if(!RUN){toast('Сначала проложи курс: карта — в диспетчерской или у шлюза станции');return}
  if(S.onSt)boardSub();lvl=SAVE.route;role=SAVE.role;CHEER=!!(SAVE&&SAVE.cheer);
  const L=RUN.len,ter=routeCave(L,RUN),cy0=(tAt(ter.C,0)+tAt(ter.F,0))/2;S.L=L;S.ter=ter;S.lvl=lvl;S.sub.x=-SCX;S.sub.y=cy0-SCY;S.sub.vx=0;S.sub.vy=0;

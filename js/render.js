@@ -12,6 +12,7 @@ function roomLit(i){const b=S.boxes[ROOMS[i].box];return boxLive(b)&&b.wires[0].
 
 function stOff(){if(S.docked&&ST)return[ST,0,0];if(S.dep&&S.dep.st)return[S.dep.st,S.dep.dx,S.dep.dy];return null}
 function camTarget(){const sub=S.sub,p=S.P;const base=clamp(Math.min(W,H*1.25)/(13*T),.8,2);
+ if(S.onSt&&ST&&ST.p.tube){const z=Math.min(base*.85,H/430);return[ST.ox+ST.p.x,ST.oy+ST.p.tube.y-40,z]}
  if(S.onSt&&ST){const z=Math.min(base*.85,H/430),both=H/z>=400;return[ST.ox+ST.p.x,ST.oy+(both?(ST.floors[0]+ST.floors[1])/2-30:(ST.pf||ST.floors[0])-70),z]}
  if(S.helm){const ahead=clamp(sub.vx*4,-300,300);return[sub.x+SCX+ahead,sub.y+SCY,clamp(Math.min(W/((GW+16)*T),H/(28*T)),.25,1)]}
  if(S.gun){const tu=S.turs[S.gi],[bx,by]=tu.pos,a=tu.c+sub.p;return[bx+Math.cos(a)*Math.min(320,W*.6),by+Math.sin(a)*Math.min(260,H*.35),Math.max(.42,Math.min(W/720,H/950))]}
