@@ -173,7 +173,7 @@ $('station').addEventListener('click',e=>{const b=e.target.closest('button');if(
 function flashNote(t){const n=document.createElement('div');n.className='flash';n.textContent=t;$('station').appendChild(n);setTimeout(()=>n.remove(),1800)}
 $('sgo').addEventListener('click',()=>{if(!SAVE)return;REPORT=null;openMap()});
 $('mback').addEventListener('click',()=>{$('wmap').hidden=true});
-$('mgo').addEventListener('click',()=>{if(MSEL===null)return;RUN=routeOf(SAVE.map.nodes[MSEL]);$('wmap').hidden=true;if(S&&S.docked){toast('Курс проложен: '+SAVE.map.nodes[MSEL].name+'. Поднимись на борт и отстыкуйся у пульта навигации.');hud()}else startRun()});
+$('mgo').addEventListener('click',()=>{if(MSEL===null)return;RUN=routeOf(SAVE.map.nodes[MSEL]);$('wmap').hidden=true;if(S&&S.docked){S.doors[0].open=true;undock()}else startRun()});
 $('stmap').addEventListener('click',()=>openMap());$('stmenu').addEventListener('click',()=>{leaveStation();showMenu()});
 function leaveStation(){ST=null;document.body.classList.remove('stm');$('sthud').hidden=true;$('station').hidden=true;$('wmap').hidden=true}
 $('smenu').addEventListener('click',()=>{leaveStation();showMenu()});
