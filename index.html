@@ -294,6 +294,33 @@ body.nocrew #crew{display:none}
  #station .sb{display:block}.mis{padding:8px;margin:6px 0}
  #station .sf button{min-height:40px}
 }
+/* Визуальное обновление: приборный HUD и спокойные сенсорные кнопки. */
+#top{gap:4px;padding:7px 96px 7px 8px;background:linear-gradient(#06121bea, #06121b00)}
+.st{background:#0b1c25e8;border:1px solid #55707560;border-radius:3px;padding:4px 7px;color:#9cb1b7;font-weight:400;gap:5px}
+.st b{color:#e1ece7;font-variant-numeric:tabular-nums}.st.al{border-color:#c2664c;background:#502822;color:#ffd1a7}
+#me{padding:8px;background:#081922de;border:1px solid #55707555;border-left:2px solid #8eb9ae;border-radius:3px;width:122px}
+.bar{color:#a9bdc2;font-weight:400}.bar s{height:4px;border-radius:1px}.bar.rm{margin:7px 0 0;color:#d6c49b;letter-spacing:.03em}
+#hpbtn{background:#132832;border-color:#6a858859;border-radius:3px;color:#c2d3d4}
+#bagb{background:#132832;border-color:#6a858878;border-radius:7px;font-size:9px;letter-spacing:.04em}
+#bagb svg{display:block;width:21px;height:21px;margin:0 auto 2px;fill:none;stroke:#bdceca;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#btns .rb{background:#102832e8;border:1px solid #809c997a;color:#c6d8d5;font-weight:600}
+#btns #use{border-color:#d1ac6e99;color:#e5c992;background:#282b28ec}
+#btns #act{background:#213b43ec;border-color:#a2beb295}
+#btns .rb.hold,#btns .rb:active{background:#42615c}
+#joy .base{border:1px solid #8fb8ac70;background:#132c3330}
+#joy .knob{background:#8fb8ac88;box-shadow:none;border:1px solid #c2d4be70}
+#hot .slot{background:#0b1b24e8;border-color:#6a85885c;border-radius:7px}
+#hot .slot.on{border-color:#cfb27a;background:#3b3c2be8}
+#toast div{border-radius:3px;background:#0a202be8;color:#d2dfda;border:1px solid #6a85884d}
+#sthud{background:linear-gradient(#06121bf2,#06121b00)}
+@media(orientation:landscape) and (max-height:560px){
+ #top{gap:4px;padding-top:5px}.st{font-size:9px;padding:3px 6px}.st b{font-size:11px}
+ #me{top:calc(38px + env(safe-area-inset-top))!important;width:106px;padding:6px}
+ #hpbtn{top:calc(126px + env(safe-area-inset-top));font-size:10px;min-height:26px}
+ #btns{gap:7px}#btns #act{width:70px;height:70px}#btns #use{width:68px;height:68px;font-size:10px}
+ #joy .base{width:98px;height:98px}#joy .knob{left:26px;top:26px;width:44px;height:44px}
+}
+@media(max-width:900px){.st.secondary:not(.al){display:none}}
 </style>
 </head>
 <body>
@@ -303,7 +330,7 @@ body.nocrew #crew{display:none}
 <button id="crewt" aria-label="Экипаж">Экипаж ▾</button><div id="crew"></div>
 <div id="toast"></div>
 <div id="joy"><div class="base"><div class="knob" id="knob"></div></div></div>
-<div id="hot"><div class="hs"></div><button id="bagb" aria-label="Инвентарь">🎒<br>Сумка</button></div>
+<div id="hot"><div class="hs"></div><button id="bagb" aria-label="Инвентарь"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V4h8v2M7 7h10l2 4v10H5V11zM5 12h14M9 12v3h6v-3M8 17h8"/></svg>СУМКА</button></div>
 <div id="btns"><button class="rb" id="use" disabled>—</button><button class="rb" id="act">Удар</button><button class="rb" id="ov">Обзор</button></div>
 <div id="sheet" hidden><div id="sh"></div></div>
 <div id="info" hidden></div>
