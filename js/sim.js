@@ -44,43 +44,44 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  const dv=(k,r,x,o)=>Object.assign({k,r,x,cond:100,on:true,px:(x+.5)*T,py:ROOMS[r].floor,need:0,pw:0},o||{});
  const rodA=mk('rod'),rodB=mk('rod');rodA.v=70;rodB.v=70;
  const dev=[
-  dv('locker',0,2,{cont:{n:8,items:[mk('suit'),mk('suit'),mk('suit'),mk('tank'),mk('tank'),mk('light')]}}),
+  dv('locker',0,2,{px:ROOMS[0].L+17,cont:{n:8,items:[mk('suit'),mk('suit'),mk('suit'),mk('tank'),mk('tank'),mk('light')]}}),
   dv('o2fill',0,4,{box:0,tool:'e',cont:{n:2,acc:['tank'],items:[mk('tank'),mk('tank')]}}),
-  dv('airlock',0,6,{box:0,tool:'e',drain:false}),
+  dv('airlock',0,6,{px:ROOMS[0].R-17,box:0,tool:'e',drain:false}),
   dv('locker',1,9,{cont:{n:20,items:[mk('mask'),mk('mask'),mk('weld'),mk('wrench'),mk('screw'),mk('ext'),mk('ext'),mk('fuel'),mk('fuel'),mk('wire',4),mk('med',2),mk('band',6),mk('rod'),mk('rod'),mk('ammo'),mk('ammo'),mk('harp'),mk('spear',12),mk('tank')]}}),
   dv('turret',3,26,{box:1,tool:'e',ti:0,cont:{n:3,acc:['ammo'],items:[mk('ammo'),mk('ammo')]}}),
   dv('turret',17,24,{box:3,tool:'e',ti:1,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
   dv('turret',4,44,{box:1,tool:'e',ti:2,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
   dv('turret',1,13,{box:0,tool:'e',ti:3,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
   dv('nav',4,41,{box:1,tool:'e'}),
-  dv('cargo',11,21,{cont:{n:16,items:[]}}),
-  dv('bilge',13,16,{box:2,tool:'m'}),
+  dv('cargo',11,21,{px:ROOMS[11].R-22,cont:{n:16,items:[]}}),
+  dv('bilge',13,16,{px:ROOMS[13].R-35,box:2,tool:'m'}),
   dv('engine',5,3,{box:2,tool:'m',px:4*T}),
-  dv('bat',5,6,{box:-1,tool:'e',charge:60,rate:10}),
+  dv('bat',6,10,{box:-1,tool:'e',charge:60,rate:10}),
   dv('reactor',6,13,{tool:'m',cont:{n:4,acc:['rod'],items:[rodA,rodB]}}),
   dv('o2',8,24,{box:3,tool:'e'}),
-  dv('pump',13,14,{box:2,tool:'m',serve:[13,11,6,7]}),dv('pump',14,31,{box:3,tool:'m',serve:[14,17,8]}),
-  dv('pump',5,7,{box:2,tool:'m',serve:[5],small:1}),dv('pump',2,17,{box:0,tool:'m',serve:[2,1,3],small:1}),dv('pump',15,39,{box:3,tool:'m',serve:[15,18],small:1}),
+  dv('pump',13,12,{px:ROOMS[13].L+40,box:2,tool:'m',serve:[13,11,6,7]}),dv('pump',14,31,{box:3,tool:'m',serve:[14,17,8]}),
+  dv('pump',5,7,{box:2,tool:'m',serve:[5],small:1,px:ROOMS[5].R-18}),dv('pump',2,17,{px:ROOMS[2].L+18,box:0,tool:'m',serve:[2,1,3],small:1}),dv('pump',15,39,{box:3,tool:'m',serve:[15,18],small:1}),
   dv('med',9,35,{cont:{n:14,items:[mk('med',3),mk('band',6),mk('suture',3),mk('splint',3),mk('gel',2),mk('anti',2),mk('abx',2),mk('plasma',2),mk('morph',2),mk('adr',2),mk('heat',2)]}}),
   dv('balA',10,5,{box:2,tool:'m'}),dv('balB',12,45,{box:3,tool:'m'}),
   dv('fab',15,41,{box:3,tool:'e',cont:{n:4,items:[]},job:null}),
   dv('locker',16,34,{cont:{n:14,items:[mk('ext'),mk('wire',4),mk('fuel'),mk('fuel'),mk('tank'),mk('tank'),mk('spear',12),mk('ammo'),mk('band',6),mk('suit'),mk('light'),mk('jug'),mk('jug'),mk('mask'),mk('mask'),mk('mask')]}}),
   dv('locker',18,46,{cont:{n:14,items:[mk('mask'),mk('mask'),mk('baton'),mk('baton'),mk('harp'),mk('harp'),mk('spear',12),mk('spear',12),mk('band',6),mk('morph',2),mk('splint',2),mk('light')]}}),
   dv('locker',19,49,{cont:{n:8,items:[mk('adr'),mk('med',2),mk('light'),mk('anti'),mk('gel')]}}),
-  dv('magazine',21,53,{box:3,tool:'m',cont:{n:10,acc:['ammo'],items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo')]}}),
-  dv('firectl',21,58,{box:3,tool:'e'}),
-  dv('pump',21,57,{box:3,tool:'m',serve:[21,20,22],small:1}),
+  dv('magazine',21,53,{px:ROOMS[21].L+46,box:3,tool:'m',cont:{n:10,acc:['ammo'],items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo')]}}),
+  dv('firectl',21,58,{px:ROOMS[21].R-21,box:3,tool:'e'}),
+  dv('pump',21,56,{px:ROOMS[21].R-56,box:3,tool:'m',serve:[21,20,22],small:1}),
   dv('locker',20,53,{cont:{n:14,items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo'),mk('shells',12),mk('shells',12),mk('spear',12),mk('spear',12)]}}),
   dv('locker',20,57,{cont:{n:10,items:[mk('ammo'),mk('ammo'),mk('shotgun'),mk('harp'),mk('baton')]}}),
-  dv('locker',17,27,{cont:{n:10,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw')]}})];
+  dv('locker',17,27,{px:ROOMS[17].R-16,cont:{n:10,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw')]}})];
  const boxes=[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29]].map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:ROOMS[b[1]].top+30,cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
+ boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;
  if(!RUN&&!dock)RUN={b:['shelf','shelf'],len:19000+lvl*2500,dg:1+lvl*.12,dest:-1};
  const L=dock?4000:RUN.len,ter=dock?flatTer(L):genCave(L,RUN),cy0=dock?SCY:(tAt(ter.C,0)+tAt(ter.F,0))/2;
  const start=START;
  const skins=['#e8c39e','#c99a6e','#f1d2b4','#8d5a3b','#e0b48c','#d8a880','#f0c8a8','#a06a48','#e2bc94'],hairs=['#2a1a10','#6a3a1a','#d8b060','#111','#8a2a1a','#3a2a1a','#c0a070','#222','#5a3018'];
  const me=(typeof SAVE!=='undefined'&&SAVE&&SAVE.slot&&SAVE.crew[SAVE.slot]&&SAVE.crew[SAVE.slot].alive!==0)?SAVE.slot:(role==='gun'?'g0':role);
- const crew=SLOTS.map(([sl,ro,pr,ti],i)=>{const r=ROOMS[pr],belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));if(ro==='cap')bag[0]=mk('card_cap');if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12)}if(ro==='gun')bag[0]=mk('card_gun');
-  return{id:i,slot:sl,role:ro,ti:ti===undefined?-1:ti,post:pr,name:sl===me?'Ты':DEFN[i],bot:sl!==me,x:r.cx+rnd(-20,20),y:r.floor,vx:0,vy:0,hp:100,ox:100,belt,bag,hand:0,suit:null,out:false,room:pr,inp:{mx:0,my:0},act:false,face:1,anim:0,order:null,think:Math.random(),task:null,dclose:null,climb:false,cd:0,dead:false,uncon:false,skin:skins[i%skins.length],hair:hairs[(i*5)%hairs.length],sayT:0,sayS:'',st:'',drag:null,dragBy:null,swim:false,under:false,ground:true,lb:newBody(),aff:newAff()}});
+ const crew=SLOTS.map(([sl,ro,pr,ti],i)=>{const r=ROOMS[pr],group=SLOTS.filter(q=>q[2]===pr),gi=group.findIndex(q=>q[0]===sl),spawnX=group.length>1?r.L+40+gi*(r.wd*T-80)/Math.max(1,group.length-1):r.cx+rnd(-12,12),belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));if(ro==='cap')bag[0]=mk('card_cap');if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12)}if(ro==='gun')bag[0]=mk('card_gun');
+  return{id:i,slot:sl,role:ro,ti:ti===undefined?-1:ti,post:pr,name:sl===me?'Ты':DEFN[i],bot:sl!==me,x:spawnX,y:r.floor,vx:0,vy:0,hp:100,ox:100,belt,bag,hand:0,suit:null,out:false,room:pr,inp:{mx:0,my:0},act:false,face:1,anim:0,order:null,think:Math.random(),task:null,dclose:null,climb:false,cd:0,dead:false,uncon:false,skin:skins[i%skins.length],hair:hairs[(i*5)%hairs.length],sayT:0,sayS:'',st:'',drag:null,dragBy:null,swim:false,under:false,ground:true,lb:newBody(),aff:newAff()}});
  S={lvl,L,ter,grid,ra,da,doors,hull,dev,boxes,crew,P:crew.find(c=>!c.bot),
   rs:ROOMS.map(r=>({w:r.bal?r.vol*.5:0,o2:100,fire:0,soot:0,smoke:0,off:new Float32Array(r.nc),vel:new Float32Array(r.nc)})),
   sub:{x:dock?0:-SCX,y:cy0-SCY,vx:0,vy:0,p:0,thr:0,dvy:0,auto:false,balMan:false,balSet:[.5,.5],trimSet:0,out:45,set:40,autoR:true,temp:50,load:0,pw:1,ping:-99,hitCd:0,sinkT:0,over:0,depth:2600},
@@ -541,4 +542,4 @@ function rewire(c,b,wi){const w=b.wires[wi];if(!w||w.hp>=100)return false;if(!ha
 function airWhy(c){if(c.out){const tk=c.suit&&c.suit.tank;if(!c.suit)return'снаружи без скафандра';if(!tk)return'в скафандре нет баллона';if(tk.v<=0)return'баллон скафандра пуст';return''}
  const rs=S.rs[c.room];if(c.under&&!(c.suit&&c.suit.tank&&c.suit.tank.v>0))return'голова под водой — всплыви или надень скафандр';if(rs.smoke>.32&&!hasMask(c))return'дым в отсеке — нужна маска или выйди';if(rs.o2<=15)return'в отсеке кончился кислород';return''}
 
-function newCrewObj(o){const r=ROOMS[o.room];return Object.assign({id:o.id,slot:o.slot||'x',role:o.role,ti:-1,post:o.room,name:o.name,bot:true,x:r.cx+rnd(-20,20),y:r.floor,vx:0,vy:0,hp:100,ox:100,belt:[null,null,null,null],bag:[null,null,null,null,null,null,null,null],hand:0,suit:null,out:false,room:o.room,inp:{mx:0,my:0},act:false,face:1,anim:0,order:null,think:Math.random(),task:null,dclose:null,climb:false,cd:0,dead:false,uncon:false,skin:pick(['#e8c39e','#c99a6e','#f1d2b4','#8d5a3b']),hair:pick(['#2a1a10','#111','#6a3a1a']),sayT:0,sayS:'',st:'',drag:null,dragBy:null,swim:false,under:false,ground:true,lb:newBody(),aff:newAff(),xp:{w:0,r:0,m:0,g:0,f:0}},o)}
+function newCrewObj(o){const r=ROOMS[o.room];return Object.assign({id:o.id,slot:o.slot||'x',role:o.role,ti:-1,post:o.room,name:o.name,bot:true,x:spawnX,y:r.floor,vx:0,vy:0,hp:100,ox:100,belt:[null,null,null,null],bag:[null,null,null,null,null,null,null,null],hand:0,suit:null,out:false,room:o.room,inp:{mx:0,my:0},act:false,face:1,anim:0,order:null,think:Math.random(),task:null,dclose:null,climb:false,cd:0,dead:false,uncon:false,skin:pick(['#e8c39e','#c99a6e','#f1d2b4','#8d5a3b']),hair:pick(['#2a1a10','#111','#6a3a1a']),sayT:0,sayS:'',st:'',drag:null,dragBy:null,swim:false,under:false,ground:true,lb:newBody(),aff:newAff(),xp:{w:0,r:0,m:0,g:0,f:0}},o)}
