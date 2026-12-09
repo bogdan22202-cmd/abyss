@@ -255,14 +255,27 @@ function navInit(){
   tr.addEventListener('pointerdown',e=>{tr.setPointerCapture(e.pointerId);set(e)});tr.addEventListener('pointermove',e=>{if(tr.hasPointerCapture(e.pointerId))set(e)})});
  const c=$('son');const st=e=>{const r=c.getBoundingClientRect(),dx=(e.clientX-r.left)/r.width*2-1,dy=(e.clientY-r.top)/r.height*2-1;S.sub.auto=false;S.sub.thr=clamp(dx*1.4,-1,1);S.sub.dvy=clamp(dy*1.4,-1,1);if(Math.abs(S.sub.dvy)<.08)S.sub.dvy=0;updCon()};
  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);st(e)});c.addEventListener('pointermove',e=>{if(c.hasPointerCapture(e.pointerId))st(e)})}
+// сонар на лучах: развёртка пускает лучи, отражения от скал — точки, от тварей — яркие пятна (гаснут со временем)
+function sonarRay(a,rng,str){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,ca=Math.cos(a),sa=Math.sin(a);
+ for(let d=SCX*.4;d<rng;d+=38){const x=cx+ca*d,y=cy+sa*d;
+  for(const m of S.mons){const r=MT[m.t].r;if(hyp(m.x-x,m.y-y)<r+22){S.sonP.push({x:m.x,y:m.y,t:S.t,k:m.t==='levi'?'levi':'mon',r});return}}
+  if(y<tAt(S.ter.C,x)||y>tAt(S.ter.F,x)){S.sonP.push({x,y,t:S.t,k:'rock'});return}}}
+function sonarCast(rng){if(!S.sonP)S.sonP=[];if(S.sonT===S.t)return;const dt=Math.min(.1,S.t-(S.sonT||S.t));S.sonT=S.t;const a0=S.sonA||0,a1=a0+dt*2.2;
+ for(let a=a0;a<a1;a+=.012)sonarRay(a,rng);S.sonA=a1%(Math.PI*2);
+ if(S.sub.ping&&S.sub.ping!==S.sonPing&&S.t-S.sub.ping<.2){S.sonPing=S.sub.ping;for(let a=0;a<Math.PI*2;a+=.01)sonarRay(a,rng*1.35)}
+ if(S.sonP.length>2400)S.sonP.splice(0,S.sonP.length-2400)}
 function drawSonar(cc){const c=cc||$('son');if(!c)return;const g=c.getContext('2d'),w=c.width,R=w/2,sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,rng=2600*(1+.3*UP('sonar')),sc=R/rng,on=ok(S.D.nav);
  g.setTransform(1,0,0,1,0,0);g.fillStyle='#021c14';g.fillRect(0,0,w,w);g.save();g.beginPath();g.arc(R,R,R-2,0,7);g.clip();
  if(!on){g.fillStyle='#3a1010';g.font='700 28px Oswald';g.textAlign='center';g.fillText('НЕТ ПИТАНИЯ',R,R);g.restore();return}
  g.strokeStyle='rgba(110,255,176,.15)';g.lineWidth=1;for(let k=1;k<=4;k++){g.beginPath();g.arc(R,R,R*k/4,0,7);g.stroke()}g.beginPath();g.moveTo(0,R);g.lineTo(w,R);g.moveTo(R,0);g.lineTo(R,w);g.stroke();
- for(const A of[S.ter.C,S.ter.F]){g.beginPath();for(let x=-rng;x<=rng;x+=60){const y=(tAt(A,cx+x)-cy)*sc+R;x===-rng?g.moveTo(R+x*sc,y):g.lineTo(R+x*sc,y)}g.lineTo(R+rng*sc,A===S.ter.C?0:w);g.lineTo(0,A===S.ter.C?0:w);g.closePath();g.fillStyle='rgba(110,255,176,.22)';g.fill();g.strokeStyle='#6effb0';g.lineWidth=2;g.stroke()}
- const pa=S.t-sub.ping;if(pa<1.4){g.strokeStyle=`rgba(110,255,176,${1-pa/1.4})`;g.lineWidth=3;g.beginPath();g.arc(R,R,pa/1.4*R,0,7);g.stroke()}
- const a=S.t*1.5;g.fillStyle='rgba(110,255,176,.12)';g.beginPath();g.moveTo(R,R);g.arc(R,R,R,a,a+.5);g.fill();
- for(const m of S.mons){const dx=m.x-cx,dy=m.y-cy,d=hyp(dx,dy);if(d>rng)continue;if(pa>6+3*UP('sonar')&&d>800)continue;const big=m.t==='levi';g.fillStyle=big?'#ff5a5a':'#ffb84a';g.beginPath();g.arc(R+dx*sc,R+dy*sc,big?9:5,0,7);g.fill()}
+ sonarCast(rng);const pa=S.t-sub.ping;
+ for(const q of S.sonP){const age=S.t-q.t,life=q.k==='rock'?5:3.2;if(age>life)continue;const al=(1-age/life)*(q.k==='rock'?.85:1),px=R+(q.x-cx)*sc,py=R+(q.y-cy)*sc;
+  if(q.k==='rock'){g.fillStyle=`rgba(110,255,176,${al*.9})`;g.fillRect(px-1.6,py-1.6,3.2,3.2)}
+  else{const big=q.k==='levi',col=big?'255,80,80':q.k==='in'?'255,240,120':'255,184,74';g.fillStyle=`rgba(${col},${al})`;g.beginPath();g.arc(px,py,(q.r||10)*sc*1.3+3,0,7);g.fill();g.fillStyle=`rgba(255,255,255,${al*.6})`;g.beginPath();g.arc(px,py,2,0,7);g.fill()}}
+ if(pa<1.4){g.strokeStyle=`rgba(110,255,176,${1-pa/1.4})`;g.lineWidth=3;g.beginPath();g.arc(R,R,pa/1.4*R,0,7);g.stroke()}
+ const a=S.sonA||0;const gr=g.createConicGradient?g.createConicGradient(a-.6,R,R):null;if(gr){gr.addColorStop(0,'rgba(110,255,176,0)');gr.addColorStop(.095,'rgba(110,255,176,.22)');gr.addColorStop(.096,'rgba(110,255,176,0)');g.fillStyle=gr;g.beginPath();g.arc(R,R,R,0,7);g.fill()}
+ g.strokeStyle='rgba(110,255,176,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R);g.lineTo(R+Math.cos(a)*R,R+Math.sin(a)*R);g.stroke();
+ g.save();g.translate(R,R);g.rotate(sub.p);g.strokeStyle='rgba(200,255,230,.8)';g.lineWidth=1.5;g.beginPath();g.roundRect(-SCX*sc,-SCY*sc,NOSE*sc,GH*T*sc,GH*T*sc/2);g.stroke();g.restore();
  for(const mk_ of[...campMarkers(),...worldMarkers()]){const dx=mk_.x-cx,dy=mk_.y-cy,d=hyp(dx,dy),q=Math.min(1,(R-14)/(d*sc||1)),px=R+dx*sc*q,py=R+dy*sc*q;g.fillStyle=mk_.c;g.globalAlpha=.6+.4*Math.sin(S.t*5);g.beginPath();g.arc(px,py,9,0,7);g.fill();g.globalAlpha=1;g.font='700 18px Inter';g.textAlign='center';g.fillText(mk_.lab+(d>rng?' '+Math.round(d/16)+'м':''),px,py-14)}
  if(S.L-cx<rng){g.fillStyle='#ffe9a8';g.fillRect(R+(S.L+200-cx)*sc-6,R-6,12,12)}else{g.fillStyle='#ffe9a8';g.font='700 20px Inter';g.textAlign='right';g.fillText('станция →',w-14,R-10)}
  g.save();g.translate(R,R);g.rotate(sub.p);g.fillStyle='#e6f4f1';g.beginPath();g.roundRect(-NOSE*sc/2,-GH*T*sc/2,NOSE*sc,GH*T*sc,4);g.fill();g.restore();
