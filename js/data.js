@@ -1,5 +1,12 @@
 'use strict';
 /* ===== константы и данные ===== */
+// журнал событий и ошибок: хранится в браузере, скачивается из меню паузы (для отчёта о багах)
+const GLOG=(()=>{try{return JSON.parse(localStorage.getItem('abyss-log')||'[]')}catch(e){return[]}})();
+function glog(s,kind){const d=new Date(),ts=d.toISOString().slice(5,19).replace('T',' ');GLOG.push(ts+(kind?' ['+kind+'] ':' ')+s);if(GLOG.length>600)GLOG.splice(0,GLOG.length-600)}
+function glogSave(){try{localStorage.setItem('abyss-log',JSON.stringify(GLOG))}catch(e){}}
+addEventListener('error',e=>{glog((e.message||'?')+' @ '+(e.filename||'').split('/').pop()+':'+(e.lineno||0),'ОШИБКА');glogSave()});
+addEventListener('unhandledrejection',e=>{glog(String(e.reason&&e.reason.message||e.reason),'ОШИБКА');glogSave()});
+addEventListener('pagehide',glogSave);setInterval(glogSave,15000);
 const T=24,GW=61,GH=14,LX=19.5*T,LX2=55.5*T,LADS=[19.5*24,55.5*24],SCX=30.5*T,SCY=7*T,HR=GW-2,NOSE=(GW+1)*T;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a,b)=>a+Math.random()*(b-a),hyp=Math.hypot,pick=a=>a[Math.random()*a.length|0],lerp=(a,b,t)=>a+(b-a)*t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -56,12 +63,16 @@ const IT={
  pistol:{n:'Пистолет',s:'Пистолет',d:'Огнестрельное оружие для боя внутри лодки. 12 патронов, точный одиночный выстрел. Заряжается патронами 9 мм (перетащи их на пистолет). Под водой не стреляет.',c:'#4a5056'},
  smg:{n:'Пистолет-пулемёт',s:'ПП',d:'Автоматическое оружие охраны: держи «Огонь» — очередь. 30 патронов 9 мм. Под водой не стреляет.',c:'#3a4046'},
  rounds:{n:'Патроны 9 мм',s:'Патроны 9мм',d:'Для пистолета и пистолета-пулемёта.',c:'#d0a040',st:30},
+ vest:{n:'Бронежилет',s:'Бронежилет',d:'Защищает тело: урон по корпусу, рукам и ногам меньше на треть. Работает, пока лежит у тебя на поясе или в рюкзаке.',c:'#4a5440'},
+ helmet:{n:'Каска',s:'Каска',d:'Защищает голову: урон по голове вдвое меньше. Работает, пока лежит у тебя на поясе или в рюкзаке.',c:'#5a6048'},
  ration:{n:'Сухой паёк',s:'Паёк',d:'Еда на один приём: «Действие» — съесть (сытость +55). Хранится в холодильнике столовой, продаётся в лавке.',c:'#b89a5a',st:5},
  can:{n:'Консервы',s:'Консервы',d:'Сытные консервы: «Действие» — съесть (сытость +80).',c:'#a8b0b4',st:5}
 };
 // огнестрел: ёмкость, перезарядка, урон, скорость пули, разброс, автоогонь
 const FA={pistol:{cap:12,cd:.38,dmg:24,sp:900,spr:.03,auto:false,sh:.1},smg:{cap:30,cd:.11,dmg:13,sp:850,spr:.09,auto:true,sh:.07}};
 const FOOD={ration:55,can:80};
+// название предмета с учётом вариантов (боевой скафандр — это скафандр с бронёй)
+function itN(it,f){if(it&&it.k==='suit'&&it.arm)return f==='s'?'Боев. скафандр':f==='d'?'Бронированный скафандр охраны: держит воду и давление и вдвое снижает урон. Дышит из баллона.':'Боевой скафандр';return IT[it.k][f]}
 function mk(k,n){const it={k,v:k==='ammo'?10:k==='harp'||k==='shotgun'?6:FA[k]?FA[k].cap:k==='jug'?0:100,n:n||1};if(k==='suit')it.tank=mk('tank');return it}
 const ROLES={
  cap:{n:'Капитан',c:'#2f5fb8',d:'Ведёт лодку: сонар, тяга, глубина',hat:'cap'},
@@ -131,6 +142,8 @@ function drawIcon(g,k,s){
  case'rounds':g.fillStyle=gr(0,22,0,42,'#5a6a4a','#2a3420');g.beginPath();g.roundRect(8,24,32,18,3);g.fill();ol();for(let i=0;i<5;i++){g.fillStyle='#d8b040';g.beginPath();g.roundRect(11+i*6,10,5,15,[3,3,0,0]);g.fill();g.strokeStyle='#0a1418';g.lineWidth=1;g.stroke()}g.fillStyle='#e8e0c0';g.font='700 8px Inter';g.textAlign='center';g.fillText('9мм',24,37);break;
  case'ration':g.fillStyle=gr(0,10,0,40,'#d8bc7a','#8a6a30');g.beginPath();g.roundRect(8,12,32,26,3);g.fill();ol();g.fillStyle='#5a7a3a';g.fillRect(8,20,32,7);g.fillStyle='#fff6d8';g.font='700 7px Inter';g.textAlign='center';g.fillText('ПАЁК',24,26);g.strokeStyle='#6a4a20';g.lineWidth=1;g.beginPath();g.moveTo(12,32);g.lineTo(36,32);g.stroke();break;
  case'can':g.fillStyle=gr(12,0,36,0,'#e0e6ea','#7a868c');g.beginPath();g.roundRect(13,12,22,28,3);g.fill();ol();g.fillStyle='#c8402a';g.fillRect(13,19,22,13);g.fillStyle='#fff';g.font='700 6px Inter';g.textAlign='center';g.fillText('МЯСО',24,28);g.strokeStyle='#5a6266';g.lineWidth=1;g.beginPath();g.ellipse(24,13,10,2.5,0,0,7);g.stroke();break;
+ case'vest':g.fillStyle=gr(0,8,0,42,'#6a7458','#323a28');g.beginPath();g.moveTo(12,8);g.lineTo(20,8);g.lineTo(24,14);g.lineTo(28,8);g.lineTo(36,8);g.lineTo(40,20);g.lineTo(38,42);g.lineTo(10,42);g.lineTo(8,20);g.closePath();g.fill();ol();g.fillStyle='#262c20';g.fillRect(14,22,8,8);g.fillRect(26,22,8,8);g.fillRect(14,32,20,5);break;
+ case'helmet':g.fillStyle=gr(0,10,0,36,'#7a8060','#3a3e2c');g.beginPath();g.ellipse(24,28,17,14,0,Math.PI,0);g.lineTo(43,30);g.lineTo(5,30);g.closePath();g.fill();ol();g.fillStyle='rgba(140,200,255,.55)';g.fillRect(12,28,24,5);g.fillStyle='#2a2e22';g.fillRect(22,14,4,6);break;
  }
  g.restore();
 }

@@ -46,10 +46,11 @@ function updCorpses(dt){
    const f=tAt(S.ter.F,c.x)-r*.55;if(c.y>=f){c.y=f;c.vx=0;c.vy=0;c.rest=1}
    const ce=tAt(S.ter.C,c.x)+r;if(c.y<ce)c.y=ce}
   pushFromSub(c,r*.8);for(const sg of c.seg)pushFromSub(sg,8);
-  if(c.seg.length){let px=c.x,py=c.y;const sp=c.t==='levi'?30:10;
-   c.seg.forEach((s,i)=>{if(!c.rest||s.y<tAt(S.ter.F,s.x)-12)s.y+=(c.t==='levi'?26:20)*dt;
-    const fl=tAt(S.ter.F,s.x)-(c.t==='levi'?Math.max(10,38*(1-i/c.seg.length*.75))*.6:6);if(s.y>fl)s.y=fl;
-    const a=Math.atan2(s.y-py,s.x-px);s.x=px+Math.cos(a)*sp;s.y=py+Math.sin(a)*sp;px=s.x;py=s.y})}}
+  if(c.seg.length){// тело — цепочка: каждый сегмент тонет сам, связи держат длину, всё ложится на дно и на корпус
+   const sp=c.t==='levi'?30:10,n=c.seg.length,pts=[c,...c.seg],rad=i=>i===0?r*.55:c.t==='levi'?Math.max(10,38*(1-(i-1)/n*.75))*.6:6;
+   for(let i=1;i<pts.length;i++){const q=pts[i];if(q.y<tAt(S.ter.F,q.x)-rad(i)-1)q.y+=(c.t==='levi'?30:22)*dt}
+   for(let it=0;it<3;it++){for(let i=1;i<pts.length;i++){const A=pts[i-1],B=pts[i],dx=B.x-A.x,dy=B.y-A.y,d=hyp(dx,dy)||1;if(d>sp||d<sp*.6){const k=(d-sp)/d*.5,wa=i===1&&c.rest?.25:.5,wb=1-wa;A.x+=dx*k*2*wa;A.y+=dy*k*2*wa;B.x-=dx*k*2*wb;B.y-=dy*k*2*wb}}
+    for(let i=0;i<pts.length;i++){const q=pts[i],fl=tAt(S.ter.F,q.x)-rad(i);if(q.y>fl)q.y=fl;const ce=tAt(S.ter.C,q.x)+rad(i);if(q.y<ce)q.y=ce;if(i)pushFromSub(q,rad(i)+4)}}}}
  S.corpses=S.corpses.filter(c=>c.big||c.x>cx-4500);
  for(const g of S.gibs){if(g.rest)continue;
   g.vy=Math.min(g.vy+60*dt,70);g.vx*=1-1.6*dt;g.va*=1-1.2*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.a+=g.va*dt;

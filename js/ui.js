@@ -80,9 +80,9 @@ function quick(id){// быстрый перенос при открытом ко
 function slotHTML(id,cls,nm){const it=gS(id),p=S.P;let s='',v='';
  if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(FA[it.k])v=it.v+'/'+FA[it.k].cap;else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug'].includes(it.k))v=Math.round(it.v)+'%';
   const low=['weld','ext','tank','fuel','rod','harp','ammo'].includes(it.k)&&it.v<=(it.k==='harp'||it.k==='ammo'?0:15);
-  s=`<img src="${ICONURL[it.k]}" alt=""><small class="${low?'lo':''}">${esc(v)}</small>${nm?`<em>${esc(IT[it.k].s)}</em>`:''}`}
+  s=`<img src="${ICONURL[it.k]}" alt=""><small class="${low?'lo':''}">${esc(v)}</small>${nm?`<em>${esc(itN(it,'s'))}</em>`:''}`}
  const sel=id[0]==='b'&&p.hand===+id[1]?' sel':'';
- return`<button class="slot${sel} ${cls||''}" data-s="${id}" aria-label="${it?esc(IT[it.k].n):'пусто'}">${s}${id[0]==='b'?`<sup>${+id[1]+1}</sup>`:''}</button>`}
+ return`<button class="slot${sel} ${cls||''}" data-s="${id}" aria-label="${it?esc(itN(it,'n')):'пусто'}">${s}${id[0]==='b'?`<sup>${+id[1]+1}</sup>`:''}</button>`}
 function renderHot(){const h=$('hot').querySelector('.hs');h.innerHTML=[0,1,2,3].map(i=>slotHTML('b'+i)).join('')}
 // Окно инвентаря: при открытом шкафу — две панели (шкаф | ты), у каждой ячейки подпись.
 function invHTML(){const p=S.P,c=cont(),N=(ids,cls)=>ids.map(i=>slotHTML(i,cls,1)).join('');
@@ -107,7 +107,7 @@ document.addEventListener('pointerup',pend);document.addEventListener('pointerca
 function tapSlot(id){const p=S.P;if(cont()&&!$('sheet').hidden)return quick(id);
  if(id[0]==='b'){const i=+id[1];if(p.hand!==i){p.hand=i;const it=p.belt[i];if(it)toast('В руке: '+IT[it.k].s);invDirty=1;return}}
  showInfo(id)}
-function showInfo(id){const it=gS(id),el=$('info');if(!it){el.hidden=true;return}const p=S.P,I=IT[it.k];
+function showInfo(id){const it=gS(id),el=$('info');if(!it){el.hidden=true;return}const p=S.P,I=it.arm?Object.assign({},IT[it.k],{n:itN(it,'n'),s:itN(it,'s'),d:itN(it,'d')}):IT[it.k];
  let st='';if(it.k==='suit')st='Баллон: '+(it.tank?Math.round(it.tank.v)+'%':'нет');else if(I.st)st='Количество: '+it.n;else if(it.k==='harp')st='Заряжено: '+it.v+'/6';else if(it.k==='ammo')st='Снарядов: '+it.v;else if(['weld','ext','tank','fuel','rod','baton','jug'].includes(it.k))st='Заполнено: '+Math.round(it.v)+'%';
  const bt=[];if(id[0]!=='b')bt.push(['hand','В руку']);if(it.k==='suit'&&id!=='su')bt.push(['wear','Надеть']);if(id==='su')bt.push(['unwear','Снять']);if(it.k==='med'||it.k==='band')bt.push(['heal','Применить']);bt.push(['drop','Выбросить']);bt.push(['x','Закрыть']);
  el.innerHTML=`<div class="ih"><img src="${ICONURL[it.k]}" alt=""><div><b>${esc(I.n)}</b><small>${esc(st)}</small></div></div><p>${esc(I.d)}</p><div class="row">${bt.map(b=>`<button data-i="${b[0]}">${b[1]}</button>`).join('')}</div>`;el.hidden=false;el.dataset.s=id}
@@ -337,6 +337,8 @@ function alert_(m){$('md').textContent=m}
 $('fs').addEventListener('click',goFS);
 // пауза: меню во время рейса — продолжить или выйти в главное меню (рейс сохраняется)
 $('pz').addEventListener('click',()=>{if(!S||state!=='play')return;closeAll();paused=true;$('pause').hidden=false});
+$('pzl').addEventListener('click',()=>{const info=['Бездна — журнал событий',new Date().toString(),navigator.userAgent,'Экран: '+innerWidth+'x'+innerHeight,S?('Рейс: t='+Math.round(S.t)+' путь='+Math.round((S.sub.x+SCX)/Math.max(1,S.L)*100)+'% вода='+Math.round(floodFrac()*100)+'% у причала='+!!S.docked):'',''];
+ const b=new Blob([info.concat(GLOG).join('\n')],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='abyss-log-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)});
 $('pzc').addEventListener('click',()=>{$('pause').hidden=true;paused=false;last=performance.now()});
 $('pzm').addEventListener('click',()=>{$('pause').hidden=true;paused=false;if(typeof snapRun==='function'&&S&&!S.docked)snapRun();if(S&&S.docked&&typeof leaveStation==='function')leaveStation();if(typeof showMenu==='function')showMenu()});
 const sndB=()=>{$('snd').textContent=sndOn?'🔊':'🔇'};$('snd').addEventListener('click',()=>{audioInit();setSnd(!sndOn);sndB()});sndB();
@@ -384,6 +386,7 @@ function closeAll(){HPC=null;$('sheet').classList.remove('wide');if($('radial'))
 /* ----- HUD ----- */
 let hudT=0;
 function hud(){const sub=S.sub,p=S.P;
+ {const el=$('radio');if(el){const L=(S.radio||[]).filter(r=>S.t-r.t<14),h=L.map(r=>`<div style="border-color:${r.col}"><i>📻</i><b style="color:${r.col==='#e8eef0'?'#fff':r.col}">${esc(r.n)}:</b>${esc(r.txt)}</div>`).join('');if(el.innerHTML!==h)el.innerHTML=h}}
  const fl=Math.round(floodFrac()*100),pw=Math.round(sub.pw*100),al=[];
  if(sub.temp>100)al.push('ПЕРЕГРЕВ');if(sub.pw<.6)al.push('МАЛО ТОКА');if(fl>30)al.push('ЗАТОПЛЕНИЕ');if(S.mons.some(m=>m.st!=='leave'&&hyp(m.x-sub.x-SCX,m.y-sub.y-SCY)<900))al.push('ТВАРИ РЯДОМ');if(S.inside.length)al.push('ТВАРЬ ВНУТРИ');if(S.rs.some(r=>r.fire>.1))al.push('ПОЖАР');if(!p.out&&S.rs[p.room].smoke>.3)al.push('ДЫМ');
  $('top').innerHTML=`<span class="st">Глуб.<b class="num">${Math.round(sub.depth)}м</b></span><span class="st">Ход<b class="num">${Math.round(sub.vx/16*3.6)}</b></span>${S.docked?'<span class="st">⚓<b>У причала</b></span>':`<span class="st">Путь<b class="num">${Math.round(clamp((sub.x+SCX)/S.L,0,1)*100)}%</b></span>`}<span class="st ${pw<60?'al':''}">Ток<b class="num">${pw}%</b></span><span class="st secondary ${sub.temp>100?'al':''}">Реакт.<b class="num">${Math.round(sub.temp)}°</b></span><span class="st secondary ${Math.abs(sub.p)>.1?'al':''}">Крен<b class="num">${(sub.p*57.3).toFixed(0)}°</b></span><span class="st ${fl>30?'al':''}">Вода<b class="num">${fl}%</b></span>`+al.map(a=>`<span class="st al">${a}</span>`).join('');

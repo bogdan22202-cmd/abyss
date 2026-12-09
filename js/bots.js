@@ -68,7 +68,8 @@ function personal(b){
  if(b.suit&&(!b.suit.tank||b.suit.tank.v<30)){if(hasUsable(b,'tank')){const f=allInv(b).find(t=>t&&t.k==='tank'&&usable(t));const a=b.belt.includes(f)?b.belt:b.bag,i=a.indexOf(f);const o=b.suit.tank;b.suit.tank=f;a[i]=o;return null}
   const p=fetchPlan(b,'tank');if(p)return Object.assign({t:'get',id:'gt'+b.id,txt:'Меняю баллон'},p)}
  const wf=allInv(b).find(t=>t&&t.k==='weld');if(wf&&wf.v<10){const fu=findItem(b,'fuel');if(fu){wf.v=Math.min(100,wf.v+fu.a[fu.i].v);fu.a[fu.i]=null}}
- if(ROOMS.some((q,i)=>!q.bal&&lvlT(i)/q.ht>.6)&&!b.suit&&['mech','eng'].includes(b.role)){const p=fetchPlan(b,'suit');if(p)return Object.assign({t:'get',id:'gs'+b.id,txt:'Беру скафандр',wear:1},p)}
+ const flo=i=>i!==undefined&&i>=0&&!ROOMS[i].bal&&lvlT(i)/ROOMS[i].ht>.45;
+ if(!b.suit&&(flo(b.room)||b.task&&flo(b.task.r))||ROOMS.some((q,i)=>!q.bal&&lvlT(i)/q.ht>.6)&&!b.suit&&['mech','eng'].includes(b.role)){const p=fetchPlan(b,'suit');if(p)return Object.assign({t:'get',id:'gs'+b.id,txt:'Беру скафандр',wear:1},p)}
  if(b.food<8||b.food<30&&!S.inside.length&&!S.mons.some(m=>m.st!=='leave'&&hyp(m.x-S.sub.x-SCX,m.y-S.sub.y-SCY)<1500)||b.eatT>S.t&&b.task&&b.task.t==='eat'){const ml=meal(b);if(ml)return ml}
  return null}
 // еда: голодный ест свой паёк или идёт к холодильнику столовой, потом сидит за столом
@@ -80,6 +81,8 @@ function meal(b){if(b.pris||b.food===undefined)return null;
  if(fi){const it=fi.a[fi.i];b.food=Math.min(100,b.food+FOOD[it.k]);if(it.n>1)it.n--;else fi.a[fi.i]=null;say(b,'Перекушу на ходу');return null}
  const fr=S.dev.find(d=>d.k==='fridge');if(!fr||!fr.cont.items.length||!bfs(b.room,fr.r,b)){if(b.food<20&&Math.random()<.02)say(b,'Еды на борту не осталось…');return null}
  return{t:'eatget',id:'eatget'+b.id,r:fr.r,x:fr.px+20,fr,txt:'Иду поесть'}}
+function armed(b){return['smg','pistol','shotgun','harp','baton'].some(k=>{const f=findItem(b,k);return f&&(k==='baton'||f.a[f.i].v>0||(k==='harp'?findItem(b,'spear'):findItem(b,k==='shotgun'?'shells':'rounds')))})}
+function monRoom(r){return S.inside.some(m=>m.room===r&&m.hp>0)}
 function decide(b){
  if(b.out&&b.task&&b.task.t==='exweld'&&b.task.h.hp<100&&b.suit&&b.suit.tank&&b.suit.tank.v>55&&!S.mons.some(m=>m.st!=='leave'&&hyp(...(()=>{const[wx,wy]=L2W(b.x,b.y);return[m.x-wx,m.y-wy]})())<450))return b.task;
  if(b.out)return{t:'goin',id:'in'+b.id,txt:'Возвращаюсь'};
@@ -88,7 +91,10 @@ function decide(b){
  if(b.order==='hold')return{t:'hold',id:'hd'+b.id,r:b.holdR,x:b.holdX,txt:'Стою здесь'};
  if(b.order==='suit'&&!b.suit){if(hasUsable(b,'suit')){wear(b,(toHand(b,'suit'),b.hand));}else{const p=fetchPlan(b,'suit');if(p)return Object.assign({t:'get',id:'gs'+b.id,txt:'Беру скафандр',wear:1},p)}}
  const w=RW[b.role],of=b.order&&ORD[b.order];let best=null,bs=-1e9;
+ const arm=armed(b);
  for(const t of S.tasks){let wt=w[t.t]||0;if(of)wt=of.includes(t.t)?wt+2:wt*.2;if(wt<=0)continue;
+  if(t.t==='fight'&&!t.m.pris&&!arm&&b.order!=='fight')wt*=.12;else if(t.t==='fight'&&arm)wt*=1.6;
+  if(t.t!=='fight'&&t.t!=='rescue'&&t.r!==undefined&&monRoom(t.r)&&!arm&&b.order!=='fight')continue;
   if(t.t==='exweld'&&(b.role!=='mech'&&b.order!=='weld'||S.mons.some(m=>m.st!=='leave'&&hyp(m.x-S.sub.x-SCX,m.y-S.sub.y-SCY)<1000)))continue;
   if(t.c===b)continue;
   if(t.t==='tur'||t.t==='ammo'){const own=S.crew.find(c=>c.ti===t.ti&&c.role==='gun'&&!c.dead&&!c.uncon);if(own&&own!==b&&(own.bot||t.t==='tur'))continue;if(b.role==='gun'&&b.ti!==t.ti&&own)continue}
@@ -112,6 +118,9 @@ function roam(b,home){
  b.roam={home,r,x:roamX(r),until:S.t+rnd(5,11)+(r===b.room?0:5)+(r===MESS?8:0),txt};
  return{t:'roam',id:'roam'+b.id,r,x:b.roam.x,txt}}
 function bot(b,dt){if(b.pris){prisoner(b,dt);return}
+ if(!b.out&&!b.uncon){for(const m of S.inside)if(m.room===b.room&&m.hp>0){radio(b,(m.kind==='crawl'?'Буравчик':'Тварь')+' в отсеке «'+ROOMS[m.room].n+'»! '+(armed(b)?'Отбиваюсь!':'Нужна охрана!'),'mon'+m.room,25);break}
+  if(S.rs[b.room].w/ROOMS[b.room].vol>.5&&!ROOMS[b.room].bal)radio(b,'Затопило «'+ROOMS[b.room].n+'»'+(b.suit?', я в скафандре':', ухожу'),'fl'+b.room,40);
+  if(S.rs[b.room].fire>.3)radio(b,'Пожар в отсеке «'+ROOMS[b.room].n+'»!','fi'+b.room,40)}
  b.think-=dt;if(b.think<=0){b.think=.5+Math.random()*.3;const n=decide(b);if(n&&(!b.task||n.id!==b.task.id)){if(n.say)say(b,n.say);else if(Math.random()<.5&&n.t!=='medpost'&&n.t!=='secpost'&&n.t!=='idle'&&n.t!=='roam'&&n.t!=='eat'&&n.t!=='reac'&&n.t!=='hold')say(b,n.txt)}b.task=n;b.st=n?n.txt:''}
  b.inp.mx=b.inp.my=0;b.act=false;
  if(b.dclose){const d=b.dclose.d,dd=d.v?Math.abs(b.x-(d.x+.5)*T):Math.abs(b.y-20-(d.y0+.5)*T);if(b.room!==b.dclose.from&&dd>34&&(!b.drag||b.drag.room===b.room)){setDoor(d,false);b.dclose=null}else if(S.t-b.dclose.t>12)b.dclose=null}

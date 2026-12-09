@@ -3,7 +3,7 @@
 const SKEY='abyss-camp1';
 const STN=['Глубь-1','Риф Скорби','Колония Ирида','Шахта «Тихая»','Маяк Хадаль','Купол Вега','Застава «Мрак»','Кратер Лиры','Станция «Предел»'];
 const NAMES=['Орлов','Вера','Тимур','Лиза','Гордей','Савва','Ника','Захар','Мирон','Роман','Ева','Глеб','Майя','Степан','Ульяна','Алиса','Ярослав','Ксения','Бажен','Таисия','Лев','Дана'];
-const PRICE={ration:14,can:22,pistol:140,smg:260,rounds:30,shotgun:200,shells:28,hullkit:90,stim:70,mask:35,jug:40,suture:30,abx:35,plasma:50,heat:15,baton:110,splint:20,gel:25,anti:35,morph:30,adr:45,weld:70,wrench:30,screw:30,ext:50,suit:160,tank:40,fuel:30,rod:120,med:45,band:12,ammo:60,wire:15,harp:90,spear:25,light:20};
+const PRICE={vest:150,helmet:90,ration:14,can:22,pistol:140,smg:260,rounds:30,shotgun:200,shells:28,hullkit:90,stim:70,mask:35,jug:40,suture:30,abx:35,plasma:50,heat:15,baton:110,splint:20,gel:25,anti:35,morph:30,adr:45,weld:70,wrench:30,screw:30,ext:50,suit:160,tank:40,fuel:30,rod:120,med:45,band:12,ammo:60,wire:15,harp:90,spear:25,light:20};
 const UPG={hull:['Броня корпуса','−15% урона корпусу за уровень'],eng:['Двигатель','+15% тяги'],pump:['Насосы','+25% скорости откачки'],reac:['Реактор','+20 к максимальной мощности'],gun:['Орудия','+20% урона и быстрее заряд'],sonar:['Сонар','+30% дальности, твари видны дольше'],bat:['Аккумулятор','Медленнее разряжается']};
 const UPC=[150,320,560];
 const QCH={siren:{n:'Пропавшая «Сирена»',steps:[{t:'bbox',d:'В следующем рейсе на сонаре будут обломки «Сирены». Водолазом достань чёрный ящик и привези на любую станцию.',r:300},{t:'arrive',type:'sci',d:'Отвези данные чёрного ящика на научную станцию 🔬 — пусть расшифруют.',r:200},{t:'kill',d:'Расшифровка указала на тварь, что потопила «Сирену». Найди и убей её (метка «цель» на сонаре).',r:650}]},
@@ -24,7 +24,7 @@ const RARE={trade:['hullkit'],yard:['hullkit'],hosp:['stim'],mine:['hullkit'],sc
 const SHOPCATS={trade:['food','tool','med','arms','ammo','gear','parts'],hosp:['food','med'],mine:['food','gear','parts','tool','ammo'],sci:['food','tool','med','gear'],yard:['food','tool','gear','parts','ammo']};
 const SELLP={valu:90,art:150};function sellOf(k){const ty=curNode().type;return Math.round(SELLP[k]*(ty==='sci'&&k==='art'?2:ty==='trade'?1:.6))}
 let CHEER=false,SAVE=null,STAB='mis',REPORT=null,CART={},SC='food';
-const SCAT=[['food','🍞 Провизия',['ration','can']],['tool','🔧 Инструменты',['weld','wrench','screw','ext','light','jug']],['med','✚ Медицина',['band','suture','splint','gel','med','anti','abx','plasma','morph','adr','heat']],['arms','🔫 Оружие',['pistol','smg','shotgun','harp','baton']],['ammo','📦 Боеприпасы',['rounds','shells','spear','ammo']],['gear','🤿 Снаряжение',['suit','tank','mask']],['parts','⚙ Запчасти и топливо',['rod','fuel','wire']]];
+const SCAT=[['food','🍞 Провизия',['ration','can']],['tool','🔧 Инструменты',['weld','wrench','screw','ext','light','jug']],['med','✚ Медицина',['band','suture','splint','gel','med','anti','abx','plasma','morph','adr','heat']],['arms','🔫 Оружие',['pistol','smg','shotgun','harp','baton']],['ammo','📦 Боеприпасы',['rounds','shells','spear','ammo']],['gear','🤿 Снаряжение',['suit','tank','mask','vest','helmet']],['parts','⚙ Запчасти и топливо',['rod','fuel','wire']]];
 const PACK={spear:6,band:3,ration:5,can:3,rounds:30,shells:12};
 function loadSave(){try{const t=localStorage.getItem(SKEY);if(t)SAVE=fixSave(JSON.parse(t))}catch(e){SAVE=null}}
 function store(){try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}}
@@ -48,7 +48,7 @@ function dockSync(a,b){if(!S||!S.docked)return;const s=SAVE;
  if(a==='pay')stockToCargo();
  if(a==='tt'){const i=+b.dataset.i;if(S.turs[i])S.turs[i].type=s.tt[i]}
  if(a==='heal1'||a==='healall')for(const c of S.crew){const cs=s.crew[c.slot];if(cs&&!cs.st&&!c.dead&&!c.pris){c.hp=100;c.lb=newBody();c.aff=newAff()}}
- if(a==='hire'){const k=b.dataset.k,si=SLOTS.findIndex(q=>q[0]===k);if(si>=0&&!S.crew.some(c=>c.slot===k&&!c.dead)){const[sl,ro,pr,ti]=SLOTS[si];S.crew=S.crew.filter(c=>c.slot!==k);const c=newCrewObj({id:si,slot:sl,role:ro,room:pr,ti:ti===undefined?-1:ti,name:s.crew[k].n});START[ro].forEach((q,j)=>c.belt[j]=mk(q[0],q[1]));if(ro==='cap')c.bag[0]=mk('card_cap');if(ro==='sec'){c.bag[0]=mk('card_sec');c.bag[1]=mk('shotgun');c.bag[2]=mk('shells',12)}if(ro==='gun')c.bag[0]=mk('card_gun');S.crew.push(c);toast(c.name+' поднялся на борт')}}}
+ if(a==='hire'){const k=b.dataset.k,si=SLOTS.findIndex(q=>q[0]===k);if(si>=0&&!S.crew.some(c=>c.slot===k&&!c.dead)){const[sl,ro,pr,ti]=SLOTS[si];S.crew=S.crew.filter(c=>c.slot!==k);const c=newCrewObj({id:si,slot:sl,role:ro,room:pr,ti:ti===undefined?-1:ti,name:s.crew[k].n});START[ro].forEach((q,j)=>c.belt[j]=mk(q[0],q[1]));if(ro==='cap')c.bag[0]=mk('card_cap');if(ro==='sec'){c.bag[0]=mk('card_sec');c.bag[1]=mk('shotgun');c.bag[2]=mk('shells',12);c.bag[3]=mk('vest');c.bag[4]=mk('helmet')}if(ro==='gun')c.bag[0]=mk('card_gun');S.crew.push(c);toast(c.name+' поднялся на борт')}}}
 function campCrew(){if(!SAVE)return;fillFridge();for(const c of S.crew){const cs=SAVE.crew[c.slot];c.food=cs&&cs.food!==undefined?cs.food:100;c.xp=Object.assign({w:0,r:0,m:0,g:0,f:0},cs&&cs.xp||{});const st=cs&&cs.st;if(st){c.hp=st.hp;c.lb=JSON.parse(JSON.stringify(st.lb));c.aff.blood=st.blood;c.aff.pois=st.pois||0;c.aff.inf=st.inf||0}}}
 function campSetup(){campCrew();campMissions()}
 function campMissions(){S.mis=[];S.npc=null;S.relic=null;S.bossDead=false;S.qbossDead=false;S.qrelic=null;if(!SAVE)return;
@@ -91,7 +91,7 @@ function campDraw(t){const n=S.npc;
  const R=S.relic;if(R&&!R.taken){X.save();X.translate(R.x,R.y+Math.sin(t*2)*2);X.rotate(Math.sin(t)*.2);X.drawImage(ICON.art,-14,-14,28,28);X.restore()}}
 
 /* --- конец рейса --- */
-function end(win,why){if(S.over)return;S.over=true;state='over';closeAll();clearRun();
+function end(win,why){if(S.over)return;glog((win?'Рейс завершён':'Рейс провален: '+why)+' · t='+Math.round(S.t)+' тварей='+(S.kills||0),'РЕЙС');glogSave();S.over=true;state='over';closeAll();clearRun();
  const rep={win,why,lines:[],sum:0,stats:{t:Math.round(S.t),kills:S.kills||0,rocks:S.rockN||0,lost:S.crew.filter(c=>c.dead&&!c.pris).length,path:Math.round(clamp((S.sub.x+SCX)/Math.max(1,S.L),0,1)*100),food:countFood()}};
  if(SAVE){
   for(const c of S.crew){const cs=SAVE.crew[c.slot];if(!cs)continue;if(c.dead){cs.st=null;cs.xp=null;delete cs.food;continue}cs.xp=c.xp;cs.food=Math.round(c.food===undefined?100:c.food);const lb=JSON.parse(JSON.stringify(c.lb));for(const k in lb){lb[k].bl=0;lb[k].bd=0;lb[k].w*=.8}cs.st={hp:Math.min(100,Math.max(15,c.hp)+15),lb,blood:Math.min(100,c.aff.blood+20),pois:c.aff.pois*.5,inf:c.aff.inf}}
@@ -286,7 +286,7 @@ $('pick').addEventListener('click',e=>{const b=e.target.closest('button[data-c]'
 function stUI(on){document.body.classList.toggle('stm',!!on);$('sthud').hidden=!on;if(on&&ST){$('stname').textContent=STYPE[ST.ty].ic+' '+ST.n.name;$('stmoney').textContent=SAVE.money+' кр'}}
 function enterSt(){if(!S||!ST||S.onSt)return;if(ST.drain>0){toast('Идёт откачка воды из перехода — подожди','drn');return}S.onSt=true;const p=ST.p;p.f=ST.dm==='side'?0:ST.df;p.x=ST.dm==='side'?ST.w+118:ST.hatch;if(ST.dm!=='side')startTube(ST.dm==='top'?'up':'down');p.face=-1;p.vx=0;p.climbT=0;stUI(true);closeAll();sfx('door')}
 function boardSub(fromTube){if(!S||!ST)return;const sd=!ST.dm||ST.dm==='side';if(sd&&!S.doors[0].open){toast('Шлюз лодки закрыт');return}S.onSt=false;const P=S.P;P.vx=0;P.vy=0;if(sd){P.x=2.4*T;P.y=5*T;P.room=0}else if(ST.dm==='top'){P.x=LX;P.y=fromTube?T+46:ROOMS[2].floor;P.room=2;if(fromTube)P.climb=true}else{P.x=LX;P.y=ROOMS[11].floor;P.room=11}P.face=1;P.out=false;stUI(false);$('station').hidden=true;$('wmap').hidden=true;sfx('door');hud();invDirty=1}
-function undock(){if(!S||!S.docked)return;if(!RUN){toast('Сначала проложи курс: карта — в диспетчерской или у шлюза станции');return}
+function undock(){if(!S||!S.docked)return;glog('Отплытие: '+(RUN&&SAVE?SAVE.map.nodes[RUN.dest].name:'?'),'РЕЙС');if(!RUN){toast('Сначала проложи курс: карта — в диспетчерской или у шлюза станции');return}
  if(S.onSt)boardSub();lvl=SAVE.route;role=SAVE.role;CHEER=!!(SAVE&&SAVE.cheer);
  const L=RUN.len,ter=routeCave(L,RUN),cy0=(tAt(ter.C,0)+tAt(ter.F,0))/2;S.L=L;S.ter=ter;S.lvl=lvl;S.sub.x=-SCX;S.sub.y=cy0-SCY;S.sub.vx=0;S.sub.vy=0;
  S.dep={st:ST,dx:S.sub.x,dy:S.sub.y};genSpawns();S.docked=false;S.onSt=false;S.doors[0].open=false;campMissions();

@@ -187,6 +187,9 @@ details li{margin:3px 0}
 #gx{position:absolute;left:12px;bottom:calc(26px + env(safe-area-inset-bottom));min-height:48px;border-radius:12px;border:1px solid var(--line);background:#12333d;color:var(--ink);font:600 14px Inter,sans-serif;padding:0 16px}
 #ginfo{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(6px,env(safe-area-inset-top)) + 40px);background:rgba(5,20,26,.85);border-radius:10px;padding:6px 12px;font-size:13px;pointer-events:none;white-space:nowrap}
 #ghelp{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));font-size:12px;opacity:.8;pointer-events:none;text-align:center;width:80vw}
+#radio{position:fixed;left:8px;top:calc(max(6px,env(safe-area-inset-top)) + 196px);width:min(240px,46vw);pointer-events:none;display:flex;flex-direction:column;gap:3px;z-index:2}#radio div{font:600 11px Inter,sans-serif;background:rgba(4,16,20,.78);border-left:3px solid #6effb0;border-radius:4px;padding:3px 6px;color:#e6f4f1;animation:rin .25s ease-out}#radio b{font-weight:700;margin-right:4px}#radio i{font-style:normal;opacity:.6;margin-right:4px}@keyframes rin{from{transform:translateX(-12px);opacity:0}}
+@media(orientation:landscape) and (max-height:560px){#radio{top:calc(150px + env(safe-area-inset-top));width:min(260px,34vw)}}
+body.gm #radio,body.hm #radio{display:none}
 body.gm #joy,body.gm #btns,body.gm #hot,body.gm #crew,body.gm #crewt,body.gm #me{display:none}
 .bar.rm{font:600 11px Oswald,sans-serif;color:var(--brass)}
 #ord button.on{background:var(--brass);color:#241600}
@@ -392,8 +395,8 @@ body.nocrew #crew{display:none}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="top"></div><button id="fs" aria-label="На весь экран">⛶</button><button id="snd" aria-label="Звук">🔊</button><button id="pz" aria-label="Пауза и меню">☰</button><div id="pause" hidden><div class="pzb"><h2>Пауза</h2><button id="pzc" class="primary">▶ Продолжить</button><button id="pzm">Выйти в главное меню</button><p class="note">Рейс сохранится — его можно продолжить из главного меню.</p></div></div>
-<div id="me"></div><button id="hpbtn" aria-label="Здоровье">❤ Здоровье</button>
+<div id="top"></div><button id="fs" aria-label="На весь экран">⛶</button><button id="snd" aria-label="Звук">🔊</button><button id="pz" aria-label="Пауза и меню">☰</button><div id="pause" hidden><div class="pzb"><h2>Пауза</h2><button id="pzc" class="primary">▶ Продолжить</button><button id="pzm">Выйти в главное меню</button><button id="pzl">📄 Скачать журнал событий</button><p class="note">Рейс сохранится — его можно продолжить из главного меню.</p></div></div>
+<div id="me"></div><div id="radio"></div><button id="hpbtn" aria-label="Здоровье">❤ Здоровье</button>
 <button id="crewt" aria-label="Экипаж">Экипаж ▾</button><div id="crew"></div>
 <div id="toast"></div>
 <div id="joy"><div class="base"><div class="knob" id="knob"></div></div></div>
