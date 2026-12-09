@@ -74,28 +74,31 @@ function quick(id){// быстрый перенос при открытом ко
  if(id[0]==='c'){if(give(S.P,it))c.items.splice(+id.slice(1),1);else toast('Инвентарь полон');return}
  if(c&&(!c.acc||c.acc.includes(it.k))&&c.items.length<c.n){sS(id,null);c.items.push(it);return}
  return showInfo(id)}
-function slotHTML(id,cls){const it=gS(id),p=S.P;let s='',v='';
+function slotHTML(id,cls,nm){const it=gS(id),p=S.P;let s='',v='';
  if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug'].includes(it.k))v=Math.round(it.v)+'%';
   const low=['weld','ext','tank','fuel','rod','harp','ammo'].includes(it.k)&&it.v<=(it.k==='harp'||it.k==='ammo'?0:15);
-  s=`<img src="${ICONURL[it.k]}" alt=""><small class="${low?'lo':''}">${esc(v)}</small>`}
+  s=`<img src="${ICONURL[it.k]}" alt=""><small class="${low?'lo':''}">${esc(v)}</small>${nm?`<em>${esc(IT[it.k].s)}</em>`:''}`}
  const sel=id[0]==='b'&&p.hand===+id[1]?' sel':'';
  return`<button class="slot${sel} ${cls||''}" data-s="${id}" aria-label="${it?esc(IT[it.k].n):'пусто'}">${s}${id[0]==='b'?`<sup>${+id[1]+1}</sup>`:''}</button>`}
 function renderHot(){const h=$('hot').querySelector('.hs');h.innerHTML=[0,1,2,3].map(i=>slotHTML('b'+i)).join('')}
-function invHTML(){const p=S.P;let h='';const c=cont();
- if(c){h+=`<div class="sec">${esc(S.con.k==='reactor'?'Гнёзда реактора':S.con.k==='turret'?'Снаряды орудия':S.con.k==='o2fill'?'Заправка баллонов':DN[S.con.k])} <small>${c.items.length}/${c.n}${c.acc?' · только: '+c.acc.map(k=>IT[k].s).join(', '):''}</small></div><div class="slots">`;for(let i=0;i<c.n;i++)h+=slotHTML('c'+i,'cs');h+='</div>'}
- h+=`<div class="sec">Пояс (быстрый доступ)</div><div class="slots">${[0,1,2,3].map(i=>slotHTML('b'+i)).join('')}</div>`;
- h+=`<div class="sec">Рюкзак</div><div class="slots">${[0,1,2,3,4,5,6,7].map(i=>slotHTML('g'+i)).join('')}</div>`;
- h+=`<div class="sec">Снаряжение</div><div class="slots eq"><label>Скафандр${slotHTML('su','eqs')}</label><label>Баллон скафандра${slotHTML('tk','eqs')}</label></div>`;
- h+=`<p class="note">${c?'Нажми на предмет — он перейдёт между контейнером и тобой. ':''}Перетаскивай предметы между ячейками. Баллон → на скафандр, горючее → на сварку, гарпуны → на ружьё. Перетащи за пределы панели — выбросить.</p>`;
- return h}
+// Окно инвентаря: при открытом шкафу — две панели (шкаф | ты), у каждой ячейки подпись.
+function invHTML(){const p=S.P,c=cont(),N=(ids,cls)=>ids.map(i=>slotHTML(i,cls,1)).join('');
+ const me=`<div class="lbl">Пояс <small>в руке: ${esc(held(p)?IT[held(p).k].s:'пусто')}</small></div><div class="slots g">${N(['b0','b1','b2','b3'])}</div>`+
+  `<div class="lbl">Рюкзак</div><div class="slots g">${N(['g0','g1','g2','g3','g4','g5','g6','g7'])}</div>`+
+  `<div class="lbl">Снаряжение</div><div class="slots g eq"><label>${slotHTML('su','eqs',1)}<i>Скафандр</i></label><label>${slotHTML('tk','eqs',1)}<i>Баллон</i></label></div>`;
+ if(!c)return`<div class="inv2 solo"><div class="pan">${me}</div></div><p class="note">Нажми — описание и действия. Перетаскивай между ячейками: баллон → на скафандр, горючее → на сварку, гарпуны → на ружьё. За пределы панели — выбросить.</p>`;
+ const nm=S.con.k==='reactor'?'Гнёзда реактора':S.con.k==='turret'?'Снаряды орудия':S.con.k==='o2fill'?'Заправка баллонов':DN[S.con.k];const ids=[];for(let i=0;i<c.n;i++)ids.push('c'+i);
+ return`<div class="inv2"><div class="pan pc"><h4>${S.con.k==='locker'||S.con.k==='med'?'Содержимое':esc(nm)} <small>${c.items.length}/${c.n}${c.acc?' · только: '+c.acc.map(k=>IT[k].s).join(', '):''}</small></h4><div class="slots g">${N(ids,'cs')}</div>${['reactor','turret','magazine'].includes(S.con.k)?'':`<button class="wide" data-a="takeall" ${c.items.length?'':'disabled'}>⇩ Забрать всё</button>`}</div>`+
+  `<div class="pan"><h4>Ты <small>${ROLES[p.role].n}</small></h4>${me}<button class="wide" data-a="putall" ${p.bag.some(Boolean)&&c.items.length<c.n?'':'disabled'}>⇧ Сложить рюкзак</button></div></div>`+
+  `<p class="note">Нажми на предмет — переложить. Удерживай — описание. Перетащи — в нужную ячейку.</p>`}
 function renderInv(){const el=$('invb');if(el&&!drag&&!ptr)el.innerHTML=invHTML();renderHot();invDirty=0}
 // перетаскивание
-document.addEventListener('pointerdown',e=>{ptr++;const s=e.target.closest&&e.target.closest('.slot');if(!s||!S||state!=='play')return;e.preventDefault();drag={id:s.dataset.s,x:e.clientX,y:e.clientY,on:false,pid:e.pointerId}});
+document.addEventListener('pointerdown',e=>{ptr++;const s=e.target.closest&&e.target.closest('.slot');if(!s||!S||state!=='play')return;e.preventDefault();drag={id:s.dataset.s,x:e.clientX,y:e.clientY,on:false,pid:e.pointerId};const dd=drag;dd.lp=setTimeout(()=>{if(drag===dd&&!dd.on&&gS(dd.id)){dd.info=true;showInfo(dd.id);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}},450)});
 document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pid)return;if(!drag.on&&hyp(e.clientX-drag.x,e.clientY-drag.y)>10&&gS(drag.id)){drag.on=true;const g=$('ghost');g.src=ICONURL[gS(drag.id).k];g.hidden=false}
  if(drag.on){const g=$('ghost');g.style.transform=`translate(${e.clientX-28}px,${e.clientY-28}px)`;document.querySelectorAll('.slot.ov').forEach(x=>x.classList.remove('ov'));const t=document.elementFromPoint(e.clientX,e.clientY);const s=t&&t.closest('.slot');if(s)s.classList.add('ov')}});
 function pend(e){ptr=Math.max(0,ptr-1);if(!drag||e.pointerId!==drag.pid)return;const d=drag;drag=null;$('ghost').hidden=true;document.querySelectorAll('.slot.ov').forEach(x=>x.classList.remove('ov'));
  if(d.on){const t=document.elementFromPoint(e.clientX,e.clientY),s=t&&t.closest('.slot');if(s)moveItem(d.id,s.dataset.s);else if(!(t&&t.closest('#sheet,#hot,#info')))dropFloor(d.id)}
- else if(e.type==='pointerup')tapSlot(d.id);
+ else if(e.type==='pointerup'&&!d.info)tapSlot(d.id);clearTimeout(d.lp);
  invDirty=1;renderInv()}
 document.addEventListener('pointerup',pend);document.addEventListener('pointercancel',pend);
 function tapSlot(id){const p=S.P;if(cont()&&!$('sheet').hidden)return quick(id);
@@ -117,12 +120,12 @@ $('info').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 let conT=0;
 function openInv(){if(!S||state!=='play')return;closeAll();S.con=null;$('sheet').hidden=false;$('sh').innerHTML=`<div class="ch"><h2>Инвентарь</h2><button data-a="x" aria-label="Закрыть">✕</button></div><div id="invb"></div>`;renderInv()}
 function openCon(d){closeAll();S.con=d;const sh=$('sh');$('sheet').hidden=false;
- const name=d.k==='box'?d.n:DN[d.k];let h=`<div class="ch"><h2>${esc(name)}</h2><button data-a="x" aria-label="Закрыть">✕</button></div>`;
- if(d.tool)h+=`<div class="gau"><span>Состояние</span><s><i id="gc"></i></s><span class="num" id="gcv"></span></div><p class="note" id="rh"></p>`;
+ const name=d.k==='box'?d.n:DN[d.k];let h=`<div class="ch"><h2>${esc(name)}</h2>${d.tool?'<span class="cst" title="Состояние"><s><i id="gc"></i></s><b id="gcv"></b></span>':''}<button data-a="x" aria-label="Закрыть">✕</button></div>`;
+ if(d.tool)h+=`<p class="note warn" id="rh" hidden></p>`;
  switch(d.k){
-  case'nav':if(S.docked)h+=`<button class="big" data-a="undock">⚓ Отстыковаться и отплыть</button><p class="note">${RUN&&SAVE?'Курс: <b>'+esc(SAVE.map.nodes[RUN.dest].name)+'</b> · '+BIO[RUN.b[1]].n:'Курс не проложен — открой карту маршрутов: в диспетчерской или у шлюза станции.'}</p>`;h+=`<div class="navp"><div class="lev" id="lthr" data-k="thr"><span>Тяга</span><div class="tr"><b class="kn"></b></div><em id="vthr"></em></div>
+  case'nav':if(S.docked)h+=`<button class="big" data-a="undock">⚓ Отстыковаться и отплыть</button><p class="note">${RUN&&SAVE?'Курс: <b>'+esc(SAVE.map.nodes[RUN.dest].name)+'</b> · '+BIO[RUN.b[1]].n:'Курс не проложен — открой карту маршрутов: в диспетчерской или у шлюза станции.'}</p>`;h+=`<div class="cg"><div class="cgl"><div class="navp"><div class="lev" id="lthr" data-k="thr"><span>Тяга</span><div class="tr"><b class="kn"></b></div><em id="vthr"></em></div>
    <canvas id="son" width="460" height="460"></canvas>
-   <div class="lev" id="ldvy" data-k="dvy"><span>Глубина</span><div class="tr"><b class="kn"></b><i class="mk">▲ всплыть</i><i class="mk b">▼ погрузиться</i></div><em id="vdvy"></em></div></div>
+   <div class="lev" id="ldvy" data-k="dvy"><span>Глубина</span><div class="tr"><b class="kn"></b><i class="mk">▲ всплыть</i><i class="mk b">▼ погрузиться</i></div><em id="vdvy"></em></div></div></div><div class="cgr">
    <button class="big" data-a="helm">🕹 Встать за штурвал</button>
    <p class="note">Веди пальцем по сонару: вправо — вперёд, вверх/вниз — глубина. Или двигай рычаги.</p>
    <div class="row"><button data-a="auto" id="bauto">Автопилот</button><button data-a="ping">Пинг сонара</button><button data-a="zap" title="Электроразряд по корпусу — сбивает присосавшихся тварей">⚡ Разряд</button><button data-a="stop">Стоп</button></div>
@@ -130,13 +133,13 @@ function openCon(d){closeAll();S.con=d;const sh=$('sh');$('sheet').hidden=false;
    <div id="misl" class="note"></div>
    <div class="gau"><span>До станции</span><s><i id="gdist"></i></s><span class="num" id="vdist"></span></div>
    <div class="gau"><span>Дифферент</span><s><i id="gpitch"></i></s><span class="num" id="vpitch"></span></div>
-   <div class="gau"><span>Балласт</span><s><i id="gbal"></i></s><span class="num" id="vbal"></span></div>`;break;
-  case'reactor':h+=`<div class="gau"><span>Выход / нагрузка</span><s><i id="gout"></i><u id="gload"></u></s><span class="num" id="vout"></span></div>
+   <div class="gau"><span>Балласт</span><s><i id="gbal"></i></s><span class="num" id="vbal"></span></div></div></div>`;break;
+  case'reactor':h+=`<div class="cg"><div class="cgl"><div class="gau"><span>Выход / нагрузка</span><s><i id="gout"></i><u id="gload"></u></s><span class="num" id="vout"></span></div>
    <div class="gau"><span>Температура</span><s><i id="gtemp"></i></s><span class="num" id="vtemp"></span></div>
    <div class="gau"><span>Сеть</span><s><i id="gpw"></i></s><span class="num" id="vpw"></span></div>
    <label>Мощность реактора: <b id="vset"></b></label><input type="range" id="rset" min="0" max="100" step="1">
    <div class="row"><button data-a="autoR" id="bautoR">Автоматика</button><button data-a="scram">Аварийно заглушить</button></div>
-   <p class="note">Держи выход чуть выше нагрузки. Большой избыток сжигает щиты (перенапряжение), недостаток — всё гаснет. Перегрев выше 115° — пожар.</p><div id="invb"></div>`;break;
+   <p class="note">Держи выход чуть выше нагрузки. Большой избыток сжигает щиты (перенапряжение), недостаток — всё гаснет. Перегрев выше 115° — пожар.</p></div><div class="cgr" id="invb"></div></div>`;break;
   case'box':h+=`<button class="big main" data-a="main" id="bmain">Рубильник</button><p class="note" id="bxs"></p><div class="sec">Проводка щита</div><div id="wires"></div><div class="sec">Автоматы приборов</div><div id="brk"></div><p class="note">Сгоревший провод меняется на новый: провод в инвентаре + отвёртка. Под напряжением бьёт током — особенно не-инженера. Безопасно: выключи рубильник щита (свет и приборы щита погаснут) или заглуши реактор.</p>`;break;
   case'bat':h+=`<div class="gau"><span>Заряд</span><s><i id="gch"></i></s><span class="num" id="vch"></span></div><label>Скорость зарядки: <b id="vrate"></b></label><input type="range" id="rrate" min="0" max="30" step="1"><p class="note">Аккумулятор отдаёт ток, когда реактора не хватает.</p>`;break;
   case'airlock':h+=`<div class="gau"><span>Вода в шлюзе</span><s><i id="gaw"></i></s><span class="num" id="vaw"></span></div>
@@ -155,7 +158,9 @@ function openCon(d){closeAll();S.con=d;const sh=$('sh');$('sheet').hidden=false;
   case'magazine':h+=`<p class="note">Боекомплект кормит все орудия по трубам, когда в их пультах кончаются снаряды. Заполняй ящиками со склада боеприпасов (люк над арсеналом).</p><div class="gau"><span>Снарядов</span><s><i id="gmg"></i></s><span class="num" id="vmg"></span></div><div id="invb"></div>`;break;
   case'fab':h+=`<div class="gau"><span id="fjob">Свободен</span><s><i id="gfab"></i></s><span class="num" id="vfab"></span></div><div class="grid">${REC.map(r=>`<button data-a="fab" data-k="${r[0]}"><img src="${ICONURL[r[0]]}" alt="" style="width:26px;height:26px;display:block;margin:0 auto">${esc(IT[r[0]].s)}${r[1]>1?' ×'+r[1]:''}<br><small>${r[2]} с</small></button>`).join('')}</div><p class="note">Работает от тока (22 ед.). Готовое появляется в лотке ниже.</p><div id="invb"></div>`;break;
   default:if(d.cont)h+=`<div id="invb"></div>`}
- sh.innerHTML=h;conT=0;
+ sh.innerHTML=h;conT=0;$('sheet').classList.toggle('wide',d.k==='nav'||d.k==='reactor');
+ // длинные подсказки — свёрнуты под «Как пользоваться»
+ sh.querySelectorAll('p.note').forEach(n=>{if(n.id||n.textContent.length<90)return;const dt=document.createElement('details');dt.className='hlp';dt.innerHTML='<summary>Как пользоваться</summary>';n.replaceWith(dt);dt.appendChild(n)});
  const rs=$('rset');if(rs){rs.value=S.sub.set;rs.oninput=()=>{S.sub.set=+rs.value;S.sub.autoR=false}}
  const rr_=$('rrate');if(rr_){rr_.value=d.rate;rr_.oninput=()=>{d.rate=+rr_.value}}
  if(d.k==='nav')navInit();
@@ -164,6 +169,8 @@ function openCon(d){closeAll();S.con=d;const sh=$('sh');$('sheet').hidden=false;
  renderInv();updCon(true)}
 $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,d=S.con,sub=S.sub;
  if(a==='x')return closeAll();if(HPC)return;
+ if(a==='takeall'||a==='putall'){const c=cont();if(!c)return;let n=0;if(a==='takeall'){for(let i=c.items.length-1;i>=0;i--)if(give(S.P,c.items[i])){c.items.splice(i,1);n++}if(c.items.length)toast('Инвентарь полон');}
+  else{S.P.bag.forEach((it,i)=>{if(it&&(!c.acc||c.acc.includes(it.k))&&c.items.length<c.n){c.items.push(it);S.P.bag[i]=null;n++}})}if(n)sfx('pick');invDirty=1;renderInv();return}
  if(a==='auto'){sub.auto=!sub.auto;if(sub.auto&&!ok(d))toast('Пульт не работает')}
  if(a==='ping'){if(ok(d)){doPing()}else toast('Нет питания')}
  if(a==='zap'){if(ok(d))hullZap();else toast('Нет питания')}
@@ -194,6 +201,7 @@ function updCon(force){const d=S.con;if(!d||$('sheet').hidden)return;const sub=S
  if(d.tool){g('gc',d.cond/100,Math.round(d.cond)+'%',d.cond<30?'#ff4f4f':d.cond<70?'#e0a940':'#4fd1c5');$('gcv').textContent=Math.round(d.cond)+'%';
   const pw=d.box===undefined||d.k==='box'?'':!powered(d)?' Нет тока — проверь '+(d.box>=0?S.boxes[d.box].n:'реактор')+'.':'';
   $('rh').textContent=(d.cond<100?'Ремонт: '+(d.tool==='e'?'отвёртка':'гаечный ключ')+' в руке + «Действие».':'Исправен.')+(d.k!=='box'&&subm(d)?' Затоплен!':'')+pw}
+  {const rh=$('rh');if(rh)rh.hidden=rh.textContent==='Исправен.'}
  switch(d.k){
   case'nav':$('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.title)+(m.st==='ok'?' ✔':'')).join(' · '):'';g('gdist',(sub.x+SCX)/S.L,Math.round(Math.max(0,S.L-sub.x-SCX)/16)+' м');g('gpitch',.5+sub.p*2.5,(sub.p*57.3).toFixed(1)+'°',Math.abs(sub.p)>.1?'#ff4f4f':'#4fd1c5');
    const bf=(S.rs[10].w+S.rs[12].w)/(ROOMS[10].vol+ROOMS[12].vol);g('gbal',bf,Math.round(bf*100)+'%');
@@ -268,12 +276,15 @@ cv.addEventListener('pointerdown',e=>{if(!S||state!=='play')return;
  if(it&&(it.k==='weld'||it.k==='ext'||it.k==='shotgun'&&!p.out||it.k==='harp'&&!p.out)&&!p.uncon&&!onDoor(lx,ly)){cv.setPointerCapture(e.pointerId);aimPid=e.pointerId;p.aim=[lx,ly];p.aimHold=true;p.act=true;p.face=Math.sign(lx-p.x)||p.face;return}
  worldTap(lx,ly)});
 let aimPid=null,lpT=null,lpC=null;
-cv.addEventListener('pointerup',e=>{if(lpT){clearTimeout(lpT);lpT=null;if(lpC)openOrd(lpC)}});
-const RAD=[['follow','🚶','За мной'],['hold','✋','Стой'],['weld','🔥','Варить'],['fix','🔧','Чинить'],['fire','🧯','Тушить'],['heal','✚','Лечить'],['fight','⚔','В бой'],['','↺','По роли']];
-function openRadial(c,x,y){closeAll();const r=$('radial');r.dataset.c=c.id;const R=78,cx=clamp(x,R+30,innerWidth-R-30),cy=clamp(y,R+30,innerHeight-R-30);
- r.innerHTML=`<div class="rc" style="left:${cx}px;top:${cy}px">${esc(c.name)}</div>`+RAD.map(([k,ic,n],i)=>{const a=-Math.PI/2+i*Math.PI*2/RAD.length;return`<button data-o="${k}" style="left:${cx+Math.cos(a)*R}px;top:${cy+Math.sin(a)*R}px" class="${(c.order||'')===k?'on':''}"><i>${ic}</i>${n}</button>`}).join('');r.hidden=false;try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}}
-function radialPick(o){const c=S.crew.find(q=>q.id===+$('radial').dataset.c);$('radial').hidden=true;if(!c)return;c.order=o||null;c.task=null;if(o==='hold'){c.holdR=S.P.room;c.holdX=S.P.x}say(c,{'':'Понял, по роли',follow:'Иду за тобой',hold:'Стою',weld:'Иду варить',fix:'Займусь ремонтом',fire:'Тушу!',heal:'Буду лечить',fight:'К бою!'}[o])}
-document.addEventListener('pointerup',e=>{const r=$('radial');if(r.hidden)return;const t=document.elementFromPoint(e.clientX,e.clientY),b=t&&t.closest('#radial button');if(b)radialPick(b.dataset.o)});
+cv.addEventListener('pointerup',e=>{if(lpT){clearTimeout(lpT);lpT=null;if(lpC)openRadial(lpC,e.clientX,e.clientY,true)}});
+const RAD=[['follow','🚶','За мной'],['hold','✋','Стой тут'],['weld','🔥','Варить'],['fix','🔧','Чинить'],['fire','🧯','Тушить'],['pump','💧','Откачка'],['heal','✚','Лечить'],['fight','⚔','В бой'],['suit','🤿','Скафандр'],['','↺','По роли']];
+// Круговое меню приказов: короткое нажатие на члена экипажа открывает его, долгое — выбор протяжкой.
+function openRadial(c,x,y,tap){closeAll();const r=$('radial');r.dataset.c=c.id;r.dataset.t=tap?'1':'';r.dataset.at=performance.now();const R=Math.min(104,innerHeight*.3,innerWidth*.3),cx=clamp(x,R+38,innerWidth-R-38),cy=clamp(y,R+38,innerHeight-R-38),col=ROLES[c.role].c;
+ r.innerHTML=`<div class="rr" style="left:${cx}px;top:${cy}px;width:${R*2+70}px;height:${R*2+70}px;border-color:${col}55"></div>`+RAD.map(([k,ic,n],i)=>{const a=-Math.PI/2+i*Math.PI*2/RAD.length;return`<button data-o="${k}" style="left:${cx+Math.cos(a)*R}px;top:${cy+Math.sin(a)*R}px" class="${(c.order||'')===k?'on':''}"><i>${ic}</i>${n}</button>`}).join('')+
+ `<button class="rc" data-o="hp" style="left:${cx}px;top:${cy}px;border-color:${col}"><b>${esc(c.name)}</b><small>${esc(ROLES[c.role].n)}</small><span>❤ осмотр</span></button><div class="rs" style="left:${cx}px;top:${cy+R+44}px">${esc(c.st||'')}</div>`;r.hidden=false;try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
+function radialPick(o){const c=S.crew.find(q=>q.id===+$('radial').dataset.c);$('radial').hidden=true;if(!c)return;if(o==='hp'){if(c.out!==S.P.out||hyp(c.x-S.P.x,c.y-S.P.y)>90){toast('Подойди ближе, чтобы осмотреть');return}openHealth(c);return}c.order=o||null;c.task=null;if(o==='hold'){c.holdR=S.P.room;c.holdX=S.P.x}say(c,{'':'Понял, по роли',follow:'Иду за тобой',hold:'Стою',weld:'Иду варить',fix:'Займусь ремонтом',fire:'Тушу!',heal:'Буду лечить',fight:'К бою!',pump:'Откачаю',suit:'Надеваю скафандр'}[o])}
+document.addEventListener('pointerup',e=>{const r=$('radial');if(r.hidden)return;if(performance.now()-(+r.dataset.at||0)<250)return;const t=document.elementFromPoint(e.clientX,e.clientY),b=t&&t.closest('#radial button');
+ if(b&&b.dataset.o==='hp'&&!r.dataset.t){r.dataset.t='1';return}if(b)radialPick(b.dataset.o);else r.dataset.t='1'});
 document.addEventListener('pointerdown',e=>{const r=$('radial');if(!r.hidden&&!e.target.closest('#radial'))r.hidden=true},true);
 function onDoor(lx,ly){return S.doors.some(d=>lx>d.x*T-(d.v?6:2)&&lx<(d.x+1)*T+(d.v?6:2)&&ly>d.y0*T-(d.v?2:10)&&ly<(d.y1+1)*T+(d.v?2:10))}
 function aimEnd(e){if(e.pointerId!==aimPid||!S)return;aimPid=null;const p=S.P;p.aimHold=false;p.aim=null;if(!actB.classList.contains('hold'))p.act=false}
@@ -298,7 +309,7 @@ function openOrd(c){closeAll();const o=$('ord');o.dataset.c=c.id;const af=affHTM
 $('ord').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=b.dataset.o;if(o==='hp'){const c=S.crew.find(q=>q.id===+$('ord').dataset.c);if(c){if(c.out!==S.P.out||hyp(c.x-S.P.x,c.y-S.P.y)>90){toast('Подойди ближе, чтобы осмотреть');return}openHealth(c)}return}if(o!=='x'){const c=S.crew.find(q=>q.id===+$('ord').dataset.c);c.order=o||null;c.task=null;if(o==='hold'){c.holdR=S.P.room;c.holdX=S.P.x}
  say(c,{'':'Понял, по роли',follow:'Иду за тобой',hold:'Стою',weld:'Иду варить',fix:'Займусь ремонтом',fire:'Тушу!',heal:'Буду лечить',fight:'К бою!',pump:'Откачаю',suit:'Надеваю скафандр'}[o])}
  $('ord').hidden=true});
-$('crew').addEventListener('click',e=>{const b=e.target.closest('.cm');if(!b||!S)return;const c=S.crew.find(q=>q.id===+b.dataset.c);if(c&&c.bot&&!c.dead)openOrd(c)});
+$('crew').addEventListener('click',e=>{const b=e.target.closest('.cm');if(!b||!S)return;const c=S.crew.find(q=>q.id===+b.dataset.c);if(c&&c.bot&&!c.dead)openRadial(c,innerWidth/2,innerHeight/2,true)});
 
 function goFS(){const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;const fail=()=>{const m='Это окно не даёт включить полный экран. Открой ссылку в Chrome/Safari и нажми «На весь экран» или «Добавить на главный экран».';if(S&&state==='play')toast(m);else alert_(m)};
  if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}

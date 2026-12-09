@@ -87,10 +87,22 @@ function decide(b){
   if(t.need&&!hasUsable(b,t.need)){const f=fetchPlan(b,t.need);if(!f)continue;cost+=15}
   if(t.need2&&!has(b,t.need2)){const f=fetchPlan(b,t.need2);if(!f)continue;cost+=10}
   const sc=t.pr*wt-cost+(mine?18:0);if(sc>bs){bs=sc;best=t}}
- if(!best)return{t:'idle',id:'idle'+b.id,r:b.post,x:ROOMS[b.post].cx+((b.id*37)%50-25),txt:'На посту'};
+ if(!best||ROAM_T.includes(best.t))return roam(b,best?best.r:b.post);
  return best}
+// Свободные от вахты ходят по своему участку: заглядывают в соседние отсеки, стоят в стороне от шкафов и пультов.
+const ROAM_T=['idle','medpost','secpost','reac'];
+const ROAM_NO=[0,10,12,22];
+function roamX(r){const R=ROOMS[r],devs=S.dev.filter(d=>d.r===r&&d.k!=='pump').map(d=>d.px).concat(S.boxes.filter(x=>x.r===r).map(x=>x.px));let best=R.cx,bd=-1;
+ for(let k=0;k<8;k++){const x=rnd(R.L+16,R.R-16);let dd=Math.min(...devs.map(px=>Math.abs(px-x)),99);for(const c of S.crew)if(c.bot&&c.roam&&c.roam.r===r)dd=Math.min(dd,Math.abs(c.roam.x-x)*1.3);if(dd>bd){bd=dd;best=x}if(dd>30)break}return best}
+function roam(b,home){
+ if(b.roam&&b.roam.home===home&&S.t<b.roam.until&&bfs(b.room,b.roam.r,b))return{t:'roam',id:'roam'+b.id,r:b.roam.r,x:b.roam.x,txt:b.roam.txt};
+ let r=home;if(Math.random()<.45){const nb=S.adj[home].map(e=>e.to).filter(i=>!ROOMS[i].bal&&!ROAM_NO.includes(i)&&i!==home&&bfs(b.room,i,b));if(nb.length)r=pick(nb)}
+ if(!bfs(b.room,r,b))r=b.room;
+ const txt=r===home?(home===9?'В медотсеке':home===18?'Охраняю лодку':'На посту'):'Обхожу: '+ROOMS[r].n.toLowerCase();
+ b.roam={home,r,x:roamX(r),until:S.t+rnd(7,16)+(r===b.room?0:6),txt};
+ return{t:'roam',id:'roam'+b.id,r,x:b.roam.x,txt}}
 function bot(b,dt){if(b.pris){prisoner(b,dt);return}
- b.think-=dt;if(b.think<=0){b.think=.5+Math.random()*.3;const n=decide(b);if(n&&(!b.task||n.id!==b.task.id)){if(n.say)say(b,n.say);else if(Math.random()<.5&&n.t!=='medpost'&&n.t!=='secpost'&&n.t!=='idle'&&n.t!=='reac'&&n.t!=='hold')say(b,n.txt)}b.task=n;b.st=n?n.txt:''}
+ b.think-=dt;if(b.think<=0){b.think=.5+Math.random()*.3;const n=decide(b);if(n&&(!b.task||n.id!==b.task.id)){if(n.say)say(b,n.say);else if(Math.random()<.5&&n.t!=='medpost'&&n.t!=='secpost'&&n.t!=='idle'&&n.t!=='roam'&&n.t!=='reac'&&n.t!=='hold')say(b,n.txt)}b.task=n;b.st=n?n.txt:''}
  b.inp.mx=b.inp.my=0;b.act=false;
  if(b.dclose){const d=b.dclose.d,dd=d.v?Math.abs(b.x-(d.x+.5)*T):Math.abs(b.y-20-(d.y0+.5)*T);if(b.room!==b.dclose.from&&dd>34&&(!b.drag||b.drag.room===b.room)){setDoor(d,false);b.dclose=null}else if(S.t-b.dclose.t>12)b.dclose=null}
  const t=b.task;if(!t)return;
@@ -191,7 +203,7 @@ const REACT={breach:['Пробоина!','Течь! Течь!','Вода идё�
 let chatT=8,chatQ=[];
 function shout(room,kind){const c=S.crew.filter(q=>q.bot&&!q.dead&&!q.uncon&&!q.out&&q.room===room);if(c.length){const b=pick(c);if(b.sayT<=0)say(b,pick(REACT[kind]))}}
 function chatter(dt){chatT-=dt;for(const q of chatQ)q.t-=dt;const rd=chatQ.filter(q=>q.t<=0);chatQ=chatQ.filter(q=>q.t>0);for(const q of rd)if(!q.b.dead&&!q.b.uncon)say(q.b,q.s);
- if(chatT>0)return;chatT=rnd(9,18);const idle=S.crew.filter(c=>c.bot&&!c.dead&&!c.uncon&&!c.out&&c.sayT<=0&&(!c.task||['reac','medpost','secpost','tur','nav','hold','follow','idle'].includes(c.task.t)));
+ if(chatT>0)return;chatT=rnd(9,18);const idle=S.crew.filter(c=>c.bot&&!c.dead&&!c.uncon&&!c.out&&c.sayT<=0&&(!c.task||['reac','medpost','secpost','tur','nav','hold','follow','idle','roam'].includes(c.task.t)));
  for(const a of idle){const b=idle.find(o=>o!==a&&o.room===a.room&&Math.abs(o.x-a.x)<160);if(b){const p=pick(CHAT);say(a,p[0]);a.face=Math.sign(b.x-a.x)||a.face;chatQ.push({b,s:p[1],t:2.4});return}}}
 
 /* ===== заключённые ===== */
