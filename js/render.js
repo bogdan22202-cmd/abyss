@@ -296,6 +296,7 @@ function drawChar(c,t){
  const T_=lb.torso;if(T_.bl>0&&!suit){X.fillStyle='rgba(150,10,10,.75)';X.beginPath();X.arc(-1,-27,2+T_.bl*1.2,0,7);X.arc(3,-23,1.5+T_.bl,0,7);X.fill()}
  {const bm=burnMax(c);if(bm>20){X.fillStyle=`rgba(30,15,5,${Math.min(.7,bm/100)})`;X.beginPath();X.arc(-3,-30,4,0,7);X.arc(3,-22,3,0,7);X.fill()}}
  if(T_.bd>0&&!suit){X.fillStyle='#f4f0e8';X.fillRect(-6.5,-30,13,3)}
+ if(!suit&&c.belt&&findItem(c,'vest')){X.fillStyle=lg(-8,0,8,0,'#5a6448','#2e3424');X.beginPath();X.moveTo(-6,-35);X.lineTo(6,-35);X.lineTo(7.5,-29);X.lineTo(6.5,-20.5);X.lineTo(-6.5,-20.5);X.lineTo(-7.5,-29);X.closePath();X.fill();X.strokeStyle=OL;X.lineWidth=1.2;X.stroke();X.fillStyle='#262c1e';X.fillRect(-5,-30,4,4);X.fillRect(1,-30,4,4);X.fillRect(-5,-25,10,2.5);X.fillStyle='rgba(255,255,255,.12)';X.fillRect(-5,-34,10,1.5)}
  {const[fx,fy]=limb(1,-19,la1,10,-la2,10,suit?6:4.5,pants);legMark(lb.ll,1,la1,fx,fy);if(!c.swim)boot(fx,fy,suit?'#444':'#26262a')}
  // голова
  const hb=Math.abs(w)*.8;X.translate(0,-hb*.5);X.save();if(!suit){X.translate(0,-42);X.scale(.88,.9);X.translate(0,42)}
@@ -316,6 +317,7 @@ function drawChar(c,t){
   if(h==='band'){X.fillStyle='#fff';X.fillRect(-6.5,-46.5,13,3);X.fillStyle='#e03a4a';X.fillRect(-1,-46.5,2,3)}
   if(h==='helm'){X.fillStyle='#3a5a22';X.beginPath();X.arc(0,-45,7.5,Math.PI,0);X.fill();X.stroke();X.fillRect(-8.5,-45.5,17,2)}
   if(h==='sec'){X.fillStyle='#262c38';X.beginPath();X.arc(0,-45,7.8,Math.PI,0);X.fill();X.stroke();X.fillStyle='rgba(120,200,255,.55)';X.fillRect(1,-45,7,3);X.strokeRect(1,-45,7,3)}
+  if(!suit&&c.belt&&findItem(c,'helmet')){X.fillStyle=lg(0,-54,0,-43,'#7a8060','#3a3e2c');X.beginPath();X.arc(0,-45,8.4,Math.PI,0);X.lineTo(9.5,-44);X.lineTo(-9.5,-44);X.closePath();X.fill();X.strokeStyle=OL;X.lineWidth=1.4;X.stroke();X.fillStyle='rgba(140,200,255,.5)';X.fillRect(1,-46,7,2.2);X.fillStyle='#2a2e22';X.fillRect(-1,-53,2,3)}
   if(lb.head.bd>0){X.fillStyle='#f4f0e8';X.fillRect(-6.5,-44.5,13,2.5)}
   if(!c.station&&!c.out&&S.rs[c.room].smoke>.25&&allInv(c).some(q=>q&&q.k==='mask')){X.fillStyle='#3a3e42';X.beginPath();X.roundRect(1,-41,7,6,2);X.fill();X.strokeStyle=OL;X.lineWidth=1;X.stroke();X.fillStyle='#6a7076';X.beginPath();X.arc(7,-37.5,2,0,7);X.fill();X.strokeStyle='#222';X.beginPath();X.moveTo(-5,-41);X.lineTo(1,-39);X.stroke()}}
  if(!suit&&c.role==='eng'){X.fillStyle='#334b50';rr(4,-49,5,4,1);X.fill();X.fillStyle='#d5f0df';X.fillRect(6,-48,3,2)}

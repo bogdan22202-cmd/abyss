@@ -35,9 +35,11 @@ function worldFeatures(){S.vents=[];S.wrecks=[];const L=S.L;
  if(EV.includes('distress')){const x=rnd(L*.3,L*.8),c=tAt(S.ter.C,x),f=tAt(S.ter.F,x);S.pod={x,y:rnd(c+120,f-120),got:false}}
  if(RUN&&(RUN.b[0]==='ice'||RUN.b[1]==='ice')&&SAVE&&qStep()&&qStep().t==='samples'){for(let x=1500;x<L-500;x+=rnd(500,900))if(biomeKeyAt(x)==='ice')S.samples.push({x,y:tAt(S.ter.F,x)-10,got:false})}
  if(SAVE&&qStep()&&qStep().t==='bbox'){const x=rnd(L*.4,L*.85);S.wrecks.push({x,y:tAt(S.ter.F,x)-8,loot:[mk('bbox'),mk('valu')],taken:false,a:rnd(-.2,.2),quest:1})}
+ if(Math.random()<.4){const x=rnd(L*.35,L*.75),loot=[mk('valu'),mk('valu'),mk('ore',3),mk(pick(['fuel','oxy','rod'])),mk(pick(['med','plasma','suture'])),mk(pick(['rounds','ammo','spear']))];if(Math.random()<.3)loot.push(mk('hullkit'));S.wrecks.push({x,y:tAt(S.ter.F,x)-8,loot,taken:false,a:rnd(-.3,.3),sos:1,msg:pick(['Говорит подлодка «Кит-3»… сели на дно… экипаж покинул…','…сигнал бедствия… мы на дне… кто-нибудь…','Автоматический маяк. Судно затонуло. Груз на борту.'])})}
  S.ores=[];for(let x=1800;x<L-800;x+=rnd(900,1700)){if(Math.random()<.55){const top=Math.random()<.3;S.ores.push({x,y:top?tAt(S.ter.C,x)+6:tAt(S.ter.F,x)-6,top,n:2+Math.floor(Math.random()*3),ph:rnd(0,6)})}}
  S.presT=25}
 function worldTick(dt){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;
+ for(const w of S.wrecks||[])if(w.sos&&!w.taken){const d=Math.abs(cx-w.x);if(d<4200){w.rt=(w.rt||4)-dt;if(w.rt<=0){w.rt=rnd(20,30);radioRaw('SOS','#ff5a5a',w.msg,clamp((d-500)/3200,.05,.85),null);if(d<1600)toast('Обломки с маяком SOS рядом — выйди в скафандре за добычей','sosw')}}}
  for(const v of S.vents){const top=v.y-650;if(Math.abs(cx-v.x)<HB.hx*.8&&cy>top&&cy<v.y){sub.vy-=55*dt;if(Math.random()<dt*.5)toast('Горячий гейзер толкает лодку вверх!','vent')}
   if(Math.random()<dt*8)S.pw.push({x:v.x+rnd(-20,20),y:v.y-rnd(0,20),vx:rnd(-10,10),vy:-rnd(80,160),l:3,c:'rgba(255,200,150,.5)',s:rnd(2,4),bub:1});
   for(const c of S.crew)if(c.out&&!c.dead){const[wx,wy]=L2W(c.x,c.y-20);if(Math.abs(wx-v.x)<70&&wy>v.y-650&&wy<v.y)hurt(c,6*dt,{burn:10*dt,all:1})}}
@@ -51,7 +53,7 @@ function worldTick(dt){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;
  for(const s of S.samples){if(s.got)continue;for(const c of S.crew)if(c.out&&!c.dead){const[wx,wy]=L2W(c.x,c.y-20);if(hyp(wx-s.x,wy-s.y)<60&&give(c,mk('sample'))){s.got=true;toast((c.bot?c.name:'Ты')+': образец кристалла собран');invDirty=1;break}}}
  const bk=biomeKeyAt(cx);if(bk==='ice')for(const c of S.crew)if(c.out&&!c.dead)c.aff.cold=Math.min(100,c.aff.cold+2.5*dt);
  if(bk==='abyss'){S.presT-=dt;if(S.presT<=0){S.presT=rnd(18,30);if(UP('hull')<2){const h=pick(S.hull);dmgTile(h,7);toast('Давление глубины давит на корпус','press')}}}}
-function worldMarkers(){const L=[];for(const w of S.wrecks||[])if(!w.taken)L.push({x:w.x,y:w.y,c:w.quest?'#ff8a3a':'#e0a940',lab:w.quest?'чёрный ящик':'обломки'});if(S.pod&&!S.pod.got)L.push({x:S.pod.x,y:S.pod.y,c:'#ff4060',lab:'SOS'});for(const s of S.samples||[])if(!s.got)L.push({x:s.x,y:s.y,c:'#9ae0ff',lab:'образец'});if(S.t-S.sub.ping<6)for(const m of S.mines||[])if(!m.dead)L.push({x:m.x,y:m.y,c:'#ff3030',lab:''});return L}
+function worldMarkers(){const L=[];for(const w of S.wrecks||[])if(!w.taken)L.push({x:w.x,y:w.y,c:w.sos?'#ff5a5a':w.quest?'#ff8a3a':'#e0a940',lab:w.sos?'SOS':w.quest?'чёрный ящик':'обломки'});if(S.pod&&!S.pod.got)L.push({x:S.pod.x,y:S.pod.y,c:'#ff4060',lab:'SOS'});for(const s of S.samples||[])if(!s.got)L.push({x:s.x,y:s.y,c:'#9ae0ff',lab:'образец'});if(S.t-S.sub.ping<6)for(const m of S.mines||[])if(!m.dead)L.push({x:m.x,y:m.y,c:'#ff3030',lab:''});return L}
 function drawWorldFeat(t){
  for(const m of S.mines||[]){if(m.dead)continue;X.strokeStyle='#3a3a30';X.lineWidth=1.5;X.beginPath();X.moveTo(m.x,m.y+12);X.lineTo(m.x+Math.sin(m.ph)*4,m.fy);X.stroke();X.fillStyle=lg(m.x-10,m.y-10,m.x+10,m.y+10,'#6a6a58','#24241c');X.beginPath();X.arc(m.x,m.y,11,0,7);X.fill();X.strokeStyle='#0b1215';X.stroke();
   X.strokeStyle='#4a4a3a';X.lineWidth=2.5;for(let k=0;k<8;k++){const a=k*.785;X.beginPath();X.moveTo(m.x+Math.cos(a)*10,m.y+Math.sin(a)*10);X.lineTo(m.x+Math.cos(a)*16,m.y+Math.sin(a)*16);X.stroke()}X.fillStyle=Math.sin(m.ph*4)>0?'#ff3030':'#401010';X.beginPath();X.arc(m.x,m.y-4,2.5,0,7);X.fill()}
@@ -62,6 +64,7 @@ function drawWorldFeat(t){
   X.fillStyle='#2a1410';X.beginPath();X.moveTo(v.x-40,v.y+6);X.lineTo(v.x-12,v.y-26);X.lineTo(v.x+12,v.y-26);X.lineTo(v.x+40,v.y+6);X.fill();X.fillStyle='#ff8a3a';X.shadowColor='#ff8a3a';X.shadowBlur=14;X.fillRect(v.x-8,v.y-28,16,4);X.shadowBlur=0}
  for(const w of S.wrecks||[]){X.save();X.translate(w.x,w.y);X.rotate(w.a);X.fillStyle=lg(0,-40,0,0,'#4a4a3e','#1e1e18');X.beginPath();X.moveTo(-90,0);X.lineTo(-70,-36);X.lineTo(60,-36);X.lineTo(95,0);X.closePath();X.fill();X.strokeStyle='#0b1215';X.lineWidth=2;X.stroke();
   X.fillStyle='rgba(120,60,20,.5)';for(let k=0;k<8;k++)X.fillRect(-60+k*16,-34,3,30);X.fillStyle='#14191b';X.beginPath();X.arc(-20,-18,6,0,7);X.arc(10,-18,6,0,7);X.fill();X.fillStyle='#3a3a30';X.fillRect(20,-60,8,26);
+  if(w.sos&&!w.taken){const bl=Math.sin(t*5)>0;X.fillStyle=bl?'#ff3a3a':'#4a1010';X.shadowColor='#ff3a3a';X.shadowBlur=bl?16:0;X.beginPath();X.arc(24,-62,4,0,7);X.fill();X.shadowBlur=0}
   if(!w.taken){X.fillStyle='#a8803a';X.fillRect(36,-14,20,14);X.strokeStyle='#4a3010';X.strokeRect(36,-14,20,14);X.fillStyle=`rgba(255,220,120,${.5+.4*Math.sin(t*3)})`;X.beginPath();X.arc(46,-18,3,0,7);X.fill()}X.restore()}}
 /* --- карта мира --- */
 function nodeName(){const A=['Глубь','Риф','Колония','Шахта','Маяк','Купол','Застава','Кратер','Пост','Причал','Ковчег','Узел'],B=['Скорби','Ирида','Тихая','Хадаль','Вега','Мрак','Лиры','Предел','Сирена','Кобальт','Глас','Норд','Янтарь','Омега','Прилив','Кальдера'];return pick(A)+' '+pick(B)}
