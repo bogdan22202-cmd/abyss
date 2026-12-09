@@ -92,7 +92,7 @@ function campDraw(t){const n=S.npc;
 
 /* --- конец рейса --- */
 function end(win,why){if(S.over)return;S.over=true;state='over';closeAll();clearRun();
- const rep={win,why,lines:[],sum:0};
+ const rep={win,why,lines:[],sum:0,stats:{t:Math.round(S.t),kills:S.kills||0,rocks:S.rockN||0,lost:S.crew.filter(c=>c.dead&&!c.pris).length,path:Math.round(clamp((S.sub.x+SCX)/Math.max(1,S.L),0,1)*100),food:countFood()}};
  if(SAVE){
   for(const c of S.crew){const cs=SAVE.crew[c.slot];if(!cs)continue;if(c.dead){cs.st=null;cs.xp=null;delete cs.food;continue}cs.xp=c.xp;cs.food=Math.round(c.food===undefined?100:c.food);const lb=JSON.parse(JSON.stringify(c.lb));for(const k in lb){lb[k].bl=0;lb[k].bd=0;lb[k].w*=.8}cs.st={hp:Math.min(100,Math.max(15,c.hp)+15),lb,blood:Math.min(100,c.aff.blood+20),pois:c.aff.pois*.5,inf:c.aff.inf}}
   for(const c of S.crew)if(c.dead&&!c.pris&&SAVE.crew[c.slot]&&c!==S.P){SAVE.crew[c.slot].alive=0;rep.lines.push('✝ '+c.name+' ('+ROLES[c.role].n.toLowerCase()+') погиб(ла)')}
@@ -135,11 +135,21 @@ function avatar(role,seed){const key=role+'|'+seed;if(AVC[key])return AVC[key];c
  return AVC[key]=c.toDataURL()}
 function npcCard(role,name,quote){return`<div class="npcc"><img src="${avatar(role,name)}" alt=""><div><b>${esc(name)}</b><p>«${esc(quote)}»</p></div></div>`}
 function stars(n){return n?'<span class="stars">'+'★'.repeat(n)+'</span>':''}
+// разбор рейса: плитки с цифрами, строки по группам, крупный итог
+function reportHTML(R){const st=R.stats||{},mm=Math.floor((st.t||0)/60),ss=String((st.t||0)%60).padStart(2,'0');
+ const tile=(ic,v,l,c)=>`<div class="rt ${c||''}"><i>${ic}</i><b>${v}</b><span>${l}</span></div>`;
+ const fd=st.food?(st.food.ration||0)+(st.food.can||0):null;
+ const tiles=tile('⏱',mm+':'+ss,'в пути')+tile('🦈',st.kills||0,'тварей убито')+tile('🪨',st.rocks||0,'ударов о скалы',st.rocks?'warn':'')+tile('✝',st.lost||0,'погибло',st.lost?'bad':'ok')+(fd!==null?tile('🍞',fd,'порций еды',fd<10?'warn':''):'')+(R.win?'':tile('🧭',(st.path||0)+'%','пройдено'));
+ const grp={pay:[],mis:[],loss:[],note:[]};for(const l of R.lines){if(l.startsWith('✝'))grp.loss.push(l);else if(l.startsWith('✔')||l.startsWith('✘'))grp.mis.push(l);else if(/^Оплата|кр$|−\d+ кр/.test(l))grp.pay.push(l);else grp.note.push(l)}
+ const row=l=>{const ok=l.startsWith('✔'),bad=l.startsWith('✘')||l.startsWith('✝')||/−\d/.test(l);const m=l.match(/([+−-]\d+ кр)/);const txt=l.replace(/^[✔✘✝]\s*/,'').replace(/\s*[—:]\s*[+−-]\d+ кр$/,'');return`<div class="rl ${ok?'ok':bad?'bad':''}"><i>${ok?'✔':l.startsWith('✘')?'✘':l.startsWith('✝')?'✝':'•'}</i><span>${esc(txt)}</span>${m?`<b>${m[1]}</b>`:''}</div>`};
+ const sec=(t,a)=>a.length?`<div class="rsec">${t}</div>${a.map(row).join('')}`:'';
+ return`<div class="rep2 ${R.win?'ok':'bad'}"><div class="rh2"><span class="ri">${R.win?'⚓':'⚠'}</span><div><small>${R.win?'Рейс завершён':'Рейс провален'}</small><b>${esc(R.title)}</b></div>${R.win?`<em>+${R.sum} кр</em>`:''}</div>
+  <div class="rtiles">${tiles}</div>${sec('Оплата',grp.pay)}${sec('Задания',grp.mis)}${sec('Потери',grp.loss)}${sec('Заметки',grp.note)}<div class="cb"><button data-s="okrep" class="primary">Понятно</button></div></div>`}
 function stationPanel(tab){STAB=tab;$('station').hidden=false;renderStation()}
 function renderStation(){const s=SAVE,el=$('stb');
  const nn=curNode();$('sth').innerHTML=`<div><h2>${STYPE[nn.type].ic} ${esc(nn.name)}</h2><small>${STYPE[nn.type].n} · ${BIO[nn.biome].n} · рейс ${s.route} · ${DIFFV[s.diff].n.toLowerCase()} · репутация «${FACT[nn.type]}»: ${repOf(nn.type)>0?'+':''}${repOf(nn.type)}</small></div><button id="sclose" data-s="close">✕ На станцию</button><b class="money">${s.money} кр</b>`;
  let h='';
- if(REPORT){h+=`<div class="rep ${REPORT.win?'ok':'bad'}"><b>${esc(REPORT.title)}</b>${REPORT.lines.map(l=>`<div>${esc(l)}</div>`).join('')}${REPORT.win?`<div class="sum">Итого: +${REPORT.sum} кр</div>`:''}<button data-s="okrep">Понятно</button></div>`}
+ if(REPORT)h+=reportHTML(REPORT);
  const ty=curNode().type,TB=[['mis','📋 Задания'],['shop','🛒 Магазин'],...(ty==='yard'?[['yard','⚙ Верфь']]:[]),...(ty==='trade'||ty==='sci'?[['sell','💰 Скупка']]:[]),['crew','👥 Экипаж'],['heal','✚ Доктор'],['bar','🍺 Бар'],['quest','❓ Незнакомец'],['log','📖 Журнал']];if(!TB.some(q=>q[0]===STAB))STAB='mis';
  h+=`<div class="tabs tw">${TB.map(([k,n])=>`<button data-tab="${k}" class="${STAB===k?'on':''}">${n}</button>`).join('')}</div>`;
  if(STAB==='mis'){const nt=s.missions.length;h+=npcCard('cap','Диспетчер','Работа есть. Бери не больше двух — и чтобы довёз.')+`<div class="sec">Задания · взято ${nt}/2 · награда по прибытии</div><div class="cards">`;
@@ -218,7 +228,7 @@ const RINFO={cap:{i:'⚓',d:2,t:['Ведёшь лодку: сонар, тяга,
  sec:{i:'🛡',d:3,t:['Твари внутри лодки','Шокер оглушает, гарпунник добивает','Охрана отсеков'],kit:['baton','harp','spear']}};
 function mscreen(id){['mhome','mroles','mhow'].forEach(k=>$(k).hidden=k!==id)}
 function showMenu(){state='menu';$('menu').hidden=false;$('res').hidden=true;mscreen('mhome');
- const c=$('cont');if(SAVE&&hasRun()){c.hidden=false;c.innerHTML=`Продолжить рейс<small>идёт рейс ${SAVE.route} · ${ROLES[SAVE.role].n.toLowerCase()}</small>`}else if(SAVE){c.hidden=false;c.innerHTML=`Продолжить<small>${esc(curNode().name)} · рейс ${SAVE.route} · ${SAVE.money} кр · ${ROLES[SAVE.role].n.toLowerCase()}</small>`}else c.hidden=true;
+ const c=$('cont');if(SAVE&&hasRun()){c.hidden=false;c.innerHTML=`Продолжить рейс<small>идёт рейс ${SAVE.route} · ${ROLES[SAVE.role].n.toLowerCase()}</small>`}else if(SAVE){c.hidden=false;const al=SLOTS.filter(([sl])=>SAVE.crew[sl]&&SAVE.crew[sl].alive).length,fd=SAVE.food?(SAVE.food.ration||0)+(SAVE.food.can||0):null;c.innerHTML=`Продолжить<small>${esc(curNode().name)} · рейс ${SAVE.route} · ${SAVE.money} кр · ${ROLES[SAVE.role].n.toLowerCase()} · экипаж ${al}/${SLOTS.length}${fd!==null?' · еда '+fd:''}</small>`}else c.hidden=true;
  $('md').textContent='';$('snd2').textContent=sndOn?'🔊 Звук':'🔇 Без звука'}
 let DIFSEL='norm';
 function renderRoles(){$('diffs').innerHTML=Object.entries(DIFFV).map(([k,v])=>`<button data-df="${k}" class="${k===DIFSEL?'on':''}">${v.n}</button>`).join('');$('roles').innerHTML=Object.entries(ROLES).filter(([k])=>RINFO[k]).map(([k,r])=>`<button data-r="${k}" class="${k===role?'on':''}"><i style="color:${r.c==='#e8eef0'?'#fff':r.c};border:2px solid ${r.c}">${RINFO[k].i}</i><b>${r.n}</b><small>${k==='gun'?'4 на борту':k==='cap'||k==='sec'?'1 на борту':'2 на борту'}</small></button>`).join('');

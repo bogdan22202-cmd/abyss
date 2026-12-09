@@ -12,7 +12,7 @@ const GIBS={
  levi:['lhead','jaw','jaw','lfin','lfin','lfin','lseg','lseg','lseg','lseg','lseg','chunk','chunk','chunk']};
 
 function makeCorpse(m,gib){
- if(!S.corpses)S.corpses=[];
+ if(!S.corpses)S.corpses=[];S.kills=(S.kills||0)+1;
  const ang=m.ang!==undefined?m.ang:(m.t==='jelly'?0:Math.atan2(m.vy||0,m.vx||1));
  if(gib)return gibBody(m.t,m.x,m.y,ang,m.vx||0,m.vy||0,m.seg,!!m.boss);
  S.corpses.push({t:m.t,x:m.x,y:m.y,ang,seg:m.seg.map(s=>({x:s.x,y:s.y})),vx:(m.vx||0)*.3,vy:(m.vy||0)*.3,
