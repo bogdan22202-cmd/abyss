@@ -42,7 +42,7 @@ function draw(t){
  if(S.gun){const tu=S.turs[S.gi],p=tu.pos;X.strokeStyle='rgba(255,200,90,.18)';X.lineWidth=2/Z;X.beginPath();X.moveTo(p[0],p[1]);X.arc(p[0],p[1],900,tu.c+sub.p-tu.hw,tu.c+sub.p+tu.hw);X.closePath();X.stroke();{const wa=tu.a+sub.p,ca=Math.cos(wa),sa=Math.sin(wa);let ex=p[0],ey=p[1];for(let d=30;d<1250;d+=25){ex=p[0]+ca*d;ey=p[1]+sa*d;if(ey<tAt(S.ter.C,ex)||ey>tAt(S.ter.F,ex))break}X.strokeStyle='rgba(255,230,140,.45)';X.lineWidth=2/Z;X.setLineDash([3/Z,9/Z]);X.beginPath();X.moveTo(p[0]+ca*30,p[1]+sa*30);X.lineTo(ex,ey);X.stroke();X.setLineDash([]);X.fillStyle='rgba(255,230,140,.8)';X.beginPath();X.arc(ex,ey,5/Z,0,7);X.fill()}
  if(tu.aim){X.strokeStyle='rgba(255,90,90,.5)';X.lineWidth=1.5/Z;X.setLineDash([8/Z,6/Z]);X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(tu.aim[0],tu.aim[1]);X.stroke();X.setLineDash([]);X.beginPath();X.arc(tu.aim[0],tu.aim[1],14/Z,0,7);X.stroke()}}
  X.setTransform(dpr,0,0,dpr,0,0);
- lightPass(t,Z,sx,sy);screenFX(t);
+ lightPass(t,Z,sx,sy);bgGlow(Z,sx,sy);screenFX(t);
  X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));for(const c of S.crew)if(!c.dead&&(c===S.P||seen(c))&&!(c===S.P&&S.onSt))labels(c);X.setTransform(dpr,0,0,dpr,0,0);
 }
 function terrain(x0,x1,y0,y1){
@@ -484,8 +484,41 @@ function lightPass(t,Z,sx,sy){
 const d_reactor_glow=i=>i===6&&S.sub.out>1&&ok(S.D.reactor)&&S.D.reactor.on!==false;
 function bgLayers(x0,x1){const BB=biomeAt(cam.x);for(const[f,col]of[[.35,BB.bg[0]],[.6,BB.bg[1]]]){X.save();const ox=cam.x*(1-f),oy=cam.y*(1-f)*.6;X.translate(ox,oy);
   for(const top of[1,0]){const A=top?S.ter.C:S.ter.F;X.beginPath();const a=x0-ox,b=x1-ox;X.moveTo(a,top?-1e4:1e4);for(let x=Math.floor(a/80)*80;x<=b+80;x+=80){const y=tAt(A,x*1.7+f*900)+(top?-1:1)*(120-f*80)+Math.sin(x*.05+f*7)*18;X.lineTo(x,y-oy*0)}X.lineTo(b+80,top?-1e4:1e4);X.closePath();X.fillStyle=col;X.fill()}
-  X.restore()}}
-
+  if(!S.docked)bgDeco(f,ox,x0-ox,x1-ox,col,false,oy);X.restore()}}
+// декорации фона по биомам: дальний слой — колонны, сталактиты, силуэт гиганта; ближний — водоросли, кристаллы, жерла, грибы, кости.
+// em=false — силуэты (до темноты), em=true — свечение (после темноты, обрезано по пещере)
+function bgDeco(f,ox,a,b,col,em,oy){oy=oy||0;const t=performance.now()/1000,far=f<.5,step=far?360:200,off=120-f*80;
+ const yC=x=>tAt(S.ter.C,x+ox)-oy+(far?30:8),yF=x=>tAt(S.ter.F,x+ox)-oy-(far?30:8);X.save();if(!far){X.translate(0,0)}
+ if(far){const bk=biomeKeyAt(cam.x);
+  if(em&&bk==='shelf'){X.save();X.globalCompositeOperation='lighter';for(let k=0;k<3;k++){const bx=a+((k*530+t*6)%(b-a+600))-300,yy=yC(bx);const g=X.createLinearGradient(0,yy,0,yy+900);g.addColorStop(0,'rgba(140,220,200,.1)');g.addColorStop(1,'rgba(140,220,200,0)');X.fillStyle=g;X.beginPath();X.moveTo(bx,yy);X.lineTo(bx+60,yy);X.lineTo(bx+260,yy+900);X.lineTo(bx+120,yy+900);X.fill()}X.restore()}
+  {const span=b-a+1600,gx=a-800+((t*18)%span),gy=(yC(gx)+yF(gx))/2+Math.sin(t*.3)*60,sc=bk==='shelf'?.7:1.1;X.save();X.translate(gx,gy);X.scale(sc,sc);
+   X.beginPath();X.moveTo(150,0);X.quadraticCurveTo(110,-46,0,-40);X.quadraticCurveTo(-140,-30,-260,-6);X.quadraticCurveTo(-320,-30+Math.sin(t*1.2)*14,-360,-40);X.lineTo(-330,0);X.lineTo(-360,36);X.quadraticCurveTo(-320,24,-260,8);X.quadraticCurveTo(-120,40,0,38);X.quadraticCurveTo(110,40,150,0);X.moveTo(-40,-38);X.lineTo(-90,-80);X.lineTo(-110,-34);
+   if(!em){X.fillStyle='rgba(0,0,0,.28)';X.fill()}else{X.strokeStyle='rgba(140,200,210,.12)';X.lineWidth=3;X.stroke();X.fillStyle=bk==='abyss'||bk==='vent'?'rgba(255,70,50,.55)':'rgba(180,255,230,.35)';X.beginPath();X.arc(110,-10,3,0,7);X.arc(96,-6,2,0,7);X.fill()}X.restore()}}
+ for(let x=Math.floor(a/step)*step;x<=b+step;x+=step){const k=Math.round(x/step)*(far?1:3)+(far?500:0),r=sr(k*1.37);if(r<(far?.3:.25))continue;
+  const xx=x+(sr(k*3.1)-.5)*step*.7,c=yC(xx),fl=yF(xx),bk=biomeKeyAt(xx+ox),h=sr(k*5.3);if(fl-c<200)continue;
+  if(far){X.beginPath();
+   if(r>.72&&fl-c<1400){const w=24+h*40;X.moveTo(xx-w,c);X.quadraticCurveTo(xx-w*.45,(c+fl)/2,xx-w*1.1,fl);X.lineTo(xx+w*1.1,fl);X.quadraticCurveTo(xx+w*.45,(c+fl)/2,xx+w,c)}
+   else{for(let j=0;j<3;j++){const sx=xx+(j-1)*26+h*10,l=50+sr(k+j)*150;X.moveTo(sx-10,c);X.lineTo(sx,c+l);X.lineTo(sx+10,c);const l2=30+sr(k*2+j)*90;X.moveTo(sx+1,fl);X.lineTo(sx+13,fl-l2);X.lineTo(sx+25,fl)}}
+   if(em){X.strokeStyle='rgba(150,200,210,.07)';X.lineWidth=2;X.stroke()}else{X.fillStyle='rgba(0,0,0,.22)';X.fill()}continue}
+  X.save();X.translate(xx,fl);X.scale(1.7,1.7);X.translate(-xx,-fl);
+  if(bk==='shelf'){if(!em){for(let j=0;j<4;j++){const sx=xx+j*14-20,hh=70+sr(k*7+j)*150;X.strokeStyle='rgba(60,130,90,.35)';X.lineWidth=4;X.beginPath();X.moveTo(sx,fl);for(let q=1;q<=6;q++){const yy=fl-hh*q/6;X.lineTo(sx+Math.sin(t*1.3+q*.6+j+k)*q*2.4,yy)}X.stroke()}
+    if(h>.5){X.fillStyle='rgba(200,110,110,.22)';X.beginPath();X.arc(xx+40,fl,26,Math.PI,0);X.fill()}}
+   else if(h>.6){X.fillStyle=`rgba(200,255,220,${.45+.3*Math.sin(t*2+k)})`;for(let q=0;q<3;q++){X.beginPath();X.arc(xx-14+q*14,fl-60-sr(k+q)*80,1.6,0,7);X.fill()}}}
+  else if(bk==='ice'){for(const[yy,d]of[[fl,-1],[c,1]]){for(let j=0;j<3;j++){const sx=xx+j*18-18,l=40+sr(k*9+j+d)*110,w=7+sr(k+j)*6;X.beginPath();X.moveTo(sx-w,yy);X.lineTo(sx+(j-1)*6,yy+d*l);X.lineTo(sx+w,yy);X.closePath();if(em){X.fillStyle='rgba(160,220,255,.06)';X.fill();X.strokeStyle=`rgba(210,245,255,${.16+.08*Math.sin(t*1.5+k+j)})`;X.lineWidth=1;X.stroke()}else{X.fillStyle='rgba(170,220,255,.13)';X.fill()}}}
+   if(em){const g=X.createRadialGradient(xx,fl-30,2,xx,fl-30,60);g.addColorStop(0,`rgba(160,230,255,${.22+.08*Math.sin(t*1.5+k)})`);g.addColorStop(1,'rgba(160,230,255,0)');X.fillStyle=g;X.fillRect(xx-60,fl-90,120,120)}}
+  else if(bk==='vent'){const w=18+h*12,hh=60+h*90;if(!em){X.fillStyle='rgba(40,20,16,.55)';X.beginPath();X.moveTo(xx-w*1.6,fl);X.lineTo(xx-w*.5,fl-hh);X.lineTo(xx+w*.5,fl-hh);X.lineTo(xx+w*1.6,fl);X.fill();for(let q=0;q<4;q++){const ph=(t*.35+q/4+h)%1;X.fillStyle=`rgba(90,70,60,${.22*(1-ph)})`;X.beginPath();X.arc(xx+Math.sin(ph*6+k)*12,fl-hh-ph*260,10+ph*30,0,7);X.fill()}}
+   else{const g=X.createRadialGradient(xx,fl-hh,1,xx,fl-hh,50);g.addColorStop(0,`rgba(255,130,50,${.6+.2*Math.sin(t*4+k)})`);g.addColorStop(1,'rgba(255,90,30,0)');X.fillStyle=g;X.fillRect(xx-50,fl-hh-50,100,100);X.strokeStyle='rgba(255,110,40,.45)';X.lineWidth=1.5;X.beginPath();X.moveTo(xx-w*1.6,fl);X.lineTo(xx-w*.5,fl-hh);X.lineTo(xx+w*.5,fl-hh);X.lineTo(xx+w*1.6,fl);X.stroke()}}
+  else if(bk==='glow'){for(let j=0;j<3;j++){const sx=xx+j*30-30,hh=40+sr(k*4+j)*90,cr=14+sr(k+j*2)*16;
+    if(!em){X.strokeStyle='rgba(120,80,160,.4)';X.lineWidth=4;X.beginPath();X.moveTo(sx,fl);X.quadraticCurveTo(sx+8,fl-hh/2,sx,fl-hh);X.stroke();X.fillStyle='rgba(110,60,170,.35)';X.beginPath();X.ellipse(sx,fl-hh,cr,cr*.5,0,Math.PI,0);X.fill()}
+    else{const gl=.35+.3*Math.sin(t*2+k+j);X.fillStyle=`rgba(150,90,220,${.22+gl*.2})`;X.beginPath();X.ellipse(sx,fl-hh,cr,cr*.5,0,Math.PI,0);X.fill();X.fillStyle=`rgba(190,255,220,${.5+gl*.5})`;for(let q=0;q<3;q++){X.beginPath();X.arc(sx-cr*.6+q*cr*.6,fl-hh-cr*.25,2.4,0,7);X.fill()}}}
+   if(em)for(let q=0;q<4;q++){const ph=(t*.08+sr(k*11+q))%1;X.fillStyle=`rgba(180,255,210,${.85*Math.sin(ph*Math.PI)})`;X.beginPath();X.arc(xx+sr(k+q*5)*80-40,fl-40-ph*400,2.2,0,7);X.fill()}}
+  else{if(h>.45){const n=5,L=34;X.beginPath();for(let j=0;j<n;j++){const sx=xx-L*2+j*L;X.moveTo(sx,fl);X.quadraticCurveTo(sx-30,fl-90-j*6,sx+10,fl-150+Math.abs(j-2)*20)}X.moveTo(xx-L*2.4,fl-20);X.lineTo(xx+L*2.6,fl-10);X.strokeStyle=em?'rgba(190,190,180,.12)':'rgba(120,120,110,.3)';X.lineWidth=7;X.stroke()}
+   else if(em&&Math.sin(t*.7+k*3)>.6){X.fillStyle='rgba(255,60,40,.8)';X.beginPath();X.arc(xx,(c+fl)/2,3,0,7);X.arc(xx+14,(c+fl)/2+1,2.4,0,7);X.fill()}}
+  X.restore()}X.restore()}
+// светящийся проход фона: поверх темноты, только в просвете пещеры
+function bgGlow(Z,sx,sy){if(!S||S.docked||S.onSt)return;const x0=cam.x-W/2/Z-80,x1=cam.x+W/2/Z+80;
+ X.save();X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));X.beginPath();const st=60;X.moveTo(x0,tAt(S.ter.C,x0));for(let x=x0;x<=x1+st;x+=st)X.lineTo(x,tAt(S.ter.C,x));for(let x=x1+st;x>=x0-st;x-=st)X.lineTo(x,tAt(S.ter.F,x));X.closePath();X.clip();
+ for(const f of[.35,.6]){X.save();const ox=cam.x*(1-f),oy=cam.y*(1-f)*.6;X.translate(ox,oy);bgDeco(f,ox,x0-ox,x1-ox,null,true,oy);X.restore()}X.restore()}
 function aimMark(t){const p=S.P;if(!p.aimHold||!p.aim)return;const[x,y]=p.aim,it=held(p);X.save();X.strokeStyle=it&&it.k==='weld'?'rgba(140,220,255,.9)':'rgba(255,255,255,.8)';X.lineWidth=1.5;X.beginPath();X.arc(x,y,9+Math.sin(t*10),0,7);X.moveTo(x-14,y);X.lineTo(x-5,y);X.moveTo(x+5,y);X.lineTo(x+14,y);X.moveTo(x,y-14);X.lineTo(x,y-5);X.moveTo(x,y+5);X.lineTo(x,y+14);X.stroke();
  if(it&&it.k==='weld'&&p.using&&it.v>0){const hx=p.x+p.face*16,hy=p.y-30;X.strokeStyle='rgba(160,230,255,.9)';X.lineWidth=2.5;X.shadowColor='#8ff';X.shadowBlur=12;X.beginPath();X.moveTo(hx,hy);const n=5;for(let k=1;k<=n;k++)X.lineTo(hx+(p.using[0]-hx)*k/n+rnd(-2,2),hy+(p.using[1]-hy)*k/n+rnd(-2,2));X.stroke();X.shadowBlur=0}X.restore()}
 
