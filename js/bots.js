@@ -69,7 +69,17 @@ function personal(b){
   const p=fetchPlan(b,'tank');if(p)return Object.assign({t:'get',id:'gt'+b.id,txt:'Меняю баллон'},p)}
  const wf=allInv(b).find(t=>t&&t.k==='weld');if(wf&&wf.v<10){const fu=findItem(b,'fuel');if(fu){wf.v=Math.min(100,wf.v+fu.a[fu.i].v);fu.a[fu.i]=null}}
  if(ROOMS.some((q,i)=>!q.bal&&lvlT(i)/q.ht>.6)&&!b.suit&&['mech','eng'].includes(b.role)){const p=fetchPlan(b,'suit');if(p)return Object.assign({t:'get',id:'gs'+b.id,txt:'Беру скафандр',wear:1},p)}
+ if(b.food<8||b.food<30&&!S.inside.length&&!S.mons.some(m=>m.st!=='leave'&&hyp(m.x-S.sub.x-SCX,m.y-S.sub.y-SCY)<1500)||b.eatT>S.t&&b.task&&b.task.t==='eat'){const ml=meal(b);if(ml)return ml}
  return null}
+// еда: голодный ест свой паёк или идёт к холодильнику столовой, потом сидит за столом
+const MESS=16;
+function meal(b){if(b.pris||b.food===undefined)return null;
+ if(b.eatT>S.t)return{t:'eat',id:'eat'+b.id,r:MESS,x:b.eatX,txt:'Обедаю'};
+ if(b.food>=45)return null;
+ const fi=['can','ration'].map(k=>findItem(b,k)).find(Boolean);
+ if(fi){const it=fi.a[fi.i];b.food=Math.min(100,b.food+FOOD[it.k]);if(it.n>1)it.n--;else fi.a[fi.i]=null;say(b,'Перекушу на ходу');return null}
+ const fr=S.dev.find(d=>d.k==='fridge');if(!fr||!fr.cont.items.length||!bfs(b.room,fr.r,b)){if(b.food<20&&Math.random()<.02)say(b,'Еды на борту не осталось…');return null}
+ return{t:'eatget',id:'eatget'+b.id,r:fr.r,x:fr.px+20,fr,txt:'Иду поесть'}}
 function decide(b){
  if(b.out&&b.task&&b.task.t==='exweld'&&b.task.h.hp<100&&b.suit&&b.suit.tank&&b.suit.tank.v>55&&!S.mons.some(m=>m.st!=='leave'&&hyp(...(()=>{const[wx,wy]=L2W(b.x,b.y);return[m.x-wx,m.y-wy]})())<450))return b.task;
  if(b.out)return{t:'goin',id:'in'+b.id,txt:'Возвращаюсь'};
@@ -87,7 +97,7 @@ function decide(b){
   if(t.need&&!hasUsable(b,t.need)){const f=fetchPlan(b,t.need);if(!f)continue;cost+=15}
   if(t.need2&&!has(b,t.need2)){const f=fetchPlan(b,t.need2);if(!f)continue;cost+=10}
   const sc=t.pr*wt-cost+(mine?18:0);if(sc>bs){bs=sc;best=t}}
- if(!best||ROAM_T.includes(best.t))return roam(b,best?best.r:b.post);
+ if(!best||ROAM_T.includes(best.t)){const ml=meal(b);if(ml)return ml;return roam(b,best?best.r:b.post)}
  return best}
 // Свободные от вахты ходят по своему участку: заглядывают в соседние отсеки, стоят в стороне от шкафов и пультов.
 const ROAM_T=['idle','medpost','secpost','reac'];
@@ -96,13 +106,13 @@ function roamX(r){const R=ROOMS[r],devs=S.dev.filter(d=>d.r===r&&d.k!=='pump').m
  for(let k=0;k<8;k++){const x=rnd(R.L+16,R.R-16);let dd=Math.min(...devs.map(px=>Math.abs(px-x)),99);for(const c of S.crew)if(c.bot&&c.roam&&c.roam.r===r)dd=Math.min(dd,Math.abs(c.roam.x-x)*1.3);if(dd>bd){bd=dd;best=x}if(dd>30)break}return best}
 function roam(b,home){
  if(b.roam&&b.roam.home===home&&S.t<b.roam.until&&bfs(b.room,b.roam.r,b))return{t:'roam',id:'roam'+b.id,r:b.roam.r,x:b.roam.x,txt:b.roam.txt};
- let r=home;if(Math.random()<.45){const nb=S.adj[home].map(e=>e.to).filter(i=>!ROOMS[i].bal&&!ROAM_NO.includes(i)&&i!==home&&bfs(b.room,i,b));if(nb.length)r=pick(nb)}
+ let r=home;const rr=Math.random();if(rr<.18&&home!==MESS&&bfs(b.room,MESS,b))r=MESS;else if(rr<.65){const nb=S.adj[home].map(e=>e.to).filter(i=>!ROOMS[i].bal&&!ROAM_NO.includes(i)&&i!==home&&bfs(b.room,i,b));if(nb.length)r=pick(nb)}
  if(!bfs(b.room,r,b))r=b.room;
- const txt=r===home?(home===9?'В медотсеке':home===18?'Охраняю лодку':'На посту'):'Обхожу: '+ROOMS[r].n.toLowerCase();
- b.roam={home,r,x:roamX(r),until:S.t+rnd(7,16)+(r===b.room?0:6),txt};
+ const txt=r===home?(home===9?'В медотсеке':home===18?'Охраняю лодку':'На посту'):r===MESS?'Перерыв в столовой':'Обхожу: '+ROOMS[r].n.toLowerCase();
+ b.roam={home,r,x:roamX(r),until:S.t+rnd(5,11)+(r===b.room?0:5)+(r===MESS?8:0),txt};
  return{t:'roam',id:'roam'+b.id,r,x:b.roam.x,txt}}
 function bot(b,dt){if(b.pris){prisoner(b,dt);return}
- b.think-=dt;if(b.think<=0){b.think=.5+Math.random()*.3;const n=decide(b);if(n&&(!b.task||n.id!==b.task.id)){if(n.say)say(b,n.say);else if(Math.random()<.5&&n.t!=='medpost'&&n.t!=='secpost'&&n.t!=='idle'&&n.t!=='roam'&&n.t!=='reac'&&n.t!=='hold')say(b,n.txt)}b.task=n;b.st=n?n.txt:''}
+ b.think-=dt;if(b.think<=0){b.think=.5+Math.random()*.3;const n=decide(b);if(n&&(!b.task||n.id!==b.task.id)){if(n.say)say(b,n.say);else if(Math.random()<.5&&n.t!=='medpost'&&n.t!=='secpost'&&n.t!=='idle'&&n.t!=='roam'&&n.t!=='eat'&&n.t!=='reac'&&n.t!=='hold')say(b,n.txt)}b.task=n;b.st=n?n.txt:''}
  b.inp.mx=b.inp.my=0;b.act=false;
  if(b.dclose){const d=b.dclose.d,dd=d.v?Math.abs(b.x-(d.x+.5)*T):Math.abs(b.y-20-(d.y0+.5)*T);if(b.room!==b.dclose.from&&dd>34&&(!b.drag||b.drag.room===b.room)){setDoor(d,false);b.dclose=null}else if(S.t-b.dclose.t>12)b.dclose=null}
  const t=b.task;if(!t)return;
@@ -113,9 +123,12 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
  if(need&&!t.take){const f=fetchPlan(b,need);if(!f){b.think=0;return}if(go(b,f.r,f.x,16))doTake(b,f.take,t.wear);return}
  if(t.take){if(go(b,t.r,t.x,16)){doTake(b,t.take,t.wear);b.think=0}return}
  if(t.t==='rescue'&&b.drag===t.c){const dest=nearestRoom(b.room,i=>i===9&&safeRoom(9))>=0?9:nearestRoom(b.room,safeRoom);if(dest<0)return;if(go(b,dest,ROOMS[dest].cx,20)){t.c.dragBy=null;b.drag=null;say(b,'Донёс '+t.c.name);b.think=0}return}
- const tx=t.t==='fight'?t.m.x:t.t==='heal'||t.t==='rescue'?t.c.x:t.x,near=t.t==='close'?18:['weld','fire','fix_e','fix_m','box','fight','heal','rescue'].includes(t.t)?20:30;
+ const tx=t.t==='fight'?t.m.x:t.t==='heal'||t.t==='rescue'?t.c.x:t.x,near=t.t==='fight'&&b.room===t.m.room&&!t.m.pris&&['smg','pistol'].some(k=>{const f=findItem(b,k);return f&&(f.a[f.i].v>0||findItem(b,'rounds'))})?150:t.t==='close'?18:['weld','fire','fix_e','fix_m','box','fight','heal','rescue'].includes(t.t)?20:30;
  if(!go(b,t.t==='fight'?t.m.room:t.t==='heal'||t.t==='rescue'?t.c.room:t.r,tx,near))return;
  switch(t.t){
+  case'eatget':{const fr=t.fr,i=fr.cont.items.findIndex(q=>FOOD[q.k]);b.face=Math.sign(fr.px-b.x)||b.face;if(i<0){b.think=0;break}const it=fr.cont.items[i];
+   b.food=Math.min(100,b.food+FOOD[it.k]);if(it.n>1)it.n--;else fr.cont.items.splice(i,1);sfx('pick');const R=ROOMS[MESS];b.eatX=pick([R.L+66,R.L+104,R.L+142]);b.eatT=S.t+rnd(7,12);if(Math.random()<.5)say(b,pick(['Наконец-то еда','Приятного аппетита','Опять сухпаёк…','Консервы — праздник']));b.think=0;break}
+  case'eat':b.face=b.x<ROOMS[MESS].L+104?1:-1;break;
   case'weldd':if(toHand(b,'weld')){b.act=true;b.face=Math.sign((t.door.x+.5)*T-b.x)||b.face;if(t.door.hp>=100)b.think=0}break;
   case'weld':if(toHand(b,'weld')){b.act=true;b.face=Math.sign((t.h.x+.5)*T-b.x)||b.face;if(t.h.hp>=100)b.think=0}break;
   case'fire':if(toHand(b,'ext')){b.act=true;b.face=b.x<ROOMS[t.r].cx?1:-1;if(S.rs[t.r].fire<=0)b.think=0}break;
@@ -129,6 +142,8 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
    if(sv&&sv.v<=0){const sh=findItem(b,'shells');if(sh){const m=Math.min(6-sv.v,sh.a[sh.i].n);sv.v+=m;sh.a[sh.i].n-=m;if(sh.a[sh.i].n<=0)sh.a[sh.i]=null}}
    if(t.m.pris&&bt){toHand(b,'baton');if(dist<36)b.act=true;else b.inp.mx=Math.sign(dx);break}
    if(sv&&sv.v>0&&dist<170&&dist>20){toHand(b,'shotgun');b.act=true;break}
+   {const fk=['smg','pistol'].find(k=>findItem(b,k));if(fk){const fi=findItem(b,fk),fv=fi.a[fi.i];if(fv.v<=0){const rd=findItem(b,'rounds');if(rd){const m=Math.min(FA[fk].cap-fv.v,rd.a[rd.i].n);fv.v+=m;rd.a[rd.i].n-=m;if(rd.a[rd.i].n<=0)rd.a[rd.i]=null}}
+    if(fv.v>0&&dist<380&&dist>14&&!b.out){toHand(b,fk);b.aim=[t.m.x,t.m.y-7];b.act=true;break}}}
    if(hv&&hv.v<=0){const sp=findItem(b,'spear');if(sp){const m=Math.min(6-hv.v,sp.a[sp.i].n);hv.v+=m;sp.a[sp.i].n-=m;if(sp.a[sp.i].n<=0)sp.a[sp.i]=null}}
    if(bt&&(dist<44||!hv||hv.v<=0)){toHand(b,'baton');if(dist<36)b.act=true;else b.inp.mx=Math.sign(dx)}
    else if(hv&&hv.v>0){toHand(b,'harp');b.act=true}

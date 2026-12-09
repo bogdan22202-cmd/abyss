@@ -9,7 +9,7 @@ const ROOMS=[
  ['Шлюз',2,6,1,4,0],['Кубрик',8,15,1,4,0],['Коридор',17,21,1,4,0],['Орудийная',23,29,1,4,1],['Рубка',40,45,1,4,4],
  ['Машинное',2,7,6,9,2],['Реактор',9,16,6,9,2],['Шахта',18,21,6,9,2],['Жизнеобесп.',23,29,6,9,3],['Медотсек',31,36,6,9,3],
  ['Балласт (корма)',2,9,11,12,2,1],['Трюм',18,21,11,12,2],['Балласт (нос)',40,50,11,12,5,1],['Насосная (корма)',11,16,11,12,2],['Насосная (нос)',29,38,11,12,3],
- ['Мастерская',38,43,6,9,5],['Склад',31,38,1,4,1],['Кладовая',23,27,11,12,3],['Караульная',45,50,6,9,5],['Каюта капитана',47,50,1,4,4],['Склад боеприпасов',52,58,1,4,4],['Арсенал',52,58,6,9,5],['Тюрьма',52,58,11,12,5]
+ ['Мастерская',38,43,6,9,5],['Столовая',31,38,1,4,1],['Кладовая',23,27,11,12,3],['Караульная',45,50,6,9,5],['Каюта капитана',47,50,1,4,4],['Склад боеприпасов',52,58,1,4,4],['Арсенал',52,58,6,9,5],['Тюрьма',52,58,11,12,5]
 ].map(a=>{const r={n:a[0],x0:a[1],x1:a[2],y0:a[3],y1:a[4],box:a[5],bal:!!a[6]};r.wd=r.x1-r.x0+1;r.ht=r.y1-r.y0+1;r.vol=r.wd*r.ht;r.floor=(r.y1+1)*T;r.top=r.y0*T;r.cx=(r.x0+r.x1+1)/2*T;r.L=r.x0*T;r.R=(r.x1+1)*T;r.nc=r.wd*4;return r});
 
 const IT={
@@ -52,9 +52,17 @@ const IT={
  card_gun:{n:'Ключ-карта стрелка',s:'Карта стр.',d:'Арсенал и склад боеприпасов.',c:'#5ab05a'},
  crate:{n:'Ящик с грузом',s:'Груз',d:'Груз по заданию. Довези до станции сухим: в воде портится.',c:'#a8803a'},
  art:{n:'Древний артефакт',s:'Артефакт',d:'Странный светящийся предмет со дна. Учёные станции хорошо заплатят.',c:'#c86bff'},
- light:{n:'Фонарь',s:'Фонарь',d:'Светит, пока в руке.',c:'#ffe066'}
+ light:{n:'Фонарь',s:'Фонарь',d:'Светит, пока в руке.',c:'#ffe066'},
+ pistol:{n:'Пистолет',s:'Пистолет',d:'Огнестрельное оружие для боя внутри лодки. 12 патронов, точный одиночный выстрел. Заряжается патронами 9 мм (перетащи их на пистолет). Под водой не стреляет.',c:'#4a5056'},
+ smg:{n:'Пистолет-пулемёт',s:'ПП',d:'Автоматическое оружие охраны: держи «Огонь» — очередь. 30 патронов 9 мм. Под водой не стреляет.',c:'#3a4046'},
+ rounds:{n:'Патроны 9 мм',s:'Патроны 9мм',d:'Для пистолета и пистолета-пулемёта.',c:'#d0a040',st:30},
+ ration:{n:'Сухой паёк',s:'Паёк',d:'Еда на один приём: «Действие» — съесть (сытость +55). Хранится в холодильнике столовой, продаётся в лавке.',c:'#b89a5a',st:5},
+ can:{n:'Консервы',s:'Консервы',d:'Сытные консервы: «Действие» — съесть (сытость +80).',c:'#a8b0b4',st:5}
 };
-function mk(k,n){const it={k,v:k==='ammo'?10:k==='harp'||k==='shotgun'?6:k==='jug'?0:100,n:n||1};if(k==='suit')it.tank=mk('tank');return it}
+// огнестрел: ёмкость, перезарядка, урон, скорость пули, разброс, автоогонь
+const FA={pistol:{cap:12,cd:.38,dmg:24,sp:900,spr:.03,auto:false,sh:.1},smg:{cap:30,cd:.11,dmg:13,sp:850,spr:.09,auto:true,sh:.07}};
+const FOOD={ration:55,can:80};
+function mk(k,n){const it={k,v:k==='ammo'?10:k==='harp'||k==='shotgun'?6:FA[k]?FA[k].cap:k==='jug'?0:100,n:n||1};if(k==='suit')it.tank=mk('tank');return it}
 const ROLES={
  cap:{n:'Капитан',c:'#2f5fb8',d:'Ведёт лодку: сонар, тяга, глубина',hat:'cap'},
  eng:{n:'Инженер',c:'#c89a1a',d:'Реактор, щиты, электрика',hat:'hard'},
@@ -64,7 +72,7 @@ const ROLES={
  pris:{n:'Заключённый',c:'#e07020',d:'',hat:'none'},
  sec:{n:'Охранник',c:'#4a5266',d:'Шокер-дубинка и гарпунник: твари внутри лодки',hat:'sec'}
 };
-const DN={locker:'Шкаф',o2fill:'Заправщик O₂',airlock:'Пульт шлюза',loader:'Заряжатель орудий',turret:'Пульт орудий',nav:'Навигация и сонар',engine:'Двигатель',bat:'Аккумулятор',reactor:'Реактор',o2:'Генератор O₂',pump:'Трюмные насосы',med:'Медшкаф',balA:'Насос балласта (корма)',balB:'Насос балласта (нос)',cargo:'Грузовой ящик',fab:'Фабрикатор',magazine:'Боекомплект',firectl:'Пульт управления огнём',bilge:'Сточная цистерна',box:'Электрощит'};
+const DN={locker:'Шкаф',fridge:'Холодильник',o2fill:'Заправщик O₂',airlock:'Пульт шлюза',loader:'Заряжатель орудий',turret:'Пульт орудий',nav:'Навигация и сонар',engine:'Двигатель',bat:'Аккумулятор',reactor:'Реактор',o2:'Генератор O₂',pump:'Трюмные насосы',med:'Медшкаф',balA:'Насос балласта (корма)',balB:'Насос балласта (нос)',cargo:'Грузовой ящик',fab:'Фабрикатор',magazine:'Боекомплект',firectl:'Пульт управления огнём',bilge:'Сточная цистерна',box:'Электрощит'};
 const REC=[['mask',1,20],['jug',1,20],['band',3,15],['suture',2,25],['plasma',1,40],['abx',2,30],['heat',2,15],['splint',2,20],['gel',2,25],['anti',2,30],['morph',2,30],['adr',1,40],['wire',2,20],['fuel',1,30],['spear',6,25],['ammo',1,45],['med',1,40],['tank',1,35],['ext',1,40],['rod',1,100]];
 const SLOTS=[['cap','cap',4],['eng','eng',6],['mech','mech',5],['med','med',9],['eng2','eng',5],['mech2','mech',13],['med2','med',9],['g0','gun',3,0],['g1','gun',17,1],['g2','gun',4,2],['g3','gun',1,3],['sec','sec',18]];
 const DEFN=['Орлов','Вера','Тимур','Лиза','Глеб','Роман','Майя','Гордей','Савва','Ника','Захар','Мирон'];
@@ -118,6 +126,11 @@ function drawIcon(g,k,s){
  case'shells':for(let i=0;i<4;i++){g.fillStyle=gr(0,10,0,40,'#ff6a4a','#a0200a');g.beginPath();g.roundRect(9+i*8,12,7,24,2);g.fill();ol(1.2);g.fillStyle='#d0a040';g.fillRect(9+i*8,32,7,6)}break;
  case'card_cap':case'card_sec':case'card_gun':{const col={card_cap:'#e0c040',card_sec:'#4a7ae0',card_gun:'#5ab05a'}[k];g.fillStyle=gr(0,12,0,38,'#f0f0f0','#b0b8c0');g.beginPath();g.roundRect(6,12,36,24,4);g.fill();ol();g.fillStyle=col;g.fillRect(6,16,36,7);g.fillStyle='#c8a030';g.fillRect(10,26,9,7);g.fillStyle='#555';g.fillRect(22,28,16,2);g.fillRect(22,32,12,2);break}
  case'light':g.translate(24,24);g.rotate(-.5);g.fillStyle=gr(0,-6,0,6,'#ffe066','#b88a10');g.beginPath();g.roundRect(-16,-6,24,12,3);g.fill();ol();g.fillStyle='#ccc';g.beginPath();g.moveTo(8,-9);g.lineTo(16,-11);g.lineTo(16,11);g.lineTo(8,9);g.fill();ol(1.5);g.fillStyle='rgba(255,255,200,.9)';g.fillRect(15,-9,3,18);break;
+ case'pistol':g.translate(22,24);g.rotate(-.15);g.fillStyle=gr(0,-7,0,2,'#9aa4aa','#3e464c');g.beginPath();g.roundRect(-14,-8,30,9,2);g.fill();ol();g.fillStyle='#2a2e32';g.beginPath();g.moveTo(-12,1);g.lineTo(-2,1);g.lineTo(-6,18);g.lineTo(-16,16);g.closePath();g.fill();ol();g.strokeStyle='#0a1418';g.lineWidth=2;g.beginPath();g.arc(1,4,4,0,Math.PI);g.stroke();g.fillStyle='#c8d0d4';g.fillRect(10,-7,5,2);break;
+ case'smg':g.translate(24,24);g.rotate(-.12);g.fillStyle=gr(0,-7,0,3,'#7a848a','#30383e');g.beginPath();g.roundRect(-16,-7,34,10,2);g.fill();ol();g.fillStyle='#22262a';g.fillRect(18,-4,6,3);g.beginPath();g.moveTo(-14,3);g.lineTo(-6,3);g.lineTo(-9,15);g.lineTo(-16,14);g.closePath();g.fill();ol();g.fillStyle='#3a3f44';g.beginPath();g.roundRect(2,3,5,16,1);g.fill();ol(1.5);g.strokeStyle='#5a6268';g.lineWidth=2;g.beginPath();g.moveTo(-16,-4);g.lineTo(-24,-2);g.lineTo(-24,6);g.stroke();break;
+ case'rounds':g.fillStyle=gr(0,22,0,42,'#5a6a4a','#2a3420');g.beginPath();g.roundRect(8,24,32,18,3);g.fill();ol();for(let i=0;i<5;i++){g.fillStyle='#d8b040';g.beginPath();g.roundRect(11+i*6,10,5,15,[3,3,0,0]);g.fill();g.strokeStyle='#0a1418';g.lineWidth=1;g.stroke()}g.fillStyle='#e8e0c0';g.font='700 8px Inter';g.textAlign='center';g.fillText('9мм',24,37);break;
+ case'ration':g.fillStyle=gr(0,10,0,40,'#d8bc7a','#8a6a30');g.beginPath();g.roundRect(8,12,32,26,3);g.fill();ol();g.fillStyle='#5a7a3a';g.fillRect(8,20,32,7);g.fillStyle='#fff6d8';g.font='700 7px Inter';g.textAlign='center';g.fillText('ПАЁК',24,26);g.strokeStyle='#6a4a20';g.lineWidth=1;g.beginPath();g.moveTo(12,32);g.lineTo(36,32);g.stroke();break;
+ case'can':g.fillStyle=gr(12,0,36,0,'#e0e6ea','#7a868c');g.beginPath();g.roundRect(13,12,22,28,3);g.fill();ol();g.fillStyle='#c8402a';g.fillRect(13,19,22,13);g.fillStyle='#fff';g.font='700 6px Inter';g.textAlign='center';g.fillText('МЯСО',24,28);g.strokeStyle='#5a6266';g.lineWidth=1;g.beginPath();g.ellipse(24,13,10,2.5,0,0,7);g.stroke();break;
  }
  g.restore();
 }

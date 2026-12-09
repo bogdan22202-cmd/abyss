@@ -15,7 +15,7 @@ function biomeAt(x){if(!RUN||!S)return BIO.shelf;const L=S.L,b=RUN.b;return BIO[
 function biomeKeyAt(x){if(!RUN||!S)return'shelf';return x<S.L*.5?RUN.b[0]:RUN.b[1]}
 /* --- генерация пещеры кусками --- */
 function genCave(L,run){const C=[],F=[],N=Math.ceil((L+5000)/100)+1;let c=0,h=420;const pts=[];let x=-2000;
- while(x<L+3500){const bk=run&&x>L*.5?run.b[1]:run?run.b[0]:'shelf';const lv=Math.min(8,(typeof lvl!=='undefined'&&lvl)||1),w={bend:.8+lv*.25,tunnel:4,hall:bk==='abyss'||bk==='glow'?3:1.5,narrow:bk==='ice'?3:1.2,shaft:bk==='vent'?2.5:1}; const t=x<600?'tunnel':wpick(w);
+ while(x<L+3500){const bk=run&&x>L*.5?run.b[1]:run?run.b[0]:'shelf';const lv=Math.min(8,(run&&run.lv)||(typeof lvl!=='undefined'&&lvl)||1),w={bend:.8+lv*.25,tunnel:4,hall:bk==='abyss'||bk==='glow'?3:1.5,narrow:bk==='ice'?3:1.2,shaft:bk==='vent'?2.5:1}; const t=x<600?'tunnel':wpick(w);
   const len=t==='bend'?rnd(2700,3600):t==='hall'?rnd(1400,2400):t==='narrow'?rnd(900,1500):rnd(1200,2200);
   let tc=c,th;const amp=220+lv*20;if(t==='shaft')tc=c+(Math.random()<.5?-1:1)*rnd(400,700);else if(t==='bend')tc=c+(Math.random()<.5?-1:1)*rnd(350,480+lv*25);else tc=c+rnd(-amp,amp);if(t!=='tunnel'||x>600)tc=clamp(tc,-1800-lv*150,1800+lv*150);
   th=t==='bend'?rnd(650,770):t==='hall'?rnd(750,930):t==='narrow'?rnd(380,410):rnd(450,570);pts.push({x,t,c:tc,h:th,len});c=tc;h=th;x+=len}
@@ -64,30 +64,52 @@ function drawWorldFeat(t){
   if(!w.taken){X.fillStyle='#a8803a';X.fillRect(36,-14,20,14);X.strokeStyle='#4a3010';X.strokeRect(36,-14,20,14);X.fillStyle=`rgba(255,220,120,${.5+.4*Math.sin(t*3)})`;X.beginPath();X.arc(46,-18,3,0,7);X.fill()}X.restore()}}
 /* --- карта мира --- */
 function nodeName(){const A=['Глубь','Риф','Колония','Шахта','Маяк','Купол','Застава','Кратер','Пост','Причал','Ковчег','Узел'],B=['Скорби','Ирида','Тихая','Хадаль','Вега','Мрак','Лиры','Предел','Сирена','Кобальт','Глас','Норд','Янтарь','Омега','Прилив','Кальдера'];return pick(A)+' '+pick(B)}
-function genMap(){const M={nodes:[],edges:[],pos:0};M.nodes.push({id:0,layer:0,y:.5,type:'trade',name:'Глубь-1',biome:'shelf'});extendMap(M,6);return M}
-function extendMap(M,upto){let maxL=Math.max(...M.nodes.map(n=>n.layer));while(maxL<upto){const prev=M.nodes.filter(n=>n.layer===maxL),L=maxL+1,cnt=2+(Math.random()<.5?1:0),bpool=L<2?['shelf','shelf','ice','glow']:L<4?BKEYS.filter(k=>k!=='abyss'):BKEYS;
-  const cur=[];for(let i=0;i<cnt;i++){const ty=pick(['trade','trade','yard','hosp','mine','sci']);cur.push({id:M.nodes.length+i,layer:L,y:(i+.5)/cnt+rnd(-.08,.08),type:ty,name:nodeName(),biome:pick(bpool),len:rnd(.75,1.35),ev:['mines','rockfall','current','distress','wreck'].filter(()=>Math.random()<.35),known:false})}
-  if(!cur.some(n=>n.type==='yard')&&L%2===0)cur[0].type='yard';M.nodes.push(...cur);
+// Карта мира: по горизонтали — удаление от начала, по вертикали — глубина (выше — ближе к поверхности, ниже — глубже и опаснее).
+// Рёбра двусторонние: можно вернуться назад и плавать между глубинами. У каждого ребра свой сид — пещера на маршруте всегда одна и та же.
+const DEPTH=y=>Math.round(300+clamp(y,0,1)*2900);
+function depthBiomes(y){return y<.3?['shelf','shelf','glow']:y<.62?['ice','glow','vent','shelf']:['abyss','abyss','vent','ice']}
+function depthTypes(y){return y<.3?['trade','trade','hosp','yard','sci']:y<.62?['trade','yard','hosp','mine','sci']:['mine','mine','sci','yard','trade']}
+function genMap(){const M={v:2,seed:(Math.random()*1e9)|0,nodes:[],edges:[],pos:0};M.nodes.push({id:0,layer:0,y:.14,type:'trade',name:'Глубь-1',biome:'shelf'});extendMap(M,6);return M}
+function extendMap(M,upto){if(!M.seed)M.seed=(Math.random()*1e9)|0;let maxL=Math.max(...M.nodes.map(n=>n.layer));while(maxL<upto){const prev=M.nodes.filter(n=>n.layer===maxL),L=maxL+1,cnt=3+(Math.random()<.45?1:0);
+  const cur=[];for(let i=0;i<cnt;i++){const y=clamp((i+.5)/cnt+rnd(-.07,.07)+Math.min(.12,L*.012),.04,.97);const ty=pick(depthTypes(y));cur.push({id:M.nodes.length+i,layer:L,y,type:ty,name:nodeName(),biome:pick(depthBiomes(y)),len:rnd(.75,1.3),ev:['mines','rockfall','current','distress','wreck'].filter(()=>Math.random()<.3+y*.15),known:false})}
+  if(!cur.some(n=>n.type==='yard')&&L%2===0)cur[0].type='yard';if(!cur.some(n=>n.type==='trade'))cur[cur.length>2?1:0].type='trade';M.nodes.push(...cur);
   for(const p of prev){const s=cur.slice().sort((a,b)=>Math.abs(a.y-p.y)-Math.abs(b.y-p.y));M.edges.push([p.id,s[0].id]);if(s[1]&&Math.random()<.6)M.edges.push([p.id,s[1].id])}
-  for(const n of cur)if(!M.edges.some(e=>e[1]===n.id)){const p=prev.slice().sort((a,b)=>Math.abs(a.y-n.y)-Math.abs(b.y-n.y))[0];M.edges.push([p.id,n.id])}maxL=L}}
-const curNode=()=>SAVE&&SAVE.map?SAVE.map.nodes[SAVE.map.pos]:{name:'Глубь-1',type:'trade',biome:'shelf',layer:0};
-function nextNodes(){const M=SAVE.map;return M.edges.filter(e=>e[0]===M.pos).map(e=>M.nodes[e[1]])}
-function routeOf(n){const c=curNode(),dg=.95+n.layer*.09+BIO[n.biome].dg*.6;return{b:[c.biome||'shelf',n.biome],len:Math.round((17000+n.layer*2000)*n.len),dg,dest:n.id,ev:n.ev||[]}}
+  for(const n of cur)if(!M.edges.some(e=>e[1]===n.id)){const p=prev.slice().sort((a,b)=>Math.abs(a.y-n.y)-Math.abs(b.y-n.y))[0];M.edges.push([p.id,n.id])}
+  const bd=cur.slice().sort((a,b)=>a.y-b.y);for(let i=0;i<bd.length-1;i++)if(Math.random()<.5)M.edges.push([bd[i].id,bd[i+1].id]);// спуск/подъём внутри слоя
+  maxL=L}}
+const curNode=()=>SAVE&&SAVE.map?SAVE.map.nodes[SAVE.map.pos]:{name:'Глубь-1',type:'trade',biome:'shelf',layer:0,y:.14};
+function nextNodes(){const M=SAVE.map,ids=new Set();for(const e of M.edges){if(e[0]===M.pos)ids.add(e[1]);else if(e[1]===M.pos)ids.add(e[0])}return[...ids].map(i=>M.nodes[i])}
+function edgeSeed(a,b){const M=SAVE&&SAVE.map,lo=Math.min(a,b),hi=Math.max(a,b);let h=((M&&M.seed)||12345)^(lo*73856093)^(hi*19349663);h=Math.imul(h^(h>>>16),2246822507);h=Math.imul(h^(h>>>13),3266489909);return(h^(h>>>16))>>>0||1}
+function routeOf(n){const c=curNode(),back=n.id<c.id,lo=back?n:c,hi=back?c:n,deep=clamp(Math.max(c.y||0,n.y||0)*.4+(n.y||0)*.6,0,1),dg=.9+n.layer*.05+deep*.65+BIO[n.biome].dg*.5;
+ return{b:[c.biome||'shelf',n.biome],len:Math.round((17000+Math.max(c.layer,n.layer)*1600)*(hi.len||1)/100)*100,dg,deep,dest:n.id,ev:n.ev||[],seed:edgeSeed(c.id,n.id),lv:1+Math.round(Math.max(c.layer,n.layer)*.7+Math.max(c.y||0,n.y||0)*2),back,cb:[lo.biome||'shelf',hi.biome]}}
+// пещера по сиду маршрута; при обратном пути — та же пещера, зеркально
+function seeded(seed,fn){const R=Math.random;let s=seed>>>0||1;Math.random=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296};try{return fn()}finally{Math.random=R}}
+function routeCave(L,run){if(!run||!run.seed)return genCave(L,run);const ter=seeded(run.seed,()=>genCave(L,Object.assign({},run,{b:run.cb||run.b})));if(!run.back)return ter;
+ const m=A=>{const N=A.length,k=(L+4000)/100;return A.map((_,i)=>A[clamp(Math.round(k-i),0,N-1)])};ter.C=m(ter.C);ter.F=m(ter.F);return ter}
 let MSEL=null;
 function openMap(){$('station').hidden=true;$('wmap').hidden=false;MSEL=null;drawMap();mapInfo()}
 function drawMap(){const c=$('mapc'),M=SAVE.map,dpr2=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;c.width=w*dpr2;c.height=h*dpr2;const g=c.getContext('2d');g.scale(dpr2,dpr2);
- const cl=curNode().layer,L0=Math.max(0,cl-1),L1=L0+5,X_=l=>((l-L0)+.5)/(L1-L0+1)*w,Y_=y=>30+y*(h-60);
- g.fillStyle='#03141a';g.fillRect(0,0,w,h);g.strokeStyle='rgba(79,209,197,.06)';for(let x=0;x<w;x+=30){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}for(let y=0;y<h;y+=30){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+ const cl=curNode().layer,L0=Math.max(0,cl-2),L1=L0+5,X_=l=>((l-L0)+.5)/(L1-L0+1)*(w-46)+46,Y_=y=>30+y*(h-60);
+ {const bgr=g.createLinearGradient(0,0,0,h);bgr.addColorStop(0,'#0a3440');bgr.addColorStop(.45,'#04161c');bgr.addColorStop(1,'#010406');g.fillStyle=bgr;g.fillRect(0,0,w,h)}
+ g.fillStyle='rgba(255,255,255,.04)';g.fillRect(0,0,46,h);g.font='600 9px Inter';g.textAlign='left';for(const y of[0,.25,.5,.75,1]){const yy=Y_(y);g.fillStyle='rgba(160,210,220,.55)';g.fillText(DEPTH(y)+' м',4,yy+3);g.strokeStyle='rgba(160,210,220,.12)';g.beginPath();g.moveTo(46,yy);g.lineTo(w,yy);g.stroke()}g.fillStyle='rgba(160,210,220,.5)';g.fillText('↑ к поверхности',4,12);g.fillText('↓ глубже',4,h-4);g.strokeStyle='rgba(79,209,197,.06)';for(let x=0;x<w;x+=30){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}for(let y=0;y<h;y+=30){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
  const nx=nextNodes().map(n=>n.id),vis=n=>n.layer>=L0&&n.layer<=L1;
- for(const[a,b]of M.edges){const A=M.nodes[a],B=M.nodes[b];if(!vis(A)||!vis(B))continue;const act=a===M.pos;g.strokeStyle=act?'rgba(224,169,64,.9)':'rgba(140,180,190,.25)';g.lineWidth=act?3:1.5;g.setLineDash(act?[]:[5,6]);g.beginPath();g.moveTo(X_(A.layer),Y_(A.y));g.lineTo(X_(B.layer),Y_(B.y));g.stroke();g.setLineDash([])}
+ for(const[a,b]of M.edges){const A=M.nodes[a],B=M.nodes[b];if(!vis(A)||!vis(B))continue;const act=(a===M.pos&&nx.includes(b))||(b===M.pos&&nx.includes(a));g.strokeStyle=act?'rgba(224,169,64,.9)':'rgba(140,180,190,.25)';g.lineWidth=act?3:1.5;g.setLineDash(act?[]:[5,6]);g.beginPath();g.moveTo(X_(A.layer),Y_(A.y));g.lineTo(X_(B.layer),Y_(B.y));g.stroke();g.setLineDash([])}
  const t=performance.now()/1000;for(const n of M.nodes){if(!vis(n))continue;const x=X_(n.layer),y=Y_(n.y),B=BIO[n.biome],cur=n.id===M.pos,can=nx.includes(n.id),sel=MSEL===n.id;
-  g.fillStyle=`rgb(${B.sky.join(',')})`;g.strokeStyle=cur?'#6effb0':sel?'#fff':can?'#e0a940':'rgba(255,255,255,.25)';g.lineWidth=cur||sel?4:can?3:1.5;const r=can?22+Math.sin(t*3)*2:18;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();
-  g.font='18px sans-serif';g.textAlign='center';g.fillText(STYPE[n.type].ic,x,y+6);g.font='10px Inter';g.fillStyle=n.layer<cl?'rgba(255,255,255,.3)':'rgba(230,244,241,.85)';g.fillText(n.name,x,y+r+13);g.fillStyle='rgba(255,255,255,.5)';g.fillText(B.ic,x+r-2,y-r+4)}
+  g.fillStyle=`rgb(${B.sky.map(v=>Math.round(v*.7+40)).join(',')})`;g.strokeStyle=cur?'#6effb0':sel?'#fff':can?'#e0a940':'rgba(255,255,255,.25)';g.lineWidth=cur||sel?4:can?3:1.5;const r=can?22+Math.sin(t*3)*2:18;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();
+  mapIcon(g,n.type,x,y);g.textAlign='center';g.font='10px Inter';g.fillStyle=n.layer<cl&&!can?'rgba(255,255,255,.45)':'rgba(230,244,241,.85)';g.fillText(n.name,x,y+r+13);g.fillStyle='rgba(255,255,255,.5)';g.fillText(B.ic,x+r-2,y-r+4)}
  c.onclick=e=>{const R=c.getBoundingClientRect(),px=e.clientX-R.left,py=e.clientY-R.top;for(const n of M.nodes){if(!vis(n))continue;if(hyp(px-X_(n.layer),py-Y_(n.y))<28){if(nx.includes(n.id)){MSEL=n.id;drawMap();mapInfo()}else if(n.id===M.pos){MSEL=null;mapInfo('Ты здесь: '+n.name)}else mapInfo('Туда не доплыть отсюда — выбери узел, связанный с текущей станцией');return}}}}
+// значки станций на карте — рисуются кодом (эмодзи вроде ⛏ есть не на всех телефонах)
+function mapIcon(g,ty,x,y){g.save();g.translate(x,y);g.strokeStyle='#e8f4f2';g.fillStyle='#e8f4f2';g.lineWidth=2;g.lineCap='round';g.lineJoin='round';g.beginPath();
+ if(ty==='trade'){g.moveTo(-9,-6);g.lineTo(-6,-6);g.lineTo(-3,4);g.lineTo(7,4);g.lineTo(9,-3);g.lineTo(-5,-3);g.stroke();g.beginPath();g.arc(-2,8,1.8,0,7);g.arc(6,8,1.8,0,7);g.fill()}
+ else if(ty==='yard'){for(let k=0;k<8;k++){const a=k*Math.PI/4;g.moveTo(Math.cos(a)*5,Math.sin(a)*5);g.lineTo(Math.cos(a)*9,Math.sin(a)*9)}g.stroke();g.beginPath();g.arc(0,0,5.5,0,7);g.stroke();g.beginPath();g.arc(0,0,2,0,7);g.fill()}
+ else if(ty==='hosp'){g.fillStyle='#ff6b7a';g.fillRect(-3,-9,6,18);g.fillRect(-9,-3,18,6)}
+ else if(ty==='mine'){g.moveTo(-7,8);g.lineTo(5,-4);g.stroke();g.beginPath();g.moveTo(-6,-6);g.quadraticCurveTo(3,-11,10,-1);g.lineWidth=3;g.stroke()}
+ else if(ty==='sci'){g.moveTo(-3,-9);g.lineTo(3,-9);g.moveTo(-2,-9);g.lineTo(-2,-3);g.lineTo(-8,8);g.lineTo(8,8);g.lineTo(2,-3);g.lineTo(2,-9);g.stroke();g.fillStyle='rgba(120,240,255,.8)';g.beginPath();g.moveTo(-5,3);g.lineTo(5,3);g.lineTo(7,7);g.lineTo(-7,7);g.fill()}
+ else{g.arc(0,0,4,0,7);g.fill()}g.restore()}
 function mapInfo(msg){const el=$('minfo');if(msg){el.innerHTML=`<p class="note">${esc(msg)}</p>`;return}
- if(MSEL===null){el.innerHTML=`<p class="note">Выбери следующую станцию — пульсирующие узлы. Маршрут проходит через биом станции назначения.</p>`;$('mgo').disabled=true;return}
+ if(MSEL===null){el.innerHTML=`<p class="note">Выбери станцию — пульсирующие узлы, в том числе назад. Выше на карте — ближе к поверхности, ниже — глубже: там опаснее, больше крупных хищников и стай. Маршрут между двумя станциями всегда один и тот же.</p>`;$('mgo').disabled=true;return}
  const n=SAVE.map.nodes[MSEL],r=routeOf(n),B=BIO[n.biome],S_=STYPE[n.type];$('mgo').disabled=false;
- el.innerHTML=`<div class="mi"><b>${S_.ic} ${esc(n.name)}</b><span>${S_.n} — ${S_.d}</span><span>${B.ic} Биом: <b>${B.n}</b>. ${B.d}</span><span>${n.known?'События: '+(n.ev.length?n.ev.map(e=>EVN[e]).join(', '):'спокойно'):'События: неизвестно — спроси в баре'}</span><span>Путь: ~${Math.round(r.len/16)} м · Опасность: <span class="stars">${'★'.repeat(Math.min(5,Math.round(r.dg*2-1)))}</span></span></div>`}
+ el.innerHTML=`<div class="mi"><b>${S_.ic} ${esc(n.name)}</b><span>${S_.n} — ${S_.d}</span><span>${B.ic} Биом: <b>${B.n}</b>. ${B.d}</span><span>${n.known?'События: '+(n.ev.length?n.ev.map(e=>EVN[e]).join(', '):'спокойно'):'События: неизвестно — спроси в баре'}</span><span>Глубина станции: <b>${DEPTH(n.y)} м</b> · причал: ${DOCKN[dockMode(n)]}${r.back?' · обратный путь знакомой пещерой':''}</span><span>Путь: ~${Math.round(r.len/16)} м · Опасность: <span class="stars">${'★'.repeat(Math.min(5,Math.round(r.dg*2-1)))}</span></span></div>`}
 /* --- станция, по которой можно ходить --- */
 let ST=null;
 const NPCL=['Слышал, в Бездне пропал ещё один бот…','Цены на стержни опять выросли.','Говорят, у жерл видели огромную тень.','Береги щиты в светящемся лесу.','Моему брату буравчик прогрыз каюту.','Хорошая у вас лодка!','Нужен экипаж — заходи к вербовщику.','Обломки на дне — лёгкие деньги, если не боишься.'];

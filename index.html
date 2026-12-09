@@ -248,7 +248,7 @@ svg.body .bp{cursor:pointer}svg.body .bp>*:first-child{stroke:#0b1215;stroke-wid
 #station{background:radial-gradient(ellipse at 50% 0,#14485a,#04161c 60%,#010a0e)!important}
 #station .sh{background:linear-gradient(90deg,rgba(15,60,70,.6),rgba(0,0,0,0));border-radius:12px;padding:8px 10px!important}
 .money{background:rgba(224,169,64,.15);border:1px solid rgba(224,169,64,.5);border-radius:999px;padding:4px 14px}
-.scats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}.scats button{flex:0 0 auto;min-height:38px!important;border-radius:999px!important}.scats button.on{background:var(--teal)!important;color:#022!important;border-color:var(--teal)!important}
+.scats{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 6px}.scats button{flex:0 0 auto;min-height:38px!important;border-radius:999px!important}.scats button.on{background:var(--teal)!important;color:#022!important;border-color:var(--teal)!important}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
 .sitem{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:rgba(6,26,32,.9);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 10px}
 .sitem.in{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
@@ -434,6 +434,7 @@ body.nocrew #crew{display:none}
 <script src="js/art.js"></script>
 <script src="js/station.js"></script>
 <script src="js/render.js"></script>
+<script src="js/corpse.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/camp.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window)navigator.serviceWorker.register('sw.js')}catch(e){}</script>

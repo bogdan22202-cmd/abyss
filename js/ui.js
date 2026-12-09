@@ -13,12 +13,13 @@ joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend
 function jmove(e){let dx=e.clientX-jo.x,dy=e.clientY-jo.y;const d=hyp(dx,dy),m=48;if(d>m){dx*=m/d;dy*=m/d}knob.style.transform=`translate(${dx}px,${dy}px)`;
  jo.mx=Math.abs(dx/m)<.18?0:dx/m;jo.my=Math.abs(dy/m)<.25?0:dy/m}
 addEventListener('keydown',e=>{keys[e.code]=1;if(state!=='play')return;
- if(e.code==='KeyE')useBtn();if(e.code==='Space'){S.P.act=true;e.preventDefault()}if(e.code==='Escape')closeAll();if(e.code==='KeyI')openInv();if(e.code==='KeyO')S.view=!S.view;
+ if(e.code==='KeyE')useBtn();if(e.code==='Space'){S.P.act=true;e.preventDefault()}if(e.code==='Escape')closeAll();if(e.code==='KeyI')openInv();if(e.code==='KeyO')togView();
  if(/^Digit[1-4]$/.test(e.code))S.P.hand=+e.code[5]-1;if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=true});
 addEventListener('keyup',e=>{keys[e.code]=0;if(state!=='play')return;if(e.code==='Space')S.P.act=false;if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=false});
 function readInput(){let mx=jo.mx,my=jo.my;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;
  if(S.gun||!$('sheet').hidden&&jo.id===null){mx=jo.mx;my=jo.my}
  if(S.helm){const sub=S.sub;if(jo.id!==null||mx||my){if(Math.abs(mx)>.08){sub.thr=clamp(mx,-1,1);sub.auto=false}if(Math.abs(my)>.08){sub.dvy=clamp(my,-1,1);sub.auto=false;sub.holdY=sub.y}else if(!sub.hold)sub.dvy=0}else if(!sub.hold&&!sub.auto)sub.dvy*=.9;mx=0;my=0}
+ if(S.view){const v=S.vpan||(S.vpan={x:0,y:0}),k=11/Math.max(.3,cam.z);v.x=clamp(v.x+mx*k,-1700,1700);v.y=clamp(v.y+my*k,-1000,1000);mx=0;my=0}
  J.mx=mx;J.my=my}
 
 /* ----- кнопки ----- */
@@ -27,7 +28,8 @@ actB.addEventListener('pointerdown',e=>{e.preventDefault();if(S&&state==='play')
 const actUp=()=>{if(S)S.P.act=false;actB.classList.remove('hold')};
 actB.addEventListener('pointerup',actUp);actB.addEventListener('pointercancel',actUp);actB.addEventListener('pointerleave',actUp);
 useB.addEventListener('click',()=>useBtn());
-$('ov').addEventListener('click',()=>{if(S)S.view=!S.view});
+$('ov').addEventListener('click',()=>{if(S)togView()});
+function togView(){S.view=!S.view;S.vpan={x:0,y:0};if(S.view)toast('Обзор: джойстик двигает камеру, ты стоишь на месте')}
 $('bagb').addEventListener('click',()=>{$('sheet').hidden?openInv():closeAll()});
 
 /* ----- цели взаимодействия ----- */
@@ -58,6 +60,7 @@ function moveItem(a,b){if(a===b)return;const A=gS(a),B=gS(b);if(!A)return;
  if(B){
   if(A.k==='tank'&&B.k==='suit'){const o=B.tank||null;B.tank=A;sS(a,o);toast('Баллон вставлен в скафандр');return}
   if(A.k==='fuel'&&B.k==='weld'){const m=Math.min(A.v,100-B.v);B.v+=m;A.v-=m;if(A.v<=0)sS(a,null);toast('Сварка заправлена: '+Math.round(B.v)+'%');return}
+  if(A.k==='rounds'&&FA[B.k]){const cp=FA[B.k].cap,m=Math.min(A.n,cp-B.v);if(m<=0){toast(IT[B.k].n+' уже заряжен');return}B.v+=m;A.n-=m;if(A.n<=0)sS(a,null);toast(IT[B.k].n+' заряжен: '+B.v+'/'+cp);return}
   if(A.k==='shells'&&B.k==='shotgun'){const m=Math.min(A.n,6-B.v);B.v+=m;A.n-=m;if(A.n<=0)sS(a,null);toast('Дробовик заряжен: '+B.v+'/6');return}
   if(A.k==='spear'&&B.k==='harp'){const m=Math.min(A.n,6-B.v);B.v+=m;A.n-=m;if(A.n<=0)sS(a,null);toast('Ружьё заряжено: '+B.v+'/6');return}
   if(A.k===B.k&&IT[A.k].st&&B.n<IT[A.k].st){const m=Math.min(A.n,IT[A.k].st-B.n);B.n+=m;A.n-=m;if(A.n<=0)sS(a,null);return}}
@@ -75,7 +78,7 @@ function quick(id){// быстрый перенос при открытом ко
  if(c&&(!c.acc||c.acc.includes(it.k))&&c.items.length<c.n){sS(id,null);c.items.push(it);return}
  return showInfo(id)}
 function slotHTML(id,cls,nm){const it=gS(id),p=S.P;let s='',v='';
- if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug'].includes(it.k))v=Math.round(it.v)+'%';
+ if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(FA[it.k])v=it.v+'/'+FA[it.k].cap;else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug'].includes(it.k))v=Math.round(it.v)+'%';
   const low=['weld','ext','tank','fuel','rod','harp','ammo'].includes(it.k)&&it.v<=(it.k==='harp'||it.k==='ammo'?0:15);
   s=`<img src="${ICONURL[it.k]}" alt=""><small class="${low?'lo':''}">${esc(v)}</small>${nm?`<em>${esc(IT[it.k].s)}</em>`:''}`}
  const sel=id[0]==='b'&&p.hand===+id[1]?' sel':'';
@@ -289,7 +292,7 @@ cv.addEventListener('pointerdown',e=>{if(!S||state!=='play')return;
  const[wx,wy]=s2w(e.clientX,e.clientY),[lx,ly]=W2L(wx,wy);
  for(const c of S.crew)if(c.bot&&!c.pris&&!c.dead&&!c.out&&Math.abs(c.x-lx)<16&&ly<c.y+4&&ly>c.y-52){const sx=e.clientX,sy=e.clientY;clearTimeout(lpT);lpC=c;lpT=setTimeout(()=>{lpT=null;openRadial(c,sx,sy)},380);return}
  const p=S.P,it=held(p);
- if(it&&(it.k==='weld'||it.k==='ext'||it.k==='shotgun'&&!p.out||it.k==='harp'&&!p.out)&&!p.uncon&&!onDoor(lx,ly)){cv.setPointerCapture(e.pointerId);aimPid=e.pointerId;p.aim=[lx,ly];p.aimHold=true;p.act=true;p.face=Math.sign(lx-p.x)||p.face;return}
+ if(it&&(it.k==='weld'||it.k==='ext'||it.k==='shotgun'&&!p.out||FA[it.k]&&!p.out||it.k==='harp'&&!p.out)&&!p.uncon&&!onDoor(lx,ly)){cv.setPointerCapture(e.pointerId);aimPid=e.pointerId;p.aim=[lx,ly];p.aimHold=true;p.act=true;p.face=Math.sign(lx-p.x)||p.face;return}
  worldTap(lx,ly)});
 let aimPid=null,lpT=null,lpC=null;
 cv.addEventListener('pointerup',e=>{if(lpT){clearTimeout(lpT);lpT=null;if(lpC)openRadial(lpC,e.clientX,e.clientY,true)}});
@@ -367,13 +370,13 @@ function hud(){const sub=S.sub,p=S.P;
  if(sub.temp>100)al.push('ПЕРЕГРЕВ');if(sub.pw<.6)al.push('МАЛО ТОКА');if(fl>30)al.push('ЗАТОПЛЕНИЕ');if(S.mons.some(m=>m.st!=='leave'&&hyp(m.x-sub.x-SCX,m.y-sub.y-SCY)<900))al.push('ТВАРИ РЯДОМ');if(S.inside.length)al.push('ТВАРЬ ВНУТРИ');if(S.rs.some(r=>r.fire>.1))al.push('ПОЖАР');if(!p.out&&S.rs[p.room].smoke>.3)al.push('ДЫМ');
  $('top').innerHTML=`<span class="st">Глуб.<b class="num">${Math.round(sub.depth)}м</b></span><span class="st">Ход<b class="num">${Math.round(sub.vx/16*3.6)}</b></span>${S.docked?'<span class="st">⚓<b>У причала</b></span>':`<span class="st">Путь<b class="num">${Math.round(clamp((sub.x+SCX)/S.L,0,1)*100)}%</b></span>`}<span class="st ${pw<60?'al':''}">Ток<b class="num">${pw}%</b></span><span class="st secondary ${sub.temp>100?'al':''}">Реакт.<b class="num">${Math.round(sub.temp)}°</b></span><span class="st secondary ${Math.abs(sub.p)>.1?'al':''}">Крен<b class="num">${(sub.p*57.3).toFixed(0)}°</b></span><span class="st ${fl>30?'al':''}">Вода<b class="num">${fl}%</b></span>`+al.map(a=>`<span class="st al">${a}</span>`).join('');
  const tk=p.suit&&p.suit.tank;
- $('me').innerHTML=`<div class="bar">Здоровье<s><i style="width:${p.hp}%;background:${p.hp<35?'#ff4f4f':'#6cc94a'}"></i></s></div><div class="bar">Воздух<s><i style="width:${p.ox}%;background:#4fd1c5"></i></s></div>`+(p.suit?`<div class="bar">Баллон<s><i style="width:${tk?tk.v:0}%;background:#4a9cff"></i></s></div>`:'')+`<div class="affs">${affHTML(p).map(x=>`<span title="${x[1]}">${x[0]} ${x[1]}</span>`).join('')}</div><div class="bar rm">${p.out?'Снаружи':esc(ROOMS[p.room].n)}</div>`;
+ $('me').innerHTML=`<div class="bar">Здоровье<s><i style="width:${p.hp}%;background:${p.hp<35?'#ff4f4f':'#6cc94a'}"></i></s></div><div class="bar">Воздух<s><i style="width:${p.ox}%;background:#4fd1c5"></i></s></div><div class="bar">Сытость<s><i style="width:${p.food===undefined?100:p.food}%;background:${p.food<20?'#ff9a3a':'#d8b45a'}"></i></s></div>`+(p.suit?`<div class="bar">Баллон<s><i style="width:${tk?tk.v:0}%;background:#4a9cff"></i></s></div>`:'')+`<div class="affs">${affHTML(p).map(x=>`<span title="${x[1]}">${x[0]} ${x[1]}</span>`).join('')}</div><div class="bar rm">${p.out?'Снаружи':esc(ROOMS[p.room].n)}</div>`;
  if(0)$('crew').innerHTML=S.crew.filter(c=>c.bot).map(c=>`<button class="cm ${c.dead?'dead':''}" data-c="${c.id}" style="border-left:4px solid ${ROLES[c.role].c}">${esc(c.name)}${c.order?' ⚑':''}${affHTML(c).map(x=>x[0]).join('')}<em>${c.dead?'погиб':c.uncon?'без сознания':esc(c.st||ROLES[c.role].n)}</em><i><u style="width:${c.hp}%;background:${c.hp<35?'#ff4f4f':'#4fd1c5'}"></u></i></button>`).join('');
  $('toast').innerHTML=S.msgs.map(m=>`<div class="${/!|погиб|Пробоина|Перегрев|пожар|Тварь|Буравчик/i.test(m.s)?'bad':''}" style="opacity:${Math.min(1,m.t)}">${esc(m.s)}</div>`).join('');
  $('ko').hidden=!p.uncon;if(p.uncon)$('ko').innerHTML=`Без сознания…<small>${esc(p.koWhy?'Причина: '+p.koWhy:'')}</small><small>Жди помощи медика или приходи в себя</small>`;
  if(S.gun){const tu=S.turs[S.gi],n=turRounds(tu),ht=tu.heat||0;$('ginfo').innerHTML=`${esc(tu.n)} · Снарядов: <b>${n}</b> · Заряд <span class="hb"><i style="width:${tu.ch*100}%;background:#ffb84a"></i></span> Нагрев <span class="hb"><i style="width:${Math.min(1,ht)*100}%;background:${tu.over?'#ff3030':'#ff8a3a'}"></i></span>${tu.over?' <b style="color:#ff6b6b">ПЕРЕГРЕВ</b>':''}${ok(tu.dev)?'':' · <span style="color:#ff6b6b">нет питания</span>'}${n?'':' · <span style="color:#ff6b6b">нет снарядов</span>'}`}}
 function hudFast(){if(S&&S.onSt&&ST)return;const t=state==='play'&&!S.gun?targets()[0]:null;const lab=t?t.lab:(!$('sheet').hidden?'Закрыть':'—');if(useB.textContent!==lab)useB.textContent=lab;useB.disabled=!t&&$('sheet').hidden&&!S.gun;
- const it=held(S.P);const al=it?{weld:'Варить',wrench:'Чинить',screw:'Чинить',ext:'Тушить',med:'Лечить',band:'Лечить',harp:'Огонь',suit:'Надеть',light:'Удар',baton:'Шокер',shotgun:'Огонь',hullkit:'Заделать',stim:'Уколоть',jug:'Набрать',suture:'Шить',abx:'Лечить',plasma:'Лечить',heat:'Лечить',splint:'Шина',gel:'Лечить',anti:'Лечить',morph:'Лечить',adr:'Лечить'}[it.k]||'Удар':'Удар';if(actB.textContent!==al)actB.textContent=al}
+ const it=held(S.P);const al=it?{weld:'Варить',wrench:'Чинить',screw:'Чинить',ext:'Тушить',med:'Лечить',band:'Лечить',harp:'Огонь',suit:'Надеть',light:'Удар',baton:'Шокер',shotgun:'Огонь',pistol:'Огонь',smg:'Огонь',ration:'Съесть',can:'Съесть',hullkit:'Заделать',stim:'Уколоть',jug:'Набрать',suture:'Шить',abx:'Лечить',plasma:'Лечить',heat:'Лечить',splint:'Шина',gel:'Лечить',anti:'Лечить',morph:'Лечить',adr:'Лечить'}[it.k]||'Удар':'Удар';if(actB.textContent!==al)actB.textContent=al}
 
 /* ----- цикл ----- */
 let last=performance.now();

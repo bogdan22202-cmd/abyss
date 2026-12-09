@@ -11,6 +11,7 @@ function buildStation(){const n=curNode(),ty=n.type;
  const spec={yard:['yard','Верфь'],sci:['sci','Лаборатория'],mine:['mine','Склад руды'],trade:['trade','Торговые ряды'],hosp:['ward','Палаты']}[ty]||['store','Склад'];
  const up=[['board','Диспетчерская'],['shop','Лавка'],['shaft','Шахта'],['crew','Вербовщик'],spec];
  const lo=[['med',ty==='hosp'?'Госпиталь':'Медпункт'],['bar','Бар'],['shaft','Шахта'],['hall','Зал ожидания'],['dock','Стыковочный шлюз']];
+ const dm=dockMode(n);if(dm==='bottom'){const q=lo[4];lo[4]=up[4];up[4]=q}
  const cols=[];let x=1;for(const w of STW){cols.push([x,x+w-1]);x+=w+1}const W=x;// x — правая стена корпуса
  const fl0=ST_ROWS.f0*T,fl1=ST_ROWS.f1*T;
  ST={n,ty,secs:[],floors:[fl0,fl1],floor:fl0,W,w:W*T,H:ST_ROWS.H*T,cols,p:mkNPC(SAVE.role==='gun'?'gun':SAVE.role,110,'Ты'),npcs:[],t:0};ST.p.bot=false;ST.p.f=0;
@@ -21,19 +22,28 @@ function buildStation(){const n=curNode(),ty=n.type;
  for(const s of ST.secs){if(jobs[s.k]){const j=jobs[s.k],c=mkNPC(j[0],s.x0+(s.x1-s.x0)*(npcX[s.k]||.5),j[1],j[2]);c.face=-1;c.fixed=true;c.f=s.f;ST.npcs.push(c)}}
  {const bs=ST.secs.find(s=>s.k==='bar');const q=mkNPC('sec',bs.x0+44,'Незнакомец','quest');q.fixed=true;q.hair='#222';q.f=0;ST.npcs.push(q)}
  for(let k=0;k<5;k++){const f=k%2,c=mkNPC(pick(['eng','mech','med','gun','sec','cap']),rnd(T*2,ST.w-T*2),pick(['Житель','Шахтёр','Техник','Рабочий','Путник']),null);c.f=f;c.tx=c.x;ST.npcs.push(c)}
- const ds=ST.secs.find(s=>s.k==='dock');ST.dock={x:ds.x0+48};ST.p.x=ds.x0+5*T;ST.ox=-(ST.w+152);ST.oy=5*T-fl0;STBUF=null}
+ const ds=ST.secs.find(s=>s.k==='dock');ST.dm=dm;ST.df=ds.f;ST.hatch=ds.x0+5*T;ST.dock={x:ds.x0+48};ST.p.x=ST.hatch;ST.p.f=ds.f;
+ // где стоит станция относительно лодки: сбоку (кормовой шлюз), сверху (люк в потолке Коридора) или снизу (люк в полу Трюма)
+ if(dm==='top'){ST.ox=LX-ST.hatch;ST.oy=-ST.H-150}else if(dm==='bottom'){ST.ox=LX-ST.hatch;ST.oy=GH*T+170}else{ST.ox=-(ST.w+152);ST.oy=5*T-fl0}
+ STBUF=null}
+// тип причала у станции: задан в узле карты или выбирается по типу и номеру узла
+function dockMode(n){if(n.dock)return n.dock;const h=Math.abs(Math.round((n.x||0)*7+(n.y||0)*13+(n.name||'').length*5));
+ const m=n.type==='mine'?'bottom':n.type==='sci'?'top':['side','top','bottom'][h%3];n.dock=m;return m}
+const DOCKN={side:'боковой шлюз',top:'верхний люк',bottom:'нижний люк'};
 
 function stationTarget(){const p=ST.p;if(p.climbT>0)return null;
  if(Math.abs(p.x-ST.lift)<26)return{lab:p.f?'Лестница ↓ вниз':'Лестница ↑ наверх',f:()=>{p.climbT=1;p.climbTo=1-p.f;p.x=ST.lift;sfx('latch')}};
  let b=null,bd=60;for(const c of ST.npcs)if(c.job&&c.f===p.f){const d=Math.abs(c.x-p.x);if(d<bd){bd=d;b=c}}
- if(p.f===0&&p.x>ST.w-6)return{lab:'⚓ На борт',f:()=>boardSub()};
+ if(ST.dm==='side'&&p.f===0&&p.x>ST.w-6)return{lab:'⚓ На борт',f:()=>boardSub()};
+ if(ST.dm!=='side'&&p.f===ST.df&&Math.abs(p.x-ST.hatch)<24)return{lab:ST.dm==='top'?'⚓ На борт: люк ↓':'⚓ На борт: люк ↑',f:()=>boardSub()};
  if(p.f===0&&Math.abs(p.x-ST.dock.x)<34&&(!b||Math.abs(p.x-ST.dock.x)<bd))return{lab:'🗺 Карта маршрутов',f:()=>openMap()};
  if(b)return{lab:b.name,f:()=>{say(b,pick(['Чем помочь?','Заходи, смотри.','Есть работа.','Слушаю.']));stationPanel(b.job)}};return null}
 
 function updateStation(dt){const p=ST.p;ST.t+=dt;
  ST.pf=p.climbT>0?lerp(ST.floors[p.climbTo],ST.floors[p.f],clamp(p.climbT,0,1)):ST.floors[p.f];
  if(p.climbT>0){p.climbT-=dt;p.vx=0;p.climb=true;p.vy=-30;p.anim+=dt*6;if(p.climbT<=0){p.f=p.climbTo;p.climb=false;p.vy=0}return}
- const mx=J.mx;p.vx+=(mx*130-p.vx)*Math.min(1,10*dt);const xmin=T+12,xmax=p.f===0&&S&&S.docked?ST.w+130:ST.w-T-12;
+ const mx=J.mx;p.vx+=(mx*130-p.vx)*Math.min(1,10*dt);const xmin=T+12,xmax=ST.dm==='side'&&p.f===0&&S&&S.docked?ST.w+130:ST.w-T-12;
+ if(ST.dm!=='side'&&S&&S.docked&&p.f===ST.df&&Math.abs(p.x-ST.hatch)<20&&(ST.dm==='top'?J.my>.6:J.my<-.6)){boardSub();return}
  p.x=clamp(p.x+p.vx*dt,xmin,xmax);if(p.f===0&&p.x>=ST.w+126&&mx>.3&&S&&S.docked){boardSub();return}if(Math.abs(mx)>.2)p.face=Math.sign(mx);p.anim+=Math.abs(p.vx)*dt*.11;
  if(Math.abs(p.x-ST.lift)<26&&Math.abs(J.my)>.6&&!p.climbT){const to=J.my<0?1:0;if(to!==p.f){p.climbT=1;p.climbTo=to;p.x=ST.lift;sfx('latch')}}
  for(const c of ST.npcs){c.sayT-=dt;if(c.fixed){if(c.f===p.f)c.face=Math.sign(p.x-c.x)||c.face;if(c.f===p.f&&Math.abs(p.x-c.x)<60&&c.sayT<-6&&Math.random()<dt)say(c,pick(['Привет, моряк!','Подходи!','Есть дело.']));continue}
@@ -92,7 +102,7 @@ function stProps(g,s,x0,y0,w,h,fl){const k=s.k;
   stPanel(g,x0+32,fl-52,34,52,'#56666e','#2c3a40');g.fillStyle='#14191c';g.fillRect(x0+36,fl-48,26,18);g.fillStyle='#0a3a2a';g.fillRect(x0+38,fl-46,22,14);g.strokeStyle='#6effb0';g.lineWidth=.8;g.beginPath();g.moveTo(x0+40,fl-36);g.lineTo(x0+46,fl-41);g.lineTo(x0+52,fl-38);g.lineTo(x0+58,fl-44);g.stroke();g.fillStyle='#c8a040';g.font='700 6px Inter';g.fillText('КАРТА',x0+40,fl-24);
   for(const sx of[x0+92,x0+116]){g.fillStyle='#3a3a3a';g.fillRect(sx-1,y0+30,2,6);g.fillStyle='#d07a2a';g.beginPath();g.roundRect(sx-8,y0+36,16,30,5);g.fill();g.fillStyle='#8a4a1a';g.fillRect(sx-8,y0+50,16,2);g.fillStyle='#1a2a30';g.beginPath();g.arc(sx,y0+32,6,0,7);g.fill();g.strokeStyle='#c8a040';g.lineWidth=1.2;g.stroke();g.fillStyle='#d07a2a';g.fillRect(sx-7,y0+66,5,14);g.fillRect(sx+2,y0+66,5,14)}
   g.strokeStyle='#2a2a2a';g.lineWidth=3;g.beginPath();g.arc(x0+144,y0+48,9,0,7);g.arc(x0+144,y0+48,5,0,7);g.stroke();
-  stencil(g,'К ЛОДКЕ →',x0+w-52,fl-20,8,'rgba(110,255,176,.55)');return}
+  stencil(g,ST.dm==='top'?'К ЛОДКЕ ↓':ST.dm==='bottom'?'К ЛОДКЕ ↑':'К ЛОДКЕ →',ST.dm==='side'?x0+w-52:x0+5*T+16,ST.dm==='top'?fl-20:s.y0+30,8,'rgba(110,255,176,.55)');return}
  if(k==='board'){
   const mx=x0+18,my=y0+24,mw=128,mh=44;g.fillStyle='#14191c';g.beginPath();g.roundRect(mx-4,my-4,mw+8,mh+8,4);g.fill();g.fillStyle='#062a2e';g.fillRect(mx,my,mw,mh);
   g.strokeStyle='rgba(110,220,200,.25)';g.lineWidth=.6;for(let x=mx;x<mx+mw;x+=12){g.beginPath();g.moveTo(x,my);g.lineTo(x,my+mh);g.stroke()}for(let y=my;y<my+mh;y+=11){g.beginPath();g.moveTo(mx,y);g.lineTo(mx+mw,y);g.stroke()}
@@ -165,21 +175,30 @@ function stDoorway(x,y,hh){X.fillStyle=lg(0,y,0,y+hh,'#3e4a50','#262e32');X.fill
  X.fillStyle=lg(x,0,x+T,0,'#8a7a50','#c8a850','#7a6a40');X.fillRect(x+3,y,T-6,9);X.fillStyle='#2a2a2a';X.fillRect(x+3,y+8,T-6,1.5);
  for(const sx of[x,x+T-4]){X.fillStyle='#1a2024';X.fillRect(sx,y,4,hh);for(let k=0;k<hh;k+=8){X.fillStyle=(k/8)%2?'#1a1a1a':'#c9a227';X.fillRect(sx+1,y+k,2,4)}}}
 /* ---------- кадр ---------- */
+// вертикальный переход к люку лодки
+function stVTube(st,Hp){const x=Math.floor(st.hatch/T)*T+T/2,y0=st.dm==='top'?Hp+8:13*T+T-st.oy,y1=st.dm==='top'?-st.oy+2:-8,a=Math.min(y0,y1),h=Math.abs(y1-y0);
+ X.fillStyle=lg(x-24,0,x+24,0,'#2e3a40','#7a8a92','#2e3a40');X.beginPath();X.roundRect(x-24,a,48,h,8);X.fill();X.strokeStyle='#0b1215';X.lineWidth=2.5;X.stroke();
+ X.fillStyle='#232c30';X.fillRect(x-17,a,34,h);for(let y=a+12;y<a+h;y+=22){X.fillStyle='#2a3236';X.fillRect(x-26,y,52,6);X.fillStyle='rgba(255,255,255,.08)';X.fillRect(x-26,y,52,1)}
+ X.strokeStyle='#8a9aa0';X.lineWidth=2;X.beginPath();X.moveTo(x-9,a);X.lineTo(x-9,a+h);X.moveTo(x+9,a);X.lineTo(x+9,a+h);for(let y=a+5;y<a+h;y+=9){X.moveTo(x-9,y);X.lineTo(x+9,y)}X.stroke();
+ X.fillStyle='rgba(255,240,200,.45)';X.fillRect(x-15,a+h/2,3,14)}
 function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=st.floors[1],pf=st.pf||fl0,Wp=st.w,Hp=st.H;
  if(!STBUF||STBUF_FOR!==st)stBuildBuf();
  for(let k=0;k<10;k++){const fx=((t*18+k*170)%(Wp+900))-300,fy=-180+k*37%300+(k%3)*130;X.fillStyle='rgba(120,200,210,.25)';X.beginPath();X.ellipse(fx,fy,7,2.5,0,0,7);X.moveTo(fx-7,fy);X.lineTo(fx-12,fy-3);X.lineTo(fx-12,fy+3);X.fill()}
- // опоры до дна
- for(const lx of[st.cols[0][0]*T+40,st.w-T*6]){X.fillStyle=lg(lx-12,0,lx+12,0,'#2a363c','#46545a','#1c262b');X.fillRect(lx-12,Hp+6,24,440);X.fillStyle='#14191c';for(let y=Hp+30;y<Hp+440;y+=48)X.fillRect(lx-14,y,28,5)}
- X.strokeStyle='#26323a';X.lineWidth=4;X.beginPath();for(let y=Hp+20;y<Hp+420;y+=60){const a=st.cols[0][0]*T+40,b=st.w-T*6;X.moveTo(a,y);X.lineTo(b,y+60);X.moveTo(b,y);X.lineTo(a,y+60)}X.stroke();
- X.strokeStyle='#4a5a62';X.lineWidth=6;X.beginPath();X.moveTo(st.w*.45,Hp+8);X.lineTo(st.w*.45,Hp+440);X.stroke();X.strokeStyle='#6a7a82';X.lineWidth=1.5;X.stroke();
+ // опоры до дна (у висячей станции — тросы к своду)
+ if(st.dm==='top'){X.strokeStyle='#3a464c';X.lineWidth=5;X.beginPath();for(const lx of[st.cols[0][0]*T+40,st.w*.45,st.w-T*6]){X.moveTo(lx,-60);X.lineTo(lx,-700)}X.stroke();X.strokeStyle='#5a6a72';X.lineWidth=1.5;X.stroke()}
+ else for(const lx of[st.cols[0][0]*T+40,st.w-T*6]){X.fillStyle=lg(lx-12,0,lx+12,0,'#2a363c','#46545a','#1c262b');X.fillRect(lx-12,Hp+6,24,440);X.fillStyle='#14191c';for(let y=Hp+30;y<Hp+440;y+=48)X.fillRect(lx-14,y,28,5)}
+ if(st.dm!=='top'){X.strokeStyle='#26323a';X.lineWidth=4;X.beginPath();for(let y=Hp+20;y<Hp+420;y+=60){const a=st.cols[0][0]*T+40,b=st.w-T*6;X.moveTo(a,y);X.lineTo(b,y+60);X.moveTo(b,y);X.lineTo(a,y+60)}X.stroke();
+ X.strokeStyle='#4a5a62';X.lineWidth=6;X.beginPath();X.moveTo(st.w*.45,Hp+8);X.lineTo(st.w*.45,Hp+440);X.stroke();X.strokeStyle='#6a7a82';X.lineWidth=1.5;X.stroke();}
  // переход к лодке
- if(tube){const tx=Wp-4,tw=160;X.fillStyle=lg(0,fl0-90,0,fl0+8,'#7a8a92','#2e3a40');X.beginPath();X.roundRect(tx,fl0-88,tw,96,10);X.fill();X.strokeStyle='#0b1215';X.lineWidth=2.5;X.stroke();
+ if(tube&&st.dm!=='side')stVTube(st,Hp);
+ if(tube&&st.dm==='side'){const tx=Wp-4,tw=160;X.fillStyle=lg(0,fl0-90,0,fl0+8,'#7a8a92','#2e3a40');X.beginPath();X.roundRect(tx,fl0-88,tw,96,10);X.fill();X.strokeStyle='#0b1215';X.lineWidth=2.5;X.stroke();
   X.fillStyle=lg(0,fl0-78,0,fl0,'#3a464c','#232c30');X.fillRect(tx+4,fl0-78,tw-8,78);for(let x=tx+10;x<tx+tw-6;x+=14){X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x,fl0-78,3,78);X.fillStyle='rgba(255,255,255,.06)';X.fillRect(x+3,fl0-78,1,78)}
   for(const rx of[tx+30,tx+tw-30]){X.fillStyle='#2a3236';X.fillRect(rx-4,fl0-92,8,104)}X.fillStyle='#5a5446';X.fillRect(tx+4,fl0-5,tw-8,5);X.fillStyle='rgba(255,240,200,.5)';X.fillRect(tx+50,fl0-76,24,2);X.fillRect(tx+96,fl0-76,24,2)}
  X.drawImage(STBUF,-SB_PAD.l,-SB_PAD.t,Wp+SB_PAD.l+SB_PAD.r,Hp+SB_PAD.t+SB_PAD.b);
  // двери переборок (открыты) и наружная дверь шлюза
  for(let i=0;i<st.cols.length-1;i++){const dx=(st.cols[i][1]+1)*T;for(const y of[2,7])stDoorway(dx,y*T,3*T)}
- drawDoorV({oa:tube?1:0,i:9},st.W*T,7*T,3*T,t);
+ drawDoorV({oa:tube&&st.dm==='side'?1:0,i:9},st.W*T,7*T,3*T,t);
+ if(st.dm!=='side'){const hy=st.dm==='top'?(ST_ROWS.H-1)*T:0,sx=Math.floor(st.hatch/T)*T;if(st.dm==='bottom'){X.strokeStyle='#8a9aa0';X.lineWidth=2;X.beginPath();X.moveTo(sx+3,hy+T);X.lineTo(sx+3,st.floors[1]);X.moveTo(sx+T-3,hy+T);X.lineTo(sx+T-3,st.floors[1]);for(let y=hy+T+6;y<st.floors[1];y+=9){X.moveTo(sx+3,y);X.lineTo(sx+T-3,y)}X.stroke()}drawHatch({oa:tube?.95:0},sx,hy)}
  drawHatch({oa:.95},Math.floor(st.lift/T)*T,ST_ROWS.f1*T);
  // живое освещение
  for(const s of st.secs){const cx=(s.x0+s.x1)/2,g2=X.createRadialGradient(cx,s.y0+16,2,cx,s.y0+16,(s.x1-s.x0)*.75);g2.addColorStop(0,'rgba(255,240,200,.15)');g2.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g2;X.fillRect(s.x0,s.y0,s.x1-s.x0,s.fl-s.y0);

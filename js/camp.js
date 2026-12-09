@@ -3,7 +3,7 @@
 const SKEY='abyss-camp1';
 const STN=['Глубь-1','Риф Скорби','Колония Ирида','Шахта «Тихая»','Маяк Хадаль','Купол Вега','Застава «Мрак»','Кратер Лиры','Станция «Предел»'];
 const NAMES=['Орлов','Вера','Тимур','Лиза','Гордей','Савва','Ника','Захар','Мирон','Роман','Ева','Глеб','Майя','Степан','Ульяна','Алиса','Ярослав','Ксения','Бажен','Таисия','Лев','Дана'];
-const PRICE={hullkit:90,stim:70,mask:35,jug:40,suture:30,abx:35,plasma:50,heat:15,baton:110,splint:20,gel:25,anti:35,morph:30,adr:45,weld:70,wrench:30,screw:30,ext:50,suit:160,tank:40,fuel:30,rod:120,med:45,band:12,ammo:60,wire:15,harp:90,spear:25,light:20};
+const PRICE={ration:14,can:22,pistol:140,smg:260,rounds:30,shotgun:200,shells:28,hullkit:90,stim:70,mask:35,jug:40,suture:30,abx:35,plasma:50,heat:15,baton:110,splint:20,gel:25,anti:35,morph:30,adr:45,weld:70,wrench:30,screw:30,ext:50,suit:160,tank:40,fuel:30,rod:120,med:45,band:12,ammo:60,wire:15,harp:90,spear:25,light:20};
 const UPG={hull:['Броня корпуса','−15% урона корпусу за уровень'],eng:['Двигатель','+15% тяги'],pump:['Насосы','+25% скорости откачки'],reac:['Реактор','+20 к максимальной мощности'],gun:['Орудия','+20% урона и быстрее заряд'],sonar:['Сонар','+30% дальности, твари видны дольше'],bat:['Аккумулятор','Медленнее разряжается']};
 const UPC=[150,320,560];
 const QCH={siren:{n:'Пропавшая «Сирена»',steps:[{t:'bbox',d:'В следующем рейсе на сонаре будут обломки «Сирены». Водолазом достань чёрный ящик и привези на любую станцию.',r:300},{t:'arrive',type:'sci',d:'Отвези данные чёрного ящика на научную станцию 🔬 — пусть расшифруют.',r:200},{t:'kill',d:'Расшифровка указала на тварь, что потопила «Сирену». Найди и убей её (метка «цель» на сонаре).',r:650}]},
@@ -21,10 +21,11 @@ const CHEAP={hosp:['band','suture','splint','gel','med','anti','abx','plasma','m
 function priceOf(k){return Math.max(1,Math.round(priceOf0(k)*(1-clamp(repOf(curNode().type),-50,100)/500)))}
 function priceOf0(k){const ty=curNode().type,p=PRICE[k];if(CHEAP[ty]&&CHEAP[ty].includes(k))return Math.round(p*.55);if(ty==='mine')return Math.round(p*1.25);if(ty==='yard'||ty==='sci')return Math.round(p*1.1);return p}
 const RARE={trade:['hullkit'],yard:['hullkit'],hosp:['stim'],mine:['hullkit'],sci:['stim']};
-const SHOPCATS={trade:['tool','med','arms','gear'],hosp:['med'],mine:['gear','tool','arms'],sci:['tool','med'],yard:['tool','gear']};
+const SHOPCATS={trade:['food','tool','med','arms','ammo','gear','parts'],hosp:['food','med'],mine:['food','gear','parts','tool','ammo'],sci:['food','tool','med','gear'],yard:['food','tool','gear','parts','ammo']};
 const SELLP={valu:90,art:150};function sellOf(k){const ty=curNode().type;return Math.round(SELLP[k]*(ty==='sci'&&k==='art'?2:ty==='trade'?1:.6))}
-let CHEER=false,SAVE=null,STAB='mis',REPORT=null,CART={},SC='med';
-const SCAT=[['tool','Инструменты',['weld','wrench','screw','ext','light','jug','mask']],['med','Медицина',['band','suture','splint','gel','med','anti','abx','plasma','morph','adr','heat']],['arms','Оружие',['harp','spear','baton','ammo']],['gear','Снаряжение',['suit','tank','fuel','rod','wire']]];
+let CHEER=false,SAVE=null,STAB='mis',REPORT=null,CART={},SC='food';
+const SCAT=[['food','🍞 Провизия',['ration','can']],['tool','🔧 Инструменты',['weld','wrench','screw','ext','light','jug']],['med','✚ Медицина',['band','suture','splint','gel','med','anti','abx','plasma','morph','adr','heat']],['arms','🔫 Оружие',['pistol','smg','shotgun','harp','baton']],['ammo','📦 Боеприпасы',['rounds','shells','spear','ammo']],['gear','🤿 Снаряжение',['suit','tank','mask']],['parts','⚙ Запчасти и топливо',['rod','fuel','wire']]];
+const PACK={spear:6,band:3,ration:5,can:3,rounds:30,shells:12};
 function loadSave(){try{const t=localStorage.getItem(SKEY);if(t)SAVE=fixSave(JSON.parse(t))}catch(e){SAVE=null}}
 function store(){try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}}
 const stName=r=>STN[(r-1)%STN.length]+(r>STN.length?' '+(Math.floor((r-1)/STN.length)+1):'');
@@ -42,13 +43,13 @@ function freshSave(ro,df){const crew={};SLOTS.forEach(([sl],i)=>crew[sl]={n:DEFN
  return{v:1,role:ro,money:250,route:1,up:{hull:0,eng:0,pump:0,reac:0,gun:0,sonar:0,bat:0},crew,stock:[],board:genBoard(1,'trade'),missions:[],stats:{runs:0,done:0},map:genMap(),goods:[],diff:df||'norm',quest:null,qs:0,rep:{},logs:[],qdone:[]}}
 
 /* --- в рейсе --- */
-function stockToCargo(){const cg=S.dev.find(d=>d.k==='cargo');if(!cg)return;for(const k of SAVE.stock){const it=mk(k,k==='spear'?6:k==='band'?3:1);if(cg.cont.items.length<cg.cont.n)cg.cont.items.push(it);else S.items.push({it,x:rnd(ROOMS[11].L+10,ROOMS[11].R-10),y:ROOMS[11].floor,vx:0,vy:0})}SAVE.stock=[]}
+function stockToCargo(){const cg=S.dev.find(d=>d.k==='cargo');if(!cg)return;for(const k of SAVE.stock){const it=mk(k,PACK[k]||1);if(cg.cont.items.length<cg.cont.n)cg.cont.items.push(it);else S.items.push({it,x:rnd(ROOMS[11].L+10,ROOMS[11].R-10),y:ROOMS[11].floor,vx:0,vy:0})}SAVE.stock=[]}
 function dockSync(a,b){if(!S||!S.docked)return;const s=SAVE;
  if(a==='pay')stockToCargo();
  if(a==='tt'){const i=+b.dataset.i;if(S.turs[i])S.turs[i].type=s.tt[i]}
  if(a==='heal1'||a==='healall')for(const c of S.crew){const cs=s.crew[c.slot];if(cs&&!cs.st&&!c.dead&&!c.pris){c.hp=100;c.lb=newBody();c.aff=newAff()}}
  if(a==='hire'){const k=b.dataset.k,si=SLOTS.findIndex(q=>q[0]===k);if(si>=0&&!S.crew.some(c=>c.slot===k&&!c.dead)){const[sl,ro,pr,ti]=SLOTS[si];S.crew=S.crew.filter(c=>c.slot!==k);const c=newCrewObj({id:si,slot:sl,role:ro,room:pr,ti:ti===undefined?-1:ti,name:s.crew[k].n});START[ro].forEach((q,j)=>c.belt[j]=mk(q[0],q[1]));if(ro==='cap')c.bag[0]=mk('card_cap');if(ro==='sec'){c.bag[0]=mk('card_sec');c.bag[1]=mk('shotgun');c.bag[2]=mk('shells',12)}if(ro==='gun')c.bag[0]=mk('card_gun');S.crew.push(c);toast(c.name+' поднялся на борт')}}}
-function campCrew(){if(!SAVE)return;for(const c of S.crew){const cs=SAVE.crew[c.slot];c.xp=Object.assign({w:0,r:0,m:0,g:0,f:0},cs&&cs.xp||{});const st=cs&&cs.st;if(st){c.hp=st.hp;c.lb=JSON.parse(JSON.stringify(st.lb));c.aff.blood=st.blood;c.aff.pois=st.pois||0;c.aff.inf=st.inf||0}}}
+function campCrew(){if(!SAVE)return;fillFridge();for(const c of S.crew){const cs=SAVE.crew[c.slot];c.food=cs&&cs.food!==undefined?cs.food:100;c.xp=Object.assign({w:0,r:0,m:0,g:0,f:0},cs&&cs.xp||{});const st=cs&&cs.st;if(st){c.hp=st.hp;c.lb=JSON.parse(JSON.stringify(st.lb));c.aff.blood=st.blood;c.aff.pois=st.pois||0;c.aff.inf=st.inf||0}}}
 function campSetup(){campCrew();campMissions()}
 function campMissions(){S.mis=[];S.npc=null;S.relic=null;S.bossDead=false;S.qbossDead=false;S.qrelic=null;if(!SAVE)return;
  {const qs=qStep();if(qs){if(qs.t==='kill'){S.spawns.push({x:S.L*rnd(.4,.7),g:['levi'],boss:1,qboss:1});S.spawns.sort((a,b)=>a.x-b.x)}if(qs.t==='relic'){const x=S.L*rnd(.35,.8);S.qrelic={x,y:tAt(S.ter.F,x)-14,taken:false}}
@@ -72,6 +73,9 @@ function campTick(dt){const n=S.npc;
  const R=S.relic;if(R&&!R.taken){for(const c of S.crew)if(c.out&&!c.dead){const[wx,wy]=L2W(c.x,c.y-20);if(hyp(wx-R.x,wy-R.y)<60){if(give(c,mk('art'))){R.taken=true;toast((c.bot?c.name:'Ты')+' подобрал(а) артефакт!');invDirty=1}else toast('Нет места для артефакта','artf');break}}}
  const QR=S.qrelic;if(QR&&!QR.taken){for(const c of S.crew)if(c.out&&!c.dead){const[wx,wy]=L2W(c.x,c.y-20);if(hyp(wx-QR.x,wy-QR.y)<60&&give(c,mk('art'))){QR.taken=true;toast('Источник сигнала поднят!');break}}}
  const h=S.mis.find(q=>q.t==='hunt');if(h&&S.bossDead&&h.st==='act'){h.st='ok';toast('Цель охоты уничтожена!')}}
+// запас еды переходит из рейса в рейс: SAVE.food = {ration, can} порций на борту
+function fillFridge(){const fr=S.dev.find(d=>d.k==='fridge');if(!fr||!SAVE||!SAVE.food)return;fr.cont.items=[];for(const k of['ration','can']){let n=SAVE.food[k]||0;while(n>0&&fr.cont.items.length<fr.cont.n){const m=Math.min(n,IT[k].st);fr.cont.items.push(mk(k,m));n-=m}}}
+function countFood(){const f={ration:0,can:0};for(const it of insideItems())if(f[it.k]!==undefined)f[it.k]+=it.n||1;return f}
 function insideItems(){const L=[];for(const c of S.crew)if(!c.dead&&!c.out)for(const it of[...allInv(c),c.suit])if(it)L.push(it);for(const d of S.dev)if(d.cont)L.push(...d.cont.items);for(const i of S.items)L.push(i.it);return L}
 function campMarkers(){const L=[];if(S.qrelic&&!S.qrelic.taken)L.push({x:S.qrelic.x,y:S.qrelic.y,c:'#ff70ff',lab:'сигнал'});if(S.npc&&S.npc.st!=='aboard'&&S.npc.st!=='dead')L.push({x:S.npc.x,y:S.npc.y,c:'#6effb0',lab:'водолаз'});if(S.relic&&!S.relic.taken)L.push({x:S.relic.x,y:S.relic.y,c:'#d08aff',lab:'артефакт'});
  for(const m of S.mons)if(m.boss)L.push({x:m.x,y:m.y,c:'#ff4040',lab:'цель'});return L}
@@ -90,8 +94,9 @@ function campDraw(t){const n=S.npc;
 function end(win,why){if(S.over)return;S.over=true;state='over';closeAll();clearRun();
  const rep={win,why,lines:[],sum:0};
  if(SAVE){
-  for(const c of S.crew){const cs=SAVE.crew[c.slot];if(!cs)continue;if(c.dead){cs.st=null;cs.xp=null;continue}cs.xp=c.xp;const lb=JSON.parse(JSON.stringify(c.lb));for(const k in lb){lb[k].bl=0;lb[k].bd=0;lb[k].w*=.8}cs.st={hp:Math.min(100,Math.max(15,c.hp)+15),lb,blood:Math.min(100,c.aff.blood+20),pois:c.aff.pois*.5,inf:c.aff.inf}}
+  for(const c of S.crew){const cs=SAVE.crew[c.slot];if(!cs)continue;if(c.dead){cs.st=null;cs.xp=null;delete cs.food;continue}cs.xp=c.xp;cs.food=Math.round(c.food===undefined?100:c.food);const lb=JSON.parse(JSON.stringify(c.lb));for(const k in lb){lb[k].bl=0;lb[k].bd=0;lb[k].w*=.8}cs.st={hp:Math.min(100,Math.max(15,c.hp)+15),lb,blood:Math.min(100,c.aff.blood+20),pois:c.aff.pois*.5,inf:c.aff.inf}}
   for(const c of S.crew)if(c.dead&&!c.pris&&SAVE.crew[c.slot]&&c!==S.P){SAVE.crew[c.slot].alive=0;rep.lines.push('✝ '+c.name+' ('+ROLES[c.role].n.toLowerCase()+') погиб(ла)')}
+  if(win)SAVE.food=countFood();
   if(win){const items=insideItems();
    for(const m of S.mis){let pay=0,txt='';
     if(m.t==='cargo'){const good=items.filter(i=>i.k==='crate'&&i.v>=40).length;pay=Math.round(m.reward*Math.min(good,m.n)/m.n);txt='Груз: '+Math.min(good,m.n)+' из '+m.n+' ящ. целы'}
@@ -124,7 +129,7 @@ function renderStation(){const s=SAVE,el=$('stb');
   for(const m of s.board){const tk=s.missions.some(q=>q.id===m.id);h+=`<div class="mis ${tk?'on':''}"><div><b>${esc(m.title)}</b><p>${esc(m.desc)}</p></div><div class="mr"><span>${m.reward} кр</span><button data-s="${tk?'drop':'take'}" data-id="${m.id}">${tk?'Отказаться':'Взять'}</button></div></div>`}}
  if(STAB==='shop'){const tot=Object.entries(CART).reduce((a,[k,n])=>a+priceOf(k)*n,0),cn=Object.values(CART).reduce((a,n)=>a+n,0),free=16-s.stock.length;
   const cats=SCAT.filter(q=>SHOPCATS[ty].includes(q[0]));if(repOf(ty)>=40)cats.push(['rare','★ Редкое',RARE[ty]]);if(!cats.some(q=>q[0]===SC))SC=cats[0][0];
-  h+=`<div class="scats">${cats.map(([k,n])=>`<button data-cat="${k}" class="${SC===k?'on':''}">${n}</button>`).join('')}</div><div class="sgrid">`+cats.find(q=>q[0]===SC)[2].map(k=>{const n=CART[k]||0,own=s.stock.filter(q=>q===k).length;return`<div class="sitem ${n?'in':''}"><img src="${ICONURL[k]}" alt=""><div class="si"><b>${esc(IT[k].n)}${k==='spear'?' ×6':k==='band'?' ×3':''}</b><p>${esc(IT[k].d)}</p>${own?`<small>уже в трюме: ${own}</small>`:''}</div><div class="sq"><span>${priceOf(k)} кр</span><div><button data-s="dec" data-k="${k}" ${n?'':'disabled'}>−</button><em>${n}</em><button data-s="inc" data-k="${k}" ${s.money-tot>=priceOf(k)&&cn<free?'':'disabled'}>+</button></div></div></div>`}).join('')+'</div>';
+  h+=`<div class="scats">${cats.map(([k,n])=>`<button data-cat="${k}" class="${SC===k?'on':''}">${n}</button>`).join('')}</div><div class="sgrid">`+cats.find(q=>q[0]===SC)[2].map(k=>{const n=CART[k]||0,own=s.stock.filter(q=>q===k).length;return`<div class="sitem ${n?'in':''}"><img src="${ICONURL[k]}" alt=""><div class="si"><b>${esc(IT[k].n)}${PACK[k]?' ×'+PACK[k]:''}</b><p>${esc(IT[k].d)}</p>${own?`<small>уже в трюме: ${own}</small>`:''}</div><div class="sq"><span>${priceOf(k)} кр</span><div><button data-s="dec" data-k="${k}" ${n?'':'disabled'}>−</button><em>${n}</em><button data-s="inc" data-k="${k}" ${s.money-tot>=priceOf(k)&&cn<free?'':'disabled'}>+</button></div></div></div>`}).join('')+'</div>';
   h+=`<div class="cart"><div><b>Корзина: ${cn} шт · ${tot} кр</b><small>После покупки останется ${s.money-tot} кр · место в трюме ${free-cn}/16</small></div><button data-s="pay" ${cn?'':'disabled'}>Купить</button>${cn?'<button data-s="clr">✕</button>':''}</div>`;
   if(s.stock.length)h+=`<div class="hold">В трюме: ${s.stock.map(k=>`<img src="${ICONURL[k]}" title="${esc(IT[k].s)}" alt="">`).join('')}</div>`}
  if(STAB==='yard'){if(!s.tt)s.tt=['std','std','std','std'];h+=`<div class="sec">Орудия на корпусе</div>`+['Верхнее','Нижнее','Носовое','Кормовое'].map((n,i)=>`<div class="mis"><div><b>${n}: ${TTYPE[s.tt[i]].n}</b><p>${esc(TTYPE[s.tt[i]].d)}</p></div><div class="mr">${Object.entries(TTYPE).filter(([k])=>k!==s.tt[i]).map(([k,v])=>`<button data-s="tt" data-i="${i}" data-k="${k}" ${s.money<v.p?'disabled':''}>${v.n}${v.p?' · '+v.p+' кр':''}</button>`).join('')}</div></div>`).join('')+'<div class="sec">Улучшения</div>';
@@ -207,15 +212,15 @@ loadSave();if(SAVE&&SAVE.role)role=SAVE.role;showMenu();
 window.__abyss={get S(){return S},get SAVE(){return SAVE},update:dt=>update(dt),newGame:()=>{if(!SAVE){SAVE=freshSave(role)}startRun()},end:(w,y)=>end(w,y)};
 
 /* ===== сохранение посреди рейса ===== */
-var RKEY='abyss-run3',runT=30;
+var RKEY='abyss-run4',runT=30;
 function snapRun(){if(!S||S.over||state!=='play')return;try{const sub={};for(const k in S.sub)if(typeof S.sub[k]!=='object')sub[k]=S.sub[k];
  const o={v:1,run:RUN,role,lvl:S.lvl,L:S.L,ter:S.ter,t:S.t,sub,rs:S.rs.map(r=>({w:r.w,o2:r.o2,fire:r.fire,soot:r.soot,smoke:r.smoke})),hull:S.hull.map(h=>h.hp),doors:S.doors.map(d=>[d.open,d.hp,d.broken]),
   dev:S.dev.map(d=>({cond:d.cond,on:d.on,charge:d.charge,rate:d.rate,drain:d.drain,vent:d.vent,job:d.job,cont:d.cont?d.cont.items:null})),boxes:S.boxes.map(b=>({cond:b.cond,main:b.main,w:b.wires.map(w=>w.hp)})),
-  crew:S.crew.map(c=>({id:c.id,x:c.x,y:c.y,room:c.room,hp:c.hp,ox:c.ox,belt:c.belt,bag:c.bag,hand:c.hand,suit:c.suit,out:c.out,dead:c.dead,uncon:c.uncon,lb:c.lb,aff:c.aff,order:c.order,holdR:c.holdR,holdX:c.holdX,face:c.face})),
+  crew:S.crew.map(c=>({id:c.id,x:c.x,y:c.y,room:c.room,hp:c.hp,ox:c.ox,belt:c.belt,bag:c.bag,hand:c.hand,suit:c.suit,out:c.out,dead:c.dead,uncon:c.uncon,lb:c.lb,aff:c.aff,order:c.order,holdR:c.holdR,holdX:c.holdX,face:c.face,food:c.food})),
   items:S.items.map(i=>({it:i.it,x:i.x,y:i.y})),mons:S.mons.map(m=>({t:m.t,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,boss:m.boss,life:m.life})),inside:S.inside.map(m=>({kind:m.kind,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,room:m.room})),
   spawns:S.spawns,mis:S.mis,npc:S.npc?Object.assign({},S.npc,{fol:null,st:S.npc.st==='follow'?'wait':S.npc.st}):null,relic:S.relic,bilge:S.bilge,turs:S.turs.map(t=>({a:t.a,ch:t.ch,heat:t.heat||0})),evT:S.evT,bossDead:S.bossDead};
  localStorage.setItem(RKEY,JSON.stringify(o))}catch(e){}}
-function hasRun(){try{return!!localStorage.getItem('abyss-run2')}catch(e){return false}}
+function hasRun(){try{return!!localStorage.getItem(RKEY)}catch(e){return false}}
 function clearRun(){try{localStorage.removeItem(RKEY)}catch(e){}}
 function resumeRun(){let o;try{o=JSON.parse(localStorage.getItem(RKEY))}catch(e){o=null}if(!o){clearRun();return false}
  role=o.role;lvl=o.lvl;RUN=o.run||null;newGame();S.L=o.L;S.ter=o.ter;S.t=o.t;Object.assign(S.sub,o.sub);
@@ -245,11 +250,11 @@ $('pick').addEventListener('click',e=>{const b=e.target.closest('button[data-c]'
 
 /* --- стыковка: станция и лодка в одном мире --- */
 function stUI(on){document.body.classList.toggle('stm',!!on);$('sthud').hidden=!on;if(on&&ST){$('stname').textContent=STYPE[ST.ty].ic+' '+ST.n.name;$('stmoney').textContent=SAVE.money+' кр'}}
-function enterSt(){if(!S||!ST||S.onSt)return;S.onSt=true;const p=ST.p;p.f=0;p.x=ST.w+118;p.face=-1;p.vx=0;p.climbT=0;stUI(true);closeAll();sfx('door')}
-function boardSub(){if(!S||!ST)return;if(!S.doors[0].open){toast('Шлюз лодки закрыт');return}S.onSt=false;const P=S.P;P.x=2.4*T;P.y=5*T;P.vx=0;P.vy=0;P.room=0;P.face=1;P.out=false;stUI(false);$('station').hidden=true;$('wmap').hidden=true;sfx('door');hud();invDirty=1}
+function enterSt(){if(!S||!ST||S.onSt)return;S.onSt=true;const p=ST.p;p.f=ST.dm==='side'?0:ST.df;p.x=ST.dm==='side'?ST.w+118:ST.hatch;p.face=-1;p.vx=0;p.climbT=0;stUI(true);closeAll();sfx('door')}
+function boardSub(){if(!S||!ST)return;const sd=!ST.dm||ST.dm==='side';if(sd&&!S.doors[0].open){toast('Шлюз лодки закрыт');return}S.onSt=false;const P=S.P;P.vx=0;P.vy=0;if(sd){P.x=2.4*T;P.y=5*T;P.room=0}else if(ST.dm==='top'){P.x=LX;P.y=ROOMS[2].floor;P.room=2}else{P.x=LX;P.y=ROOMS[11].floor;P.room=11}P.face=1;P.out=false;stUI(false);$('station').hidden=true;$('wmap').hidden=true;sfx('door');hud();invDirty=1}
 function undock(){if(!S||!S.docked)return;if(!RUN){toast('Сначала проложи курс: карта — в диспетчерской или у шлюза станции');return}
  if(S.onSt)boardSub();lvl=SAVE.route;role=SAVE.role;CHEER=!!(SAVE&&SAVE.cheer);
- const L=RUN.len,ter=genCave(L,RUN),cy0=(tAt(ter.C,0)+tAt(ter.F,0))/2;S.L=L;S.ter=ter;S.lvl=lvl;S.sub.x=-SCX;S.sub.y=cy0-SCY;S.sub.vx=0;S.sub.vy=0;
+ const L=RUN.len,ter=routeCave(L,RUN),cy0=(tAt(ter.C,0)+tAt(ter.F,0))/2;S.L=L;S.ter=ter;S.lvl=lvl;S.sub.x=-SCX;S.sub.y=cy0-SCY;S.sub.vx=0;S.sub.vy=0;
  S.dep={st:ST,dx:S.sub.x,dy:S.sub.y};genSpawns();S.docked=false;S.onSt=false;S.doors[0].open=false;campMissions();
  ST=null;stUI(false);$('station').hidden=true;$('wmap').hidden=true;closeAll();shake=.4;sfx('latch');sfx('rumble');hud();runT=5;
  toast('Отстыковка! Курс: '+SAVE.map.nodes[RUN.dest].name+' · '+BIO[RUN.b[1]].n);if(S.mis.length)toast('Задания: '+S.mis.map(m=>m.title).join('; '))}
