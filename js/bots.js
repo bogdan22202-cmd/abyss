@@ -2,12 +2,12 @@
 /* ===== ИИ экипажа: доска задач, роли, приказы ===== */
 function say(b,s){b.sayT=3;b.sayS=s}
 const RW={
- mech:{rewire:.3,dump:1.2,valve:1.2,weldd:1.5,weld:1.6,exweld:1.3,fix_m:1.4,fix_e:.6,box:.7,fire:1.1,heal:.3,rescue:.9,fight:1.1,pumpon:1.4,close:1.3,vent:1.2,refuel:.5,reactor:.3,craft:.6,ammo:.4,nav:.05,tur:.3,reac:.2},
- eng:{rewire:1.8,dump:1,valve:1,weldd:.8,weld:.9,exweld:.4,fix_m:.8,fix_e:1.5,box:1.7,fire:1.3,heal:.3,rescue:.9,fight:.8,pumpon:1.1,close:1.1,vent:1,refuel:1.7,reactor:1.6,craft:1.4,ammo:.4,nav:.05,tur:.3,reac:1.2},
- cap:{rewire:.2,dump:.6,valve:.6,weldd:.6,weld:.7,exweld:.2,fix_m:.6,fix_e:.6,box:.5,fire:.8,heal:.3,rescue:1,fight:.8,pumpon:1,close:1.2,vent:1,refuel:.4,reactor:.5,ammo:.3,nav:2,tur:.3,reac:.2},
- med:{rewire:.1,dump:.3,valve:.4,weldd:.3,weld:.5,exweld:.1,fix_m:.3,fix_e:.3,box:.3,fire:.9,heal:2.2,rescue:2.2,fight:.7,pumpon:.8,close:1,refuel:.3,reactor:.3,ammo:.3,nav:.05,tur:.2,reac:.1,medpost:1},
- sec:{rewire:.15,secpost:1,dump:.4,valve:.5,weldd:.4,weld:.5,exweld:.1,fix_m:.3,fix_e:.3,box:.3,fire:1,heal:.4,rescue:1.4,fight:2.8,pumpon:.8,close:1,vent:.8,refuel:.2,reactor:.2,ammo:.3,nav:.02,tur:.3,reac:.05},
- gun:{rewire:.15,dump:.4,valve:.5,weldd:.6,weld:.7,exweld:.3,fix_m:.5,fix_e:.5,box:.4,fire:.9,heal:.4,rescue:1,fight:.5,pumpon:.9,close:1,refuel:.3,reactor:.3,ammo:1.7,craft:1,nav:.05,tur:2,reac:.1}
+ mech:{charge:.8,rewire:.3,dump:1.2,valve:1.2,weldd:1.5,weld:1.6,exweld:1.3,fix_m:1.4,fix_e:.6,box:.7,fire:1.1,heal:.3,rescue:.9,fight:1.1,pumpon:1.4,close:1.3,vent:1.2,refuel:.5,reactor:.3,craft:.6,ammo:.4,nav:.05,tur:.3,reac:.2},
+ eng:{charge:.8,rewire:1.8,dump:1,valve:1,weldd:.8,weld:.9,exweld:.4,fix_m:.8,fix_e:1.5,box:1.7,fire:1.3,heal:.3,rescue:.9,fight:.8,pumpon:1.1,close:1.1,vent:1,refuel:1.7,reactor:1.6,craft:1.4,ammo:.4,nav:.05,tur:.3,reac:1.2},
+ cap:{charge:.5,rewire:.2,dump:.6,valve:.6,weldd:.6,weld:.7,exweld:.2,fix_m:.6,fix_e:.6,box:.5,fire:.8,heal:.3,rescue:1,fight:.8,pumpon:1,close:1.2,vent:1,refuel:.4,reactor:.5,ammo:.3,nav:2,tur:.3,reac:.2},
+ med:{charge:.5,rewire:.1,dump:.3,valve:.4,weldd:.3,weld:.5,exweld:.1,fix_m:.3,fix_e:.3,box:.3,fire:.9,heal:2.2,rescue:2.2,fight:.7,pumpon:.8,close:1,refuel:.3,reactor:.3,ammo:.3,nav:.05,tur:.2,reac:.1,medpost:1},
+ sec:{charge:.5,rewire:.15,secpost:1,dump:.4,valve:.5,weldd:.4,weld:.5,exweld:.1,fix_m:.3,fix_e:.3,box:.3,fire:1,heal:.4,rescue:1.4,fight:2.8,pumpon:.8,close:1,vent:.8,refuel:.2,reactor:.2,ammo:.3,nav:.02,tur:.3,reac:.05},
+ gun:{charge:.5,rewire:.15,dump:.4,valve:.5,weldd:.6,weld:.7,exweld:.3,fix_m:.5,fix_e:.5,box:.4,fire:.9,heal:.4,rescue:1,fight:.5,pumpon:.9,close:1,refuel:.3,reactor:.3,ammo:1.7,craft:1,nav:.05,tur:2,reac:.1}
 };
 const ORD={weld:['weld','exweld','weldd'],fix:['fix_m','fix_e','box','rewire'],fire:['fire'],heal:['heal','rescue'],fight:['fight','tur'],pump:['pumpon','close','vent']};
 function buildTasks(){
@@ -39,6 +39,7 @@ function buildTasks(){
  {const B=S.bilge,bd=S.D.bilge;if(B.w>B.cap*.55&&!B.dump&&bd.cond>0)add({t:'dump',id:'dump',d:bd,r:bd.r,x:bd.px,pr:48,max:1,txt:'Сбрасываю цистерну'});
   ROOMS.forEach((r,i)=>{if(r.bal||i===0)return;const lk=S.hull.some(h=>h.room===i&&h.leak>.05);if(!B.val[i]&&S.rs[i].w>1.5&&B.w<B.cap*.8&&!lk)add({t:'valve',id:'vl'+i,i,open:1,r:i,x:r.R-14,pr:44,max:1,txt:'Открываю слив: '+r.n});
    else if(B.val[i]&&S.rs[i].w<.05)add({t:'valve',id:'vl'+i,i,open:0,r:i,x:r.R-14,pr:8,max:1,txt:'Закрываю слив'})})}
+ {const CH=S.dev.find(d=>d.k==='charger');if(CH&&CH.cond>0&&CH.cont.items.length<CH.cont.n)for(const c of S.crew){if(!c.bot||c.dead||c.out)continue;if(allInv(c).some(t=>t&&t.k==='fuel'&&t.v<25))add({t:'charge',id:'chg'+c.id,who:c,d:CH,r:CH.r,x:CH.px,pr:16,max:1,txt:'Ставлю аккумулятор на зарядку'})}}
  const R=S.D.reactor,rods=R.cont.items,fuel=rods.reduce((a,x)=>a+x.v,0),dead=rods.some(x=>x.v<=0);
  if(fuel<60||dead||rods.length<2)add({t:'refuel',id:'ref',d:R,r:R.r,x:R.px,pr:fuel<20?88:dead?55:40,max:1,need:fuel<60||rods.length<2?'rod':null,txt:'Меняю стержни'});
  if(!S.sub.autoR&&S.P.role!=='eng')add({t:'reactor',id:'reac0',d:R,r:R.r,x:R.px,pr:55,max:1,txt:'Включаю автоматику'});
@@ -56,7 +57,7 @@ function fetchPlan(b,k){
  for(const k1 of ks){const fl=S.items.find(i=>i.it.k===k1&&usable(i.it));if(fl){const r=S.ra[Math.floor((fl.y-12)/T)]?.[Math.floor(fl.x/T)];if(r>=0&&bfs(b.room,r,b))return{r,x:fl.x,take:{fl}}}}
  let best=null,bd=1e9;for(const d of S.dev){if(!d.cont||d.k==='reactor'||d.k==='turret')continue;const it=d.cont.items.find(t=>ks.includes(t.k)&&usable(t));if(!it)continue;const p=bfs(b.room,d.r,b);if(!p)continue;if(p.length<bd){bd=p.length;best={r:d.r,x:d.px,take:{d,k:it.k}}}}
  return best}
-const usable=it=>it.k==='ext'?it.v>5:it.k==='weld'?it.v>5:it.k==='tank'?it.v>40:it.k==='rod'?it.v>5:true;
+const usable=it=>it.k==='fuel'?it.v>30:it.k==='ext'?it.v>5:it.k==='weld'?it.v>5:it.k==='tank'?it.v>40:it.k==='rod'?it.v>5:true;
 function hasUsable(b,k){return k.split('|').some(k1=>allInv(b).some(t=>t&&t.k===k1&&usable(t)))}
 function claimed(id,me){let n=0;for(const c of S.crew)if(c!==me&&!c.dead&&c.task&&c.task.id===id)n++;return n}
 function personal(b){
@@ -68,6 +69,7 @@ function personal(b){
  if(b.suit&&(!b.suit.tank||b.suit.tank.v<30)){if(hasUsable(b,'tank')){const f=allInv(b).find(t=>t&&t.k==='tank'&&usable(t));const a=b.belt.includes(f)?b.belt:b.bag,i=a.indexOf(f);const o=b.suit.tank;b.suit.tank=f;a[i]=o;return null}
   const p=fetchPlan(b,'tank');if(p)return Object.assign({t:'get',id:'gt'+b.id,txt:'Меняю баллон'},p)}
  const wf=allInv(b).find(t=>t&&t.k==='weld');if(wf&&wf.v<10){const fu=allInv(b).find(t=>t&&t.k==='fuel'&&t.v>30);if(fu){const o=wf.v;wf.v=fu.v;fu.v=o}}
+ if(wf&&wf.v<10&&!allInv(b).some(t=>t&&t.k==='fuel'&&t.v>30)&&['mech','eng'].includes(b.role)){const p=fetchPlan(b,'fuel');if(p)return Object.assign({t:'get',id:'gc'+b.id,txt:'Беру аккумулятор'},p)}
  const flo=i=>i!==undefined&&i>=0&&!ROOMS[i].bal&&lvlT(i)/ROOMS[i].ht>.45;
  if(!b.suit&&(flo(b.room)||b.task&&flo(b.task.r))||ROOMS.some((q,i)=>!q.bal&&lvlT(i)/q.ht>.6)&&!b.suit&&['mech','eng'].includes(b.role)){const p=fetchPlan(b,'suit');if(p)return Object.assign({t:'get',id:'gs'+b.id,txt:'Беру скафандр',wear:1},p)}
  if(b.food<8||b.food<30&&!S.inside.length&&!S.mons.some(m=>m.st!=='leave'&&hyp(m.x-S.sub.x-SCX,m.y-S.sub.y-SCY)<1500)||b.eatT>S.t&&b.task&&b.task.t==='eat'){const ml=meal(b);if(ml)return ml}
@@ -138,6 +140,8 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
   case'eatget':{const fr=t.fr,i=fr.cont.items.findIndex(q=>FOOD[q.k]);b.face=Math.sign(fr.px-b.x)||b.face;if(i<0){b.think=0;break}const it=fr.cont.items[i];
    b.food=Math.min(100,b.food+FOOD[it.k]);if(it.n>1)it.n--;else fr.cont.items.splice(i,1);sfx('pick');const R=ROOMS[MESS];b.eatX=pick([R.L+66,R.L+104,R.L+142]);b.eatT=S.t+rnd(7,12);if(Math.random()<.5)say(b,pick(['Наконец-то еда','Приятного аппетита','Опять сухпаёк…','Консервы — праздник']));b.think=0;break}
   case'eat':b.face=b.x<ROOMS[MESS].L+104?1:-1;break;
+  case'charge':{if(t.who!==b){b.think=0;break}const C=t.d.cont;for(const a of[b.belt,b.bag])for(let i=0;i<a.length;i++){const q=a[i];if(q&&q.k==='fuel'&&q.v<25&&C.items.length<C.n){C.items.push(q);a[i]=null}}
+   const full=C.items.findIndex(q=>q.v>=95);if(full>=0&&!allInv(b).some(q=>q&&q.k==='fuel'&&q.v>30)&&['mech','eng'].includes(b.role)){const q=C.items.splice(full,1)[0];if(!give(b,q))C.items.push(q)}sfx('click');b.think=0;break}
   case'weldd':if(toHand(b,'weld')){b.act=true;b.face=Math.sign((t.door.x+.5)*T-b.x)||b.face;if(t.door.hp>=100)b.think=0}break;
   case'weld':if(toHand(b,'weld')){b.act=true;b.face=Math.sign((t.h.x+.5)*T-b.x)||b.face;if(t.h.hp>=100)b.think=0}break;
   case'fire':if(toHand(b,'ext')){b.act=true;b.face=b.x<(S.rs[t.r].fx||ROOMS[t.r].cx)?1:-1;if(S.rs[t.r].fire<=0)b.think=0}break;

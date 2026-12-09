@@ -109,7 +109,9 @@ function disturb(i,x,a){if(i<0)return;const r=ROOMS[i],rs=S.rs[i];if(rs.w<.05)re
 const TALL={bilge:2.2,reactor:2.2,engine:1.7,locker:2,o2:1.8,med:1.9,fab:2,balA:99,balB:99};
 const subm=d=>lvlT(d.r)>(TALL[d.k]||1.25);
 const boxLive=b=>b.cond>0&&b.main&&!b.wet;
-function powered(d){if(d.box===undefined)return true;if(d.box===-1)return S.sub.pw>0;const b=S.boxes[d.box];return boxLive(b)&&d.on&&b.wires[d.wi].hp>0}
+const SHED=['fab','charger','o2fill'],NOML={engine:40,pump:12,o2:21,balA:8,balB:8,turret:14,nav:16,airlock:8,fab:22,bilge:20,o2fill:5,charger:8,bat:10};
+function boxCap(i){let n=ROOMS.filter(r=>r.box===i&&!r.bal).length*1.5;for(const d of S.dev)if(d.box===i)n+=d.k==='pump'&&d.small?7:(NOML[d.k]||4);return Math.max(30,n*.9)}
+function powered(d){if(d.box===undefined)return true;if(d.shed)return false;if(d.box===-1)return S.sub.pw>0;const b=S.boxes[d.box];return boxLive(b)&&d.on&&b.wires[d.wi].hp>0}
 const WN=(b,w)=>w.d<0?'Освещение':DN[S.dev[w.d].k];
 function wireDmg(b,a){const L=b.wires.filter(w=>w.hp>0);if(!L.length)return;const w=pick(L);const was=w.hp;w.hp=Math.max(0,w.hp-a);b.spark=Math.max(b.spark,.3);if(was>0&&w.hp<=0){toast(b.n+': сгорел провод — '+WN(b,w),'wb'+b.i+w.d);S.rs[b.r].smoke=Math.min(1,(S.rs[b.r].smoke||0)+.15);sfx('zap')}}
 const hasMask=c=>!!c.suit||allInv(c).some(t=>t&&t.k==='mask');
@@ -217,13 +219,16 @@ function update(dt){
  S.t+=dt;const sub=S.sub,D=S.D;
  // --- электросеть
  const boxLoad=S.boxes.map(()=>0);
- for(const d of S.dev){d.need=0;if(d.box===undefined||!d.on||d.cond<=0||subm(d))continue;
+ for(const d of S.dev){d.need=0;if(d.box===undefined||!d.on||d.cond<=0||subm(d)||d.shed)continue;
   if(d.box>=0){const b=S.boxes[d.box];if(!boxLive(b)||b.wires[d.wi].hp<=0)continue}
   switch(d.k){case'engine':d.need=Math.abs(sub.thr)*40;break;case'pump':d.need=d.work?(d.small?7:12):.5;break;case'o2':d.need=15+(d.vent!==false?6:0);break;case'balA':case'balB':d.need=d.mv?8:0;break;
    case'turret':d.need=S.turs[d.ti].ch<1?14:1;break;case'nav':d.need=6+(S.t-sub.ping<1?10:0);break;case'airlock':d.need=d.drain?8:1;break;
-   case'fab':d.need=d.job?22:0;break;case'bilge':d.need=S.bilge.dump?20:.5;break;case'o2fill':d.need=d.cont.items.some(t=>t.v<100)?5:0;break;case'bat':d.need=d.charge<100?d.rate:0;break}
+   case'fab':d.need=d.job?22:0;break;case'charger':d.need=d.cont.items.some(t=>t.v<100)?8:0;break;case'bilge':d.need=S.bilge.dump?20:.5;break;case'o2fill':d.need=d.cont.items.some(t=>t.v<100)?5:0;break;case'bat':d.need=d.charge<100?d.rate:0;break}
   if(d.box>=0)boxLoad[d.box]+=d.need}
- S.boxes.forEach((b,i)=>{b.lights=boxLive(b)&&b.wires[0].hp>0?ROOMS.filter(r=>r.box===i&&!r.bal).length*1.5:0;boxLoad[i]+=b.lights});
+ S.boxes.forEach((b,i)=>{b.lights=boxLive(b)&&b.wires[0].hp>0?ROOMS.filter(r=>r.box===i&&!r.bal).length*1.5*(sub.shed?.35:1):0;boxLoad[i]+=b.lights});
+ // перегрузка щита: больше BOXCAP — греется, на пределе выбивает автомат
+ S.boxes.forEach((b,i)=>{const L=boxLoad[i];b.load=L;if(!b.cap)b.cap=boxCap(i);b.heat=clamp((b.heat||0)+(L>b.cap?(L-b.cap)*.025:-.08)*dt,0,1.05);if(b.heat>.6&&Math.random()<dt*.5)wireDmg(b,2*dt);
+  if(b.heat>=1&&b.main){b.main=false;b.heat=.7;b.spark=1;sfx('switch');toast(b.n+': перегрузка — выбило автомат','ovb'+i);radio(null,b.n+' перегружен, автомат выбило. Отключи лишние линии и включи рубильник','ovb'+i,20)}});
  let load=S.dev.reduce((a,d)=>a+d.need,0)+boxLoad.reduce((a,b,i)=>a+S.boxes[i].lights,0);sub.load=load;
  const R=D.reactor,rods=R.cont.items.filter(r=>r.k==='rod'),live=rods.filter(r=>r.v>0).length;
  const rok=R.cond>0&&!subm(R),maxOut=rok?Math.min(140+20*UP('reac'),live*60)*(.5+.5*R.cond/100):0;
@@ -232,6 +237,8 @@ function update(dt){
  const B=D.bat;let avail=sub.out;
  if(avail<load&&B.cond>0&&!subm(B)&&B.charge>0){const dis=Math.min(load-avail,30);avail+=dis;B.charge=Math.max(0,B.charge-dis*.08*dt*(1-.2*UP('bat')))}
  const pw=sub.pw=load>0?Math.min(1,avail/load):1;
+ {const cap=maxOut+(B.cond>0&&B.charge>2?30:0);if(!sub.shed&&load>cap*1.02&&load>10){sub.shed=true;for(const d of S.dev)if(SHED.includes(d.k))d.shed=true;toast('Не хватает мощности — отключено второстепенное: фабрикатор, зарядка, свет приглушён','shd');radio(null,'Мало тока: автоматика отключила второстепенное','shd',30)}
+  else if(sub.shed&&cap>load*1.35+20){sub.shed=false;for(const d of S.dev)d.shed=false;toast('Мощности хватает — второстепенное снова включено','shd2')}}
  if(B.need>0&&pw>.95)B.charge=Math.min(100,B.charge+B.rate*.12*dt);
  const ovl=18+load*.15;sub.over=sub.out-load;
  if(sub.over>ovl){S.boxes.forEach(b=>{if(boxLive(b)){b.cond=Math.max(0,b.cond-(sub.over-ovl)*.02*dt);wireDmg(b,(sub.over-ovl)*.25*dt)}});toast('Перенапряжение! Щиты горят — снизь мощность реактора','ovv')}
