@@ -118,8 +118,11 @@ function shockP(c,wet){return c.role==='eng'?(wet?.3:.05):(wet?.95:.6)}
 const ok=d=>d.cond>0&&!subm(d)&&powered(d);
 const eff=d=>ok(d)?(d.box===undefined?1:S.sub.pw):0;
 // рация экипажа: короткие сообщения в углу экрана (кто, где, что)
+// помехи: далеко или за бортом — слова рвутся (на будущее: сигналы SOS аванпостов и обломков тоже через garble)
+function radioNoise(c){const P=S.P;const[ax,ay]=c.out?L2W(c.x,c.y):L2W(c.x,c.y),[bx,by]=L2W(P.x,P.y);let d=hyp(ax-bx,ay-by);if(c.out!==P.out)d+=700;return clamp((d-450)/1400,0,.85)}
+function garble(s,q){const N='▒░·—';let o='';for(const ch of s)o+=ch!==' '&&Math.random()<q?N[(Math.random()*4)|0]:ch;return o}
 function radio(c,txt,key,cd){if(!S)return;if(!S.rseen)S.rseen={};if(key){if(S.rseen[key]&&S.t-S.rseen[key]<(cd||20))return;S.rseen[key]=S.t}if(!S.radio)S.radio=[];
- S.radio.push({n:c?c.name:'Тревога',col:c?ROLES[c.role].c:'#ff6b6b',txt,t:S.t});if(S.radio.length>5)S.radio.shift();glog((c?c.name:'Тревога')+': '+txt,'РАЦИЯ');if(typeof sfx==='function')sfx('static',.15)}
+ const q=c&&S.P&&c!==S.P?radioNoise(c):0;S.radio.push({n:c?c.name:'Тревога',col:c?ROLES[c.role].c:'#ff6b6b',txt:q>0?garble(txt,q):txt,t:S.t,q});if(S.radio.length>5)S.radio.shift();glog((c?c.name:'Тревога')+': '+txt,'РАЦИЯ');if(typeof sfx==='function')sfx('static',.15)}
 function toast(s,key){if(key){if(S.seen[key]&&S.t-S.seen[key]<8)return;S.seen[key]=S.t}glog(s);S.msgs.push({s,t:4});if(S.msgs.length>3)S.msgs.shift()}
 function L2W(lx,ly){const c=Math.cos(S.sub.p),s=Math.sin(S.sub.p),dx=lx-SCX,dy=ly-SCY;return[S.sub.x+SCX+dx*c-dy*s,S.sub.y+SCY+dx*s+dy*c]}
 function W2L(wx,wy){const c=Math.cos(S.sub.p),s=Math.sin(S.sub.p),dx=wx-S.sub.x-SCX,dy=wy-S.sub.y-SCY;return[SCX+dx*c+dy*s,SCY-dx*s+dy*c]}
@@ -169,13 +172,18 @@ function swimIn(h,o){const cx=(h.x+.5)*T,cy=(h.y+.5)*T,sx=cx+h.nx*T*.6,sy=cy+h.n
  burst(S.pl,cx,cy,'#9fd8ff',14,120);return Object.assign({x:sx,y:sy,vx:(tx-sx)/.45,vy:(ty-sy)/.45,enterT:.45,room:h.room,cd:.5,flash:0,ph:0},o)}
 // взрывоопасные баллоны (кислород для резака сильнее, воздушные слабее) рвутся в огне
 const BOOMK={oxy:1,tank:.55};
+// пожар в пространстве: очаг fx, пламя охватывает отсек по мере силы огня; дым — слой под потолком
+function fireSpan(i){const rs=S.rs[i],r=ROOMS[i];if(rs.fx===undefined)rs.fx=r.cx+rnd(-r.wd*T*.3,r.wd*T*.3);const w=r.wd*T*(.12+rs.fire*.95);return[Math.max(r.L,rs.fx-w/2),Math.min(r.R,rs.fx+w/2)]}
+function inFire(c){const rs=S.rs[c.room];if(!rs||rs.fire<=0)return 0;const[a,b]=fireSpan(c.room);return c.x>a-8&&c.x<b+8?1:0}
+function smokeY(i){const r=ROOMS[i];return r.top+r.ht*T*Math.min(1,S.rs[i].smoke*1.25)}
+function ignite(i,x,a){const rs=S.rs[i];if(rs.fire<=0||rs.fx===undefined)rs.fx=x;rs.fire=Math.max(rs.fire,a)}
 function boomCheck(){ROOMS.forEach((r,i)=>{const f=S.rs[i].fire;if(f<.25)return;const C=[];
   for(const d of S.dev)if(d.r===i&&d.cont)d.cont.items.forEach(it=>{if(BOOMK[it.k])C.push({ci:d.cont.items,it,x:d.px,y:d.py-30})});
   for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){for(const a of[c.belt,c.bag])a.forEach((it,j)=>{if(it&&BOOMK[it.k])C.push({a,j,it,x:c.x,y:c.y-24})});if(c.suit&&c.suit.tank&&c.suit.tank.v>5&&f>.6)C.push({suit:c.suit,it:c.suit.tank,x:c.x,y:c.y-24})}
   for(const q of S.items){const rr=S.ra[Math.floor((q.y-4)/T)]&&S.ra[Math.floor((q.y-4)/T)][Math.floor(q.x/T)];if(rr===i&&BOOMK[q.it.k])C.push({item:q,it:q.it,x:q.x,y:q.y})}
   for(const e of C){if(Math.random()>f*.09*(e.it.v>10?1:.3))continue;const pw=BOOMK[e.it.k]*(.4+e.it.v/170);if(e.suit)e.suit.tank=null;else if(e.item)e.item.dead=1;else if(e.ci)e.ci.splice(e.ci.indexOf(e.it),1);else e.a[e.j]=null;explode(i,e.x,e.y,pw);invDirty=1;break}});
  S.items=S.items.filter(q=>!q.dead)}
-function explode(room,x,y,pw){sfx('boom',1);shake=Math.max(shake,.5+pw*.6);burst(S.pl,x,y,'#ffb050',50,260*pw);burst(S.pl,x,y,'#fff4c0',20,160);S.rs[room].fire=Math.min(1,S.rs[room].fire+.3*pw);S.rs[room].smoke=Math.min(1,(S.rs[room].smoke||0)+.4);
+function explode(room,x,y,pw){sfx('boom',1);if(S.rs[room].fire<=0)S.rs[room].fx=x;shake=Math.max(shake,.5+pw*.6);burst(S.pl,x,y,'#ffb050',50,260*pw);burst(S.pl,x,y,'#fff4c0',20,160);S.rs[room].fire=Math.min(1,S.rs[room].fire+.3*pw);S.rs[room].smoke=Math.min(1,(S.rs[room].smoke||0)+.4);
  for(const c of S.crew)if(!c.dead&&!c.out){const d=hyp(c.x-x,c.y-24-y);if(d<110*pw+30)hurt(c,(55*pw)*(1-d/(110*pw+40)),{burn:30*pw,bleed:.6,kx:c.x-x,all:1})}
  for(const h of S.hull){const d=hyp((h.x+.5)*T-x,(h.y+.5)*T-y);if(d<70*pw+20)dmgTile(h,60*pw*(1-d/(70*pw+40)))}
  for(const d of S.dev)if(d.r===room&&hyp(d.px-x,d.py-30-y)<90*pw+20)d.cond=Math.max(0,d.cond-40*pw);
@@ -235,10 +243,10 @@ function update(dt){
  // щиты: вода и искры
  S.boxes.forEach(b=>{const s=surfAt(b.r,b.px)+waveAt(b.r,b.px);b.wet=s<b.py+6;b.spark=Math.max(0,b.spark-dt);
   if(b.wet&&b.cond>0){b.cond=Math.max(0,b.cond-2*dt);if(b.main)wireDmg(b,10*dt);b.spark=.3;toast('Короткое замыкание: '+b.n,'sc'+b.i)}
-  if(boxLive(b))for(const w of b.wires)if(w.hp>0&&w.hp<30&&Math.random()<dt*.012){S.rs[b.r].fire=Math.max(S.rs[b.r].fire,.15);b.spark=.5;toast('Искрит проводка — пожар: '+ROOMS[b.r].n,'bwf'+b.i)}
+  if(boxLive(b))for(const w of b.wires)if(w.hp>0&&w.hp<30&&Math.random()<dt*.012){ignite(b.r,b.px,.15);b.spark=.5;toast('Искрит проводка — пожар: '+ROOMS[b.r].n,'bwf'+b.i)}
   if(!b.main&&b.offBot!=null){const o=S.crew.find(q=>q.id===b.offBot);if(!o||o.dead||o.uncon||!o.task||o.task.d!==b){b.main=true;b.offBot=null}}
   if(b.spark>0&&Math.random()<.5)S.pl.push({x:b.px+rnd(-6,6),y:b.py+rnd(-6,6),vx:rnd(-90,90),vy:rnd(-90,20),l:.3,c:'#ffe066',s:2,g:1});
-  if(b.cond>0&&b.cond<20&&Math.random()<dt*.04){S.rs[b.r].fire=Math.max(S.rs[b.r].fire,.15);toast('Искрит '+b.n+' — пожар!','bf'+b.i)}});
+  if(b.cond>0&&b.cond<20&&Math.random()<dt*.04){ignite(b.r,b.px,.15);toast('Искрит '+b.n+' — пожар!','bf'+b.i)}});
  // --- навигация и движение
  const N=D.nav,cx=sub.x+SCX,cy=sub.y+SCY;
  if(sub.auto&&ok(N)){let tgt=0,wsum=0,gmin=1e9;
@@ -298,14 +306,15 @@ function update(dt){
  for(const c of S.crew)if(!c.dead&&!c.out)S.rs[c.room].o2-=8/ROOMS[c.room].vol*dt;
  for(const d of S.doors)if(d.open&&!d.outer){const A=S.rs[d.a],Bq=S.rs[d.b],m=(A.o2-Bq.o2)*.6*dt;A.o2-=m;Bq.o2+=m;
   if(A.fire>.5)Bq.fire=Math.min(1,Bq.fire+.02*dt);if(Bq.fire>.5)A.fire=Math.min(1,A.fire+.02*dt)}
+ for(const d of S.doors)if(!d.open&&!d.outer&&d.b!==undefined){const A=S.rs[d.a],Bq=S.rs[d.b];if(!A||!Bq)continue;const dx=(d.x+.5)*T;if(A.fire>.85&&Bq.o2>20){if(Bq.fire<=0)Bq.fx=dx;Bq.fire=Math.min(1,Bq.fire+.004*dt)}if(Bq.fire>.85&&A.o2>20){if(A.fire<=0)A.fx=dx;A.fire=Math.min(1,A.fire+.004*dt)}}
  S.rs.forEach((rs,i)=>{rs.o2=clamp(rs.o2,0,100);if(rs.fire>0){
-  if(lvlT(i)>.5)rs.fire-=.6*dt;else if(rs.o2<15)rs.fire-=.3*dt;else rs.fire+=.025*dt;rs.fire=clamp(rs.fire,0,1);
+  if(lvlT(i)>.5)rs.fire-=.6*dt;else if(rs.o2<15)rs.fire-=.3*dt;else rs.fire+=.025*dt;rs.fire=clamp(rs.fire,0,1);if(rs.fire<=0)rs.fx=undefined;
   for(const d of S.dev)if(d.r===i)d.cond=Math.max(0,d.cond-rs.fire*4*dt);
   for(const b of S.boxes)if(b.r===i){b.cond=Math.max(0,b.cond-rs.fire*3*dt);if(Math.random()<dt*rs.fire)wireDmg(b,rs.fire*6)}
-  for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){c.hp-=rs.fire*(c.suit?4:12)*dt;for(const[k]of LIMBS)c.lb[k].bu=Math.min(100,c.lb[k].bu+rs.fire*(c.suit?1:5)*dt)}
+  for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){const f=inFire(c)?rs.fire:rs.fire*.15;c.hp-=f*(c.suit?4:12)*dt;for(const[k]of LIMBS)c.lb[k].bu=Math.min(100,c.lb[k].bu+f*(c.suit?1:5)*dt)}
   if(Math.random()<rs.fire*dt*20){const r=ROOMS[i];S.pl.push({x:rnd(r.L,r.R),y:r.floor-rnd(0,10),vx:rnd(-10,10),vy:-rnd(30,70),l:1,c:'#555',s:5,smoke:1})}}});
  for(const d of S.dev){if(d.tool==='e'&&lvlT(d.r)>.9)d.cond=Math.max(0,d.cond-1.2*dt);
-  if(d.tool==='e'&&d.box>=0&&d.cond<20&&powered(d)&&Math.random()<dt*.006){S.rs[d.r].fire=Math.max(S.rs[d.r].fire,.15);toast('Замыкание в приборе — пожар: '+DN[d.k],'df'+d.k)}
+  if(d.tool==='e'&&d.box>=0&&d.cond<20&&powered(d)&&Math.random()<dt*.006){ignite(d.r,d.px,.15);toast('Замыкание в приборе — пожар: '+DN[d.k],'df'+d.k)}
   if(!d.on&&d.offBot!=null){const o=S.crew.find(q=>q.id===d.offBot);if(!o||o.dead||o.uncon||!o.task||o.task.d!==d){d.on=true;d.offBot=null}}}
  // заправщик O2
  {const f=D.o2fill,e=eff(f);if(e>0)f.cont.items.forEach(t=>{if(t.k==='tank')t.v=Math.min(100,t.v+5*e*dt)})}
@@ -401,7 +410,7 @@ function phys(c,dt){
   const[wx,wy]=L2W(c.x,c.y),ce=tAt(S.ter.C,wx)+40,fl=tAt(S.ter.F,wx);if(wy<ce){c.y+=ce-wy;c.vy=0}if(wy>fl){c.y-=wy-fl;c.vy=0}}
 }
 function breathe(c,dt){
- if(!c.out){const sm=S.rs[c.room].smoke;if(sm>.32&&!hasMask(c)){c.ox-=(sm-.25)*30*dt;if(sm>.7)c.hp-=.6*dt;if(Math.random()<dt*.5){if(c.bot)say(c,pick(['Кха-кха!','Дым! Нечем дышать!','Кха!']));else toast('Дым! Нужна маска или выйди из отсека','smk')}}}
+ if(!c.out){const sm=S.rs[c.room].smoke;if(sm>.12&&c.y-40<smokeY(c.room)&&!hasMask(c)){c.ox-=(sm-.25)*30*dt;if(sm>.7)c.hp-=.6*dt;if(Math.random()<dt*.5){if(c.bot)say(c,pick(['Кха-кха!','Дым! Нечем дышать!','Кха!']));else toast('Дым! Нужна маска или выйди из отсека','smk')}}}
  const air=!c.out&&!c.under&&S.rs[c.room].o2>15;
  if(c.out&&!c.suit){c.hp-=35*dt;toast('Давление! Без скафандра снаружи смерть','press'+c.id)}
  const tk=c.suit&&c.suit.tank;

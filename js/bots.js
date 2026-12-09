@@ -16,7 +16,7 @@ function buildTasks(){
   if(h.room>=0&&!ROOMS[h.room].bal){const r=ROOMS[h.room];add({t:'weld',id:h.id,h,r:h.room,x:clamp((h.x+.5)*T,r.L+10,r.R-10),pr:40+sev*60,max:h.hp<40?2:1,need:'weld',txt:'Варю: '+r.n})}
   else if(h.hp<75)add({t:'exweld',id:h.id,h,pr:25+sev*45,max:1,need:'weld',txt:'Варю снаружи'})}
  for(const d of S.doors)if(d.hp<100&&!d.outer){const r=ROOMS[d.a].bal?d.b:d.a;add({t:'weldd',id:'dd'+d.i,door:d,r,x:clamp((d.x+.5)*T,ROOMS[r].L+10,ROOMS[r].R-10),pr:d.broken?58:30,max:1,need:'weld',txt:'Варю дверь'})}
- S.rs.forEach((rs,i)=>{if(rs.fire>.04)add({t:'fire',id:'f'+i,r:i,x:ROOMS[i].cx,pr:60+rs.fire*40,max:2,need:'ext',txt:'Тушу: '+ROOMS[i].n})});
+ S.rs.forEach((rs,i)=>{if(rs.fire>.04)add({t:'fire',id:'f'+i,r:i,x:(()=>{const[a,b]=fireSpan(i),R=ROOMS[i];return clamp(a-26>R.L+10?a-26:b+26,R.L+10,R.R-10)})(),pr:60+rs.fire*40,max:2,need:'ext',txt:'Тушу: '+ROOMS[i].n})});
  for(const d of S.dev)if(d.tool&&d.cond<70&&(!ROOMS[d.r].bal||lvlT(d.r)/ROOMS[d.r].ht<.4))add({t:d.tool==='e'?'fix_e':'fix_m',id:'d'+d.k+d.x,d,r:d.r,x:d.px,pr:20+(100-d.cond)*.6,max:1,need:d.tool==='e'?'screw':'wrench',txt:'Чиню: '+DN[d.k]});
  S.boxes.forEach(b=>{const bad=b.wires.filter(w=>w.hp<60).length;if(bad&&b.cond>0)add({t:'rewire',id:'rw'+b.i,d:b,r:b.r,x:b.px,pr:38+b.wires.filter(w=>w.hp<=0).length*12,max:1,need:'wire',need2:'screw',txt:'Меняю проводку: '+b.n})});
  S.boxes.forEach(b=>{if(b.cond<75)add({t:'box',id:'b'+b.i,d:b,r:b.r,x:b.px,pr:35+(100-b.cond)*.7,max:1,need:'screw',need2:b.cond<=0?'wire':null,txt:'Чиню '+b.n})});
@@ -140,7 +140,7 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
   case'eat':b.face=b.x<ROOMS[MESS].L+104?1:-1;break;
   case'weldd':if(toHand(b,'weld')){b.act=true;b.face=Math.sign((t.door.x+.5)*T-b.x)||b.face;if(t.door.hp>=100)b.think=0}break;
   case'weld':if(toHand(b,'weld')){b.act=true;b.face=Math.sign((t.h.x+.5)*T-b.x)||b.face;if(t.h.hp>=100)b.think=0}break;
-  case'fire':if(toHand(b,'ext')){b.act=true;b.face=b.x<ROOMS[t.r].cx?1:-1;if(S.rs[t.r].fire<=0)b.think=0}break;
+  case'fire':if(toHand(b,'ext')){b.act=true;b.face=b.x<(S.rs[t.r].fx||ROOMS[t.r].cx)?1:-1;if(S.rs[t.r].fire<=0)b.think=0}break;
   case'fix_e':case'box':{const d=t.d;if(b.role==='eng'&&S.sub.out>1){if(d.k==='box'&&d.main){d.main=false;d.offBot=b.id;say(b,'Обесточиваю '+d.n)}else if(d.k!=='box'&&d.on&&powered(d)){d.on=false;d.offBot=b.id}}
    if(toHand(b,'screw')){b.act=true;if(d.cond>=100){b.think=0;if(d.offBot===b.id){if(d.k==='box')d.main=true;else d.on=true;d.offBot=null}}}break}
   case'rewire':{const d=t.d;if(b.role==='eng'&&d.main&&S.sub.out>1){d.main=false;d.offBot=b.id;say(b,'Обесточиваю '+d.n)}toHand(b,'screw');b.face=Math.sign(d.px-b.x)||b.face;b.using=[d.px,d.py];

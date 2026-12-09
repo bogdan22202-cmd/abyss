@@ -147,10 +147,16 @@ function drawSub(t){
  for(const b of S.boxes)drawBox(b,t);
  drawDebris();
  for(const it of S.items)X.drawImage(ICON[it.it.k],it.x-9,it.y-18,18,18);
- S.rs.forEach((rs,i)=>{if(rs.fire<=0)return;const r=ROOMS[i];for(let x=r.L+6;x<r.R;x+=9){const hh=rs.fire*(34+Math.sin(t*14+x)*12);
-  X.fillStyle=`rgba(255,${100+Math.sin(t*9+x)*60|0},20,.85)`;X.beginPath();X.moveTo(x-6,r.floor);X.quadraticCurveTo(x+Math.sin(t*11+x)*4,r.floor-hh*1.3,x+6,r.floor);X.fill();
-  X.fillStyle='rgba(255,230,120,.8)';X.beginPath();X.moveTo(x-3,r.floor);X.quadraticCurveTo(x,r.floor-hh*.6,x+3,r.floor);X.fill()}
-  const g=X.createRadialGradient(r.cx,r.floor,5,r.cx,r.floor,r.wd*T);g.addColorStop(0,`rgba(255,120,30,${rs.fire*.35})`);g.addColorStop(1,'rgba(255,120,30,0)');X.fillStyle=g;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)});
+ S.rs.forEach((rs,i)=>{const r=ROOMS[i];if(r.bal)return;
+  if(rs.o2<45&&VIS[i]){X.fillStyle=`rgba(10,20,60,${(45-rs.o2)/45*.35})`;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
+  if(rs.smoke>.04){const sy=smokeY(i),g=X.createLinearGradient(0,r.top,0,sy+8);g.addColorStop(0,`rgba(30,30,32,${Math.min(.85,.35+rs.smoke*.6)})`);g.addColorStop(.85,`rgba(50,50,52,${Math.min(.7,rs.smoke*.7)})`);g.addColorStop(1,'rgba(60,60,60,0)');X.fillStyle=g;X.fillRect(r.L,r.top,r.wd*T,sy+8-r.top);
+   for(let k=0;k<3;k++){const xx=r.L+((t*(8+k*5)+k*70+i*37)%(r.wd*T));X.fillStyle=`rgba(70,70,72,${rs.smoke*.25})`;X.beginPath();X.ellipse(xx,sy-4+Math.sin(t+k)*3,26,7,0,0,7);X.fill()}}
+  if(rs.fire<=0)return;const[fa,fb]=fireSpan(i);
+  for(let x=fa+4;x<fb;x+=8){const e=Math.min(1,(x-fa)/24,(fb-x)/24),hh=rs.fire*e*(38+Math.sin(t*14+x)*12);
+   X.fillStyle=`rgba(255,${100+Math.sin(t*9+x)*60|0},20,.85)`;X.beginPath();X.moveTo(x-6,r.floor);X.quadraticCurveTo(x+Math.sin(t*11+x)*4,r.floor-hh*1.3,x+6,r.floor);X.fill();
+   X.fillStyle='rgba(255,230,120,.8)';X.beginPath();X.moveTo(x-3,r.floor);X.quadraticCurveTo(x,r.floor-hh*.6,x+3,r.floor);X.fill();
+   if(Math.random()<.04*rs.fire)S.pl.push({x:x+rnd(-4,4),y:r.floor-hh,vx:rnd(-8,8),vy:-rnd(30,60),l:.6,c:'#ffb050',s:1.6})}
+  const cx=(fa+fb)/2,g=X.createRadialGradient(cx,r.floor,5,cx,r.floor,r.wd*T);g.addColorStop(0,`rgba(255,120,30,${rs.fire*.35})`);g.addColorStop(1,'rgba(255,120,30,0)');X.fillStyle=g;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)});
  if(S.inC){MDEAD=true;for(const c of S.inC)if(VIS[c.room]){X.save();X.translate(c.x,c.y-6);X.scale(1,-1);X.translate(-c.x,-(c.y-6));drawIn({kind:c.kind,x:c.x,y:c.y,vx:c.f,flash:0,stun:0,bite:0,hp:1,mhp:1},0);X.restore();X.fillStyle='rgba(90,20,30,.55)';X.beginPath();X.ellipse(c.x,c.y-1,16,2.5,0,0,7);X.fill()}MDEAD=false}
  for(const m of S.inside)if(VIS[m.room])drawIn(m,t);
  for(const c of S.crew)if(!c.out&&(VIS[c.room]||c===S.P)&&!(c===S.P&&S.onSt))drawChar(c,t);
