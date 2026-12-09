@@ -1,0 +1,363 @@
+'use strict';
+/* ===== интерфейс и управление ===== */
+let state='menu',paused=false;
+const J={mx:0,my:0},keys={},jo={id:null,x:0,y:0,mx:0,my:0};
+const P=()=>S.P;
+
+/* ----- джойстик и клавиатура ----- */
+const joy=$('joy'),knob=$('knob');
+joy.addEventListener('pointerdown',e=>{jo.id=e.pointerId;const b=joy.querySelector('.base').getBoundingClientRect();jo.x=b.left+b.width/2;jo.y=b.top+b.height/2;joy.setPointerCapture(e.pointerId);jmove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===jo.id)jmove(e)});
+const jend=e=>{if(e.pointerId!==jo.id)return;jo.id=null;jo.mx=jo.my=0;knob.style.transform=''};
+joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
+function jmove(e){let dx=e.clientX-jo.x,dy=e.clientY-jo.y;const d=hyp(dx,dy),m=48;if(d>m){dx*=m/d;dy*=m/d}knob.style.transform=`translate(${dx}px,${dy}px)`;
+ jo.mx=Math.abs(dx/m)<.18?0:dx/m;jo.my=Math.abs(dy/m)<.25?0:dy/m}
+addEventListener('keydown',e=>{keys[e.code]=1;if(state!=='play')return;
+ if(e.code==='KeyE')useBtn();if(e.code==='Space'){S.P.act=true;e.preventDefault()}if(e.code==='Escape')closeAll();if(e.code==='KeyI')openInv();if(e.code==='KeyO')S.view=!S.view;
+ if(/^Digit[1-4]$/.test(e.code))S.P.hand=+e.code[5]-1;if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=true});
+addEventListener('keyup',e=>{keys[e.code]=0;if(state!=='play')return;if(e.code==='Space')S.P.act=false;if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=false});
+function readInput(){let mx=jo.mx,my=jo.my;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;
+ if(S.gun||!$('sheet').hidden&&jo.id===null){mx=jo.mx;my=jo.my}
+ if(S.helm){const sub=S.sub;if(jo.id!==null||mx||my){if(Math.abs(mx)>.08){sub.thr=clamp(mx,-1,1);sub.auto=false}if(Math.abs(my)>.08){sub.dvy=clamp(my,-1,1);sub.auto=false;sub.holdY=sub.y}else if(!sub.hold)sub.dvy=0}else if(!sub.hold&&!sub.auto)sub.dvy*=.9;mx=0;my=0}
+ J.mx=mx;J.my=my}
+
+/* ----- кнопки ----- */
+const actB=$('act'),useB=$('use');
+actB.addEventListener('pointerdown',e=>{e.preventDefault();if(S&&state==='play'){S.P.act=true;actB.classList.add('hold')}});
+const actUp=()=>{if(S)S.P.act=false;actB.classList.remove('hold')};
+actB.addEventListener('pointerup',actUp);actB.addEventListener('pointercancel',actUp);actB.addEventListener('pointerleave',actUp);
+useB.addEventListener('click',()=>useBtn());
+$('ov').addEventListener('click',()=>{if(S)S.view=!S.view});
+$('bagb').addEventListener('click',()=>{$('sheet').hidden?openInv():closeAll()});
+
+/* ----- цели взаимодействия ----- */
+function targets(){const p=S.P,L=[];if(p.dead||p.uncon)return L;
+ if(p.out){const d=S.doors[0];if(p.x<64&&p.y>T&&p.y<5*T+8)L.push({d:hyp(p.x-1.5*T,p.y-4*T)*.5,lab:d.open?'Закрыть шлюз':'Открыть шлюз',f:()=>{if(!setDoor(d,!d.open))toast('Проход занят')}});return L}
+ for(const d of S.doors){let q=1e9;
+  if(d.v){const dx=Math.abs(p.x-(d.x+.5)*T);if(p.y>d.y0*T&&p.y-38<(d.y1+1)*T)q=dx-6}
+  else{const dx=Math.abs(p.x-(d.x+.5)*T),top=d.y0*T,bot=(d.y0+1)*T;if(dx<24){if(Math.abs(p.y-top)<8)q=dx+4;else if(p.y-38<bot+12&&p.y-38>bot-8)q=dx+4;else if(p.climb&&Math.abs(p.y-38-bot)<30)q=dx+6}}
+  if(q<46)L.push({d:q-8,lab:(!d.open&&!canOpen(p,d)?'🔒 ':'')+(d.open?'Закрыть ':'Открыть ')+(d.v?(d.outer?'шлюз':'дверь'):'люк'),f:()=>{if(!d.open&&!canOpen(p,d)){toast('Доступ запрещён: нужна ключ-карта '+LOCKN[d.lock]);sfx('deny');d.deny=1.2;return}if(!setDoor(d,!d.open))toast('Проход занят — закрыть нельзя')}})}
+ for(const d of S.dev){const q=boxDist(p,d.px,d.py-24);if(q<26&&d.r===p.room)L.push({d:q+2,lab:DN[d.k],f:()=>openCon(d)})}
+ for(const b of S.boxes){const q=boxDist(p,b.px,b.py);if(q<26&&b.r===p.room)L.push({d:q+1,lab:b.n,f:()=>openCon(b)})}
+ for(const it of S.items){const q=hyp(it.x-p.x,it.y-p.y);if(q<34)L.push({d:q-6,lab:'Взять: '+IT[it.it.k].s,f:()=>{if(give(p,it.it)){S.items.splice(S.items.indexOf(it),1);invDirty=1;sfx('pick')}else toast('Инвентарь полон')}})}
+ if(p.drag)L.push({d:-1,lab:'Отпустить '+p.drag.name,f:()=>{p.drag.dragBy=null;p.drag=null}});
+ else for(const c of S.crew)if(c!==p&&c.uncon&&!c.dead&&!c.out&&hyp(c.x-p.x,c.y-p.y)<36)L.push({d:hyp(c.x-p.x,c.y-p.y),lab:'Тащить '+c.name,f:()=>{p.drag=c;c.dragBy=p}});
+ return L.sort((a,b)=>a.d-b.d)}
+let curT=null;
+function useBtn(){if(S&&S.onSt&&ST){if(!$('station').hidden||!$('wmap').hidden)return;const t=stationTarget();if(t)t.f();return}if(!S||state!=='play')return;if(S.gun){exitGun();return}if(S.helm){exitHelm();return}if(!$('sheet').hidden&&S.con){closeAll();return}const t=targets()[0];if(t){t.f();invDirty=1}}
+
+/* ----- инвентарь ----- */
+let invDirty=1,drag=null,ptr=0;
+function cont(){return S.con&&S.con.cont}
+function gS(id){const p=S.P,n=+id.slice(1);switch(id[0]){case'b':return p.belt[n];case'g':return p.bag[n];case's':return id==='su'?p.suit:null;case't':return p.suit&&p.suit.tank||null;case'c':return cont()?cont().items[n]||null:null}}
+function sS(id,it){const p=S.P,n=+id.slice(1);switch(id[0]){case'b':p.belt[n]=it;break;case'g':p.bag[n]=it;break;case's':p.suit=it;break;case't':if(p.suit)p.suit.tank=it;break;
+ case'c':{const a=cont().items;if(!it){if(n<a.length)a.splice(n,1)}else if(n<a.length)a[n]=it;else a.push(it);break}}}
+function acc(id,it){if(!it)return true;if(id==='su')return it.k==='suit'&&!S.P.out;if(id==='tk')return it.k==='tank'&&!!S.P.suit;if(id[0]==='c'){const c=cont();return!!c&&(!c.acc||c.acc.includes(it.k))}return true}
+function moveItem(a,b){if(a===b)return;const A=gS(a),B=gS(b);if(!A)return;
+ if((a==='su'||b==='su')&&S.P.out){toast('Снаружи скафандр не снять');return}
+ if(B){
+  if(A.k==='tank'&&B.k==='suit'){const o=B.tank||null;B.tank=A;sS(a,o);toast('Баллон вставлен в скафандр');return}
+  if(A.k==='fuel'&&B.k==='weld'){const m=Math.min(A.v,100-B.v);B.v+=m;A.v-=m;if(A.v<=0)sS(a,null);toast('Сварка заправлена: '+Math.round(B.v)+'%');return}
+  if(A.k==='shells'&&B.k==='shotgun'){const m=Math.min(A.n,6-B.v);B.v+=m;A.n-=m;if(A.n<=0)sS(a,null);toast('Дробовик заряжен: '+B.v+'/6');return}
+  if(A.k==='spear'&&B.k==='harp'){const m=Math.min(A.n,6-B.v);B.v+=m;A.n-=m;if(A.n<=0)sS(a,null);toast('Ружьё заряжено: '+B.v+'/6');return}
+  if(A.k===B.k&&IT[A.k].st&&B.n<IT[A.k].st){const m=Math.min(A.n,IT[A.k].st-B.n);B.n+=m;A.n-=m;if(A.n<=0)sS(a,null);return}}
+ if(b[0]==='c'&&!B){const c=cont();if(a[0]!=='c'&&c.items.length>=c.n){toast('Здесь нет места');return}}
+ if(!acc(b,A)){toast(b==='tk'?'Сюда — только баллон O₂ (и нужен надетый скафандр)':b==='su'?'Сюда — только скафандр':'Сюда это не положить');return}
+ if(!acc(a,B)){toast('Нельзя поменять местами');return}
+ if(a[0]==='c'&&b[0]==='c'){const x=cont().items,i=+a.slice(1),j=Math.min(+b.slice(1),x.length-1);const t=x[i];x[i]=x[j];x[j]=t;return}
+ if(a[0]==='c'){sS(b,A);sS(a,B);return}
+ sS(a,B);sS(b,A)}
+function dropFloor(id){const it=gS(id);if(!it)return;const p=S.P;if(id==='su'&&p.out)return;sS(id,null);
+ if(p.out){toast(IT[it.k].s+' унесло течением');return}S.items.push({it,x:p.x+p.face*14,y:p.y-12,vx:p.face*70,vy:-80});toast('Выброшено: '+IT[it.k].s)}
+function quick(id){// быстрый перенос при открытом контейнере
+ const it=gS(id);if(!it)return;const c=cont();
+ if(id[0]==='c'){if(give(S.P,it))c.items.splice(+id.slice(1),1);else toast('Инвентарь полон');return}
+ if(c&&(!c.acc||c.acc.includes(it.k))&&c.items.length<c.n){sS(id,null);c.items.push(it);return}
+ return showInfo(id)}
+function slotHTML(id,cls){const it=gS(id),p=S.P;let s='',v='';
+ if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug'].includes(it.k))v=Math.round(it.v)+'%';
+  const low=['weld','ext','tank','fuel','rod','harp','ammo'].includes(it.k)&&it.v<=(it.k==='harp'||it.k==='ammo'?0:15);
+  s=`<img src="${ICONURL[it.k]}" alt=""><small class="${low?'lo':''}">${esc(v)}</small>`}
+ const sel=id[0]==='b'&&p.hand===+id[1]?' sel':'';
+ return`<button class="slot${sel} ${cls||''}" data-s="${id}" aria-label="${it?esc(IT[it.k].n):'пусто'}">${s}${id[0]==='b'?`<sup>${+id[1]+1}</sup>`:''}</button>`}
+function renderHot(){const h=$('hot').querySelector('.hs');h.innerHTML=[0,1,2,3].map(i=>slotHTML('b'+i)).join('')}
+function invHTML(){const p=S.P;let h='';const c=cont();
+ if(c){h+=`<div class="sec">${esc(S.con.k==='reactor'?'Гнёзда реактора':S.con.k==='turret'?'Снаряды орудия':S.con.k==='o2fill'?'Заправка баллонов':DN[S.con.k])} <small>${c.items.length}/${c.n}${c.acc?' · только: '+c.acc.map(k=>IT[k].s).join(', '):''}</small></div><div class="slots">`;for(let i=0;i<c.n;i++)h+=slotHTML('c'+i,'cs');h+='</div>'}
+ h+=`<div class="sec">Пояс (быстрый доступ)</div><div class="slots">${[0,1,2,3].map(i=>slotHTML('b'+i)).join('')}</div>`;
+ h+=`<div class="sec">Рюкзак</div><div class="slots">${[0,1,2,3,4,5,6,7].map(i=>slotHTML('g'+i)).join('')}</div>`;
+ h+=`<div class="sec">Снаряжение</div><div class="slots eq"><label>Скафандр${slotHTML('su','eqs')}</label><label>Баллон скафандра${slotHTML('tk','eqs')}</label></div>`;
+ h+=`<p class="note">${c?'Нажми на предмет — он перейдёт между контейнером и тобой. ':''}Перетаскивай предметы между ячейками. Баллон → на скафандр, горючее → на сварку, гарпуны → на ружьё. Перетащи за пределы панели — выбросить.</p>`;
+ return h}
+function renderInv(){const el=$('invb');if(el&&!drag&&!ptr)el.innerHTML=invHTML();renderHot();invDirty=0}
+// перетаскивание
+document.addEventListener('pointerdown',e=>{ptr++;const s=e.target.closest&&e.target.closest('.slot');if(!s||!S||state!=='play')return;e.preventDefault();drag={id:s.dataset.s,x:e.clientX,y:e.clientY,on:false,pid:e.pointerId}});
+document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pid)return;if(!drag.on&&hyp(e.clientX-drag.x,e.clientY-drag.y)>10&&gS(drag.id)){drag.on=true;const g=$('ghost');g.src=ICONURL[gS(drag.id).k];g.hidden=false}
+ if(drag.on){const g=$('ghost');g.style.transform=`translate(${e.clientX-28}px,${e.clientY-28}px)`;document.querySelectorAll('.slot.ov').forEach(x=>x.classList.remove('ov'));const t=document.elementFromPoint(e.clientX,e.clientY);const s=t&&t.closest('.slot');if(s)s.classList.add('ov')}});
+function pend(e){ptr=Math.max(0,ptr-1);if(!drag||e.pointerId!==drag.pid)return;const d=drag;drag=null;$('ghost').hidden=true;document.querySelectorAll('.slot.ov').forEach(x=>x.classList.remove('ov'));
+ if(d.on){const t=document.elementFromPoint(e.clientX,e.clientY),s=t&&t.closest('.slot');if(s)moveItem(d.id,s.dataset.s);else if(!(t&&t.closest('#sheet,#hot,#info')))dropFloor(d.id)}
+ else if(e.type==='pointerup')tapSlot(d.id);
+ invDirty=1;renderInv()}
+document.addEventListener('pointerup',pend);document.addEventListener('pointercancel',pend);
+function tapSlot(id){const p=S.P;if(cont()&&!$('sheet').hidden)return quick(id);
+ if(id[0]==='b'){const i=+id[1];if(p.hand!==i){p.hand=i;const it=p.belt[i];if(it)toast('В руке: '+IT[it.k].s);invDirty=1;return}}
+ showInfo(id)}
+function showInfo(id){const it=gS(id),el=$('info');if(!it){el.hidden=true;return}const p=S.P,I=IT[it.k];
+ let st='';if(it.k==='suit')st='Баллон: '+(it.tank?Math.round(it.tank.v)+'%':'нет');else if(I.st)st='Количество: '+it.n;else if(it.k==='harp')st='Заряжено: '+it.v+'/6';else if(it.k==='ammo')st='Снарядов: '+it.v;else if(['weld','ext','tank','fuel','rod','baton','jug'].includes(it.k))st='Заполнено: '+Math.round(it.v)+'%';
+ const bt=[];if(id[0]!=='b')bt.push(['hand','В руку']);if(it.k==='suit'&&id!=='su')bt.push(['wear','Надеть']);if(id==='su')bt.push(['unwear','Снять']);if(it.k==='med'||it.k==='band')bt.push(['heal','Применить']);bt.push(['drop','Выбросить']);bt.push(['x','Закрыть']);
+ el.innerHTML=`<div class="ih"><img src="${ICONURL[it.k]}" alt=""><div><b>${esc(I.n)}</b><small>${esc(st)}</small></div></div><p>${esc(I.d)}</p><div class="row">${bt.map(b=>`<button data-i="${b[0]}">${b[1]}</button>`).join('')}</div>`;el.hidden=false;el.dataset.s=id}
+$('info').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=$('info').dataset.s,p=S.P,a=b.dataset.i;
+ if(a==='hand'){const it=gS(id);let j=p.belt.findIndex(s=>!s);if(j<0)j=p.hand;moveItem(id,'b'+j);p.hand=j}
+ if(a==='wear'){const it=gS(id);if(p.out){toast('Снаружи нельзя');return}const o=p.suit;p.suit=it;sS(id,o)}
+ if(a==='unwear')unwear(p);
+ if(a==='heal'){let j=p.belt.findIndex(s=>!s);if(id[0]!=='b'){if(j<0)j=p.hand;moveItem(id,'b'+j)}else j=+id[1];p.hand=j;action(p,0)}
+ if(a==='drop')dropFloor(id);
+ $('info').hidden=true;invDirty=1;renderInv()});
+
+/* ----- пульты ----- */
+let conT=0;
+function openInv(){if(!S||state!=='play')return;closeAll();S.con=null;$('sheet').hidden=false;$('sh').innerHTML=`<div class="ch"><h2>Инвентарь</h2><button data-a="x" aria-label="Закрыть">✕</button></div><div id="invb"></div>`;renderInv()}
+function openCon(d){closeAll();S.con=d;const sh=$('sh');$('sheet').hidden=false;
+ const name=d.k==='box'?d.n:DN[d.k];let h=`<div class="ch"><h2>${esc(name)}</h2><button data-a="x" aria-label="Закрыть">✕</button></div>`;
+ if(d.tool)h+=`<div class="gau"><span>Состояние</span><s><i id="gc"></i></s><span class="num" id="gcv"></span></div><p class="note" id="rh"></p>`;
+ switch(d.k){
+  case'nav':if(S.docked)h+=`<button class="big" data-a="undock">⚓ Отстыковаться и отплыть</button><p class="note">${RUN&&SAVE?'Курс: <b>'+esc(SAVE.map.nodes[RUN.dest].name)+'</b> · '+BIO[RUN.b[1]].n:'Курс не проложен — открой карту маршрутов: в диспетчерской или у шлюза станции.'}</p>`;h+=`<div class="navp"><div class="lev" id="lthr" data-k="thr"><span>Тяга</span><div class="tr"><b class="kn"></b></div><em id="vthr"></em></div>
+   <canvas id="son" width="460" height="460"></canvas>
+   <div class="lev" id="ldvy" data-k="dvy"><span>Глубина</span><div class="tr"><b class="kn"></b><i class="mk">▲ всплыть</i><i class="mk b">▼ погрузиться</i></div><em id="vdvy"></em></div></div>
+   <button class="big" data-a="helm">🕹 Встать за штурвал</button>
+   <p class="note">Веди пальцем по сонару: вправо — вперёд, вверх/вниз — глубина. Или двигай рычаги.</p>
+   <div class="row"><button data-a="auto" id="bauto">Автопилот</button><button data-a="ping">Пинг сонара</button><button data-a="zap" title="Электроразряд по корпусу — сбивает присосавшихся тварей">⚡ Разряд</button><button data-a="stop">Стоп</button></div>
+   <div class="row trim"><span>Дифферент:</span><button data-a="tr" data-v="1" id="tr1">Нос ▲</button><button data-a="tr" data-v="0" id="tr0">Авто</button><button data-a="tr" data-v="-1" id="tr-1">Нос ▼</button></div>
+   <div id="misl" class="note"></div>
+   <div class="gau"><span>До станции</span><s><i id="gdist"></i></s><span class="num" id="vdist"></span></div>
+   <div class="gau"><span>Дифферент</span><s><i id="gpitch"></i></s><span class="num" id="vpitch"></span></div>
+   <div class="gau"><span>Балласт</span><s><i id="gbal"></i></s><span class="num" id="vbal"></span></div>`;break;
+  case'reactor':h+=`<div class="gau"><span>Выход / нагрузка</span><s><i id="gout"></i><u id="gload"></u></s><span class="num" id="vout"></span></div>
+   <div class="gau"><span>Температура</span><s><i id="gtemp"></i></s><span class="num" id="vtemp"></span></div>
+   <div class="gau"><span>Сеть</span><s><i id="gpw"></i></s><span class="num" id="vpw"></span></div>
+   <label>Мощность реактора: <b id="vset"></b></label><input type="range" id="rset" min="0" max="100" step="1">
+   <div class="row"><button data-a="autoR" id="bautoR">Автоматика</button><button data-a="scram">Аварийно заглушить</button></div>
+   <p class="note">Держи выход чуть выше нагрузки. Большой избыток сжигает щиты (перенапряжение), недостаток — всё гаснет. Перегрев выше 115° — пожар.</p><div id="invb"></div>`;break;
+  case'box':h+=`<button class="big main" data-a="main" id="bmain">Рубильник</button><p class="note" id="bxs"></p><div class="sec">Проводка щита</div><div id="wires"></div><div class="sec">Автоматы приборов</div><div id="brk"></div><p class="note">Сгоревший провод меняется на новый: провод в инвентаре + отвёртка. Под напряжением бьёт током — особенно не-инженера. Безопасно: выключи рубильник щита (свет и приборы щита погаснут) или заглуши реактор.</p>`;break;
+  case'bat':h+=`<div class="gau"><span>Заряд</span><s><i id="gch"></i></s><span class="num" id="vch"></span></div><label>Скорость зарядки: <b id="vrate"></b></label><input type="range" id="rrate" min="0" max="30" step="1"><p class="note">Аккумулятор отдаёт ток, когда реактора не хватает.</p>`;break;
+  case'airlock':h+=`<div class="gau"><span>Вода в шлюзе</span><s><i id="gaw"></i></s><span class="num" id="vaw"></span></div>
+   <div class="row"><button data-a="drain" id="bdrain">Откачка</button><button data-a="outer" id="bouter">Наружная дверь</button><button data-a="inner" id="binner">Внутренняя дверь</button></div>
+   <p class="note">Порядок выхода: надеть скафандр с баллоном → закрыть внутреннюю дверь → открыть наружную. Обратно: закрыть наружную → откачать → открыть внутреннюю.</p>`;break;
+  case'pump':h+=`<div class="row"><button data-a="pump" id="bpump">Насосы</button></div><p class="note">Откачивает только отсеки, где есть сливные решётки (трубы от этого насоса): ${d.serve.map(i=>esc(ROOMS[i].n)).join(', ')}. Из отсеков без решёток воду надо спустить через открытую дверь к соседнему отсеку с насосом.</p><div id="rlev"></div>`;break;
+  case'o2':h+=`<div class="row"><button data-a="o2" id="bo2">Генератор</button><button data-a="vent" id="bvent">Вытяжка</button></div><p class="note">Вытяжка убирает дым из всех отсеков (+6 ед. тока).</p><div id="rlev"></div>`;break;
+  case'engine':h+=`<div class="gau"><span>Тяга</span><s><i id="gthr"></i></s><span class="num" id="vthr2"></span></div><p class="note">Изнашивается от работы. Чинится гаечным ключом.</p>`;break;
+  case'turret':h+=`<p class="note"><b>${esc(S.turs[d.ti].n)}</b>. Каждое орудие наводится отдельно со своего пульта.</p><div class="gau"><span>Заряд</span><s><i id="gtch"></i></s><span class="num" id="vtch"></span></div><div class="gau"><span>Снарядов</span><s><i id="gam"></i></s><span class="num" id="vam"></span></div><button class="big" data-a="gun">Встать за орудие</button><div id="invb"></div>`;break;
+  case'balA':case'balB':h+=`<div class="gau"><span>Бак</span><s><i id="gbt"></i></s><span class="num" id="vbt"></span></div><div class="row"><button data-a="bm0" id="bm0">По рулю (авто)</button><button data-a="bm1" id="bm1">Вручную</button></div>
+   <label>Корма — заполнить до: <b id="vbs0"></b></label><input type="range" id="bs0" min="0" max="100" step="5">
+   <label>Нос — заполнить до: <b id="vbs1"></b></label><input type="range" id="bs1" min="0" max="100" step="5">
+   <p class="note">Больше воды в баках — лодка тяжелее и погружается, меньше — всплывает. Разница между кормой и носом наклоняет лодку. Насос стоит прямо в баке и качает забортную воду через днище.</p>`;break;
+  case'bilge':h+=`<div class="gau"><span>Цистерна</span><s><i id="gbil"></i></s><span class="num" id="vbil"></span></div><button class="big" data-a="dump" id="bdump">Сброс за борт</button><p class="note">Открой сливной клапан отсека — вода плавно стекает по трубам в цистерну. Когда цистерна наполнится, быстро сбрось её за борт (нужен ток). Клапан можно открыть и прямо на полу отсека (красный вентиль).</p><div class="row"><button data-a="vall" data-v="1">Открыть все</button><button data-a="vall" data-v="0">Закрыть все</button></div><div id="vlist"></div>`;break;
+  case'firectl':h+=`<p class="note">Центральный пульт: управление любым орудием, переключение ◀ ▶.</p><div id="fcl"></div><button class="big" data-a="fcgo">🎯 Управлять орудиями</button>`;break;
+  case'magazine':h+=`<p class="note">Боекомплект кормит все орудия по трубам, когда в их пультах кончаются снаряды. Заполняй ящиками со склада боеприпасов (люк над арсеналом).</p><div class="gau"><span>Снарядов</span><s><i id="gmg"></i></s><span class="num" id="vmg"></span></div><div id="invb"></div>`;break;
+  case'fab':h+=`<div class="gau"><span id="fjob">Свободен</span><s><i id="gfab"></i></s><span class="num" id="vfab"></span></div><div class="grid">${REC.map(r=>`<button data-a="fab" data-k="${r[0]}"><img src="${ICONURL[r[0]]}" alt="" style="width:26px;height:26px;display:block;margin:0 auto">${esc(IT[r[0]].s)}${r[1]>1?' ×'+r[1]:''}<br><small>${r[2]} с</small></button>`).join('')}</div><p class="note">Работает от тока (22 ед.). Готовое появляется в лотке ниже.</p><div id="invb"></div>`;break;
+  default:if(d.cont)h+=`<div id="invb"></div>`}
+ sh.innerHTML=h;conT=0;
+ const rs=$('rset');if(rs){rs.value=S.sub.set;rs.oninput=()=>{S.sub.set=+rs.value;S.sub.autoR=false}}
+ const rr_=$('rrate');if(rr_){rr_.value=d.rate;rr_.oninput=()=>{d.rate=+rr_.value}}
+ if(d.k==='nav')navInit();
+ for(const k of[0,1]){const sl=$('bs'+k);if(sl){sl.value=S.sub.balSet[k]*100;sl.oninput=()=>{S.sub.balSet[k]=sl.value/100;S.sub.balMan=true}}}
+ if(d.k==='box'){$('wires').innerHTML=d.wires.map((w,k)=>`<div class="wire" data-w="${k}"><i class="wc"></i><span>${esc(WN(d,w))}</span><s><b></b></s><button data-a="rew" data-w="${k}">Заменить</button></div>`).join('');$('brk').innerHTML=S.dev.filter(x=>x.box===d.i).map(x=>`<button class="brk" data-a="brk" data-d="${S.dev.indexOf(x)}"><span>${esc(DN[x.k])}</span><em></em><i></i></button>`).join('')}
+ renderInv();updCon(true)}
+$('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,d=S.con,sub=S.sub;
+ if(a==='x')return closeAll();if(HPC)return;
+ if(a==='auto'){sub.auto=!sub.auto;if(sub.auto&&!ok(d))toast('Пульт не работает')}
+ if(a==='ping'){if(ok(d)){doPing()}else toast('Нет питания')}
+ if(a==='zap'){if(ok(d))hullZap();else toast('Нет питания')}
+ if(a==='stop'){sub.thr=0;sub.dvy=0;sub.auto=false}
+ if(a==='autoR')sub.autoR=!sub.autoR;
+ if(a==='tr')sub.trimSet=+b.dataset.v;
+ if(a==='bm0')sub.balMan=false;if(a==='bm1'){sub.balMan=true;sub.balSet=[S.rs[10].w/ROOMS[10].vol,S.rs[12].w/ROOMS[12].vol];for(const k of[0,1])$('bs'+k).value=sub.balSet[k]*100}
+ if(a==='undock'){closeAll();undock();return}
+ if(a==='dump'){S.bilge.dump=!S.bilge.dump;if(S.bilge.dump&&S.bilge.w<=0){S.bilge.dump=false;toast('Цистерна пуста')}}
+ if(a==='val'){const i=+b.dataset.i;S.bilge.val[i]=!S.bilge.val[i]}
+ if(a==='vall')ROOMS.forEach((r,i)=>{if(!r.bal)S.bilge.val[i]=b.dataset.v==='1'});
+ if(a==='fab'){if(d.job)toast('Фабрикатор занят');else{const r=REC.find(q=>q[0]===b.dataset.k);d.job={k:r[0],n:r[1],t:0,T:r[2]};toast('Изготовление: '+IT[r[0]].s)}}
+ if(a==='scram'){sub.set=0;sub.autoR=false;const r=$('rset');if(r)r.value=0}
+ if(a==='main'){d.main=!d.main;d.offBot=null;sfx('switch');toast(d.n+': рубильник '+(d.main?'включён':'выключен'))}
+ if(a==='rew'){if(d.cond<=0){toast('Сначала восстанови корпус щита');return}if(boxDist(S.P,d.px,d.py)>40){toast('Подойди к щиту');return}rewire(S.P,d,+b.dataset.w);invDirty=1}
+ if(a==='brk'){const x=S.dev[+b.dataset.d];x.on=!x.on;sfx('switch')}
+ if(a==='drain')d.drain=!d.drain;
+ if(a==='outer'){if(!ok(d)){toast('Пульт без питания');return}const o=S.doors[0];if(!o.open&&S.doors[1].open){toast('Сначала закрой внутреннюю дверь!');return}if(!setDoor(o,!o.open))toast('Проход занят')}
+ if(a==='inner'){const o=S.doors[1];if(!o.open&&S.doors[0].open){toast('Сначала закрой наружную дверь!');return}if(!setDoor(o,!o.open))toast('Проход занят')}
+ if(a==='vent')d.vent=d.vent===false;
+ if(a==='pump')d.on=!d.on;if(a==='o2')d.on=!d.on;
+ if(a==='gun')enterGun();
+ if(a==='fcgo'){S.con={ti:0,k:'turret',dev:S.turs[0].dev};const d0=S.turs[0].dev;closeAll();S.gi=0;S.gun=true;$('gun').hidden=false;document.body.classList.add('gm')}
+ if(a==='helm')enterHelm();
+ updCon(true)});
+function g(id,v,txt,col){const e=$(id);if(e){e.style.width=clamp(v,0,1)*100+'%';if(col)e.style.background=col}const t=$(id.replace(/^g/,'v'));if(t&&txt!==undefined)t.textContent=txt}
+function updCon(force){const d=S.con;if(!d||$('sheet').hidden)return;const sub=S.sub;
+ if(d.tool){g('gc',d.cond/100,Math.round(d.cond)+'%',d.cond<30?'#ff4f4f':d.cond<70?'#e0a940':'#4fd1c5');$('gcv').textContent=Math.round(d.cond)+'%';
+  const pw=d.box===undefined||d.k==='box'?'':!powered(d)?' Нет тока — проверь '+(d.box>=0?S.boxes[d.box].n:'реактор')+'.':'';
+  $('rh').textContent=(d.cond<100?'Ремонт: '+(d.tool==='e'?'отвёртка':'гаечный ключ')+' в руке + «Действие».':'Исправен.')+(d.k!=='box'&&subm(d)?' Затоплен!':'')+pw}
+ switch(d.k){
+  case'nav':$('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.title)+(m.st==='ok'?' ✔':'')).join(' · '):'';g('gdist',(sub.x+SCX)/S.L,Math.round(Math.max(0,S.L-sub.x-SCX)/16)+' м');g('gpitch',.5+sub.p*2.5,(sub.p*57.3).toFixed(1)+'°',Math.abs(sub.p)>.1?'#ff4f4f':'#4fd1c5');
+   const bf=(S.rs[10].w+S.rs[12].w)/(ROOMS[10].vol+ROOMS[12].vol);g('gbal',bf,Math.round(bf*100)+'%');
+   $('bauto').classList.toggle('on',sub.auto);[-1,0,1].forEach(v=>$('tr'+v).classList.toggle('on',(sub.trimSet||0)===v));levSet('lthr',-sub.thr);levSet('ldvy',sub.dvy);$('vthr').textContent=Math.round(sub.thr*100)+'%';$('vdvy').textContent=sub.dvy<-.05?'вверх':sub.dvy>.05?'вниз':'держать';break;
+  case'reactor':{const mx=150;g('gout',sub.out/mx,Math.round(sub.out)+' / '+Math.round(sub.load));$('gload').style.left=clamp(sub.load/mx,0,1)*100+'%';
+   g('gtemp',(sub.temp-30)/150,Math.round(sub.temp)+'°',sub.temp>110?'#ff4f4f':sub.temp>85?'#e0a940':'#4fd1c5');g('gpw',sub.pw,Math.round(sub.pw*100)+'%',sub.pw<.7?'#ff4f4f':'#4fd1c5');
+   $('vset').textContent=Math.round(sub.set)+(sub.autoR?' (автоматика)':'');if(force)$('rset').value=sub.set;$('bautoR').classList.toggle('on',sub.autoR);break}
+  case'box':{const live=boxLive(d)&&S.sub.out>1;$('bmain').textContent='Рубильник: '+(d.main?'ВКЛ — щит под током':'ВЫКЛ — обесточен');$('bmain').classList.toggle('on',d.main);
+   $('bxs').innerHTML=d.cond<=0?'<b style="color:#ff6b6b">Корпус щита сгорел!</b> Отвёртка + провод.':d.wet?'<b style="color:#ff6b6b">Щит в воде — короткое замыкание!</b>':live?'<span style="color:#ffcf6a">⚡ Под напряжением — нагрузка '+Math.round(S.dev.filter(x=>x.box===d.i).reduce((a,x)=>a+x.need,0)+(d.lights||0))+' ед.</span>':'<span style="color:#6effb0">Обесточен — работать безопасно</span>';
+   document.querySelectorAll('.wire').forEach(e=>{const w=d.wires[+e.dataset.w];const st=w.hp<=0?'#3a1a1a':w.hp<35?'#ff9a3a':w.hp<100?'#e0d040':'#6effb0';e.querySelector('.wc').style.background=st;e.querySelector('b').style.width=w.hp+'%';e.querySelector('b').style.background=st;e.querySelector('button').disabled=w.hp>=100;e.classList.toggle('dead',w.hp<=0)});
+   document.querySelectorAll('.brk').forEach(b=>{const x=S.dev[+b.dataset.d];b.classList.toggle('on',x.on);b.querySelector('em').textContent=x.on?(x.need>0?Math.round(x.need)+' ед.':'вкл'):'выкл';b.querySelector('i').textContent=x.cond<100?Math.round(x.cond)+'%':''});break}
+  case'bat':g('gch',d.charge/100,Math.round(d.charge)+'%');$('vrate').textContent=d.rate;break;
+  case'airlock':g('gaw',S.rs[0].w/ROOMS[0].vol,Math.round(S.rs[0].w/ROOMS[0].vol*100)+'%');$('bdrain').classList.toggle('on',d.drain);$('bouter').classList.toggle('on',S.doors[0].open);$('binner').classList.toggle('on',S.doors[1].open);
+   $('bouter').textContent='Наружная: '+(S.doors[0].open?'открыта':'закрыта');$('binner').textContent='Внутренняя: '+(S.doors[1].open?'открыта':'закрыта');break;
+  case'pump':case'o2':if(d.k==='o2'){$('bvent').classList.toggle('on',d.vent!==false);$('bvent').textContent='Вытяжка: '+(d.vent!==false?'ВКЛ':'ВЫКЛ')}$(d.k==='pump'?'bpump':'bo2').classList.toggle('on',d.on);$(d.k==='pump'?'bpump':'bo2').textContent=(d.k==='pump'?'Насосы: ':'Генератор: ')+(d.on?'ВКЛ':'ВЫКЛ');
+   $('rlev').innerHTML=ROOMS.map((r,i)=>r.bal||(d.k==='pump'&&!d.serve.includes(i))?'':`<div class="gau"><span>${esc(r.n)}</span><s><i style="width:${d.k==='pump'?lvlT(i)/r.ht*100:S.rs[i].o2}%;background:${d.k==='pump'?'#4a9cff':S.rs[i].o2<30?'#ff4f4f':'#4fd1c5'}"></i></s><span class="num">${d.k==='pump'?Math.round(lvlT(i)/r.ht*100)+'% воды':Math.round(S.rs[i].o2)+'% O₂'}</span></div>`).join('');break;
+  case'engine':g('gthr',Math.abs(sub.thr),Math.round(sub.thr*100)+'%');$('vthr2').textContent=Math.round(sub.thr*100)+'%';break;
+  case'turret':{const tu=S.turs[d.ti];g('gtch',tu.ch,Math.round(tu.ch*100)+'%');g('gam',turRounds(tu)/20,turRounds(tu)+'');break}
+  case'balA':case'balB':{const i=d.k==='balA'?10:12;g('gbt',S.rs[i].w/ROOMS[i].vol,Math.round(S.rs[i].w/ROOMS[i].vol*100)+'%'+(d.mv?(d.dir>0?' ▲':' ▼'):''));$('bm0').classList.toggle('on',!sub.balMan);$('bm1').classList.toggle('on',sub.balMan);for(const k of[0,1])$('vbs'+k).textContent=sub.balMan?Math.round(sub.balSet[k]*100)+'%':'авто';break}
+  case'bilge':{const B=S.bilge;g('gbil',B.w/B.cap,Math.round(B.w/B.cap*100)+'%',B.w>B.cap*.8?'#ff4f4f':'#4a9cff');$('bdump').classList.toggle('on',B.dump);$('bdump').textContent=B.dump?'Сбрасываю… (нажми, чтобы остановить)':'Сброс за борт';
+   $('vlist').innerHTML=ROOMS.map((r,i)=>r.bal?'':`<button class="brk ${B.val[i]?'on':''}" data-a="val" data-i="${i}"><span>${esc(r.n)}</span><em>${B.val[i]?'открыт':'закрыт'}</em><i>${S.rs[i].w>.05?Math.round(lvlT(i)/r.ht*100)+'%':''}</i></button>`).join('');break}
+  case'firectl':$('fcl').innerHTML=S.turs.map(tu=>`<div class="gau"><span>${esc(tu.n)} · ${TTYPE[tu.type].n}</span><s><i style="width:${tu.ch*100}%;background:#ffb84a"></i></s><span class="num">${turRounds(tu)} сн.</span></div>`).join('');break;
+  case'magazine':g('gmg',magRounds()/100,magRounds()+'');break;
+  case'fab':{const j=d.job;$('fjob').textContent=j?IT[j.k].s:'Свободен';g('gfab',j?j.t/j.T:0,j?Math.round(j.t/j.T*100)+'%':'—');break}}
+ if(d.k==='nav')drawSonar()}
+/* рычаги и сонар */
+function levSet(id,v){const e=$(id);if(!e)return;const tr=e.querySelector('.tr'),k=e.querySelector('.kn');k.style.top=(clamp(v,-1,1)*.5+.5)*(tr.clientHeight-28)+'px'}
+function navInit(){
+ document.querySelectorAll('.lev').forEach(l=>{const tr=l.querySelector('.tr');const set=e=>{const r=tr.getBoundingClientRect(),v=clamp((e.clientY-r.top-14)/(r.height-28)*2-1,-1,1),q=Math.abs(v)<.08?0:v;S.sub.auto=false;if(l.dataset.k==='thr')S.sub.thr=-q;else S.sub.dvy=q;updCon()};
+  tr.addEventListener('pointerdown',e=>{tr.setPointerCapture(e.pointerId);set(e)});tr.addEventListener('pointermove',e=>{if(tr.hasPointerCapture(e.pointerId))set(e)})});
+ const c=$('son');const st=e=>{const r=c.getBoundingClientRect(),dx=(e.clientX-r.left)/r.width*2-1,dy=(e.clientY-r.top)/r.height*2-1;S.sub.auto=false;S.sub.thr=clamp(dx*1.4,-1,1);S.sub.dvy=clamp(dy*1.4,-1,1);if(Math.abs(S.sub.dvy)<.08)S.sub.dvy=0;updCon()};
+ c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);st(e)});c.addEventListener('pointermove',e=>{if(c.hasPointerCapture(e.pointerId))st(e)})}
+function drawSonar(cc){const c=cc||$('son');if(!c)return;const g=c.getContext('2d'),w=c.width,R=w/2,sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,rng=2600*(1+.3*UP('sonar')),sc=R/rng,on=ok(S.D.nav);
+ g.setTransform(1,0,0,1,0,0);g.fillStyle='#021c14';g.fillRect(0,0,w,w);g.save();g.beginPath();g.arc(R,R,R-2,0,7);g.clip();
+ if(!on){g.fillStyle='#3a1010';g.font='700 28px Oswald';g.textAlign='center';g.fillText('НЕТ ПИТАНИЯ',R,R);g.restore();return}
+ g.strokeStyle='rgba(110,255,176,.15)';g.lineWidth=1;for(let k=1;k<=4;k++){g.beginPath();g.arc(R,R,R*k/4,0,7);g.stroke()}g.beginPath();g.moveTo(0,R);g.lineTo(w,R);g.moveTo(R,0);g.lineTo(R,w);g.stroke();
+ for(const A of[S.ter.C,S.ter.F]){g.beginPath();for(let x=-rng;x<=rng;x+=60){const y=(tAt(A,cx+x)-cy)*sc+R;x===-rng?g.moveTo(R+x*sc,y):g.lineTo(R+x*sc,y)}g.lineTo(R+rng*sc,A===S.ter.C?0:w);g.lineTo(0,A===S.ter.C?0:w);g.closePath();g.fillStyle='rgba(110,255,176,.22)';g.fill();g.strokeStyle='#6effb0';g.lineWidth=2;g.stroke()}
+ const pa=S.t-sub.ping;if(pa<1.4){g.strokeStyle=`rgba(110,255,176,${1-pa/1.4})`;g.lineWidth=3;g.beginPath();g.arc(R,R,pa/1.4*R,0,7);g.stroke()}
+ const a=S.t*1.5;g.fillStyle='rgba(110,255,176,.12)';g.beginPath();g.moveTo(R,R);g.arc(R,R,R,a,a+.5);g.fill();
+ for(const m of S.mons){const dx=m.x-cx,dy=m.y-cy,d=hyp(dx,dy);if(d>rng)continue;if(pa>6+3*UP('sonar')&&d>800)continue;const big=m.t==='levi';g.fillStyle=big?'#ff5a5a':'#ffb84a';g.beginPath();g.arc(R+dx*sc,R+dy*sc,big?9:5,0,7);g.fill()}
+ for(const mk_ of[...campMarkers(),...worldMarkers()]){const dx=mk_.x-cx,dy=mk_.y-cy,d=hyp(dx,dy),q=Math.min(1,(R-14)/(d*sc||1)),px=R+dx*sc*q,py=R+dy*sc*q;g.fillStyle=mk_.c;g.globalAlpha=.6+.4*Math.sin(S.t*5);g.beginPath();g.arc(px,py,9,0,7);g.fill();g.globalAlpha=1;g.font='700 18px Inter';g.textAlign='center';g.fillText(mk_.lab+(d>rng?' '+Math.round(d/16)+'м':''),px,py-14)}
+ if(S.L-cx<rng){g.fillStyle='#ffe9a8';g.fillRect(R+(S.L+200-cx)*sc-6,R-6,12,12)}else{g.fillStyle='#ffe9a8';g.font='700 20px Inter';g.textAlign='right';g.fillText('станция →',w-14,R-10)}
+ g.save();g.translate(R,R);g.rotate(sub.p);g.fillStyle='#e6f4f1';g.beginPath();g.roundRect(-NOSE*sc/2,-GH*T*sc/2,NOSE*sc,GH*T*sc,4);g.fill();g.restore();
+ g.strokeStyle='#e0a940';g.lineWidth=3;g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.thr*R*.6,R+sub.dvy*R*.6);g.stroke();g.fillStyle='#e0a940';g.beginPath();g.arc(R+sub.thr*R*.6,R+sub.dvy*R*.6,8,0,7);g.fill();
+ g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.vx*2*sc*6,R+sub.vy*2*sc*6);g.stroke();
+ g.restore()}
+
+/* ----- орудия ----- */
+function enterHelm(){const d=S.con;if(!ok(d))toast('Пульт не работает — нет питания');closeAll();S.helm=true;$('helm').hidden=false;document.body.classList.add('hm');S.sub.holdY=S.sub.y}
+function exitHelm(){S.helm=false;$('helm').hidden=true;document.body.classList.remove('hm')}
+$('hx').addEventListener('click',exitHelm);
+$('hauto').addEventListener('click',()=>{S.sub.auto=!S.sub.auto;if(S.sub.auto)S.sub.hold=false});
+$('hhold').addEventListener('click',()=>{S.sub.hold=!S.sub.hold;S.sub.holdY=S.sub.y;if(S.sub.hold)S.sub.auto=false});
+$('hping').addEventListener('click',()=>{if(ok(S.D.nav))doPing();else toast('Нет питания')});$('hzap').addEventListener('click',()=>{hullZap()});
+function helmHud(){const sub=S.sub;$('hinfo').innerHTML=`<span>Глубина ${Math.round(sub.depth)} м</span><span>Ход ${Math.round(sub.vx/16*3.6)}</span><span>Тяга ${Math.round(sub.thr*100)}%</span><span>Крен ${(sub.p*57.3).toFixed(0)}°</span><span>До станции ${Math.round(Math.max(0,S.L-sub.x-SCX)/16)} м</span>`;
+ $('hwarn').textContent=sub.warn||'';$('hauto').classList.toggle('on',sub.auto);$('hhold').classList.toggle('on',!!sub.hold);
+ drawSonar($('son2'))}
+function enterGun(){const d=S.con;if(!ok(d))toast('Пульт орудия не работает');closeAll();S.gi=d.ti;S.gun=true;$('gun').hidden=false;S.turs[S.gi].aim=null;document.body.classList.add('gm')}
+function exitGun(){if(S.gi>=0)S.turs[S.gi].trig=false;S.gun=false;$('gun').hidden=true;document.body.classList.remove('gm')}
+const fireB=$('fire');
+fireB.addEventListener('pointerdown',e=>{e.preventDefault();if(S.gun)S.turs[S.gi].trig=true;fireB.classList.add('hold')});
+const fu=()=>{if(S&&S.gi>=0)S.turs[S.gi].trig=false;fireB.classList.remove('hold')};fireB.addEventListener('pointerup',fu);fireB.addEventListener('pointercancel',fu);fireB.addEventListener('pointerleave',fu);
+$('gx').addEventListener('click',exitGun);
+function swTur(dv){const o=S.turs[S.gi];o.trig=false;o.man=null;S.gi=(S.gi+dv+S.turs.length)%S.turs.length;const n=S.turs[S.gi];n.aimT=null;n.aim=null;toast(n.n)}
+$('gprev').addEventListener('click',()=>swTur(-1));$('gnext').addEventListener('click',()=>swTur(1));
+function s2w(x,y){return[(x-W/2)/cam.z+cam.x,(y-H/2)/cam.z+cam.y]}
+cv.addEventListener('pointerdown',e=>{if(!S||state!=='play')return;
+ if(S.gun){cv.setPointerCapture(e.pointerId);S.turs[S.gi].aimT=s2w(e.clientX,e.clientY);return}
+ const[wx,wy]=s2w(e.clientX,e.clientY),[lx,ly]=W2L(wx,wy);
+ for(const c of S.crew)if(c.bot&&!c.pris&&!c.dead&&!c.out&&Math.abs(c.x-lx)<16&&ly<c.y+4&&ly>c.y-52){const sx=e.clientX,sy=e.clientY;clearTimeout(lpT);lpC=c;lpT=setTimeout(()=>{lpT=null;openRadial(c,sx,sy)},380);return}
+ const p=S.P,it=held(p);
+ if(it&&(it.k==='weld'||it.k==='ext'||it.k==='shotgun'&&!p.out||it.k==='harp'&&!p.out)&&!p.uncon&&!onDoor(lx,ly)){cv.setPointerCapture(e.pointerId);aimPid=e.pointerId;p.aim=[lx,ly];p.aimHold=true;p.act=true;p.face=Math.sign(lx-p.x)||p.face;return}
+ worldTap(lx,ly)});
+let aimPid=null,lpT=null,lpC=null;
+cv.addEventListener('pointerup',e=>{if(lpT){clearTimeout(lpT);lpT=null;if(lpC)openOrd(lpC)}});
+const RAD=[['follow','🚶','За мной'],['hold','✋','Стой'],['weld','🔥','Варить'],['fix','🔧','Чинить'],['fire','🧯','Тушить'],['heal','✚','Лечить'],['fight','⚔','В бой'],['','↺','По роли']];
+function openRadial(c,x,y){closeAll();const r=$('radial');r.dataset.c=c.id;const R=78,cx=clamp(x,R+30,innerWidth-R-30),cy=clamp(y,R+30,innerHeight-R-30);
+ r.innerHTML=`<div class="rc" style="left:${cx}px;top:${cy}px">${esc(c.name)}</div>`+RAD.map(([k,ic,n],i)=>{const a=-Math.PI/2+i*Math.PI*2/RAD.length;return`<button data-o="${k}" style="left:${cx+Math.cos(a)*R}px;top:${cy+Math.sin(a)*R}px" class="${(c.order||'')===k?'on':''}"><i>${ic}</i>${n}</button>`}).join('');r.hidden=false;try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}}
+function radialPick(o){const c=S.crew.find(q=>q.id===+$('radial').dataset.c);$('radial').hidden=true;if(!c)return;c.order=o||null;c.task=null;if(o==='hold'){c.holdR=S.P.room;c.holdX=S.P.x}say(c,{'':'Понял, по роли',follow:'Иду за тобой',hold:'Стою',weld:'Иду варить',fix:'Займусь ремонтом',fire:'Тушу!',heal:'Буду лечить',fight:'К бою!'}[o])}
+document.addEventListener('pointerup',e=>{const r=$('radial');if(r.hidden)return;const t=document.elementFromPoint(e.clientX,e.clientY),b=t&&t.closest('#radial button');if(b)radialPick(b.dataset.o)});
+document.addEventListener('pointerdown',e=>{const r=$('radial');if(!r.hidden&&!e.target.closest('#radial'))r.hidden=true},true);
+function onDoor(lx,ly){return S.doors.some(d=>lx>d.x*T-(d.v?6:2)&&lx<(d.x+1)*T+(d.v?6:2)&&ly>d.y0*T-(d.v?2:10)&&ly<(d.y1+1)*T+(d.v?2:10))}
+function aimEnd(e){if(e.pointerId!==aimPid||!S)return;aimPid=null;const p=S.P;p.aimHold=false;p.aim=null;if(!actB.classList.contains('hold'))p.act=false}
+cv.addEventListener('pointerup',aimEnd);cv.addEventListener('pointercancel',aimEnd);
+function worldTap(lx,ly){const p=S.P;if(p.dead||p.uncon)return;const far=()=>toast('Подойди ближе','far');
+ const reach=(x,y)=>p.out?hyp(L2W(p.x,p.y-20)[0]-L2W(x,y)[0],L2W(p.x,p.y-20)[1]-L2W(x,y)[1])<110:boxDist(p,x,y)<70;
+ for(const d of S.doors){const x0=d.x*T-(d.v?10:4),x1=(d.x+1)*T+(d.v?10:4),y0=d.y0*T-(d.v?4:12),y1=(d.y1+1)*T+(d.v?4:12);
+  if(lx>x0&&lx<x1&&ly>y0&&ly<y1){if(p.out&&!d.outer)return;if(!p.out&&d.outer&&p.room!==0)return far();if(!reach((d.x+.5)*T,(d.y0+d.y1+1)/2*T))return far();
+   if(!d.open&&!canOpen(p,d)){toast('Доступ запрещён: нужна ключ-карта '+LOCKN[d.lock]);sfx('deny');d.deny=1.2;return}if(!setDoor(d,!d.open))toast('Проход занят — закрыть нельзя');return}}
+ if(p.out)return;
+ for(let i=0;i<ROOMS.length;i++){const r=ROOMS[i];if(r.bal)continue;if(Math.abs(lx-(r.R-14))<14&&Math.abs(ly-(r.floor-6))<14){if(p.room!==i||!reach(r.R-14,r.floor-6))return far();S.bilge.val[i]=!S.bilge.val[i];sfx('click');toast('Сливной клапан: '+(S.bilge.val[i]?'открыт':'закрыт'));return}}
+ for(const d of S.dev)if(Math.abs(lx-d.px)<22&&ly<d.py+4&&ly>d.py-64){if(d.r!==p.room||!reach(d.px,d.py-24))return far();return openCon(d)}
+ for(const b of S.boxes)if(Math.abs(lx-b.px)<16&&Math.abs(ly-b.py)<20){if(b.r!==p.room||!reach(b.px,b.py))return far();return openCon(b)}
+ for(const it of S.items)if(hyp(lx-it.x,ly-it.y+9)<16){if(!reach(it.x,it.y-6))return far();if(give(p,it.it)){S.items.splice(S.items.indexOf(it),1);invDirty=1;toast('Взято: '+IT[it.it.k].s)}else toast('Инвентарь полон');return}}
+cv.addEventListener('pointermove',e=>{if(!S)return;if(S.gun&&cv.hasPointerCapture(e.pointerId))S.turs[S.gi].aimT=s2w(e.clientX,e.clientY);
+ if(e.pointerId===aimPid&&S.P.aimHold){const[wx,wy]=s2w(e.clientX,e.clientY),q=W2L(wx,wy);S.P.aim=q;S.P.face=Math.sign(q[0]-S.P.x)||S.P.face;if(held(S.P)&&held(S.P).k==='harp')S.P.act=true}});
+
+/* ----- приказы ----- */
+const ORDS=[[null,'По роли'],['follow','За мной'],['hold','Стой здесь'],['weld','Заваривать'],['fix','Чинить'],['fire','Тушить'],['heal','Лечить'],['fight','В бой'],['pump','Откачка и двери'],['suit','Надеть скафандр']];
+function affHTML(c){return affList(c)}
+function openOrd(c){closeAll();const o=$('ord');o.dataset.c=c.id;const af=affHTML(c);const xl=c.xp?Object.entries({w:'Сварка',r:'Ремонт',m:'Медицина',g:'Стрельба',f:'Бой'}).map(([k,n])=>{const l=lvOf(c,k);return l?n+' '+'★'.repeat(l):''}).filter(Boolean).join(' · '):'';o.innerHTML=`<h3>${esc(c.name)} · ${ROLES[c.role].n}</h3><p class="note">${esc(c.st||'')}${xl?'<br>'+xl:''}</p><p class="note" style="opacity:.6">Совет: долгое нажатие на бота — быстрое меню приказов</p>`+`<button data-o="hp">❤ Осмотреть и лечить</button>`+ORDS.map(([k,n])=>`<button data-o="${k||''}" class="${(c.order||null)===k?'on':''}">${n}</button>`).join('')+`<button data-o="x">Закрыть</button>`;o.hidden=false}
+$('ord').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=b.dataset.o;if(o==='hp'){const c=S.crew.find(q=>q.id===+$('ord').dataset.c);if(c){if(c.out!==S.P.out||hyp(c.x-S.P.x,c.y-S.P.y)>90){toast('Подойди ближе, чтобы осмотреть');return}openHealth(c)}return}if(o!=='x'){const c=S.crew.find(q=>q.id===+$('ord').dataset.c);c.order=o||null;c.task=null;if(o==='hold'){c.holdR=S.P.room;c.holdX=S.P.x}
+ say(c,{'':'Понял, по роли',follow:'Иду за тобой',hold:'Стою',weld:'Иду варить',fix:'Займусь ремонтом',fire:'Тушу!',heal:'Буду лечить',fight:'К бою!',pump:'Откачаю',suit:'Надеваю скафандр'}[o])}
+ $('ord').hidden=true});
+$('crew').addEventListener('click',e=>{const b=e.target.closest('.cm');if(!b||!S)return;const c=S.crew.find(q=>q.id===+b.dataset.c);if(c&&c.bot&&!c.dead)openOrd(c)});
+
+function goFS(){const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;const fail=()=>{const m='Это окно не даёт включить полный экран. Открой ссылку в Chrome/Safari и нажми «На весь экран» или «Добавить на главный экран».';if(S&&state==='play')toast(m);else alert_(m)};
+ if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+ if(!rq)return fail();try{const pr=rq.call(el,{navigationUI:'hide'});const lk=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}};if(pr&&pr.then)pr.then(lk).catch(fail);else lk()}catch(e){fail()}}
+function alert_(m){$('md').textContent=m}
+$('fs').addEventListener('click',goFS);
+const sndB=()=>{$('snd').textContent=sndOn?'🔊':'🔇'};$('snd').addEventListener('click',()=>{audioInit();setSnd(!sndOn);sndB()});sndB();
+$('hpbtn').addEventListener('click',()=>{if(S&&state==='play')openHealth(S.P)});
+$('crewt').addEventListener('click',()=>{const on=document.body.classList.toggle('nocrew');$('crewt').textContent=on?'Экипаж ▸':'Экипаж ▾'});
+if(innerHeight<500&&innerWidth>innerHeight){document.body.classList.add('nocrew');$('crewt').textContent='Экипаж ▸'}$('fs2').addEventListener('click',goFS);
+/* ----- меню здоровья ----- */
+let HPC=null,HPP='torso',hpT=0;
+function openHealth(c){closeAll();HPC=c;HPP=bestPart(c,'band')||bestPart(c,'splint')||bestPart(c,'med')||'torso';$('sheet').hidden=false;$('sh').innerHTML=`<div class="ch"><h2>Здоровье: ${esc(c===S.P?'ты':c.name)}</h2><button data-a="x" aria-label="Закрыть">✕</button></div><div id="hpb"></div>`;renderHealth()}
+function sevCol(v){return v<5?'#2f6a58':v<30?'#a8a030':v<60?'#d07a20':'#d03030'}
+function renderHealth(){const c=HPC,el=$('hpb');if(!c||!el)return;const a=c.aff,L=c.lb[HPP];
+ const part=(k,sh)=>{const v=partSev(c.lb[k]),Lk=c.lb[k];return`<g class="bp ${HPP===k?'sel':''}" data-p="${k}">${sh.replace('/>',` fill="${sevCol(v)}"/>`)}${Lk.bl>0?`<text x="${sh.match(/cx="(\d+)|x="(\d+)/).slice(1).find(Boolean)*1+4}" y="${(sh.match(/cy="(\d+)|y="(\d+)/).slice(1).find(Boolean)*1)+18}" font-size="13">🩸</text>`:''}</g>`};
+ const svg=`<svg viewBox="0 0 120 210" class="body">${part('head','<circle cx="60" cy="24" r="17"/>')}${part('torso','<rect x="40" y="45" width="40" height="64" rx="10"/>')}${part('la','<rect x="18" y="48" width="18" height="62" rx="8"/>')}${part('ra','<rect x="84" y="48" width="18" height="62" rx="8"/>')}${part('ll','<rect x="41" y="113" width="18" height="86" rx="8"/>')}${part('rl','<rect x="61" y="113" width="18" height="86" rx="8"/>')}</svg>`;
+ const det=[];if(L.w>2)det.push(['Рана',L.w]);if(L.bl>0)det.push(['Кровотечение',L.bl*33]);if(L.bu>2)det.push(['Ожог',L.bu]);if(L.fr)det.push([L.sp?'Перелом (шина)':'Перелом',L.sp?35:80]);if(L.bd>0)det.push(['Перевязано',0]);
+ const glob=[['Кровь',a.blood,'#c03040'],['Яд',a.pois,'#6ab04a'],['Инфекция',a.inf,'#c8b030'],['Сотрясение',a.conc,'#a080d0'],['Холод',a.cold,'#6ab0e0']].filter(g=>g[0]==='Кровь'||g[1]>3);
+ const inv=[...S.P.belt,...S.P.bag].filter(t=>t&&MEDK.includes(t.k));const cnt={};for(const t of inv)cnt[t.k]=(cnt[t.k]||0)+(t.n||1);
+ el.innerHTML=`<div class="hpg"><div>${svg}<p class="note" style="text-align:center">Нажми на часть тела</p></div><div>
+  <div class="gau"><span>Здоровье</span><s><i style="width:${c.hp}%;background:${c.hp<35?'#ff4f4f':'#6cc94a'}"></i></s><span class="num">${Math.round(c.hp)}%</span></div>
+  ${glob.map(g=>`<div class="gau"><span>${g[0]}</span><s><i style="width:${g[1]}%;background:${g[2]}"></i></s><span class="num">${Math.round(g[1])}%</span></div>`).join('')}
+  <div class="sec">${LN[HPP]}</div>${det.length?det.map(d=>`<div class="dl"><span>${d[0]}</span>${d[1]?`<s><i style="width:${Math.min(100,d[1])}%;background:${sevCol(d[1])}"></i></s>`:'<b>✔</b>'}</div>`).join(''):'<p class="note">Без повреждений</p>'}
+  ${c.uncon?'<p class="note" style="color:#ff9a9a">Без сознания — нужен адреналин или аптечка</p>':''}${a.morph>0?'<p class="note">💊 Обезболен ещё '+Math.ceil(a.morph)+' с</p>':''}</div></div>
+  <div class="sec">Препараты у тебя ${c!==S.P?'(подойди ближе, чтобы лечить)':''}</div>
+  <div class="meds">${MEDK.map(k=>{const n=cnt[k]||0,use=needs(c,k)&&(MEDG[k]||k==='med'||partNeed(L,k)>0);return`<button data-mk="${k}" class="${use?'use':''}" ${n?'':'disabled'}><img src="${ICONURL[k]}" alt=""><b>${esc(IT[k].s)}</b><small>${n?'×'+n:'нет'}</small><em>${esc(MEDT[k])}</em></button>`}).join('')}</div>
+  <p class="note">Подсвечены препараты, которые нужны сейчас. Бинт, швы, шина, гель и аптечка применяются к выбранной части тела, остальное — на всё тело. Нет препаратов — возьми в Медотсеке, Караульной или сделай на фабрикаторе.</p>`}
+$('sh').addEventListener('click',e=>{if(!HPC)return;const p=e.target.closest('[data-p]');if(p){HPP=p.dataset.p;renderHealth();return}
+ const m=e.target.closest('[data-mk]');if(!m)return;const k=m.dataset.mk,c=HPC;if(c!==S.P&&(c.out!==S.P.out||hyp(c.x-S.P.x,c.y-S.P.y)>80)){toast('Подойди ближе к '+c.name);return}
+ if(!needs(c,k)&&!(MEDG[k]?false:partNeed(c.lb[HPP],k)>0)){toast('Сейчас это не нужно');return}
+ const it=takeOne(S.P,k);if(!it)return;applyMed(S.P,c,k,MEDG[k]?null:HPP);invDirty=1;renderHealth()});
+function closeAll(){HPC=null;if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.gun)exitGun()}}
+
+/* ----- HUD ----- */
+let hudT=0;
+function hud(){const sub=S.sub,p=S.P;
+ const fl=Math.round(floodFrac()*100),pw=Math.round(sub.pw*100),al=[];
+ if(sub.temp>100)al.push('ПЕРЕГРЕВ');if(sub.pw<.6)al.push('МАЛО ТОКА');if(fl>30)al.push('ЗАТОПЛЕНИЕ');if(S.mons.some(m=>m.st!=='leave'&&hyp(m.x-sub.x-SCX,m.y-sub.y-SCY)<900))al.push('ТВАРИ РЯДОМ');if(S.inside.length)al.push('ТВАРЬ ВНУТРИ');if(S.rs.some(r=>r.fire>.1))al.push('ПОЖАР');if(!p.out&&S.rs[p.room].smoke>.3)al.push('ДЫМ');
+ $('top').innerHTML=`<span class="st">Глуб.<b class="num">${Math.round(sub.depth)}м</b></span><span class="st">Ход<b class="num">${Math.round(sub.vx/16*3.6)}</b></span>${S.docked?'<span class="st">⚓<b>У причала</b></span>':`<span class="st">Путь<b class="num">${Math.round(clamp((sub.x+SCX)/S.L,0,1)*100)}%</b></span>`}<span class="st ${pw<60?'al':''}">Ток<b class="num">${pw}%</b></span><span class="st ${sub.temp>100?'al':''}">Реакт.<b class="num">${Math.round(sub.temp)}°</b></span><span class="st ${Math.abs(sub.p)>.1?'al':''}">Крен<b class="num">${(sub.p*57.3).toFixed(0)}°</b></span><span class="st ${fl>30?'al':''}">Вода<b class="num">${fl}%</b></span>`+al.map(a=>`<span class="st al">${a}</span>`).join('');
+ const tk=p.suit&&p.suit.tank;
+ $('me').innerHTML=`<div class="bar">Здоровье<s><i style="width:${p.hp}%;background:${p.hp<35?'#ff4f4f':'#6cc94a'}"></i></s></div><div class="bar">Воздух<s><i style="width:${p.ox}%;background:#4fd1c5"></i></s></div>`+(p.suit?`<div class="bar">Баллон<s><i style="width:${tk?tk.v:0}%;background:#4a9cff"></i></s></div>`:'')+`<div class="affs">${affHTML(p).map(x=>`<span title="${x[1]}">${x[0]} ${x[1]}</span>`).join('')}</div><div class="bar rm">${p.out?'Снаружи':esc(ROOMS[p.room].n)}</div>`;
+ if(0)$('crew').innerHTML=S.crew.filter(c=>c.bot).map(c=>`<button class="cm ${c.dead?'dead':''}" data-c="${c.id}" style="border-left:4px solid ${ROLES[c.role].c}">${esc(c.name)}${c.order?' ⚑':''}${affHTML(c).map(x=>x[0]).join('')}<em>${c.dead?'погиб':c.uncon?'без сознания':esc(c.st||ROLES[c.role].n)}</em><i><u style="width:${c.hp}%;background:${c.hp<35?'#ff4f4f':'#4fd1c5'}"></u></i></button>`).join('');
+ $('toast').innerHTML=S.msgs.map(m=>`<div class="${/!|погиб|Пробоина|Перегрев|пожар|Тварь|Буравчик/i.test(m.s)?'bad':''}" style="opacity:${Math.min(1,m.t)}">${esc(m.s)}</div>`).join('');
+ $('ko').hidden=!p.uncon;if(p.uncon)$('ko').innerHTML=`Без сознания…<small>${esc(p.koWhy?'Причина: '+p.koWhy:'')}</small><small>Жди помощи медика или приходи в себя</small>`;
+ if(S.gun){const tu=S.turs[S.gi],n=turRounds(tu),ht=tu.heat||0;$('ginfo').innerHTML=`${esc(tu.n)} · Снарядов: <b>${n}</b> · Заряд <span class="hb"><i style="width:${tu.ch*100}%;background:#ffb84a"></i></span> Нагрев <span class="hb"><i style="width:${Math.min(1,ht)*100}%;background:${tu.over?'#ff3030':'#ff8a3a'}"></i></span>${tu.over?' <b style="color:#ff6b6b">ПЕРЕГРЕВ</b>':''}${ok(tu.dev)?'':' · <span style="color:#ff6b6b">нет питания</span>'}${n?'':' · <span style="color:#ff6b6b">нет снарядов</span>'}`}}
+function hudFast(){if(S&&S.onSt&&ST)return;const t=state==='play'&&!S.gun?targets()[0]:null;const lab=t?t.lab:(!$('sheet').hidden?'Закрыть':'—');if(useB.textContent!==lab)useB.textContent=lab;useB.disabled=!t&&$('sheet').hidden&&!S.gun;
+ const it=held(S.P);const al=it?{weld:'Варить',wrench:'Чинить',screw:'Чинить',ext:'Тушить',med:'Лечить',band:'Лечить',harp:'Огонь',suit:'Надеть',light:'Удар',baton:'Шокер',shotgun:'Огонь',hullkit:'Заделать',stim:'Уколоть',jug:'Набрать',suture:'Шить',abx:'Лечить',plasma:'Лечить',heat:'Лечить',splint:'Шина',gel:'Лечить',anti:'Лечить',morph:'Лечить',adr:'Лечить'}[it.k]||'Удар':'Удар';if(actB.textContent!==al)actB.textContent=al}
+
+/* ----- цикл ----- */
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(S&&state==='play'&&!paused&&!S.pick){readInput();if(S.onSt&&ST){S.P.inp.mx=0;S.P.inp.my=0;S.P.act=false;let mx=jo.mx;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;let my=jo.my;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;const fr=$('station').hidden&&$('wmap').hidden;J.mx=fr?mx:0;J.my=fr?my:0;updateStation(dt);if(S.onSt&&ST){const tg=stationTarget(),lab=tg?tg.lab:'—';if(useB.textContent!==lab)useB.textContent=lab;useB.disabled=!tg}}const n=dt>.025?2:1;for(let i=0;i<n&&state==='play';i++)update(dt/n);shake=Math.max(0,shake-dt*1.5);
+  if(S.gun&&(S.P.uncon||S.P.dead))exitGun();
+  if(S.helm){if(S.P.uncon||S.P.dead||S.P.room!==S.D.nav.r||Math.abs(S.P.x-S.D.nav.px)>60)exitHelm();else{S._hh=(S._hh||0)-dt;if(S._hh<=0){S._hh=.12;helmHud()}}}
+  if(S.gun){const tu=S.turs[S.gi];if(tu.aimT){if(!tu.aim)tu.aim=tu.aimT.slice();tu.aim[0]+=(tu.aimT[0]-tu.aim[0])*.3;tu.aim[1]+=(tu.aimT[1]-tu.aim[1])*.3}}
+  hudT-=dt;if(hudT<=0){hudT=.2;hud();hudFast();conT++;if(invDirty||conT%2===0)renderInv()}
+  updCon();if(HPC){hpT-=dt;if(hpT<=0){hpT=.5;if(!ptr)renderHealth()}}}
+ audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);draw(now/1000);requestAnimationFrame(loop)}
+document.addEventListener('visibilitychange',()=>{paused=document.hidden;last=performance.now()});
+
+requestAnimationFrame(loop);

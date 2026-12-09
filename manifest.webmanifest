@@ -1,0 +1,16 @@
+{
+  "name": "Бездна",
+  "short_name": "Бездна",
+  "description": "Экипаж подводной лодки: станции, задания, твари из глубины.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#03141a",
+  "theme_color": "#03141a",
+  "lang": "ru",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
