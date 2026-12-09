@@ -18,6 +18,7 @@ function camTarget(){const sub=S.sub,p=S.P;const base=clamp(Math.min(W,H*1.25)/(
  if(S.view)return[sub.x+SCX,sub.y+SCY,Math.min(W/((GW+4)*T),H/(22*T))];
  const[wx,wy]=L2W(p.x,p.y-30);return[wx,wy,base]}
 function draw(t){
+ labelBounds=[];
  X.setTransform(dpr,0,0,dpr,0,0);
  const sk=S?biomeAt(S.sub.x+SCX).sky:[6,40,50];
  X.fillStyle=lg(0,0,0,H,`rgb(${sk[0]},${sk[1]},${sk[2]})`,'#010507');X.fillRect(0,0,W,H);
@@ -205,8 +206,9 @@ function drawBox(b,t){X.save();X.translate(b.px,b.py);const dead=b.cond<=0,live=
 function cap(x,y,r,col){X.fillStyle=col;X.beginPath();X.arc(x,y,r,0,7);X.fill();X.strokeStyle=OL;X.lineWidth=1.2;X.stroke()}
 function boot(x,y,col){X.fillStyle=col;X.beginPath();X.roundRect(x-3,y-3.5,8,4.5,2);X.fill();X.strokeStyle=OL;X.lineWidth=1.1;X.stroke()}
 function limb(x,y,a1,l1,a2,l2,w,col){const kx=x+Math.sin(a1)*l1,ky=y+Math.cos(a1)*l1,fx=kx+Math.sin(a1+a2)*l2,fy=ky+Math.cos(a1+a2)*l2;
- X.lineCap='round';X.lineJoin='round';X.strokeStyle=OL;X.lineWidth=w+2.5;X.beginPath();X.moveTo(x,y);X.lineTo(kx,ky);X.lineTo(fx,fy);X.stroke();X.strokeStyle=col;X.lineWidth=w;X.stroke();return[fx,fy]}
+ X.lineCap='round';X.lineJoin='round';X.strokeStyle=OL;X.lineWidth=w+2;X.beginPath();X.moveTo(x,y);X.lineTo(kx,ky);X.lineTo(fx,fy);X.stroke();X.strokeStyle=col;X.lineWidth=w;X.stroke();X.strokeStyle='rgba(235,245,240,.16)';X.lineWidth=1;X.beginPath();X.moveTo(x-1,y);X.lineTo(kx-1,ky);X.lineTo(fx-1,fy-1);X.stroke();return[fx,fy]}
 function shade(c,k){const n=parseInt(c.slice(1),16),f=v=>clamp(Math.round(v*k),0,255);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+const CREW_PALETTE={cap:'#344c67',eng:'#b68a3c',mech:'#a55b36',med:'#c9d8d4',gun:'#667654',sec:'#4f606e',pris:'#bd703b'};
 function drawChar(c,t){
  const lying=c.dead||c.uncon;
  if(lying){drawRag(c,t);return}
@@ -217,7 +219,11 @@ function drawChar(c,t){
  const crouch=!c.swim&&!c.climb&&c.act&&c.using&&c.using[1]>c.y-22?5:0;if(crouch)X.translate(0,crouch);
  X.scale(c.face,1);
  const mv=Math.abs(c.vx)>12||(c.climb||c.swim)&&Math.abs(c.vy)>8,w=Math.sin(c.anim*1.3)*(mv?1:0),br=Math.sin(t*2+c.id)*.6;
- const body=suit?'#cf6a1e':ro.c,pants=suit?'#a8551a':shade(ro.c==='#e8eef0'?'#8898a8':ro.c,.55),arm=suit?'#c8621c':body;
+ const body=suit?'#bb7042':CREW_PALETTE[c.role]||ro.c,pants=suit?'#6b5144':c.role==='med'?'#50676d':'#303f49',arm=body;
+ // Контактная тень и снаряжение за телом; координаты скелета остаются прежними.
+ if(!c.swim&&!c.climb){X.fillStyle='rgba(0,0,0,.28)';X.beginPath();X.ellipse(1,1,12,2.1,0,0,7);X.fill()}
+ if(suit){panel(-15,-37,9,24,'#7f9297','#344950',3);X.fillStyle='#d1b471';X.fillRect(-15,-29,9,3);X.strokeStyle='#272e30';X.lineWidth=2;X.beginPath();X.moveTo(-10,-36);X.quadraticCurveTo(-17,-49,-5,-49);X.stroke()}
+ else if(c.role==='eng'||c.role==='mech'){panel(-11,-32,5,17,'#695944','#343630',2);X.fillStyle='#95a6a5';X.fillRect(-10,-35,2,7)}
  // ноги
  let la1=-w*.55,la2=Math.max(0,w)*.7+.12,ra1=w*.55,ra2=Math.max(0,-w)*.7+.12;
  const lb=c.lb,fL=lb.ll.fr||lb.rl.fr;if(fL&&mv&&!(lb.ll.sp||lb.rl.sp)){ra1=w*.25;ra2=.05}
@@ -233,7 +239,7 @@ function drawChar(c,t){
  {const[hx2,hy2]=limb(-2,-32,ba1,8,ba2,8,suit?5.5:4,shade(arm,.75));cap(hx2,hy2,suit?3:2.4,suit?'#555':shade(c.skin,.85))}
  if(suit){X.fillStyle='#6a7a80';rr(-11,-36,6,18,3);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke()}
  // туловище
- X.fillStyle=lg(-7,0,7,0,shade(body,1.15),shade(body,.8));rr(suit?-8:-6.5,-35,suit?16:13,17,suit?5:4);X.fill();X.strokeStyle=OL;X.lineWidth=1.8;X.stroke();
+ X.fillStyle=lg(-8,0,8,0,shade(body,1.2),shade(body,.72));X.beginPath();X.moveTo(-5,-36);X.lineTo(5,-36);X.quadraticCurveTo(9,-34,8,-28);X.lineTo(6,-18);X.lineTo(-6,-18);X.lineTo(-8,-29);X.quadraticCurveTo(-9,-34,-5,-36);X.fill();X.strokeStyle=OL;X.lineWidth=1.4;X.stroke();
  if(!suit){X.fillStyle='rgba(255,255,255,.15)';X.fillRect(-5.5,-34,3,13);X.fillStyle='rgba(0,0,0,.15)';X.fillRect(3,-34,3,13);X.fillStyle=shade(body,.7);X.beginPath();X.moveTo(-3,-35);X.lineTo(0,-31);X.lineTo(3,-35);X.fill();X.fillStyle='#2a2a2a';X.fillRect(-6.5,-20,13,2.5);X.fillStyle='#c9a227';X.fillRect(-1.5,-20.3,3,3);
   if(c.role==='cap'){X.fillStyle='#e0a940';X.fillRect(1,-31,2,2);X.fillRect(1,-27,2,2);X.fillRect(-5,-34,10,2)}
   if(c.role==='eng'){X.fillStyle='#d8ff5a';X.fillRect(-6.5,-28,13,2);X.fillRect(-6.5,-24,13,2)}
@@ -243,12 +249,21 @@ function drawChar(c,t){
   if(c.role==='pris'){X.fillStyle='#1a1a1a';X.fillRect(-6.5,-31,13,1.5);X.fillRect(-6.5,-26,13,1.5);X.fillStyle='#fff';X.font='600 4px Inter';X.fillText('№',-2,-21)}
   if(c.role==='sec'){X.fillStyle='#22262e';rr(-7,-34,14,13,3);X.fill();X.fillStyle='#e0d040';X.fillRect(-6,-27,12,2)}}
  else{X.fillStyle='#c9a227';X.fillRect(-8,-35,16,3);X.fillRect(-8,-22,16,2)}
+ // Детали профессий читаются по форме, а не только по цвету.
+ if(!suit){
+  X.fillStyle='#25343c';X.fillRect(-7,-21,14,3);X.fillStyle='#a9b6af';X.fillRect(-1,-21,3,2);
+  if(c.role==='eng'||c.role==='mech'){X.strokeStyle='#3b423d';X.lineWidth=2;X.beginPath();X.moveTo(-4,-35);X.lineTo(-3,-23);X.moveTo(4,-35);X.lineTo(3,-23);X.stroke();X.fillStyle='#314048';rr(-4,-29,8,6,1);X.fill();X.fillStyle='#d6d4ba';X.fillRect(-3,-28,2,1);X.fillStyle='#8b9b9c';X.fillRect(7,-24,2,8);X.fillRect(6,-25,4,2);X.fillStyle='#755236';rr(-9,-21,4,6,1);X.fill()}
+  if(c.role==='cap'){X.fillStyle='#bfa975';X.fillRect(-8,-35,5,2);X.fillRect(4,-35,5,2);X.fillRect(2,-30,3,1);X.fillRect(2,-27,3,1);X.fillRect(2,-24,3,1);X.fillStyle='#152733';X.fillRect(-2,-35,3,11)}
+  if(c.role==='med'){X.fillStyle='#ebeee3';X.fillRect(-7,-34,5,13);X.fillRect(3,-34,4,13);X.fillStyle='#a94037';X.fillRect(4,-31,1.8,6);X.fillRect(2,-29,6,1.8);panel(-10,-20,7,7,'#a9b8b1','#6d8583',1);X.fillStyle='#d3ba83';X.fillRect(-9,-18,5,1)}
+  if(c.role==='gun'||c.role==='sec'){panel(-8,-34,16,13,'#485957','#26353c',2);X.fillStyle='#8e9c87';X.fillRect(-6,-32,12,1);X.fillStyle='#263b40';for(let k=0;k<3;k++){rr(-6+k*4,-28,3,6,1);X.fill()}X.strokeStyle='#849180';X.lineWidth=1;X.beginPath();X.moveTo(-6,-35);X.lineTo(-4,-21);X.moveTo(6,-35);X.lineTo(4,-21);X.stroke();if(c.role==='sec'){X.fillStyle='#d2b86a';X.fillRect(-2,-32,4,2)}}
+  X.fillStyle='rgba(230,240,225,.3)';X.fillRect(-7,-34,3,1);
+ }else{X.fillStyle='#29454c';rr(-7,-32,14,8,2);X.fill();X.fillStyle='#c6b583';X.fillRect(-5,-30,10,1);X.fillStyle='#a4d1cc';X.fillRect(3,-28,2,2)}
  const T_=lb.torso;if(T_.bl>0&&!suit){X.fillStyle='rgba(150,10,10,.75)';X.beginPath();X.arc(-1,-27,2+T_.bl*1.2,0,7);X.arc(3,-23,1.5+T_.bl,0,7);X.fill()}
  {const bm=burnMax(c);if(bm>20){X.fillStyle=`rgba(30,15,5,${Math.min(.7,bm/100)})`;X.beginPath();X.arc(-3,-30,4,0,7);X.arc(3,-22,3,0,7);X.fill()}}
  if(T_.bd>0&&!suit){X.fillStyle='#f4f0e8';X.fillRect(-6.5,-30,13,3)}
  {const[fx,fy]=limb(1,-19,la1,10,-la2,10,suit?6:4.5,pants);legMark(lb.ll,1,la1,fx,fy);if(!c.swim)boot(fx,fy,suit?'#444':'#26262a')}
  // голова
- const hb=Math.abs(w)*.8;X.translate(0,-hb*.5);
+ const hb=Math.abs(w)*.8;X.translate(0,-hb*.5);X.save();if(!suit){X.translate(0,-42);X.scale(.88,.9);X.translate(0,42)}
  if(suit){const g=X.createRadialGradient(-2,-46,2,0,-43,11);g.addColorStop(0,'#f4f8f8');g.addColorStop(1,'#8a9aa0');X.fillStyle=g;X.beginPath();X.arc(0,-43,10,0,7);X.fill();X.strokeStyle=OL;X.lineWidth=1.8;X.stroke();
   X.fillStyle='#14323c';X.beginPath();X.ellipse(3,-43,6,6.5,0,0,7);X.fill();X.fillStyle=c.skin;X.globalAlpha=.6;X.beginPath();X.arc(3,-43,3.5,0,7);X.fill();X.globalAlpha=1;X.fillStyle='rgba(255,255,255,.55)';X.beginPath();X.ellipse(1,-46,2,3,.5,0,7);X.fill();
   X.fillStyle='#c9a227';X.fillRect(-9,-35,18,2.5);X.fillStyle='#fff8c0';X.beginPath();X.arc(8,-49,2,0,7);X.fill()}
@@ -268,7 +283,8 @@ function drawChar(c,t){
   if(h==='sec'){X.fillStyle='#262c38';X.beginPath();X.arc(0,-45,7.8,Math.PI,0);X.fill();X.stroke();X.fillStyle='rgba(120,200,255,.55)';X.fillRect(1,-45,7,3);X.strokeRect(1,-45,7,3)}
   if(lb.head.bd>0){X.fillStyle='#f4f0e8';X.fillRect(-6.5,-44.5,13,2.5)}
   if(!c.station&&!c.out&&S.rs[c.room].smoke>.25&&allInv(c).some(q=>q&&q.k==='mask')){X.fillStyle='#3a3e42';X.beginPath();X.roundRect(1,-41,7,6,2);X.fill();X.strokeStyle=OL;X.lineWidth=1;X.stroke();X.fillStyle='#6a7076';X.beginPath();X.arc(7,-37.5,2,0,7);X.fill();X.strokeStyle='#222';X.beginPath();X.moveTo(-5,-41);X.lineTo(1,-39);X.stroke()}}
- X.translate(0,hb*.5);
+ if(!suit&&c.role==='eng'){X.fillStyle='#334b50';rr(4,-49,5,4,1);X.fill();X.fillStyle='#d5f0df';X.fillRect(6,-48,3,2)}
+ X.restore();X.translate(0,hb*.5);
  // передняя рука и предмет
  let a1,a2;
  if(c.climb){a1=Math.PI+.4+w*.6;a2=.4}
@@ -310,12 +326,16 @@ function drawRag(c,t){if(!c.rag)c.rag=mkRag(c);ragStep(c);const p=c.rag.p,ro=ROL
  if(c.lb&&bleedSum(c)>0&&!c.dead&&!c.out){const bs=bleedSum(c);X.fillStyle='rgba(130,10,10,.6)';X.beginPath();X.ellipse(p[2].x,ROOMS[c.room].floor-1,6+bs*4,1.8,0,0,7);X.fill()}
  if(c.uncon&&!c.dead){X.fillStyle='rgba(255,255,255,.7)';X.font='700 9px Inter';X.fillText('z',h.x+6,h.y-10-Math.sin(t*2)*3);X.fillText('z',h.x+11,h.y-17-Math.sin(t*2+1)*3)}
  X.restore();c.x=c.dragBy?c.x:c.x}
-function labels(c){const[lx,ly]=[c.x,c.y];const p=c.out?(()=>{const q=L2W(lx,ly);return q})():L2W(lx,ly);
- X.save();X.translate(p[0],p[1]);X.font='600 9px Inter';X.textAlign='center';
- if(c.bot){X.fillStyle=c.uncon?'#ff8080':shade(ROLES[c.role].c,1.4);X.fillText(c.name+(c.uncon?' (без сознания)':''),0,-58);if(c.st&&!c.uncon&&!(c.sayT>0)){X.fillStyle='rgba(220,240,240,.6)';X.font='400 8px Inter';X.fillText(c.st,0,-67)}}
- else{X.fillStyle='#fff';X.fillText('▼',0,-56)}
- if(c.sayT>0&&c.sayS){X.font='600 10px Inter';const w=X.measureText(c.sayS).width+12;X.globalAlpha=Math.min(1,c.sayT);X.fillStyle='rgba(255,255,255,.95)';rr(-w/2,-96,w,18,8);X.fill();X.beginPath();X.moveTo(-4,-78);X.lineTo(0,-72);X.lineTo(4,-78);X.fill();X.fillStyle='#10202a';X.fillText(c.sayS,0,-83);X.globalAlpha=1}
- X.restore()}
+let labelBounds=[];
+function labels(c){const p=L2W(c.x,c.y),near=!S.P.out&&!c.out&&c.room===S.P.room,detail=cam.z>.85&&!S.view;
+ if(c.bot&&!c.uncon&&(!detail||!near))return;
+ X.save();X.translate(p[0],p[1]);X.textAlign='center';
+ if(!c.bot){X.fillStyle='#b5efde';X.beginPath();X.moveTo(-3,-57);X.lineTo(3,-57);X.lineTo(0,-53);X.fill();X.restore();return}
+ const speech=detail&&near&&c.sayT>0&&c.sayS,text=c.uncon?c.name+' · Нужна помощь':speech?c.sayS:c.name;
+ X.font=(speech?'500 9px':'600 8px')+' Inter';const width=Math.min(170,X.measureText(text).width+14),hh=speech?18:15;
+ // Раскладываем подписи в мировых координатах: они не перекрываются при крене лодки.
+ let yy=-65,free=false;for(let row=0;row<3;row++){yy=-65-row*21;const b=[p[0]-width/2,p[1]+yy,width,hh];if(!labelBounds.some(a=>b[0]<a[0]+a[2]+4&&b[0]+b[2]+4>a[0]&&b[1]<a[1]+a[3]+3&&b[1]+b[3]+3>a[1])){labelBounds.push(b);free=true;break}}if(!free){X.restore();return}
+ X.fillStyle=c.uncon?'rgba(73,24,26,.95)':'rgba(8,25,32,.92)';rr(-width/2,yy,width,hh,3);X.fill();X.fillStyle=c.uncon?'#ffac96':'#b5c7cc';X.fillRect(-width/2,yy,2,hh);X.fillText(text,0,yy+hh-4,width-10);X.restore()}
 function drawIn(m,t){if(m.stun>0){X.strokeStyle='rgba(170,210,255,.9)';X.lineWidth=1.2;for(let k=0;k<3;k++){X.beginPath();let px=m.x+rnd(-12,12),py=m.y-8+rnd(-10,8);X.moveTo(px,py);for(let s=0;s<3;s++){px+=rnd(-8,8);py+=rnd(-8,8);X.lineTo(px,py)}X.stroke()}X.fillStyle='#cfe';X.font='700 9px Inter';X.fillText('✶✶',m.x-8,m.y-24)}if(m.kind==='crawl')return drawCrawl(m.x,m.y-9,m.vx<0?Math.PI:0,t,m.flash>0,m.bite||0,1.15,false);X.save();X.translate(m.x,m.y-7);X.scale(m.vx<0?-1:1,1);X.fillStyle=m.flash>0?'#fff':lg(0,-8,0,8,'#4a3460','#1d1028');X.beginPath();X.ellipse(0,0,14,8,0,0,7);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke();
  X.fillStyle='#c86bff';for(let i=-2;i<=2;i++){X.beginPath();X.moveTo(i*4-2,-6);X.lineTo(i*4,-13-Math.sin(t*10+i)*2);X.lineTo(i*4+2,-6);X.fill()}
  X.strokeStyle='#2d1f3a';X.lineWidth=2;for(let i=0;i<3;i++){X.beginPath();X.moveTo(-5+i*5,6);X.lineTo(-7+i*5+Math.sin(t*16+i)*3,11);X.stroke()}
@@ -393,7 +413,7 @@ function lightPass(t,Z,sx,sy){
  ROOMS.forEach((r,i)=>{const fire=S.rs[i].fire;if(!VIS[i]){if(r.bal)return;if(fire>0){g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();lamp(g,r.cx,r.floor,r.wd*T*.6,fire*.5);g.restore()}return}
   g.save();g.beginPath();g.rect(r.L-2,r.top-2,r.wd*T+4,r.ht*T+4);g.clip();
   if(r.bal){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
-  else if(roomLit(i)){const fl=pw<.7?(Math.random()<.15?.35:1):1,a=Math.min(1,pw*1.1)*fl;g.fillStyle=`rgba(0,0,0,${.72*a})`;g.fillRect(r.L,r.top,r.wd*T,r.ht*T);for(let x=r.L+T*1.5;x<r.R;x+=T*3)cone(g,x,r.top+12,Math.PI/2,r.ht*T*1.3,1.1,.85*a)}
+  else if(roomLit(i)){const fl=pw<.7?(Math.random()<.15?.35:1):1,a=Math.min(1,pw*1.1)*fl;g.fillStyle=`rgba(0,0,0,${.86*a})`;g.fillRect(r.L,r.top,r.wd*T,r.ht*T);for(let x=r.L+T*1.5;x<r.R;x+=T*3)cone(g,x,r.top+12,Math.PI/2,r.ht*T*1.3,1.1,.8*a)}
   else{const bl=.5+.5*Math.sin(t*3+i);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T);lamp(g,r.R-14,r.top+14,80,.45*bl)}
   if(fire>0)lamp(g,r.cx,r.floor-10,r.wd*T*.7,Math.min(.95,fire*1.2));
   for(const d of S.dev)if(d.r===i&&ok(d)&&d.box!==undefined)lamp(g,d.px,d.py-44,34,.4);
@@ -410,7 +430,7 @@ function lightPass(t,Z,sx,sy){
  ROOMS.forEach((r,i)=>{if(!VIS[i]||r.bal)return;const fire=S.rs[i].fire;
   if(fire>0){const q=X.createRadialGradient(r.cx,r.floor,4,r.cx,r.floor,r.wd*T*.7);q.addColorStop(0,`rgba(255,110,20,${fire*.45})`);q.addColorStop(1,'rgba(255,110,20,0)');X.fillStyle=q;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
   if(!roomLit(i)){const bl=.5+.5*Math.sin(t*3+i);X.fillStyle=`rgba(255,20,20,${.08*bl})`;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
-  else{X.fillStyle='rgba(255,200,120,.035)';X.fillRect(r.L,r.top,r.wd*T,r.ht*T)}});
+  else{X.save();X.beginPath();X.rect(r.L,r.top,r.wd*T,r.ht*T);X.clip();const cool=i===9||i===4,col=cool?'140,212,216':'255,209,142';const pool=X.createRadialGradient(r.cx,r.top+16,3,r.cx,r.top+16,r.ht*T*1.15);pool.addColorStop(0,`rgba(${col},.18)`);pool.addColorStop(1,`rgba(${col},0)`);X.fillStyle=pool;X.fillRect(r.L,r.top,r.wd*T,r.ht*T);for(const d of S.dev)if(d.r===i&&ok(d)){const q=X.createRadialGradient(d.px,d.py-40,2,d.px,d.py-40,36);q.addColorStop(0,'rgba(96,218,195,.11)');q.addColorStop(1,'rgba(96,218,195,0)');X.fillStyle=q;X.fillRect(d.px-36,d.py-76,72,72)}X.restore()}});
  if(VIS[6]&&sub.out>1){const R=S.D.reactor,h=clamp((sub.temp-40)/120,0,1),q=X.createRadialGradient(R.px,R.py-40,4,R.px,R.py-40,80);q.addColorStop(0,`rgba(${80+h*175|0},${255-h*160|0},120,.22)`);q.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=q;X.fillRect(R.px-80,R.py-120,160,160)}
  X.restore();X.globalCompositeOperation='source-over';X.setTransform(dpr,0,0,dpr,0,0)}
 const d_reactor_glow=i=>i===6&&S.sub.out>1;
