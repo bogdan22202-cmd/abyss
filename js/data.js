@@ -92,7 +92,7 @@ const SLOTS=[['cap','cap',4],['eng','eng',6],['mech','mech',5],['med','med',9],[
 const DEFN=['Орлов','Вера','Тимур','Лиза','Глеб','Роман','Майя','Гордей','Савва','Ника','Захар','Мирон'];
 const DIFFV={easy:{m:.7,d:.65,n:'Лёгкая'},norm:{m:1,d:1,n:'Нормальная'},hard:{m:1.3,d:1.3,n:'Тяжёлая'}};
 const DF=()=>DIFFV[(typeof SAVE!=='undefined'&&SAVE&&SAVE.diff)||'norm'];
-const LOCKS={cap:['card_cap','card_sec'],gun:['card_cap','card_sec','card_gun'],sec:['card_cap','card_sec']};const LOCKN={cap:'капитана или охраны',gun:'стрелка, охраны или капитана',sec:'охраны или капитана'};
+const LOCKS={cap:['card_cap','card_sec'],gun:['card_cap','card_sec','card_gun'],sec:['card_cap','card_sec'],pris:['card_cap']};const LOCKN={cap:'капитана или охраны',gun:'стрелка, охраны или капитана',sec:'охраны или капитана',pris:'капитана (заблокировано изнутри — или прорежь резаком)'};
 const TTYPE={std:{n:'Пушка',d:'Обычное орудие.',p:0},rail:{n:'Рельсотрон',d:'Пробивает насквозь несколько тварей, огромный урон, медленная перезарядка.',p:450},flak:{n:'Картечница',d:'Веер картечи на ближней дистанции, быстрая стрельба. Против стай и буравчиков.',p:320}};
 const MT={spine:{hp:40,sp:150,r:13},dart:{hp:30,sp:330,r:11},jelly:{hp:55,sp:42,r:24},levi:{hp:300,sp:95,r:42},crawl:{hp:50,sp:150,r:12}};
 const MN={spine:'Хребтовик',dart:'Иглорыб',jelly:'Разрядница',levi:'Пастырь',crawl:'Буравчик'};
