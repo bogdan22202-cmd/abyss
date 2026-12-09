@@ -109,7 +109,8 @@ function drawSub(t){
   if(!r.bal){const vo=S.bilge.val[i],vx=r.R-14,vy=r.floor-6;X.strokeStyle='#5a6a72';X.lineWidth=3;X.beginPath();X.moveTo(vx,r.floor);X.lineTo(vx,vy);X.stroke();X.strokeStyle=vo?'#4fd1c5':'#d84a3a';X.lineWidth=2;X.beginPath();X.arc(vx,vy,5,0,7);X.moveTo(vx-5,vy);X.lineTo(vx+5,vy);X.moveTo(vx,vy-5);X.lineTo(vx,vy+5);X.stroke();if(vo&&S.rs[i].w>.05&&Math.random()<.3)S.pl.push({x:vx+rnd(-4,4),y:r.floor-2,vx:0,vy:-rnd(5,15),l:.5,c:'rgba(200,240,255,.5)',s:1.5,bub:1})}
   if(DRN[i]){X.fillStyle='#14191b';for(const gx of[r.L+10,r.R-26]){X.fillRect(gx,r.floor-3,16,3);X.fillStyle='#4a5458';for(let k=0;k<4;k++)X.fillRect(gx+1+k*4,r.floor-3,2,3);X.fillStyle='#14191b'}}
   decorDyn(i,r,t);
-  X.fillStyle='rgba(224,169,64,.6)';X.font='600 8px Inter';X.fillText(r.n,x0+4,y0+24)});
+  X.fillStyle='rgba(224,169,64,.6)';X.font='600 8px Inter';X.fillText(r.n,x0+4,y0+(r.ht<3?11:24));
+  if(i===22){const a=.5+.5*Math.sin(t*2.5);X.fillStyle=`rgba(255,60,40,${.35+.4*a})`;X.beginPath();X.arc(r.R-14,y0+9,2.5,0,7);X.fill();if(lit){const q=X.createRadialGradient(x0+w/2+47,y0+12,1,x0+w/2+47,y0+12,60);q.addColorStop(0,'rgba(255,220,150,.22)');q.addColorStop(1,'rgba(255,220,150,0)');X.fillStyle=q;X.fillRect(x0,y0,w,h)}}});
  drawWires(t);
  // вода
  ROOMS.forEach((r,i)=>{const rs=S.rs[i];if(rs.w<.02)return;X.beginPath();X.moveTo(r.L,r.floor);

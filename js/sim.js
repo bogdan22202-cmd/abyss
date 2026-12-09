@@ -60,7 +60,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('bat',6,10,{box:-1,tool:'e',charge:60,rate:10}),
   dv('reactor',6,13,{tool:'m',cont:{n:4,acc:['rod'],items:[rodA,rodB]}}),
   dv('o2',8,24,{box:3,tool:'e'}),
-  dv('pump',13,12,{px:ROOMS[13].L+40,box:2,tool:'m',serve:[13,11,6,7]}),dv('pump',14,31,{box:3,tool:'m',serve:[14,17,8]}),
+  dv('pump',13,12,{px:ROOMS[13].L+30,box:2,tool:'m',serve:[13,11,6,7]}),dv('pump',14,31,{box:3,tool:'m',serve:[14,17,8]}),
   dv('pump',5,7,{box:2,tool:'m',serve:[5],small:1,px:ROOMS[5].R-18}),dv('pump',2,17,{px:ROOMS[2].L+18,box:0,tool:'m',serve:[2,1,3],small:1}),dv('pump',15,39,{box:5,tool:'m',serve:[15,18],small:1}),
   dv('med',9,35,{cont:{n:14,items:[mk('med',3),mk('band',6),mk('suture',3),mk('splint',3),mk('gel',2),mk('anti',2),mk('abx',2),mk('plasma',2),mk('morph',2),mk('adr',2),mk('heat',2)]}}),
   dv('balA',10,5,{box:2,tool:'m'}),dv('balB',12,45,{box:5,tool:'m'}),

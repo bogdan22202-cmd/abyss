@@ -84,8 +84,12 @@ function routeOf(n){const c=curNode(),back=n.id<c.id,lo=back?n:c,hi=back?c:n,dee
  return{b:[c.biome||'shelf',n.biome],len:Math.round((17000+Math.max(c.layer,n.layer)*1600)*(hi.len||1)/100)*100,dg,deep,dest:n.id,ev:n.ev||[],seed:edgeSeed(c.id,n.id),lv:1+Math.round(Math.max(c.layer,n.layer)*.7+Math.max(c.y||0,n.y||0)*2),back,cb:[lo.biome||'shelf',hi.biome]}}
 // пещера по сиду маршрута; при обратном пути — та же пещера, зеркально
 function seeded(seed,fn){const R=Math.random;let s=seed>>>0||1;Math.random=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296};try{return fn()}finally{Math.random=R}}
-function routeCave(L,run){if(!run||!run.seed)return genCave(L,run);const ter=seeded(run.seed,()=>genCave(L,Object.assign({},run,{b:run.cb||run.b})));if(!run.back)return ter;
- const m=A=>{const N=A.length,k=(L+4000)/100;return A.map((_,i)=>A[clamp(Math.round(k-i),0,N-1)])};ter.C=m(ter.C);ter.F=m(ter.F);return ter}
+function routeCave(L,run){if(!run||!run.seed)return clearStart(genCave(L,run));const ter=seeded(run.seed,()=>genCave(L,Object.assign({},run,{b:run.cb||run.b})));if(!run.back)return clearStart(ter);
+ const m=A=>{const N=A.length,k=(L+4000)/100;return A.map((_,i)=>A[clamp(Math.round(k-i),0,N-1)])};ter.C=m(ter.C);ter.F=m(ter.F);return clearStart(ter)}
+// у места отстыковки — ровный свободный тоннель на всю длину лодки, чтобы не было «Удар о скалу» в первые секунды
+function clearStart(ter){const C=ter.C,F=ter.F,mid=(tAt(C,0)+tAt(F,0))/2,half=GH*T/2+150;
+ for(let i=0;i<C.length;i++){const x=i*100-2000,ax=Math.abs(x);if(ax>1900)continue;const w=ax<1200?1:1-(ax-1200)/700,s=w*w*(3-2*w);
+  C[i]=Math.min(C[i],C[i]+(mid-half-C[i])*s);F[i]=Math.max(F[i],F[i]+(mid+half-F[i])*s)}return ter}
 let MSEL=null;
 function openMap(){$('station').hidden=true;$('wmap').hidden=false;MSEL=null;drawMap();mapInfo()}
 function drawMap(){const c=$('mapc'),M=SAVE.map,dpr2=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;c.width=w*dpr2;c.height=h*dpr2;const g=c.getContext('2d');g.scale(dpr2,dpr2);
