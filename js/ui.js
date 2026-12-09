@@ -335,6 +335,10 @@ function goFS(){const el=document.documentElement,rq=el.requestFullscreen||el.we
  if(!rq)return fail();try{const pr=rq.call(el,{navigationUI:'hide'});const lk=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}};if(pr&&pr.then)pr.then(lk).catch(fail);else lk()}catch(e){fail()}}
 function alert_(m){$('md').textContent=m}
 $('fs').addEventListener('click',goFS);
+// пауза: меню во время рейса — продолжить или выйти в главное меню (рейс сохраняется)
+$('pz').addEventListener('click',()=>{if(!S||state!=='play')return;closeAll();paused=true;$('pause').hidden=false});
+$('pzc').addEventListener('click',()=>{$('pause').hidden=true;paused=false;last=performance.now()});
+$('pzm').addEventListener('click',()=>{$('pause').hidden=true;paused=false;if(typeof snapRun==='function'&&S&&!S.docked)snapRun();if(S&&S.docked&&typeof leaveStation==='function')leaveStation();if(typeof showMenu==='function')showMenu()});
 const sndB=()=>{$('snd').textContent=sndOn?'🔊':'🔇'};$('snd').addEventListener('click',()=>{audioInit();setSnd(!sndOn);sndB()});sndB();
 $('hpbtn').addEventListener('click',()=>{if(S&&state==='play')openHealth(S.P)});
 $('crewt').addEventListener('click',()=>{const on=document.body.classList.toggle('nocrew');$('crewt').textContent=on?'Экипаж ▸':'Экипаж ▾'});

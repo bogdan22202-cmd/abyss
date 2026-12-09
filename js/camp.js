@@ -247,7 +247,7 @@ window.__abyss={get S(){return S},get SAVE(){return SAVE},update:dt=>update(dt),
 
 /* ===== сохранение посреди рейса ===== */
 var RKEY='abyss-run4',runT=30;
-function snapRun(){if(!S||S.over||state!=='play')return;try{const sub={};for(const k in S.sub)if(typeof S.sub[k]!=='object')sub[k]=S.sub[k];
+function snapRun(){if(!S||S.over||state!=='play'||S.docked||!RUN)return;try{const sub={};for(const k in S.sub)if(typeof S.sub[k]!=='object')sub[k]=S.sub[k];
  const o={v:1,run:RUN,role,lvl:S.lvl,L:S.L,ter:S.ter,t:S.t,sub,rs:S.rs.map(r=>({w:r.w,o2:r.o2,fire:r.fire,soot:r.soot,smoke:r.smoke})),hull:S.hull.map(h=>h.hp),doors:S.doors.map(d=>[d.open,d.hp,d.broken]),
   dev:S.dev.map(d=>({cond:d.cond,on:d.on,charge:d.charge,rate:d.rate,drain:d.drain,vent:d.vent,job:d.job,cont:d.cont?d.cont.items:null})),boxes:S.boxes.map(b=>({cond:b.cond,main:b.main,w:b.wires.map(w=>w.hp)})),
   crew:S.crew.map(c=>({id:c.id,x:c.x,y:c.y,room:c.room,hp:c.hp,ox:c.ox,belt:c.belt,bag:c.bag,hand:c.hand,suit:c.suit,out:c.out,dead:c.dead,uncon:c.uncon,lb:c.lb,aff:c.aff,order:c.order,holdR:c.holdR,holdX:c.holdX,face:c.face,food:c.food})),
@@ -256,7 +256,7 @@ function snapRun(){if(!S||S.over||state!=='play')return;try{const sub={};for(con
  localStorage.setItem(RKEY,JSON.stringify(o))}catch(e){}}
 function hasRun(){try{return!!localStorage.getItem(RKEY)}catch(e){return false}}
 function clearRun(){try{localStorage.removeItem(RKEY)}catch(e){}}
-function resumeRun(){let o;try{o=JSON.parse(localStorage.getItem(RKEY))}catch(e){o=null}if(!o){clearRun();return false}
+function resumeRun(){let o;try{o=JSON.parse(localStorage.getItem(RKEY))}catch(e){o=null}if(!o||!o.run||!o.ter||!o.L){clearRun();return false}
  role=o.role;lvl=o.lvl;RUN=o.run||null;newGame();S.L=o.L;S.ter=o.ter;S.t=o.t;Object.assign(S.sub,o.sub);
  o.rs.forEach((r,i)=>Object.assign(S.rs[i],r));o.hull.forEach((hp,i)=>{if(S.hull[i])S.hull[i].hp=hp});o.doors.forEach((d,i)=>{const q=S.doors[i];if(q){q.open=d[0];q.hp=d[1];q.broken=d[2]}});
  o.dev.forEach((d,i)=>{const q=S.dev[i];if(!q)return;q.cond=d.cond;q.on=d.on;if(d.charge!==undefined)q.charge=d.charge;if(d.rate!==undefined)q.rate=d.rate;q.drain=d.drain;q.vent=d.vent;q.job=d.job;if(q.cont&&d.cont)q.cont.items=d.cont});

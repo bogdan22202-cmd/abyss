@@ -243,7 +243,7 @@ function update(dt){
  // --- вода
  const depth=sub.depth=2600+(sub.y+SCY)/16,pf=1+Math.max(0,depth-2600)/500;
  for(const h of S.hull){h.leak=0;if(h.hp>=100||h.room<0)continue;const rs=S.rs[h.room],r=ROOMS[h.room];
-  const q=Math.pow(1-h.hp/100,1.3)*(h.hp<=0?1.5:.9)*pf*(r.bal?.45:1);h.leak=q;rs.w=Math.min(r.vol,rs.w+q*dt);
+  const q=Math.pow(1-h.hp/100,1.3)*(h.hp<=0?3.2:h.hp<30?1.35:.9)*pf*(r.bal?.45:1);h.leak=q;rs.w=Math.min(r.vol,rs.w+q*dt);
   const ix=(h.x+.5)*T-h.nx*12,iy=(h.y+.5)*T-h.ny*12;
   if(Math.random()<dt*14*q){S.pl.push({x:ix,y:iy,vx:-h.nx*rnd(80,180)+rnd(-30,30),vy:-h.ny*rnd(80,180)+rnd(-30,10),l:.6,c:'#9ad8ff',s:2.5,g:1,drop:1})}
   if(!r.bal){const sx=h.nx?ix-h.nx*60:ix;disturb(h.room,sx,-q*30*dt*20)}}
@@ -305,6 +305,7 @@ function update(dt){
  for(const m of S.mons)if(m.hp<=0)makeCorpse(m,m.gib);
  S.mons=S.mons.filter(m=>m.hp>0&&(m.boss||m.x>cx-3000));
  for(const m of S.inside)monIn(m,dt);
+ for(const m of S.inside)if(m.hp<=0){if(!S.inC)S.inC=[];S.kills=(S.kills||0)+1;S.inC.push({kind:m.kind,x:m.x,y:m.y,room:m.room,f:m.vx<0?-1:1});if(S.inC.length>14)S.inC.shift()}
  S.inside=S.inside.filter(m=>m.hp>0);
  turret(dt);
  for(const s of S.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;
