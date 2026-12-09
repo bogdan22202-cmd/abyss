@@ -65,20 +65,27 @@ function parts(A){for(const p of A){X.globalAlpha=clamp(p.l*1.6,0,1);X.fillStyle
 
 /* ----- лодка ----- */
 function hullPath(){X.beginPath();X.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r)}
-function wirePath(fx,fy,fr,tx,ty,tr,lane=0){const a=ROOMS[fr].top+5+lane*1.8,b=ROOMS[tr].top+5+lane*1.8,p=[[fx,fy],[fx,a]];if(ROOMS[fr].y0!==ROOMS[tr].y0){const shaft=Math.abs(tx-LX)<Math.abs(tx-LX2)?LX:LX2;const sx=shaft+13+lane*1.8;p.push([sx,a],[sx,b])}p.push([tx,b],[tx,ty]);return p}
+// Провода: у каждого щита свой цвет и своя полоса под потолком, подъём между ярусами — по шахте со своим шагом.
+const BOXC=['#c8553d','#3f86c8','#d4a62a','#4fa35a','#9a62c4','#d27a2e'];
+function wirePath(fx,fy,fr,tx,ty,tr,yo,riser){const a=ROOMS[fr].top+yo,b=ROOMS[tr].top+yo,p=[[fx,fy],[fx,a]];if(ROOMS[fr].y0!==ROOMS[tr].y0){const sx=riser();p.push([sx,a],[sx,b])}p.push([tx,b],[tx,ty]);return p}
 function wireTerminal(d){if(d.k==='pump'){if(typeof paintedReady!=='function'||!paintedReady('pump'))return[d.px,d.py-(d.small?48:25)];const w=d.small?34:40,h=w*PAINTED.images.pump.naturalHeight/PAINTED.images.pump.naturalWidth;return[d.px-w*.27,d.py-8-h*.45]}if(d.k==='engine')return[d.px-30,d.py-38];return[d.px,d.py-(d.k==='balA'||d.k==='balB'?24:d.k==='bilge'?30:50)]}
-function wires(){if(S.wires)return S.wires;const W_=[];const R=S.D.reactor;
- S.boxes.forEach((b,i)=>{W_.push({p:wirePath(R.px+24,R.py-45,R.r,b.px,b.py-16,b.r,i),box:-2,main:1});
-  let lane=1;for(const d of S.dev)if(d.box===i){const[tx,ty]=wireTerminal(d);W_.push({p:wirePath(b.px+(lane%3-1)*2,b.py-16,b.r,tx,ty,d.r,lane),box:i,d,lane});lane++}});
- W_.push({p:wirePath(R.px-18,R.py-60,R.r,S.D.bat.px,S.D.bat.py-50,S.D.bat.r),box:-2,main:1});
+function wires(){if(S.wires)return S.wires;const W_=[];const R=S.D.reactor,rc={};
+ const riser=x=>()=>{const sh=Math.abs(x-LX)<Math.abs(x-LX2)?LX:LX2;rc[sh]=(rc[sh]||0)+1;return sh+12+rc[sh]*3.2};
+ S.boxes.forEach((b,i)=>{W_.push({p:wirePath(R.px+20-i*3,R.py-45,R.r,b.px+5,b.py-16,b.r,4+i*2.8,riser(b.px)),box:-2,main:1,c:BOXC[i]});
+  let lane=0;for(const d of S.dev)if(d.box===i){const[tx,ty]=wireTerminal(d);const sx=b.px-6+lane*3;W_.push({p:wirePath(sx,b.py-16,b.r,tx,ty,d.r,22+lane*2.8,riser(tx)),box:i,d,lane,c:BOXC[i]});lane++}});
+ W_.push({p:wirePath(R.px-18,R.py-60,R.r,S.D.bat.px,S.D.bat.py-50,S.D.bat.r,4+6*2.8,riser(S.D.bat.px)),box:-2,main:1,c:'#8a8a80'});
  return S.wires=W_}
 function drawWires(t){
- const inspect=S.P.role==='eng'&&held(S.P)&&held(S.P).k==='screw';
+ const inspect=S.P.role==='eng'&&held(S.P)&&held(S.P).k==='screw';X.lineJoin='round';X.lineCap='round';
  for(const w of wires()){const live=w.box===-2?S.sub.out>1:S.boxes[w.box].cond>0&&!S.boxes[w.box].wet&&(!w.d||w.d.on)&&S.sub.pw>0;
-  X.lineJoin='round';X.lineCap='round';X.strokeStyle='#26231b';X.lineWidth=w.main?3.8:2.2;X.beginPath();w.p.forEach((q,i)=>i?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]));X.stroke();
-  X.strokeStyle=w.main?'#97734a':w.d&&!w.d.on?'#665d4d':['#b49662','#867b51','#a77b54','#829071'][(w.lane||0)%4];X.lineWidth=w.main?1.9:1;X.stroke();
-  if(live&&inspect){X.setLineDash([2,18]);X.lineDashOffset=-t*24;X.strokeStyle='rgba(238,209,140,.8)';X.lineWidth=1.2;X.stroke();X.setLineDash([])}
-  const end=w.p[w.p.length-1];X.fillStyle=live?'#bda26d':'#6a6050';X.fillRect(end[0]-1.6,end[1]-1.3,3.2,2.6)}}
+  const path=()=>{X.beginPath();w.p.forEach((q,i)=>i?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]))};
+  path();X.strokeStyle='#1e1c17';X.lineWidth=w.main?3.6:2.4;X.stroke();
+  X.strokeStyle=w.main?'#3c3a33':w.d&&!w.d.on?'#5d5a52':w.c;X.lineWidth=w.main?2.2:1.2;X.stroke();
+  if(w.main){X.strokeStyle=w.c;X.lineWidth=.7;X.setLineDash([5,4]);X.stroke();X.setLineDash([])}
+  // скобы крепления на горизонтальных участках
+  X.fillStyle='#57595a';for(let i=1;i<w.p.length;i++){const[a0,b0]=w.p[i-1],[a1,b1]=w.p[i];if(Math.abs(b1-b0)<.5&&Math.abs(a1-a0)>30){const s=Math.sign(a1-a0);for(let x=a0+s*18;s>0?x<a1-8:x>a1+8;x+=s*42)X.fillRect(x-1,b0-2.2,2,4.4)}}
+  if(live&&inspect){path();X.setLineDash([2,18]);X.lineDashOffset=-t*24;X.strokeStyle='rgba(238,209,140,.8)';X.lineWidth=1.2;X.stroke();X.setLineDash([])}
+  const end=w.p[w.p.length-1];X.fillStyle=live?'#bda26d':'#6a6050';X.fillRect(end[0]-1.8,end[1]-1.5,3.6,3)}}
 function drawPropeller(t){const drive=S.sub.thr*eff(S.D.engine),phase=t*9*drive;X.save();X.translate(-35,SCY);
  X.fillStyle=lg(0,-4,0,4,'#8c8d73','#424e42','#252e27');X.fillRect(0,-4,43,8);X.fillStyle='#2e3930';X.fillRect(6,-8,10,16);X.fillStyle='#7c8065';X.fillRect(7,-8,2,16);
  const blades=Array.from({length:5},(_,i)=>phase+i*Math.PI*2/5).sort((a,b)=>Math.cos(a)-Math.cos(b));
@@ -211,7 +218,7 @@ function drawBox(b,t){X.save();X.translate(b.px,b.py);const dead=b.cond<=0,live=
  b.wires.forEach((w,k)=>{const x=-9+k*(18/Math.max(1,b.wires.length-1));X.strokeStyle=w.hp<=0?'#2a1a14':w.hp<35?'#ff8a3a':['#d84a3a','#3a8ad8','#e0c040','#5ac85a','#d0d0d0','#b05ad8','#e08a3a'][k%7];X.lineWidth=1.6;X.beginPath();X.moveTo(x,-14);X.quadraticCurveTo(x+Math.sin(k)*3,-5,x,5);X.stroke();
   if(w.hp<=0){X.fillStyle='#000';X.fillRect(x-1.5,-6,3,3)}if(live&&w.hp>0&&w.hp<35&&Math.random()<.2)S.pl.push({x:b.px+x,y:b.py-4,vx:rnd(-80,80),vy:rnd(-80,10),l:.25,c:'#ffe066',s:1.6,g:1})});
  X.fillStyle='#222';X.fillRect(10,-10,4,14);X.fillStyle=b.main?'#d84a3a':'#555';X.save();X.translate(12,-3);X.rotate(b.main?-.6:.6);X.fillRect(-1.5,-9,3,9);X.restore();
- X.fillStyle=live?'#6effb0':'#ff4040';X.beginPath();X.arc(-10,11,2,0,7);X.fill();X.fillStyle='#ffd84a';X.font='700 7px Inter';X.fillText('⚡',-2,14);
+ X.fillStyle=live?'#6effb0':'#ff4040';X.beginPath();X.arc(-10,11,2,0,7);X.fill();X.fillStyle='#ffd84a';X.font='700 7px Inter';X.fillText('⚡',-2,14);X.fillStyle=BOXC[b.i]||'#888';X.fillRect(-14,-21,28,4);X.fillStyle='#111';X.font='700 5px Inter';X.textAlign='center';X.fillText(b.n.slice(-1),0,-17.6);X.textAlign='start';
  if(b.cond<100)bar(0,-24,24,b.cond/100,b.cond<30?'#ff4f4f':'#e0a940');X.restore()}
 
 /* ----- люди ----- */

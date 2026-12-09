@@ -50,9 +50,9 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('locker',1,9,{cont:{n:20,items:[mk('mask'),mk('mask'),mk('weld'),mk('wrench'),mk('screw'),mk('ext'),mk('ext'),mk('fuel'),mk('fuel'),mk('wire',4),mk('med',2),mk('band',6),mk('rod'),mk('rod'),mk('ammo'),mk('ammo'),mk('harp'),mk('spear',12),mk('tank')]}}),
   dv('turret',3,26,{box:1,tool:'e',ti:0,cont:{n:3,acc:['ammo'],items:[mk('ammo'),mk('ammo')]}}),
   dv('turret',17,24,{box:3,tool:'e',ti:1,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
-  dv('turret',4,44,{box:1,tool:'e',ti:2,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
+  dv('turret',4,44,{box:4,tool:'e',ti:2,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
   dv('turret',1,13,{box:0,tool:'e',ti:3,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
-  dv('nav',4,41,{box:1,tool:'e'}),
+  dv('nav',4,41,{box:4,tool:'e'}),
   dv('cargo',11,21,{px:ROOMS[11].R-22,cont:{n:16,items:[]}}),
   dv('bilge',13,16,{px:ROOMS[13].R-35,box:2,tool:'m'}),
   dv('engine',5,3,{box:2,tool:'m',px:4*T}),
@@ -60,21 +60,21 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('reactor',6,13,{tool:'m',cont:{n:4,acc:['rod'],items:[rodA,rodB]}}),
   dv('o2',8,24,{box:3,tool:'e'}),
   dv('pump',13,12,{px:ROOMS[13].L+40,box:2,tool:'m',serve:[13,11,6,7]}),dv('pump',14,31,{box:3,tool:'m',serve:[14,17,8]}),
-  dv('pump',5,7,{box:2,tool:'m',serve:[5],small:1,px:ROOMS[5].R-18}),dv('pump',2,17,{px:ROOMS[2].L+18,box:0,tool:'m',serve:[2,1,3],small:1}),dv('pump',15,39,{box:3,tool:'m',serve:[15,18],small:1}),
+  dv('pump',5,7,{box:2,tool:'m',serve:[5],small:1,px:ROOMS[5].R-18}),dv('pump',2,17,{px:ROOMS[2].L+18,box:0,tool:'m',serve:[2,1,3],small:1}),dv('pump',15,39,{box:5,tool:'m',serve:[15,18],small:1}),
   dv('med',9,35,{cont:{n:14,items:[mk('med',3),mk('band',6),mk('suture',3),mk('splint',3),mk('gel',2),mk('anti',2),mk('abx',2),mk('plasma',2),mk('morph',2),mk('adr',2),mk('heat',2)]}}),
-  dv('balA',10,5,{box:2,tool:'m'}),dv('balB',12,45,{box:3,tool:'m'}),
-  dv('fab',15,41,{box:3,tool:'e',cont:{n:4,items:[]},job:null}),
+  dv('balA',10,5,{box:2,tool:'m'}),dv('balB',12,45,{box:5,tool:'m'}),
+  dv('fab',15,41,{box:5,tool:'e',cont:{n:4,items:[]},job:null}),
   dv('locker',16,34,{cont:{n:14,items:[mk('ext'),mk('wire',4),mk('fuel'),mk('fuel'),mk('tank'),mk('tank'),mk('spear',12),mk('ammo'),mk('band',6),mk('suit'),mk('light'),mk('jug'),mk('jug'),mk('mask'),mk('mask'),mk('mask')]}}),
   dv('locker',18,46,{cont:{n:14,items:[mk('mask'),mk('mask'),mk('baton'),mk('baton'),mk('harp'),mk('harp'),mk('spear',12),mk('spear',12),mk('band',6),mk('morph',2),mk('splint',2),mk('light')]}}),
-  dv('locker',19,49,{cont:{n:8,items:[mk('adr'),mk('med',2),mk('light'),mk('anti'),mk('gel')]}}),
-  dv('magazine',21,53,{px:ROOMS[21].L+46,box:3,tool:'m',cont:{n:10,acc:['ammo'],items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo')]}}),
-  dv('firectl',21,58,{px:ROOMS[21].R-21,box:3,tool:'e'}),
-  dv('pump',21,56,{px:ROOMS[21].R-56,box:3,tool:'m',serve:[21,20,22],small:1}),
+  dv('locker',19,50,{px:ROOMS[19].R-15,cont:{n:8,items:[mk('adr'),mk('med',2),mk('light'),mk('anti'),mk('gel')]}}),
+  dv('magazine',21,53,{px:ROOMS[21].L+44,box:5,tool:'m',cont:{n:10,acc:['ammo'],items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo')]}}),
+  dv('firectl',21,58,{px:ROOMS[21].R-24,box:5,tool:'e'}),
+  dv('pump',22,58,{px:ROOMS[22].R-18,box:5,tool:'m',serve:[22,21,20],small:1}),
   dv('locker',20,53,{cont:{n:14,items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo'),mk('shells',12),mk('shells',12),mk('spear',12),mk('spear',12)]}}),
   dv('locker',20,57,{cont:{n:10,items:[mk('ammo'),mk('ammo'),mk('shotgun'),mk('harp'),mk('baton')]}}),
   dv('locker',17,27,{px:ROOMS[17].R-16,cont:{n:10,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw')]}})];
- const boxes=[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29]].map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:ROOMS[b[1]].top+30,cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
- boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;
+ const boxes=[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29],['Щит Д',4,45],['Щит Е',18,45]].map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:ROOMS[b[1]].top+30,cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
+ boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;boxes[4].px=ROOMS[4].R-16;boxes[5].px=ROOMS[18].L+16;
  if(!RUN&&!dock)RUN={b:['shelf','shelf'],len:19000+lvl*2500,dg:1+lvl*.12,dest:-1};
  const L=dock?4000:RUN.len,ter=dock?flatTer(L):genCave(L,RUN),cy0=dock?SCY:(tAt(ter.C,0)+tAt(ter.F,0))/2;
  const start=START;
@@ -178,7 +178,7 @@ const held=c=>c.belt[c.hand];
 function update(dt){
  S.t+=dt;const sub=S.sub,D=S.D;
  // --- электросеть
- const boxLoad=[0,0,0,0];
+ const boxLoad=S.boxes.map(()=>0);
  for(const d of S.dev){d.need=0;if(d.box===undefined||!d.on||d.cond<=0||subm(d))continue;
   if(d.box>=0){const b=S.boxes[d.box];if(!boxLive(b)||b.wires[d.wi].hp<=0)continue}
   switch(d.k){case'engine':d.need=Math.abs(sub.thr)*40;break;case'pump':d.need=d.work?(d.small?7:12):.5;break;case'o2':d.need=15+(d.vent!==false?6:0);break;case'balA':case'balB':d.need=d.mv?8:0;break;
