@@ -66,7 +66,7 @@ function grabRig(m,t,ang,ropes,dead){
  const mantle={x:0,y:0,a:dead?0:Math.sin(tm*2)*.018};
  const head={...crawlPoint(mantle,14,0),a:mantle.a+(dead?0:Math.sin(tm*2+.8)*.035)};
  const fins=[{...crawlPoint(mantle,-22,-13),a:mantle.a-.1+Math.sin(tm*2.4)*.12,side:1},{...crawlPoint(mantle,-20,13),a:mantle.a+.1-Math.sin(tm*2.4)*.12,side:-1}];
- const chains=ropes.map((r,k)=>{const src=r.p.map(p=>{const dx=p.x-m.x,dy=p.y-m.y;return{x:dx*c+dy*s,y:(-dx*s+dy*c)*up}});return{points:grabChain(src,r.seg),width:11-k*.6,len:r.seg}});
+ const chains=ropes.map((r,k)=>{const src=r.p.map(p=>{const dx=p.x-m.x,dy=p.y-m.y;return{x:dx*c+dy*s,y:(-dx*s+dy*c)*up}});return{points:grabChain(src,r.seg),width:17-k*.7,len:r.seg}});
  return{mantle,head,fins,chains,up};
 }
 function paintedGrabPart(name,pose,flip=1){const p=GRAB_PARTS[name],im=PAINTED.images['grab_'+p.file];X.save();X.translate(pose.x,pose.y);X.rotate(pose.a);X.scale(1,flip);X.drawImage(im,-p.pivot[0]*p.scale[0],-p.pivot[1]*p.scale[1],im.naturalWidth*p.scale[0],im.naturalHeight*p.scale[1]);X.restore()}
@@ -76,8 +76,8 @@ function paintedGrab(m,t,fl,ang,ropes){
  const dead=MDEAD,r=grabRig(m,t,ang,ropes,dead);X.save();X.translate(m.x,m.y);X.rotate(ang);X.scale(1,r.up);if(fl&&!dead)X.filter='brightness(2)';
  paintedGrabPart('fin',r.fins[1],-1);
  // Вся ткань щупальца нарисована отдельными перекрывающимися звеньями.
- for(let k=r.chains.length-1;k>=0;k--){const ch=r.chains[k],n=ch.points.length-1;X.save();X.globalAlpha*=k>2?.68:1;for(let i=0;i<n;i++){const w=ch.width*(1-.75*i/n);paintedGrabLink(i===n-1?'tip':'tentacle',ch.points[i],ch.points[i+1],w)}X.restore()}
- paintedGrabPart('head',r.head);paintedGrabPart('mantle',r.mantle);paintedGrabPart('fin',r.fins[0]);
+ const arms=near=>{for(let k=r.chains.length-1;k>=0;k--){if((k<3)!==near)continue;const ch=r.chains[k],n=ch.points.length-1;X.save();if(!near)X.globalAlpha*=.75;for(let i=0;i<n;i++){const w=ch.width*(1-.55*i/n);paintedGrabLink(i===n-1?'tip':'tentacle',ch.points[i],ch.points[i+1],w)}X.restore()}};
+ arms(false);arms(true);paintedGrabPart('head',r.head);paintedGrabPart('mantle',r.mantle);paintedGrabPart('fin',r.fins[0]);
  const eye=crawlPoint(r.head,17.4,-4.2);X.fillStyle=dead?'#231b26':'#ffcf71';X.shadowColor='#ffb84c';X.shadowBlur=dead?0:10;X.beginPath();X.ellipse(eye.x,eye.y,2.4,1.8,r.head.a,0,7);X.fill();X.shadowBlur=0;X.fillStyle='#130e17';X.fillRect(eye.x-.5,eye.y-1.5,1,3);
  X.restore();return true;
 }

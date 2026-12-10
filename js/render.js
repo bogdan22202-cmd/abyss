@@ -451,12 +451,12 @@ function drawMon(m,t){
  if(m.t==='grab'){const ra=m.st==='grab'?Math.atan2(S.sub.y+SCY-m.y,S.sub.x+SCX-m.x):m.ang,up=Math.cos(ra)<0?-1:1,H=ropeHost(m),cr=Math.cos(ra),sr=Math.sin(ra);
   // шесть щупалец — мягкие цепочки: в хвате концы держат плиты обшивки и обтекают корпус, в плавании тянутся назад волной
   const painted=typeof paintedGrabReady==='function'&&paintedGrabReady();
-  const anc=k=>{const lx=30,ly=(-10+k*4)*up;return[m.x+lx*cr-ly*sr,m.y+lx*sr+ly*cr]};
-  if(!H.ropes)H.ropes=Array.from({length:6},(_,k)=>{const[ax,ay]=anc(k);return ropeMake(ax,ay,9,11,cr,sr)});
+  const anc=k=>{const lx=20,ly=(11+k*2.4)*up;return[m.x+lx*cr-ly*sr,m.y+lx*sr+ly*cr]};
+  if(!H.ropes)H.ropes=Array.from({length:6},(_,k)=>{const[ax,ay]=anc(k);return ropeMake(ax,ay,11,13,cr,sr)});
   if(m.st==='grab'&&!MDEAD){if(!H.hold)H.hold=grabHoldPoints(m,6,135)}else H.hold=null;
   H.ropes.forEach((r,k)=>{const[ax,ay]=anc(k);let tip=null;
    if(H.hold&&H.hold[k]){const h=H.hold[k],[tx,ty]=L2W((h.x+.5)*T+h.nx*13,(h.y+.5)*T+h.ny*13);tip={x:tx+Math.sin(t*2+k)*3,y:ty+Math.cos(t*2.3+k)*3,k:.3,pin:false}}
-   ropeStep(r,ax,ay,{g:MDEAD?.4:0,drag:MDEAD?.9:.87,world:!m._in,hull:!m._in,fx:MDEAD||tip?0:-cr*1.4,fy:MDEAD||tip?0:-sr*1.4,wave:MDEAD?null:{nx:-sr,ny:cr,amp:tip?.7:1.6,ph:t*3+k*.7},tip});
+   ropeStep(r,ax,ay,{g:MDEAD?.4:tip?0:.1,drag:MDEAD?.9:.87,world:!m._in,hull:!m._in,fx:MDEAD||tip?0:-cr*1.4,fy:MDEAD||tip?0:-sr*1.4,wave:MDEAD?null:{nx:-sr,ny:cr,amp:tip?.7:1.6,ph:t*3+k*.7},tip});
    if(!painted)ropeDraw(r,fl?'#fff':MDEAD?'#5a3844':'#8a4a5a',11-k*.6,.25,'rgba(255,200,210,.4)',MDEAD?null:'rgba(255,215,225,.75)',OL)});
   if(painted)paintedGrab(m,t,fl,ra,H.ropes);else{
   X.save();X.translate(m.x,m.y);X.rotate(ra);X.scale(1,up);
