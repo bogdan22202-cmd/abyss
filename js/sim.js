@@ -569,7 +569,7 @@ function mon(m,dt){
 function nearestRoomTo(h){let b=0,bd=1e9;ROOMS.forEach((r,i)=>{const d=hyp(r.cx-(h.x+.5)*T,(r.y0+r.y1)/2*T-h.y*T);if(d<bd){bd=d;b=i}});return b}
 function monIn(m,dt){if(m.enterT>0){m.enterT-=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;if(m.enterT<=0){m.vx=0;m.vy=0}return}if(solidIn(Math.floor(m.x/T),Math.floor((m.y-8)/T))){const R=ROOMS[m.room];if(R){m.x=clamp(m.x,R.L+14,R.R-14);m.y=R.floor;if(solidIn(Math.floor(m.x/T),Math.floor((m.y-8)/T)))m.x=R.cx}}
  m.cd-=dt;m.ph+=dt;m.flash=Math.max(0,m.flash-dt*3);m.zapfx=Math.max(0,(m.zapfx||0)-dt);
- if(m.stun>0){m.stun-=dt;m.vx*=.85;const sw=surfAt(m.room,m.x)<m.y-6;if(!sw)m.vy=Math.min(m.vy+700*dt,500);else m.vy*=.9;mv(m,dt,solidIn,8,14);if(m.hp<=0){burst(S.pl,m.x,m.y,'#c86bff',20,120);toast('Тварь убита')}return}const big=m.kind==='crawl',sp=big?100:90;
+ if(m.stun>0){m.stun-=dt;m.vx*=.85;const sw=surfAt(m.room,m.x)<m.y-6;if(!sw)m.vy=Math.min(m.vy+700*dt,500);else m.vy*=.9;mv(m,dt,solidIn,8,14);if(m.hp<=0){burst(S.pl,m.x,m.y,'#c86bff',20,120);toast('Тварь убита')}return}const big=m.kind==='crawl',sp=big?100:m.kind==='zom'?62:90;
  const sw=surfAt(m.room,m.x)<m.y-6;let t=null,bd=1e9,tr=null;
  for(const c of S.crew)if(!c.dead&&!c.out){let d;if(c.room===m.room)d=hyp(c.x-m.x,c.y-m.y);else{const p=bfs(m.room,c.room);if(!p)continue;d=300+p.length*250}if(d<bd){bd=d;t=c}}
  let gx=null,climb=false;
@@ -578,7 +578,7 @@ function monIn(m,dt){if(m.enterT>0){m.enterT-=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;if(m.
   else{const down=ROOMS[nx].y0>ROOMS[m.room].y0,hx=(e.x+.5)*T;gx=hx;if(Math.abs(m.x-hx)<14){if(e.open){climb=true;m.vy=down?110:-110;m.vx=(hx-m.x)*4}else if(m.cd<=0&&(down?m.y>ROOMS[m.room].floor-6:true)){m.cd=.35;e.hp=Math.max(0,e.hp-(big?9:6));if(e.hp<=0){e.broken=true;e.open=true;toast('Тварь выломала люк!')}}
     else if(!down&&!e.open){m.vy=Math.min(m.vy,-60)}}}}
  else if(t){gx=t.x;const dy=t.y-10-m.y;if(sw)m.vy+=(clamp(dy,-1,1)*100-m.vy)*4*dt;
-  if(Math.abs(t.x-m.x)<(big?30:26)&&Math.abs(t.y-m.y)<40&&m.cd<=0){m.cd=big?.8:.9;sfx('bite');hurt(t,big?14:10,{kind:'bite',bleed:.6,pois:big?12:18,kx:t.x-m.x});m.bite=.3;burst(S.pl,t.x,t.y-20,'#c33',6,60);if(t===S.P){toast('Тебя кусают!','bite');shake=Math.max(shake,.25)}else say(t,'Ай! Помогите!')}}
+  if(Math.abs(t.x-m.x)<(big?30:26)&&Math.abs(t.y-m.y)<40&&m.cd<=0){m.cd=big?.8:.9;sfx('bite');hurt(t,big?14:10,m.kind==='zom'?{kind:'bite',bleed:.4,zom:18,kx:t.x-m.x}:{kind:'bite',bleed:.6,pois:big?12:18,kx:t.x-m.x});m.bite=.3;burst(S.pl,t.x,t.y-20,'#c33',6,60);if(t===S.P){toast('Тебя кусают!','bite');shake=Math.max(shake,.25)}else say(t,'Ай! Помогите!')}}
  else{let dv=null,dd=1e9;for(const d of S.dev)if(d.r===m.room&&d.cond>0&&d.tool){const q=Math.abs(d.px-m.x);if(q<dd){dd=q;dv=d}}if(dv){gx=dv.px;if(dd<24&&m.cd<=0){m.cd=.6;dv.cond=Math.max(0,dv.cond-6);m.bite=.3;spark({out:false},dv.px,dv.py-20,'#ffd36b')}}}
  if(gx!==null&&!climb){const dx=gx-m.x;m.vx+=((Math.abs(dx)>4?Math.sign(dx):0)*(sw?120:sp)-m.vx)*4*dt}
  m.bite=Math.max(0,(m.bite||0)-dt);

@@ -382,7 +382,7 @@ function renderHealth(){const c=HPC,el=$('hpb');if(!c||!el)return;const a=c.aff,
  const st=hpState(c),chip=$('hpst');if(chip){chip.textContent=st[0];chip.className='cst '+st[1]}
  const svg=`<svg viewBox="0 0 140 232" class="body2"><rect x="62" y="40" width="16" height="12" fill="#3a4448"/>${LIMBS.map(([k])=>{const v=partSev(c.lb[k]),[sh,mx,my]=HPB[k];return`<g class="bp ${HPP===k?'sel':''}" data-p="${k}">${sh.replace('/>',` fill="${sevCol(v)}"/>`)}${hpMarks(c.lb[k],mx,my)}</g>`}).join('')}</svg>`;
  const det=[];if(L.w>2)det.push(['Рана',L.w]);if(L.bl>0)det.push(['Кровотечение',L.bl*33]);if(L.bu>2)det.push(['Ожог',L.bu]);if(L.fr)det.push([L.sp?'Перелом (шина)':'Перелом',L.sp?35:80]);if(L.bd>0)det.push(['Перевязано',0]);
- const glob=[['Кровь',a.blood,'#c03040'],['Яд',a.pois,'#6ab04a'],['Инфекция',a.inf,'#c8b030'],['Сотрясение',a.conc,'#a080d0'],['Холод',a.cold,'#6ab0e0']].filter(g=>g[0]==='Кровь'||g[1]>3);
+ const glob=[['Кровь',a.blood,'#c03040'],['Яд',a.pois,'#6ab04a'],['Инфекция',a.inf,'#c8b030'],['Сотрясение',a.conc,'#a080d0'],['Холод',a.cold,'#6ab0e0'],['Заражение',a.zom||0,'#7ab83a']].filter(g=>g[0]==='Кровь'||g[1]>3);
  const inv=[...S.P.belt,...S.P.bag].filter(t=>t&&MEDK.includes(t.k));const cnt={};for(const t of inv)cnt[t.k]=(cnt[t.k]||0)+(t.n||1);
  const rec=hpRec(c,L),far=c!==S.P&&(c.out!==S.P.out||hyp(c.x-S.P.x,c.y-S.P.y)>80);
  const medBtn=(k,big)=>{const n=cnt[k]||0,use=rec.includes(k);return`<button data-mk="${k}" class="${use?'use':''} ${big?'big':''}" ${n?'':'disabled'}><img src="${ICONURL[k]}" alt=""><b>${esc(IT[k].s)}</b><small>${n?'×'+n:'нет'}</small><em>${esc(MEDT[k])}</em></button>`};

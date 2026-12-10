@@ -48,7 +48,7 @@ function sosDone(){if(ST&&ST.dead&&ST.n&&ST.n.sos)ST.n.sos.done=1;if(typeof stor
 function infTick(dt){if(!ST||!ST.dead||!ST.inf)return;const p=ST.p;
  for(const c of ST.inf){if(c.hp<=0){if(!c.down){c.down=1;c.dt=0;sfx('thud');toast('Заражённый упал');S.kills=(S.kills||0)+1}c.dt+=dt;continue}
   c.cd-=dt;c.sayT-=dt;c.flash=Math.max(0,(c.flash||0)-dt*3);const same=c.f===p.f&&!p.tube&&!(p.climbT>0);
-  if(same&&Math.abs(p.x-c.x)<420){const d=p.x-c.x;c.face=Math.sign(d)||c.face;if(Math.abs(d)>22){c.vx=Math.sign(d)*58}else{c.vx=0;if(c.cd<=0){c.cd=1.1;c.punch=.25;hurt(S.P,9,{kind:'bite',bleed:.5,pois:6,kx:d});sfx('bite');shake=Math.max(shake,.25);toast('Заражённый кусает!','ibite')}}}
+  if(same&&Math.abs(p.x-c.x)<420){const d=p.x-c.x;c.face=Math.sign(d)||c.face;if(Math.abs(d)>22){c.vx=Math.sign(d)*58}else{c.vx=0;if(c.cd<=0){c.cd=1.1;c.punch=.25;hurt(S.P,9,{kind:'bite',bleed:.5,zom:14,kx:d});sfx('bite');shake=Math.max(shake,.25);toast('Заражённый кусает!','ibite')}}}
   else{if(Math.abs(c.tx-c.x)<6){if(Math.random()<dt*.4)c.tx=rnd(T*2,ST.w-T*2);c.vx=0}else c.vx=Math.sign(c.tx-c.x)*28;c.face=Math.sign(c.vx)||c.face;
    if(c.f!==p.f&&Math.abs(c.x-ST.lift)<20&&Math.random()<dt*.25)c.f=p.f}
   c.x=clamp(c.x+c.vx*dt,T+12,ST.w-T-12);c.anim+=Math.abs(c.vx)*dt*.11;if(c.sayT<-5&&Math.random()<dt*.15){c.sayS=pick(['Грр…','Хрр…','…ммм…']);c.sayT=2;sfx('groan',Math.abs(c.x-ST.p.x)<300?1:.4)}}}
