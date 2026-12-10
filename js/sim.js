@@ -482,6 +482,7 @@ function action(c,dt){
   for(const m of S.inside)if(hyp(m.x-ax,m.y-8-ay)<26){m.hp-=26*dt;m.flash=1}for(const q of S.crew)if(q!==c&&!q.dead&&!q.out&&hyp(q.x-ax,q.y-24-ay)<20)hurt(q,14*dt,{burn:20*dt});
   let dr=null,bd2=40;for(const d of S.doors){if(d.broken||d.outer||c.out)continue;const dx=(d.x+.5)*T,dy=d.v?(d.y0+d.y1+1)/2*T:(d.y0+.5)*T;const q=hyp(dx-ax,dy-ay);if(q<bd2&&boxDist(c,dx,dy)<60){bd2=q;dr=d}}
   if(dr){dr.hp=Math.max(0,dr.hp-12*dt);c.using=[(dr.x+.5)*T,dr.v?(dr.y0+dr.y1+1)/2*T:(dr.y0+.5)*T];if(dr.hp<=0){dr.broken=true;dr.open=true;dr.lock=null;toast('Дверь прорезана');sfx('slam')}}return}
+ if(k==='weld'&&it.v>0&&!c.bot&&typeof TUTF!=='undefined')TUTF.weld=TUTF.weld||(c.using?1:0);
  if(k==='weld'&&it.v>0&&!c.out){const ax=c.aim?c.aim[0]:c.x+c.face*24,ay=c.aim?c.aim[1]:c.y-20;for(const m of S.inside)if(hyp(m.x-ax,m.y-8-ay)<24){m.hp-=16*dt;m.flash=1}}
  if(k==='weld'){if(it.v<=0){if(!c.bot)toast('Аккумулятор сварки сел — перетащи на неё заряженный аккумулятор','wf');return}
   {let dr=null,bd2=c.aim?26:40;for(const d of S.doors){if(d.hp>=100||c.out)continue;const dx=(d.x+.5)*T,dy=(d.y0+d.y1+1)/2*T;const q=c.aim?hyp(dx-c.aim[0],dy-c.aim[1]):boxDist(c,dx,dy);if(q<bd2&&boxDist(c,dx,dy)<50){bd2=q;dr=d}}

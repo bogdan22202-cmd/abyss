@@ -123,8 +123,8 @@ $('info').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 
 /* ----- пульты ----- */
 let conT=0;
-function openInv(){if(!S||state!=='play')return;closeAll();S.con=null;$('sheet').hidden=false;$('sh').innerHTML=`<div class="ch"><h2>Инвентарь</h2><button data-a="x" aria-label="Закрыть">✕</button></div><div id="invb"></div>`;renderInv()}
-function openCon(d){closeAll();S.con=d;const sh=$('sh');$('sheet').hidden=false;
+function openInv(){if(!S||state!=='play')return;TUTF.inv=1;closeAll();S.con=null;$('sheet').hidden=false;$('sh').innerHTML=`<div class="ch"><h2>Инвентарь</h2><button data-a="x" aria-label="Закрыть">✕</button></div><div id="invb"></div>`;renderInv()}
+function openCon(d){TUTF.con=1;closeAll();S.con=d;const sh=$('sh');$('sheet').hidden=false;
  const name=d.k==='box'?d.n:DN[d.k];let h=`<div class="ch"><h2>${esc(name)}</h2>${d.tool?'<span class="cst" title="Состояние"><s><i id="gc"></i></s><b id="gcv"></b></span>':''}<button data-a="x" aria-label="Закрыть">✕</button></div>`;
  if(d.tool)h+=`<p class="note warn" id="rh" hidden></p>`;
  switch(d.k){
@@ -318,7 +318,7 @@ let aimPid=null,lpT=null,lpC=null;
 cv.addEventListener('pointerup',e=>{if(lpT){clearTimeout(lpT);lpT=null;if(lpC)openRadial(lpC,e.clientX,e.clientY,true)}});
 const RAD=[['follow','🚶','За мной'],['hold','✋','Стой тут'],['weld','🔥','Варить'],['fix','🔧','Чинить'],['fire','🧯','Тушить'],['pump','💧','Откачка'],['heal','✚','Лечить'],['fight','⚔','В бой'],['suit','🤿','Скафандр'],['','↺','По роли']];
 // Круговое меню приказов: короткое нажатие на члена экипажа открывает его, долгое — выбор протяжкой.
-function openRadial(c,x,y,tap){closeAll();const r=$('radial');r.dataset.c=c.id;r.dataset.t=tap?'1':'';r.dataset.at=performance.now();const R=Math.min(104,innerHeight*.3,innerWidth*.3),cx=clamp(x,R+38,innerWidth-R-38),cy=clamp(y,R+38,innerHeight-R-38),col=ROLES[c.role].c;
+function openRadial(c,x,y,tap){TUTF.rad=1;closeAll();const r=$('radial');r.dataset.c=c.id;r.dataset.t=tap?'1':'';r.dataset.at=performance.now();const R=Math.min(104,innerHeight*.3,innerWidth*.3),cx=clamp(x,R+38,innerWidth-R-38),cy=clamp(y,R+38,innerHeight-R-38),col=ROLES[c.role].c;
  r.innerHTML=`<div class="rr" style="left:${cx}px;top:${cy}px;width:${R*2+70}px;height:${R*2+70}px;border-color:${col}55"></div>`+RAD.map(([k,ic,n],i)=>{const a=-Math.PI/2+i*Math.PI*2/RAD.length;return`<button data-o="${k}" style="left:${cx+Math.cos(a)*R}px;top:${cy+Math.sin(a)*R}px" class="${(c.order||'')===k?'on':''}"><i>${ic}</i>${n}</button>`}).join('')+
  `<button class="rc" data-o="hp" style="left:${cx}px;top:${cy}px;border-color:${col}"><b>${esc(c.name)}</b><small>${esc(ROLES[c.role].n)}</small><span>❤ осмотр</span></button><div class="rs" style="left:${cx}px;top:${cy+R+44}px">${esc(c.st||'')}</div>`;r.hidden=false;try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
 function radialPick(o){const c=S.crew.find(q=>q.id===+$('radial').dataset.c);$('radial').hidden=true;if(!c)return;if(o==='hp'){if(c.out!==S.P.out||hyp(c.x-S.P.x,c.y-S.P.y)>90){toast('Подойди ближе, чтобы осмотреть');return}openHealth(c);return}c.order=o||null;c.task=null;if(o==='hold'){c.holdR=S.P.room;c.holdX=S.P.x}say(c,{'':'Понял, по роли',follow:'Иду за тобой',hold:'Стою',weld:'Иду варить',fix:'Займусь ремонтом',fire:'Тушу!',heal:'Буду лечить',fight:'К бою!',pump:'Откачаю',suit:'Надеваю скафандр'}[o])}
@@ -360,6 +360,7 @@ $('pz').addEventListener('click',()=>{if(!S||state!=='play')return;closeAll();pa
 $('pzl').addEventListener('click',()=>{const info=['Бездна — журнал событий',new Date().toString(),navigator.userAgent,'Экран: '+innerWidth+'x'+innerHeight,S?('Рейс: t='+Math.round(S.t)+' путь='+Math.round((S.sub.x+SCX)/Math.max(1,S.L)*100)+'% вода='+Math.round(floodFrac()*100)+'% у причала='+!!S.docked):'',''];
  const b=new Blob([info.concat(GLOG).join('\n')],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='abyss-log-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)});
 $('radio').addEventListener('click',()=>$('radio').classList.toggle('min'));
+$('tut').addEventListener('click',e=>{if(e.target.dataset.tut==='skip'&&SAVE){SAVE.tut=-1;store();$('tut').hidden=true}});
 $('pzc').addEventListener('click',()=>{$('pause').hidden=true;paused=false;last=performance.now()});
 $('pzm').addEventListener('click',()=>{$('pause').hidden=true;paused=false;if(typeof snapRun==='function'&&S&&!S.docked)snapRun();if(S&&S.docked&&typeof leaveStation==='function')leaveStation();if(typeof showMenu==='function')showMenu()});
 const sndB=()=>{$('snd').textContent=sndOn?'🔊':'🔇'};$('snd').addEventListener('click',()=>{audioInit();setSnd(!sndOn);sndB()});sndB();
@@ -406,7 +407,22 @@ function closeAll(){HPC=null;$('sheet').classList.remove('wide');if($('radial'))
 
 /* ----- HUD ----- */
 let hudT=0;
+// обучение в первом рейсе: шаги засчитываются сами
+const TUTF={};const TUT=[
+ ['map','Нажми «🗺 Карта» и выбери, куда плыть — лодка сразу отчалит',()=>S&&!S.docked],
+ ['move','Ходи джойстиком (или WASD). Лестницы — в шахтах: встань у лестницы и тяни вверх/вниз',()=>TUTF.rooms>=3],
+ ['con','Подойди к прибору и нажми круглую кнопку справа — откроется его пульт',()=>TUTF.con],
+ ['inv','Нажми «СУМКА» — инвентарь. Предметы перетаскиваются на пояс (слоты 1–4)',()=>TUTF.inv],
+ ['rad','Нажми на члена экипажа — круговое меню приказов (за мной, чинить, тушить…)',()=>TUTF.rad],
+ ['weld','Пробоины показывают синие стрелки 💧. Возьми сварку из шкафа и держи «Действие» у пробоины',()=>TUTF.weld||S&&S.t>140],
+ ['end','Готово! Следи за водой, воздухом и реактором. Подробности — «Как играть» в меню. Удачи в глубине!',()=>false]];
+function tutTick(){const el=$('tut');if(!el)return;if(!SAVE||SAVE.tut===-1||!S||(SAVE.stats&&SAVE.stats.runs>1&&SAVE.tut===undefined)){el.hidden=true;return}if(SAVE.tut===undefined)SAVE.tut=0;
+ if(S.P&&S.P.room!==TUTF.lr){TUTF.lr=S.P.room;TUTF.rooms=(TUTF.rooms||0)+1}
+ const st=TUT[SAVE.tut];if(!st){el.hidden=true;return}if(st[2]()){SAVE.tut++;sfx('pick');if(typeof store==='function')store();TUTF.endT=S.t}
+ const cur=TUT[SAVE.tut];if(!cur||(cur[0]==='end'&&S.t-(TUTF.endT||0)>12)){if(cur&&cur[0]==='end'){SAVE.tut=-1;store()}el.hidden=true;return}
+ el.hidden=false;const h=`<b>Обучение ${SAVE.tut+1}/${TUT.length}</b><span>${esc(cur[1])}</span><button data-tut="skip">Пропустить</button>`;if(el.innerHTML!==h)el.innerHTML=h}
 function hud(){const sub=S.sub,p=S.P;
+ tutTick();
  {const el=$('radio');if(el){const L=(S.radio||[]).filter(r=>S.t-r.t<40).slice(-6),tm=v=>{const m=Math.floor(v/60);return String(m).padStart(2,'0')+':'+String(Math.floor(v%60)).padStart(2,'0')};
   const h=L.length?`<div class="rh">РАЦИЯ · канал 1${el.classList.contains('min')?' ▸':' ▾'}</div><div class="rl">${L.map(r=>`<p style="opacity:${S.t-r.t>25?.55:1}"><i>${tm(r.t)}</i><b style="color:${r.col==='#e8eef0'?'#fff':r.col}">${esc(r.n)}:</b> ${esc(r.txt)}</p>`).join('')}</div>`:'';if(el.innerHTML!==h)el.innerHTML=h}}
  const fl=Math.round(floodFrac()*100),pw=Math.round(sub.pw*100),al=[];
