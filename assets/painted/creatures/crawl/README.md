@@ -1,5 +1,30 @@
 # Crawl — пилот составного монстра
 
+## Версия 2 — суставчатое существо
+
+Владелец уточнил: не показывать технические гнёзда/круги, нужна живая анатомия. Новые голова, грудь и брюшко перекрываются панцирем, между ними мягкая шея. Ладони закрывают основания пальцев. Ступни имеют маленькие крюки. Круги скелета видны только по кнопке в техническом просмотре.
+
+Актуальные параметры — CRAWL_PARTS в js/painted.js и docs/CODEX_NOTES.md. Старый body.webp сохранён, не используется. В рендере только шесть изображений: thorax-v2, abdomen-v2, head-v2, finger-v2, drill, leg. Все обязательны для включения рисованной модели.
+
+crawlRig возвращает чистую позу тела, восьми ног и двух клешней. Длины ног 11+12, рук 7+8. Суставы вычисляются по закону косинусов, не растягиваются. На палубе фаза шага считается по пройденной координате, контактная стопа остаётся на месте; подъём и перенос происходят только в swing-фазе. При latch тело вдоль обшивки, голова поворачивается к ней, лапы удерживают фиксированную плоскость x=11. Вся геометрия визуальная; ИИ/скорости/урон/коллизии/разрыв не менялись. Внутри передан флаг inside для уровня пола. MDEAD даёт неподвижную позу без световых эффектов.
+
+Проверки: node tools/crawl-rig.js; node tools/smoke.js. Живой просмотр настоящего игрового рендера: tools/crawl-preview.html, пауза/замедление/технический слой.
+
+### Промпты imagegen v2 (сохранённые части)
+
+#### head-v2
+Original 2D hand-painted deep-sea alien monster sprite component, strict orthographic side profile facing RIGHT. Menacing layered slate-blue chitin armor with chipped pale ivory edges, dark violet organic joints. Strong simple chunky silhouette readable in a tiny mobile game, crisp dark outline and broad painted highlights, no rust, no machinery, no seafood, no cute features. Completely isolated on genuine TRANSPARENT background, no shadow, no glow, no text. Entire single part visible with empty margin. ONLY a detached HEAD, about square proportion, one small dark unlit eye socket near upper right, heavy spiked armored brow above it. Short blunt open bone drill attachment collar at the RIGHT center; broad round fleshy neck hinge on LEFT center, for attaching to a separate torso. NO drill, NO body, NO legs or antennae. The top is armored, the underside is dark fleshy violet.
+
+#### thorax-v2
+Original 2D hand-painted deep-sea alien monster sprite component, strict orthographic side profile facing RIGHT. Menacing layered slate-blue chitin armor with chipped pale ivory edges, dark violet organic joints. Strong simple chunky silhouette readable in a tiny mobile game, crisp dark outline and broad painted highlights, no rust, no machinery, no seafood, no cute features. Completely isolated on genuine TRANSPARENT background, no shadow, no glow, no text. Entire single part visible with empty margin. ONLY a detached central THORAX, a low broad domed shield-shaped chunky body section, width to height 1.4:1, two overlapping back plates with 3 swept-back dorsal spikes, dark fleshy belly at bottom. Round dark violet neck connection at RIGHT center, round abdomen connection at LEFT center. No head, no eye, no drill, no legs, no claws. This is a single torso component for an articulated monstrous crawler.
+
+#### finger-v2
+Original 2D hand-painted deep-sea alien monster sprite component, strict orthographic side profile facing RIGHT. Menacing layered slate-blue chitin armor with chipped pale ivory edges, dark violet organic joints. Strong simple chunky silhouette readable in a tiny mobile game, crisp dark outline and broad painted highlights, no rust, no machinery, no seafood, no cute features. Completely isolated on genuine TRANSPARENT background, no shadow, no glow, no text. Entire single part visible with empty margin. ONLY ONE detached curved PINCER FINGER, a single thick sickle talon. Rounded dark violet ball joint at LEFT, armored bony shaft extends horizontally RIGHT then curves DOWNWARD to a sharp ivory hooked tip. Three large blunt serrated teeth along inner lower edge. Proportion width:height about 2.4:1. The inner cutting edge is BELOW and the outside armor is ABOVE. No palm, no second finger, no complete claw, no arm, no body. Large thick root suitable for a hinge and a clear hooked tip.
+
+#### abdomen-v2 (финальный)
+A small flat game sprite cutout of ONLY an armored rear abdomen section of a fantasy alien crawler. Strict side view facing right. Compact tapered rear on left, truncated connection on right, like one rear armor chunk. Slate blue layered chitin with ivory chipped plate edges, purple dark belly. Strong flat dark ink contour. Painterly inside the outline only. No visible socket, no hollow ring, no round hole at the connection; the right edge is solid dark purple flesh, to be covered by another body part. Width:height about 1.5. ABSOLUTELY TRANSPARENT empty background, no atmosphere, no vignette, no halo, no glow, no shadow, no scene, no backdrop, no gradient around the object. No legs, no eyes, no head, no accessories, no text.
+
+
 Оригинальная графика Codex, 2026-12-10. Создана встроенным imagegen; прозрачный alpha сохранён. PNG-оригиналы уменьшены и закодированы в WebP, без дорисовки содержимого скриптами. Три файла вместе — около 9 КБ.
 
 ## Формат частей
