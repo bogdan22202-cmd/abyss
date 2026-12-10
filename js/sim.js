@@ -124,7 +124,7 @@ function wireDmg(b,a){const L=b.wires.filter(w=>w.hp>0);if(!L.length)return;cons
 const hasMask=c=>!!c.suit||allInv(c).some(t=>t&&t.k==='mask');
 function shockHit(c,why){hurt(c,14,{part:pick(['ra','la']),burn:28});c.stunT=1.8;c.act=false;burst(S.pl,c.x,c.y-30,'#bfe0ff',18,160);sfx('zap');toast((c.bot?c.name:'Ты')+': удар током!'+(why?' '+why:''),'shk'+c.id);if(c.bot)say(c,pick(['Ай! Током!','А-а-а! Ток!','Обесточьте щит!']))}
 function shockP(c,wet){return c.role==='eng'?(wet?.3:.05):(wet?.95:.6)}
-const ok=d=>d.cond>0&&!subm(d)&&powered(d);
+const ok=d=>d.cond>0&&!subm(d)&&powered(d)&&!(d.gl>0);
 const eff=d=>ok(d)?(d.box===undefined?1:S.sub.pw):0;
 // рация экипажа: короткие сообщения в углу экрана (кто, где, что)
 // помехи: далеко или за бортом — слова рвутся (на будущее: сигналы SOS аванпостов и обломков тоже через garble)
