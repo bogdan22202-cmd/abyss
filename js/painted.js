@@ -20,6 +20,26 @@ PAINTED.loaded=Promise.all(['engine','wall','battery','pump','reactor','cabinet'
  const img=new Image();PAINTED.images[name]=img;img.onload=()=>resolve();img.onerror=()=>resolve();img.src='assets/painted/'+name+'.webp';
 }))).then(()=>{if(typeof buildArt==='function'){INT=null;EXT=null}if(typeof S!=='undefined'&&S)S.wires=null});
 function paintedReady(name){const image=PAINTED.images[name];return image&&image.complete&&image.naturalWidth>0}
+const LURK_PARTS={body:{file:'body',pivot:[85,56],scale:[.35,.38]},jaw:{file:'jaw',pivot:[14,36],scale:[.28,.3]},stalk:{file:'stalk',pivot:[4,8],tip:[60,8]}};
+PAINTED.lurkLoaded=Promise.all(Object.values(LURK_PARTS).map(p=>new Promise(resolve=>{const im=new Image();PAINTED.images['lurk_'+p.file]=im;im.onload=im.onerror=()=>resolve();im.src='assets/painted/creatures/lurk/'+p.file+'.webp'})));
+function lurkRig(m,t,dead){
+ const tm=dead?0:t,body={x:0,y:0,a:0},jaw={...crawlPoint(body,-6,9),a:dead?.18:m.st==='ch'?.3+.25*(1+Math.sin(tm*7)):.03+Math.min(1,m.bite||0)*.55};
+ const stalk=[{x:-2,y:-17}],angles=dead?[-.2,.1,.3,.6,.9,1.3,1.5]:[-1.5,-1.3,-1,-.6,-.1,.45,.95];
+ angles.forEach((a,i)=>{const p=stalk.at(-1),q=a+(dead?0:.07*Math.sin(tm*2+i*.6));stalk.push({x:p.x+Math.cos(q)*5,y:p.y+Math.sin(q)*5})});
+ return{body,jaw,stalk,bulb:{...stalk.at(-1)},eye:{x:11.4,y:-12},up:Math.cos(m.ang||0)<0?-1:1,hide:m.st==='hide'&&!dead};
+}
+function paintedLurkPart(name,pose){const p=LURK_PARTS[name],im=PAINTED.images['lurk_'+name];X.save();X.translate(pose.x,pose.y);X.rotate(pose.a);X.drawImage(im,-p.pivot[0]*p.scale[0],-p.pivot[1]*p.scale[1],im.naturalWidth*p.scale[0],im.naturalHeight*p.scale[1]);X.restore()}
+function paintedLurk(m,t,fl){
+ if(!Object.keys(LURK_PARTS).every(k=>paintedReady('lurk_'+k)))return false;
+ const dead=MDEAD,r=lurkRig(m,t,dead);X.save();X.translate(m.x,m.y);X.rotate(m.ang||0);X.scale(1,r.up);if(fl&&!dead)X.filter='brightness(2)';
+ X.save();if(r.hide)X.globalAlpha*=.35;
+ const p=LURK_PARTS.stalk,im=PAINTED.images.lurk_stalk;
+ for(let i=1;i<r.stalk.length;i++){const a=r.stalk[i-1],b=r.stalk[i];X.save();X.translate(a.x,a.y);X.rotate(Math.atan2(b.y-a.y,b.x-a.x));X.scale(5/(p.tip[0]-p.pivot[0]),1.7/im.naturalHeight);X.drawImage(im,-p.pivot[0],-p.pivot[1]);X.restore()}
+ // Челюсть под щекой: шарнир закрыт родной тканью верхней части головы.
+ paintedLurkPart('jaw',r.jaw);paintedLurkPart('body',r.body);X.restore();
+ X.fillStyle=dead?'#242720':'#ffef8a';X.beginPath();X.ellipse(r.eye.x,r.eye.y,1.5,1,0,0,7);X.fill();
+ X.fillStyle=dead?'#343e32':`rgba(200,255,220,${.6+.4*Math.sin(t*3+(m.ph||0))})`;X.shadowColor='#c8ffdc';X.shadowBlur=dead?0:16;X.beginPath();X.arc(r.bulb.x,r.bulb.y,2.7,0,7);X.fill();X.shadowBlur=0;X.restore();return true;
+}
 const GRAB_PARTS={
  mantle:{file:'mantle',pivot:[150,56],scale:[.5,.5]},
  head:{file:'head',pivot:[20,40],scale:[.32,.36]},
