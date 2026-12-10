@@ -13,7 +13,7 @@ joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend
 function jmove(e){let dx=e.clientX-jo.x,dy=e.clientY-jo.y;const d=hyp(dx,dy),m=48;if(d>m){dx*=m/d;dy*=m/d}knob.style.transform=`translate(${dx}px,${dy}px)`;
  jo.mx=Math.abs(dx/m)<.18?0:dx/m;jo.my=Math.abs(dy/m)<.25?0:dy/m}
 addEventListener('keydown',e=>{keys[e.code]=1;if(state!=='play')return;
- if(e.code==='KeyE')useBtn();if(e.code==='Space'){S.P.act=true;e.preventDefault()}if(e.code==='Escape')closeAll();if(e.code==='KeyI')openInv();if(e.code==='KeyO')togView();
+ if(e.code==='KeyE')useBtn();if(e.code==='Space'){S.P.act=true;e.preventDefault()}if(e.code==='Escape'){if(!$('pause').hidden)resumeGame();else if(!['sheet','info','ord'].some(i=>!$(i).hidden)&&!(S&&(S.con||S.gun))&&$('station').hidden)openPause();else closeAll()}if(paused)return;if(e.code==='KeyI')openInv();if(e.code==='KeyO')togView();
  if(/^Digit[1-4]$/.test(e.code))S.P.hand=+e.code[5]-1;if(e.code==='Backquote'){S.P.hand=-1;invDirty=1}if(e.code==='KeyQ'){swapHands();invDirty=1}if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=true});
 addEventListener('keyup',e=>{keys[e.code]=0;if(state!=='play')return;if(e.code==='Space')S.P.act=false;if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=false});
 function readInput(){let mx=jo.mx,my=jo.my;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;
@@ -445,12 +445,15 @@ function goFS(){const el=document.documentElement,rq=el.requestFullscreen||el.we
 function alert_(m){$('md').textContent=m}
 $('fs').addEventListener('click',goFS);
 // пауза: меню во время рейса — продолжить или выйти в главное меню (рейс сохраняется)
-$('pz').addEventListener('click',()=>{if(!S||state!=='play')return;closeAll();paused=true;$('pause').hidden=false});
+// пауза: полупрозрачное меню поверх игры, мир стоит
+function openPause(){if(!S||state!=='play')return;closeAll();paused=true;$('pzn').textContent=S.docked?'Ты на станции — всё сохранено. Из главного меню можно вернуться сюда.':'Рейс сохранится — его можно продолжить из главного меню.';$('pause').hidden=false}
+function resumeGame(){$('pause').hidden=true;paused=false;last=performance.now()}
+$('pz').addEventListener('click',openPause);
 $('pzl').addEventListener('click',()=>{const info=['Бездна — журнал событий',new Date().toString(),navigator.userAgent,'Экран: '+innerWidth+'x'+innerHeight,S?('Рейс: t='+Math.round(S.t)+' путь='+Math.round((S.sub.x+SCX)/Math.max(1,S.L)*100)+'% вода='+Math.round(floodFrac()*100)+'% у причала='+!!S.docked):'',''];
  const b=new Blob([info.concat(GLOG).join('\n')],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='abyss-log-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)});
 $('radio').addEventListener('click',()=>$('radio').classList.toggle('min'));
 $('tut').addEventListener('click',e=>{if(e.target.dataset.tut==='skip'&&SAVE){SAVE.tut=-1;store();$('tut').hidden=true}});
-$('pzc').addEventListener('click',()=>{$('pause').hidden=true;paused=false;last=performance.now()});
+$('pzc').addEventListener('click',resumeGame);$('pause').addEventListener('click',e=>{if(e.target.id==='pause')resumeGame()});
 $('pzm').addEventListener('click',()=>{$('pause').hidden=true;paused=false;if(typeof snapRun==='function'&&S&&!S.docked)snapRun();if(S&&S.docked&&typeof leaveStation==='function')leaveStation();if(typeof showMenu==='function')showMenu()});
 const sndB=()=>{$('snd').textContent=sndOn?'🔊':'🔇'};$('snd').addEventListener('click',()=>{audioInit();setSnd(!sndOn);sndB()});sndB();
 $('hpbtn').addEventListener('click',()=>{if(S&&state==='play')openHealth(S.P)});

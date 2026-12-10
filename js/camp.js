@@ -235,9 +235,9 @@ function flashNote(t){const n=document.createElement('div');n.className='flash';
 $('sgo').addEventListener('click',()=>{if(!SAVE)return;REPORT=null;openMap()});
 $('mback').addEventListener('click',()=>{$('wmap').hidden=true});
 $('mgo').addEventListener('click',()=>{if(MSEL===null)return;RUN=routeOf(SAVE.map.nodes[MSEL]);$('wmap').hidden=true;if(S&&S.docked){S.doors[0].open=true;undock()}else startRun()});
-$('stmap').addEventListener('click',()=>openMap());$('stmenu').addEventListener('click',()=>{leaveStation();showMenu()});
+$('stmap').addEventListener('click',()=>openMap());$('stmenu').addEventListener('click',()=>openPause());
 function leaveStation(){ST=null;document.body.classList.remove('stm');$('sthud').hidden=true;$('station').hidden=true;$('wmap').hidden=true}
-$('smenu').addEventListener('click',()=>{leaveStation();showMenu()});
+$('smenu').addEventListener('click',()=>openPause());
 function startRun(){leaveStation();CHEER=!!(SAVE&&SAVE.cheer);if(!RUN){const nx=nextNodes();RUN=routeOf(nx[0])}role=SAVE.role;lvl=SAVE.route;newGame();state='play';$('menu').hidden=true;S.wires=null;wallP=null;INT=null;EXT=null;cam.x=S.sub.x+SCX;cam.y=S.sub.y+SCY;closeAll();invDirty=1;hud();
  toast('Курс: '+SAVE.map.nodes[RUN.dest].name+' · '+BIO[RUN.b[1]].n);if(S.mis.length)toast('Задания: '+S.mis.map(m=>m.title).join('; '))}
 
