@@ -67,7 +67,8 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('med',9,35,{cont:{n:14,items:[mk('med',3),mk('band',6),mk('suture',3),mk('splint',3),mk('gel',2),mk('anti',2),mk('abx',2),mk('plasma',2),mk('morph',2),mk('adr',2),mk('heat',2)]}}),
   dv('balA',10,5,{box:2,tool:'m'}),dv('balB',12,45,{box:5,tool:'m'}),
   dv('fab',15,41,{box:5,tool:'e',cont:{n:4,items:[]},job:null}),
-  dv('fridge',16,31,{px:ROOMS[16].L+18,cont:{n:16,acc:['ration','can'],items:[mk('ration',5),mk('ration',5),mk('ration',5),mk('can',5),mk('can',3)]}}),
+  dv('stove',16,33,{px:ROOMS[16].L+46,box:1,tool:'e',job:null}),
+  dv('fridge',16,31,{px:ROOMS[16].L+18,cont:{n:16,acc:['ration','can','meal'],items:[mk('ration',5),mk('ration',5),mk('ration',5),mk('can',5),mk('can',3)]}}),
   dv('locker',16,38,{px:ROOMS[16].R-15,cont:{n:14,items:[mk('ext'),mk('wire',4),mk('fuel'),mk('fuel'),mk('tank'),mk('tank'),mk('spear',12),mk('ammo'),mk('band',6),mk('suit'),mk('light'),mk('jug'),mk('jug'),mk('mask'),mk('mask'),mk('mask')]}}),
   dv('locker',18,46,{cont:{n:16,items:[Object.assign(mk('suit'),{arm:1}),mk('vest'),mk('helmet'),mk('mask'),mk('baton'),mk('baton'),mk('harp'),mk('harp'),mk('spear',12),mk('spear',12),mk('band',6),mk('morph',2),mk('splint',2),mk('light')]}}),
   dv('locker',19,50,{px:ROOMS[19].R-15,cont:{n:8,items:[mk('adr'),mk('med',2),mk('light'),mk('anti'),mk('gel')]}}),
@@ -109,7 +110,7 @@ function disturb(i,x,a){if(i<0)return;const r=ROOMS[i],rs=S.rs[i];if(rs.w<.05)re
 const TALL={bilge:2.2,reactor:2.2,engine:1.7,locker:2,o2:1.8,med:1.9,fab:2,balA:99,balB:99};
 const subm=d=>lvlT(d.r)>(TALL[d.k]||1.25);
 const boxLive=b=>b.cond>0&&b.main&&!b.wet;
-const SHED=['fab','charger','o2fill'],NOML={engine:40,pump:12,o2:21,balA:8,balB:8,turret:14,nav:16,airlock:8,fab:22,bilge:20,o2fill:5,charger:8,bat:10};
+const SHED=['fab','charger','o2fill'],NOML={stove:10,engine:40,pump:12,o2:21,balA:8,balB:8,turret:14,nav:16,airlock:8,fab:22,bilge:20,o2fill:5,charger:8,bat:10};
 function boxCap(i){let n=ROOMS.filter(r=>r.box===i&&!r.bal).length*1.5;for(const d of S.dev)if(d.box===i)n+=d.k==='pump'&&d.small?7:(NOML[d.k]||4);return Math.max(30,n*.9)}
 function powered(d){if(d.box===undefined)return true;if(d.shed)return false;if(d.box===-1)return S.sub.pw>0;const b=S.boxes[d.box];return boxLive(b)&&d.on&&b.wires[d.wi].hp>0}
 const WN=(b,w)=>w.d<0?'Освещение':DN[S.dev[w.d].k];
@@ -180,6 +181,12 @@ function fireSpan(i){const rs=S.rs[i],r=ROOMS[i];if(rs.fx===undefined)rs.fx=r.cx
 function inFire(c){const rs=S.rs[c.room];if(!rs||rs.fire<=0)return 0;const[a,b]=fireSpan(c.room);return c.x>a-8&&c.x<b+8?1:0}
 function smokeY(i){const r=ROOMS[i];return r.top+r.ht*T*Math.min(1,S.rs[i].smoke*1.25)}
 function ignite(i,x,a){const rs=S.rs[i];if(rs.fire<=0||rs.fx===undefined)rs.fx=x;rs.fire=Math.max(rs.fire,a)}
+// плита: 2 пайка из холодильника → горячий обед; пайки портятся, если вода в отсеке выше трети
+function cookStart(){const SV=S.dev.find(d=>d.k==='stove'),fr=S.dev.find(d=>d.k==='fridge');if(!SV||SV.job||!fr)return false;let n=fr.cont.items.reduce((a,q)=>a+(q.k==='ration'?q.n:0),0);if(n<1)return false;
+ let need=1;for(let i=fr.cont.items.length-1;i>=0&&need>0;i--){const q=fr.cont.items[i];if(q.k!=='ration')continue;const m=Math.min(need,q.n);q.n-=m;need-=m;if(q.n<=0)fr.cont.items.splice(i,1)}SV.job={t:20};sfx('switch');return true}
+function spoilFood(){let lost=0;for(const d of S.dev){if(!d.cont||ROOMS[d.r].bal)continue;if(lvlT(d.r)/ROOMS[d.r].ht<.33)continue;const b=d.cont.items.length;d.cont.items=d.cont.items.filter(q=>{if(q.k==='ration'){lost+=q.n;return false}return true});}
+ S.items=S.items.filter(q=>{if(q.it.k!=='ration')return true;const r=S.ra[Math.floor((q.y-4)/T)]&&S.ra[Math.floor((q.y-4)/T)][Math.floor(q.x/T)];if(r>=0&&surfAt(r,q.x)<q.y-4){lost+=q.it.n;return false}return true});
+ if(lost)toast('Вода испортила пайки: −'+lost,'spoil')}
 function boomCheck(){ROOMS.forEach((r,i)=>{const f=S.rs[i].fire;if(f<.25)return;const C=[];
   for(const d of S.dev)if(d.r===i&&d.cont)d.cont.items.forEach(it=>{if(BOOMK[it.k])C.push({ci:d.cont.items,it,x:d.px,y:d.py-30})});
   for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){for(const a of[c.belt,c.bag])a.forEach((it,j)=>{if(it&&BOOMK[it.k])C.push({a,j,it,x:c.x,y:c.y-24})});if(c.suit&&c.suit.tank&&c.suit.tank.v>5&&f>.6)C.push({suit:c.suit,it:c.suit.tank,x:c.x,y:c.y-24})}
@@ -224,7 +231,7 @@ function update(dt){
   if(d.box>=0){const b=S.boxes[d.box];if(!boxLive(b)||b.wires[d.wi].hp<=0)continue}
   switch(d.k){case'engine':d.need=Math.abs(sub.thr)*40;break;case'pump':d.need=d.work?(d.small?7:12):.5;break;case'o2':d.need=15+(d.vent!==false?6:0);break;case'balA':case'balB':d.need=d.mv?8:0;break;
    case'turret':d.need=S.turs[d.ti].ch<1?14:1;break;case'nav':d.need=6+(S.t-sub.ping<1?10:0);break;case'airlock':d.need=d.drain?8:1;break;
-   case'fab':d.need=d.job?22:0;break;case'charger':d.need=d.cont.items.some(t=>t.v<100)?8:0;break;case'bilge':d.need=S.bilge.dump?20:.5;break;case'o2fill':d.need=d.cont.items.some(t=>t.v<100)?5:0;break;case'bat':d.need=d.charge<100?d.rate:0;break}
+   case'fab':d.need=d.job?22:0;break;case'stove':d.need=d.job?10:0;break;case'charger':d.need=d.cont.items.some(t=>t.v<100)?8:0;break;case'bilge':d.need=S.bilge.dump?20:.5;break;case'o2fill':d.need=d.cont.items.some(t=>t.v<100)?5:0;break;case'bat':d.need=d.charge<100?d.rate:0;break}
   if(d.box>=0)boxLoad[d.box]+=d.need}
  S.boxes.forEach((b,i)=>{b.lights=boxLive(b)&&b.wires[0].hp>0?ROOMS.filter(r=>r.box===i&&!r.bal).length*1.5*(sub.shed?.35:1):0;boxLoad[i]+=b.lights});
  // перегрузка щита: больше BOXCAP — греется, на пределе выбивает автомат
@@ -238,7 +245,7 @@ function update(dt){
  const B=D.bat;let avail=sub.out;
  if(avail<load&&B.cond>0&&!subm(B)&&B.charge>0){const dis=Math.min(load-avail,30);avail+=dis;B.charge=Math.max(0,B.charge-dis*.08*dt*(1-.2*UP('bat')))}
  const pw=sub.pw=load>0?Math.min(1,avail/load):1;
- {const cap=maxOut+(B.cond>0&&B.charge>2?30:0);if(!sub.shed&&load>cap*1.02&&load>10){sub.shed=true;for(const d of S.dev)if(SHED.includes(d.k))d.shed=true;toast('Не хватает мощности — отключено второстепенное: фабрикатор, зарядка, свет приглушён','shd');radio(null,'Мало тока: автоматика отключила второстепенное','shd',30)}
+ {const cap=maxOut+(B.cond>0&&B.charge>2?30:0);sub.shT=load>cap*1.05&&load>10?(sub.shT||0)+dt:0;if(!sub.shed&&sub.shT>3){sub.shed=true;for(const d of S.dev)if(SHED.includes(d.k))d.shed=true;toast('Не хватает мощности — отключено второстепенное: фабрикатор, зарядка, свет приглушён','shd');radio(null,'Мало тока: автоматика отключила второстепенное','shd',30)}
   else if(sub.shed&&cap>load*1.35+20){sub.shed=false;for(const d of S.dev)d.shed=false;toast('Мощности хватает — второстепенное снова включено','shd2')}}
  if(B.need>0&&pw>.95)B.charge=Math.min(100,B.charge+B.rate*.12*dt);
  const ovl=18+load*.15;sub.over=sub.out-load;
@@ -354,6 +361,9 @@ function update(dt){
  S.boomT=(S.boomT||0)-dt;if(S.boomT<=0){S.boomT=.5;boomCheck()}
  if(S.hijack!==undefined&&S.hijack!==null){const h=S.crew.find(c=>c.id===S.hijack);if(!h||h.dead||h.uncon||h.pst!=='esc'||h.room!==4){S.hijack=null;for(const d of S.doors)if(d.lock==='pris')d.lock=null;radio(null,'Рубка снова наша!','hij2',10)}else{S.sub.thr=0;S.sub.auto=false;S.sub.dvy=0}}
  if(typeof sosTick==='function')sosTick(dt);
+ {const SV=S.dev.find(d=>d.k==='stove');if(SV&&SV.job){const e=eff(SV);SV.job.t-=dt*e;if(e>0&&Math.random()<dt*3)S.pl.push({x:SV.px+rnd(-6,6),y:SV.py-40,vx:rnd(-4,4),vy:-rnd(14,26),l:1.4,c:'rgba(230,230,230,.35)',s:4,smoke:1});
+  if(SV.job.t<=0){SV.job=null;const fr=S.dev.find(d=>d.k==='fridge');const st=fr&&fr.cont.items.find(q=>q.k==='meal'&&q.n<IT.meal.st);if(st)st.n++;else if(fr&&fr.cont.items.length<fr.cont.n)fr.cont.items.push(mk('meal'));else S.items.push({it:mk('meal'),x:SV.px,y:SV.py-10,vx:0,vy:0});sfx('pick');toast('Обед готов — в холодильнике','meal')}}}
+ S.spoilT=(S.spoilT||0)-dt;if(S.spoilT<=0){S.spoilT=1;spoilFood()}
  // --- твари
  while(S.spawns.length&&cx>S.spawns[0].x-1700){const s=S.spawns.shift();
   s.g.forEach(t=>{if(s.boss){const x=cx+1500,c=tAt(S.ter.C,x),f=tAt(S.ter.F,x);spawnMon('levi',x,(c+f)/2);const m=S.mons[S.mons.length-1];m.boss=true;m.qboss=!!s.qboss;m.hp=m.mhp=m.hp*1.7;toast('Сонар: цель охоты — Матёрый Пастырь!');return}const behind=t!=='levi'&&Math.random()<.25,x=cx+(behind?-rnd(1100,1400):rnd(1200,1600)),c=tAt(S.ter.C,x),f=tAt(S.ter.F,x);spawnMon(t,x,rnd(c+60,f-60))});

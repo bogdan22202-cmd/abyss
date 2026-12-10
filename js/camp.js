@@ -74,8 +74,8 @@ function campTick(dt){const n=S.npc;
  const QR=S.qrelic;if(QR&&!QR.taken){for(const c of S.crew)if(c.out&&!c.dead){const[wx,wy]=L2W(c.x,c.y-20);if(hyp(wx-QR.x,wy-QR.y)<60&&give(c,mk('art'))){QR.taken=true;toast('Источник сигнала поднят!');break}}}
  const h=S.mis.find(q=>q.t==='hunt');if(h&&S.bossDead&&h.st==='act'){h.st='ok';toast('Цель охоты уничтожена!')}}
 // запас еды переходит из рейса в рейс: SAVE.food = {ration, can} порций на борту
-function fillFridge(){const fr=S.dev.find(d=>d.k==='fridge');if(!fr||!SAVE||!SAVE.food)return;fr.cont.items=[];for(const k of['ration','can']){let n=SAVE.food[k]||0;while(n>0&&fr.cont.items.length<fr.cont.n){const m=Math.min(n,IT[k].st);fr.cont.items.push(mk(k,m));n-=m}}}
-function countFood(){const f={ration:0,can:0};for(const it of insideItems())if(f[it.k]!==undefined)f[it.k]+=it.n||1;return f}
+function fillFridge(){const fr=S.dev.find(d=>d.k==='fridge');if(!fr||!SAVE||!SAVE.food)return;fr.cont.items=[];for(const k of['ration','can','meal']){let n=SAVE.food[k]||0;while(n>0&&fr.cont.items.length<fr.cont.n){const m=Math.min(n,IT[k].st);fr.cont.items.push(mk(k,m));n-=m}}}
+function countFood(){const f={ration:0,can:0,meal:0};for(const it of insideItems())if(f[it.k]!==undefined)f[it.k]+=it.n||1;return f}
 function insideItems(){const L=[];for(const c of S.crew)if(!c.dead&&!c.out)for(const it of[...allInv(c),c.suit])if(it)L.push(it);for(const d of S.dev)if(d.cont)L.push(...d.cont.items);for(const i of S.items)L.push(i.it);return L}
 function campMarkers(){const L=[];if(S.qrelic&&!S.qrelic.taken)L.push({x:S.qrelic.x,y:S.qrelic.y,c:'#ff70ff',lab:'сигнал'});if(S.npc&&S.npc.st!=='aboard'&&S.npc.st!=='dead')L.push({x:S.npc.x,y:S.npc.y,c:'#6effb0',lab:'водолаз'});if(S.relic&&!S.relic.taken)L.push({x:S.relic.x,y:S.relic.y,c:'#d08aff',lab:'артефакт'});
  for(const m of S.mons)if(m.boss)L.push({x:m.x,y:m.y,c:'#ff4040',lab:'цель'});return L}
@@ -248,7 +248,7 @@ loadSave();if(SAVE&&SAVE.role)role=SAVE.role;showMenu();
 window.__abyss={get S(){return S},get SAVE(){return SAVE},update:dt=>update(dt),newGame:()=>{if(!SAVE){SAVE=freshSave(role)}startRun()},end:(w,y)=>end(w,y)};
 
 /* ===== сохранение посреди рейса ===== */
-var RKEY='abyss-run6',runT=30;
+var RKEY='abyss-run7',runT=30;
 function snapRun(){if(!S||S.over||state!=='play'||S.docked||!RUN)return;try{const sub={};for(const k in S.sub)if(typeof S.sub[k]!=='object')sub[k]=S.sub[k];
  const o={v:1,run:RUN,role,lvl:S.lvl,L:S.L,ter:S.ter,t:S.t,sub,rs:S.rs.map(r=>({w:r.w,o2:r.o2,fire:r.fire,soot:r.soot,smoke:r.smoke})),hull:S.hull.map(h=>h.hp),doors:S.doors.map(d=>[d.open,d.hp,d.broken]),
   dev:S.dev.map(d=>({cond:d.cond,on:d.on,charge:d.charge,rate:d.rate,drain:d.drain,vent:d.vent,job:d.job,cont:d.cont?d.cont.items:null})),boxes:S.boxes.map(b=>({cond:b.cond,main:b.main,w:b.wires.map(w=>w.hp)})),

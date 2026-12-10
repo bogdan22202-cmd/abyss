@@ -70,11 +70,12 @@ const IT={
  vest:{n:'Бронежилет',s:'Бронежилет',d:'Защищает тело: урон по корпусу, рукам и ногам меньше на треть. Работает, пока лежит у тебя на поясе или в рюкзаке.',c:'#4a5440'},
  helmet:{n:'Каска',s:'Каска',d:'Защищает голову: урон по голове вдвое меньше. Работает, пока лежит у тебя на поясе или в рюкзаке.',c:'#5a6048'},
  ration:{n:'Сухой паёк',s:'Паёк',d:'Еда на один приём: «Действие» — съесть (сытость +55). Хранится в холодильнике столовой, продаётся в лавке.',c:'#b89a5a',st:5},
+ meal:{n:'Горячий обед',s:'Обед',d:'Приготовлен на плите столовой: «Действие» — съесть (сытость +100). Не портится в воде (в контейнере).',c:'#e0a050',st:4},
  can:{n:'Консервы',s:'Консервы',d:'Сытные консервы: «Действие» — съесть (сытость +80).',c:'#a8b0b4',st:5}
 };
 // огнестрел: ёмкость, перезарядка, урон, скорость пули, разброс, автоогонь
 const FA={pistol:{cap:12,cd:.38,dmg:24,sp:900,spr:.03,auto:false,sh:.1},smg:{cap:30,cd:.11,dmg:13,sp:850,spr:.09,auto:true,sh:.07}};
-const FOOD={ration:55,can:80};
+const FOOD={ration:55,can:80,meal:100};
 // название предмета с учётом вариантов (боевой скафандр — это скафандр с бронёй)
 function itN(it,f){if(it&&it.k==='suit'&&it.arm)return f==='s'?'Боев. скафандр':f==='d'?'Бронированный скафандр охраны: держит воду и давление и вдвое снижает урон. Дышит из баллона.':'Боевой скафандр';return IT[it.k][f]}
 function mk(k,n){const it={k,v:k==='ammo'?10:k==='harp'||k==='shotgun'?6:FA[k]?FA[k].cap:k==='jug'?0:100,n:n||1};if(k==='suit')it.tank=mk('tank');return it}
@@ -87,7 +88,7 @@ const ROLES={
  pris:{n:'Заключённый',c:'#e07020',d:'',hat:'none'},
  sec:{n:'Охранник',c:'#4a5266',d:'Шокер и пистолет-пулемёт: твари и беглецы внутри лодки',hat:'sec'}
 };
-const DN={locker:'Шкаф',charger:'Зарядная станция',fridge:'Холодильник',o2fill:'Заправщик O₂',airlock:'Пульт шлюза',loader:'Заряжатель орудий',turret:'Пульт орудий',nav:'Навигация и сонар',engine:'Двигатель',bat:'Аккумулятор',reactor:'Реактор',o2:'Генератор O₂',pump:'Трюмные насосы',med:'Медшкаф',balA:'Насос балласта (корма)',balB:'Насос балласта (нос)',cargo:'Грузовой ящик',fab:'Фабрикатор',magazine:'Боекомплект',firectl:'Пульт управления огнём',bilge:'Сточная цистерна',box:'Электрощит'};
+const DN={locker:'Шкаф',stove:'Плита',charger:'Зарядная станция',fridge:'Холодильник',o2fill:'Заправщик O₂',airlock:'Пульт шлюза',loader:'Заряжатель орудий',turret:'Пульт орудий',nav:'Навигация и сонар',engine:'Двигатель',bat:'Аккумулятор',reactor:'Реактор',o2:'Генератор O₂',pump:'Трюмные насосы',med:'Медшкаф',balA:'Насос балласта (корма)',balB:'Насос балласта (нос)',cargo:'Грузовой ящик',fab:'Фабрикатор',magazine:'Боекомплект',firectl:'Пульт управления огнём',bilge:'Сточная цистерна',box:'Электрощит'};
 const REC=[['mask',1,20],['jug',1,20],['band',3,15],['suture',2,25],['plasma',1,40],['abx',2,30],['heat',2,15],['splint',2,20],['gel',2,25],['anti',2,30],['morph',2,30],['adr',1,40],['wire',2,20],['fuel',1,30],['spear',6,25],['ammo',1,45],['med',1,40],['tank',1,35],['ext',1,40],['rod',1,100]];
 const SLOTS=[['cap','cap',4],['eng','eng',6],['mech','mech',5],['med','med',9],['eng2','eng',5],['mech2','mech',13],['med2','med',9],['g0','gun',3,0],['g1','gun',17,1],['g2','gun',4,2],['g3','gun',1,3],['sec','sec',18],['sec2','sec',21]];
 const DEFN=['Орлов','Вера','Тимур','Лиза','Глеб','Роман','Майя','Гордей','Савва','Ника','Захар','Мирон','Борис'];
@@ -153,6 +154,7 @@ function drawIcon(g,k,s){
  case'oxy':g.fillStyle=gr(14,0,34,0,'#f4f4f4','#9aa0a4');g.beginPath();g.roundRect(15,10,18,34,8);g.fill();ol();g.fillStyle='#2a5ab8';g.fillRect(15,18,18,5);g.fillStyle='#444';g.fillRect(20,4,8,7);g.fillStyle='#c82a2a';g.font='700 9px Inter';g.textAlign='center';g.fillText('O₂',24,36);g.fillStyle='#ffd040';g.beginPath();g.moveTo(24,25);g.lineTo(28,31);g.lineTo(20,31);g.fill();break;
  case'pipe':g.translate(24,24);g.rotate(-.7);g.fillStyle=gr(0,-5,0,5,'#b8c0c4','#5a6268');g.fillRect(-20,-5,40,10);g.strokeStyle='#0a1418';g.lineWidth=2;g.strokeRect(-20,-5,40,10);g.fillStyle='#2a3034';g.beginPath();g.ellipse(20,0,2.5,5,0,0,7);g.fill();g.fillStyle='rgba(120,60,20,.5)';g.fillRect(-8,-5,6,10);break;
  case'ore':g.shadowColor='#7ae0c8';g.shadowBlur=10;for(const[x,y,h,a]of[[18,40,22,-.3],[26,40,28,.1],[33,40,18,.4]]){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=gr(-4,0,4,0,'#c8fff0','#2a9a88');g.beginPath();g.moveTo(-5,0);g.lineTo(0,-h);g.lineTo(5,0);g.closePath();g.fill();g.restore()}g.shadowBlur=0;g.fillStyle='#3a3430';g.beginPath();g.ellipse(25,41,15,4,0,0,7);g.fill();break;
+ case'meal':g.fillStyle=gr(0,26,0,42,'#e8e4dc','#8a8478');g.beginPath();g.ellipse(24,30,17,7,0,0,Math.PI);g.lineTo(7,30);g.fill();ol();g.fillStyle='#c8803a';g.beginPath();g.ellipse(24,30,15,4,0,0,7);g.fill();g.fillStyle='#e8c060';for(const[x,y]of[[18,29],[26,31],[30,28]]){g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1.5;for(const x of[17,24,31]){g.beginPath();g.moveTo(x,22);g.quadraticCurveTo(x-3,16,x,10);g.stroke()}break;
  }
  g.restore();
 }
