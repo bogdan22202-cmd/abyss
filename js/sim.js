@@ -187,6 +187,10 @@ function cookStart(){const SV=S.dev.find(d=>d.k==='stove'),fr=S.dev.find(d=>d.k=
 function spoilFood(){let lost=0;for(const d of S.dev){if(!d.cont||ROOMS[d.r].bal)continue;if(lvlT(d.r)/ROOMS[d.r].ht<.33)continue;const b=d.cont.items.length;d.cont.items=d.cont.items.filter(q=>{if(q.k==='ration'){lost+=q.n;return false}return true});}
  S.items=S.items.filter(q=>{if(q.it.k!=='ration')return true;const r=S.ra[Math.floor((q.y-4)/T)]&&S.ra[Math.floor((q.y-4)/T)][Math.floor(q.x/T)];if(r>=0&&surfAt(r,q.x)<q.y-4){lost+=q.it.n;return false}return true});
  if(lost)toast('Вода испортила пайки: −'+lost,'spoil')}
+// разрыв тяжёлого снаряда: урон по площади тварям и трупам
+function heavyBoom(s){if(s.boomed)return;s.boomed=1;s.l=0;burst(S.pw,s.x,s.y,'#ffb050',40,240);burst(S.pw,s.x,s.y,'#fff4c0',14,140);sfx('boom',.9);shake=Math.max(shake,.35);
+ for(const m of S.mons){const d=hyp(m.x-s.x,m.y-s.y);if(d<130){m.hp-=60*(1-d/150);m.flash=1;if(m.hp<=0)m.gib=1}}
+ if(S.corpses)for(const c of S.corpses)if(hyp(c.x-s.x,c.y-s.y)<130){c.dead=1;gibBody(c.t,c.x,c.y,c.ang,0,0,c.seg,c.big)}if(S.corpses)S.corpses=S.corpses.filter(c=>!c.dead)}
 function boomCheck(){ROOMS.forEach((r,i)=>{const f=S.rs[i].fire;if(f<.25)return;const C=[];
   for(const d of S.dev)if(d.r===i&&d.cont)d.cont.items.forEach(it=>{if(BOOMK[it.k])C.push({ci:d.cont.items,it,x:d.px,y:d.py-30})});
   for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){for(const a of[c.belt,c.bag])a.forEach((it,j)=>{if(it&&BOOMK[it.k])C.push({a,j,it,x:c.x,y:c.y-24})});if(c.suit&&c.suit.tank&&c.suit.tank.v>5&&f>.6)C.push({suit:c.suit,it:c.suit.tank,x:c.x,y:c.y-24})}
@@ -287,6 +291,7 @@ function update(dt){
   if(c.reel>0){c.reel-=dt;c.x-=dx/d*130*dt;c.y-=dy/d*130*dt;c.vx*=.9;c.vy*=.9;if(d<40&&S.doors[0].open){c.out=false;c.room=0;c.x=40;c.y=5*T;c.reel=0}}
   else if(d>TETHER){const k=(d-TETHER);c.x-=dx/d*k;c.y-=dy/d*k;const vr=(c.vx*dx+c.vy*dy)/d;if(vr>0){c.vx-=dx/d*vr;c.vy-=dy/d*vr}if(!c.bot)toast('Трос натянут — дальше не уплыть','teth')}
   if(c.suit&&c.suit.tank&&c.suit.tank.v<25&&c.bot)radio(c,'Воздух на исходе, возвращаюсь!','air'+c.id,40);
+  if(S.gibs){const[wx,wy]=L2W(c.x,c.y-20);for(const g of S.gibs)if(g.loot&&hyp(g.x-wx,g.y-wy)<55){if(give(c,mk('trophy',1))){g.loot=0;g.taken=1;sfx('pick');if(!c.bot)toast('Подобраны части твари');invDirty=1}break}S.gibs=S.gibs.filter(g=>!g.taken)}
   if(S.ores){const[wx,wy]=L2W(c.x,c.y-20);for(const o of S.ores)if(o.n>0&&hyp(o.x-wx,o.y-wy)<60){const it=mk('ore',1);if(give(c,it)){o.n--;sfx('pick');burst(S.pw,o.x,o.y,'#7ae0c8',8,60);if(!c.bot)toast('Собраны кристаллы руды');invDirty=1}break}}}
  // плескание воды при ускорении
  S.rs.forEach((rs,i)=>{if(rs.w<.05)return;const r=ROOMS[i];for(let c=0;c<r.nc;c++)rs.vel[c]+=(c/r.nc-.5)*(ax*.03+(tp-sub.p)*40)*dt*10})
@@ -378,9 +383,9 @@ function update(dt){
  S.inside=S.inside.filter(m=>m.hp>0);
  turret(dt);
  for(const s of S.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;
-  if(s.y<tAt(S.ter.C,s.x)||s.y>tAt(S.ter.F,s.x)){s.l=0;burst(S.pw,s.x,s.y,'#aab',8)}
+  if(s.y<tAt(S.ter.C,s.x)||s.y>tAt(S.ter.F,s.x)){s.l=0;burst(S.pw,s.x,s.y,'#aab',8);if(s.heavy)heavyBoom(s)}
   for(const m of S.mons){if(s.l<=0)break;const pts=[m,...m.seg];for(let i=0;i<pts.length;i++){const r=i?Math.max(8,MT[m.t].r*(1-i/pts.length)):MT[m.t].r;
-   if(hyp(pts[i].x-s.x,pts[i].y-s.y)<r+4){m.hp-=s.dmg;m.flash=1;if(s.pierce>0&&s.hitm!==m){s.pierce--;s.hitm=m}else s.l=0;burst(S.pw,s.x,s.y,'#c86bff',10);if(m.hp<=0){if(s.dmg>=GIB_DMG&&m.hp<-m.mhp*.25)m.gib=1;if(s.by!==undefined)gain(S.crew.find(q=>q.id===s.by),'g',6);burst(S.pw,m.x,m.y,'#c86bff',40,220);toast(MN[m.t]+' уничтожен')}break}}}}
+   if(hyp(pts[i].x-s.x,pts[i].y-s.y)<r+4){m.hp-=s.dmg;m.flash=1;if(s.pierce>0&&s.hitm!==m){s.pierce--;s.hitm=m}else s.l=0;burst(S.pw,s.x,s.y,'#c86bff',10);if(s.heavy&&!s.boomed)heavyBoom(s);if(m.hp<=0){if(s.dmg>=GIB_DMG&&(m.hp<-m.mhp*.25||s.heavy))m.gib=1;if(s.by!==undefined)gain(S.crew.find(q=>q.id===s.by),'g',6);burst(S.pw,m.x,m.y,'#c86bff',40,220);toast(MN[m.t]+' уничтожен')}break}}}}
  for(const s of S.shots)if(s.l>0&&s.dmg>=GIB_DMG)corpseShot(s);
  updCorpses(dt);
  S.shots=S.shots.filter(s=>s.l>0);
@@ -619,6 +624,7 @@ function turret(dt){const sub=S.sub;
   if(tu.trig&&!tu.over&&Math.abs(df)<.08&&e>0&&tu.ch>=.3&&tu.bcd<=0){if(!useRound(tu)){if(!tu.man.bot)toast('Орудие пустое — положи ящик снарядов в его пульт','ammo');tu.bcd=.5;continue}
    const ty=tu.type,wa=tu.a+sub.p,ca=Math.cos(wa),sa=Math.sin(wa),by_=tu.man.id;
    if(ty==='rail'){tu.ch-=.6;tu.bcd=1.6;tu.heat+=.18;S.shots.push({x:bx+ca*30,y:by+sa*30,vx:ca*1700+sub.vx,vy:sa*1700+sub.vy,l:.9,dmg:95*(1+.2*UP('gun')),by:by_,rail:1,pierce:3});burst(S.pw,bx+ca*30,by+sa*30,'#9ae8ff',14,160);sfx('zap')}
+   else if(ty==='heavy'){tu.ch-=.5;tu.bcd=2.2;tu.heat+=.2;S.shots.push({x:bx+ca*30,y:by+sa*30,vx:ca*760+sub.vx,vy:sa*760+sub.vy,l:1.8,dmg:90*(1+.2*UP('gun')),by:by_,heavy:1});burst(S.pw,bx+ca*30,by+sa*30,'#ffb050',16,180);sfx('boom',.6);shake=Math.max(shake,.25)}
    else if(ty==='flak'){tu.ch-=.15;tu.bcd=tu.man.bot?.45:.22;tu.heat+=.07;for(let k=0;k<6;k++){const a2=wa+rnd(-.16,.16),sp=rnd(700,900);S.shots.push({x:bx+Math.cos(a2)*26,y:by+Math.sin(a2)*26,vx:Math.cos(a2)*sp+sub.vx,vy:Math.sin(a2)*sp+sub.vy,l:.45,dmg:13*(1+.2*UP('gun')),by:by_,flak:1})}burst(S.pw,bx+ca*28,by+sa*28,'#ffd090',10,120);sfx('gun')}
    else{tu.ch-=.3;tu.bcd=tu.man.bot?1-.08*lvOf(tu.man,'g'):.35;tu.heat+=.085;S.shots.push({x:bx+ca*26,y:by+sa*26,vx:ca*900+sub.vx,vy:sa*900+sub.vy,l:1.4,dmg:34*(1+.2*UP('gun')),by:by_});burst(S.pw,bx+ca*28,by+sa*28,'#ffe9a8',8,90);sfx('gun')}
    gain(tu.man,'g',.6);shake=Math.max(shake,.12);if(tu.heat>=1){tu.over=true;if(!tu.man.bot)toast('Орудие перегрелось — подожди','ovh')}}}}

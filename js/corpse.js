@@ -25,7 +25,7 @@ function gibBody(t,x,y,ang,vx,vy,seg,big){
  ks.forEach((k,i)=>{let px=x,py=y;
   if((k==='lseg'||k==='seg')&&seg&&seg.length){const s=seg[Math.floor((i/ks.length)*seg.length)];px=s.x;py=s.y}
   const a=rnd(0,6.28),sp=rnd(40,160);
-  S.gibs.push({k,x:px+rnd(-8,8),y:py+rnd(-8,8),vx:vx*.3+Math.cos(a)*sp,vy:vy*.3+Math.sin(a)*sp,a:ang+rnd(-1,1),va:rnd(-3,3),s:sc*rnd(.9,1.1),rest:0})});
+  S.gibs.push({loot:i%2===0&&!['goo','tent','leg'].includes(k),k,x:px+rnd(-8,8),y:py+rnd(-8,8),vx:vx*.3+Math.cos(a)*sp,vy:vy*.3+Math.sin(a)*sp,a:ang+rnd(-1,1),va:rnd(-3,3),s:sc*rnd(.9,1.1),rest:0})});
  burst(S.pw,x,y,'#6a1e2c',big?60:28,big?260:170);burst(S.pw,x,y,'#d8c9a8',big?20:8,120);
  while(S.gibs.length>MAXGIB)S.gibs.shift()}
 
@@ -84,7 +84,7 @@ function drawCorpses(t,vx0,vx1){
  if(S.gibs)for(const g of S.gibs)if(g.x>vx0-100&&g.x<vx1+100)drawGib(g);
  X.globalAlpha=1}
 
-function drawGib(g){
+function drawGib(g){if(g.loot){const a=.35+.25*Math.sin(performance.now()/300+g.x);X.fillStyle=`rgba(255,200,240,${a})`;X.beginPath();X.arc(g.x,g.y,10*g.s,0,7);X.fill()}
  X.save();X.translate(g.x,g.y);X.rotate(g.a);X.scale(g.s,g.s);X.globalAlpha=.9;X.strokeStyle=OL;X.lineWidth=1.2;
  const meat='#6a2430',bone='#cfc2a2';
  const ell=(x,y,rx,ry,c)=>{X.fillStyle=c;X.beginPath();X.ellipse(x,y,rx,ry,0,0,7);X.fill();X.stroke()};
