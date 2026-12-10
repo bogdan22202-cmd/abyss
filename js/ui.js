@@ -20,13 +20,31 @@ function readInput(){let mx=jo.mx,my=jo.my;if(keys.KeyA||keys.ArrowLeft)mx=-1;if
  if(S.gun||!$('sheet').hidden&&jo.id===null){mx=jo.mx;my=jo.my}
  if(S.helm){const sub=S.sub;if(jo.id!==null||mx||my){if(Math.abs(mx)>.08){sub.thr=clamp(mx,-1,1);sub.auto=false}if(Math.abs(my)>.08){sub.dvy=clamp(my,-1,1);sub.auto=false;sub.holdY=sub.y}else if(!sub.hold)sub.dvy=0}else if(!sub.hold&&!sub.auto)sub.dvy*=.9;mx=0;my=0}
  if(S.view){const v=S.vpan||(S.vpan={x:0,y:0}),k=11/Math.max(.3,cam.z);v.x=clamp(v.x+mx*k,-1700,1700);v.y=clamp(v.y+my*k,-1000,1000);mx=0;my=0}
- J.mx=mx;J.my=my}
+ J.mx=mx;J.my=my;lookTick()}
 
 /* ----- кнопки ----- */
 const actB=$('act'),useB=$('use');
-actB.addEventListener('pointerdown',e=>{e.preventDefault();if(S&&state==='play'){S.P.act=true;actB.classList.add('hold')}});
-const actUp=()=>{if(S)S.P.act=false;actB.classList.remove('hold')};
-actB.addEventListener('pointerup',actUp);actB.addEventListener('pointercancel',actUp);actB.addEventListener('pointerleave',actUp);
+// Кнопка действия — это ещё и джойстик взгляда/прицела: тянешь — персонаж смотрит туда (голова, фонарь, налобник, поле зрения),
+// инструмент работает в ту сторону. С оружием в руке джойстик только целится, стреляет кнопка «Огонь» над ним (тап по джойстику — выстрел вперёд).
+const isGun=it=>!!it&&(FA[it.k]||it.k==='shotgun'||it.k==='harp');
+const ast={id:null,x:0,y:0,drag:false,gun:false};
+function lookSet(dx,dy){const p=S.P,a=Math.atan2(dy,dx)-(S.sub.p||0);p.look=a}
+actB.addEventListener('pointerdown',e=>{e.preventDefault();if(!S||state!=='play')return;try{actB.setPointerCapture(e.pointerId)}catch(_){}ast.id=e.pointerId;ast.x=e.clientX;ast.y=e.clientY;ast.drag=false;ast.gun=isGun(held(S.P));if(!ast.gun)S.P.act=true;actB.classList.add('hold')});
+actB.addEventListener('pointermove',e=>{if(e.pointerId!==ast.id||!S)return;let dx=e.clientX-ast.x,dy=e.clientY-ast.y;const d=hyp(dx,dy);if(d>12){ast.drag=true;lookSet(dx,dy)}const m=24;if(d>m){dx*=m/d;dy*=m/d}actB.style.transform=`translate(${dx}px,${dy}px)`});
+const actUp=e=>{if(e&&e.pointerId!==undefined&&e.pointerId!==ast.id)return;if(S){const p=S.P;if(ast.gun&&!ast.drag&&ast.id!==null){p.act=true;setTimeout(()=>{if(!fire2.classList.contains('hold'))p.act=false},140)}else if(!fire2.classList.contains('hold'))p.act=false;p.look=null;if(!aimPid){p.aim=null;p.aimHold=false}}ast.id=null;actB.style.transform='';actB.classList.remove('hold')};
+actB.addEventListener('pointerup',actUp);actB.addEventListener('pointercancel',actUp);
+const fire2=$('fire2');
+fire2.addEventListener('pointerdown',e=>{e.preventDefault();if(S&&state==='play'){S.P.act=true;fire2.classList.add('hold')}});
+const f2up=()=>{if(S)S.P.act=false;fire2.classList.remove('hold')};fire2.addEventListener('pointerup',f2up);fire2.addEventListener('pointercancel',f2up);fire2.addEventListener('pointerleave',f2up);
+// ПК: мышь над игрой — персонаж смотрит на курсор
+let mouseLook=null;cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!S||state!=='play')return;mouseLook=[e.clientX,e.clientY]});cv.addEventListener('pointerleave',()=>{mouseLook=null});
+// каждый кадр: из взгляда — точка прицела
+function lookTick(){const p=S.P;if(!p||p.dead||p.uncon||S.gun||S.helm||S.view){if(p&&ast.id===null)p.look=null;return}
+ if(ast.id===null&&mouseLook&&!aimPid){const[wx,wy]=s2w(mouseLook[0],mouseLook[1]),[ex,ey]=L2W(p.x,p.y-30);p.look=Math.atan2(wy-ey,wx-ex)-(S.sub.p||0)}
+ else if(ast.id===null&&!aimPid&&!mouseLook)p.look=null;
+ if(aimPid&&p.aim)p.look=Math.atan2(p.aim[1]-(p.y-24),p.aim[0]-p.x);
+ if(ast.id!==null&&ast.drag&&p.look!=null){const it=held(p),R=isGun(it)?260:it&&['weld','ext','cutter'].includes(it.k)?44:40;p.aim=[p.x+Math.cos(p.look)*R,p.y-24+Math.sin(p.look)*R];p.aimHold=isGun(it)||!!it}
+ document.body.classList.toggle('armed',isGun(held(p))&&!p.out)}
 useB.addEventListener('click',()=>useBtn());
 $('ov').addEventListener('click',()=>{if(S)togView()});
 function togView(){S.view=!S.view;S.vpan={x:0,y:0};if(S.view)toast('Обзор: джойстик двигает камеру, ты стоишь на месте')}

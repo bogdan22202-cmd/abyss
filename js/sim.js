@@ -447,7 +447,7 @@ function phys(c,dt){
  if(inside)for(const h of S.hull){if(!h.leak||h.room!==c.room)continue;const ix=(h.x+.5)*T,iy=(h.y+.5)*T,d=hyp(ix-c.x,iy-(c.y-20));if(d<70){const f=h.leak*(1-d/70)*900*(c.suit?.5:1);c.vx-=h.nx*f*dt;c.vy-=h.ny*f*dt}}
  const vy0=c.vy;mv(c,dt,sol,7,38);if(c.ground&&vy0>540&&!c.swim&&!c.climb){hurt(c,15,{kind:'fall',frac:.6})}
  if(c.drag&&Math.abs(c.vx)>60)c.vx*=.85;
- if(Math.abs(i.mx)>.2)c.face=Math.sign(i.mx);
+ if(c.look!=null&&!c.bot){const f=Math.cos(c.look);if(Math.abs(f)>.05)c.face=Math.sign(f)}else if(Math.abs(i.mx)>.2)c.face=Math.sign(i.mx);
  c.anim+=(Math.abs(c.vx)+(c.climb||swim?Math.abs(c.vy):0))*dt*.11;
  if(inside){const tx=Math.floor(c.x/T),ty=Math.floor((c.y-20)/T),r=S.ra[ty]&&S.ra[ty][tx];if(r>=0)c.room=r;
   if(!c.bot&&S.docked&&typeof ST!=='undefined'&&ST&&ST.dm!=='side'&&Math.abs(c.x-LX)<12&&typeof enterSt==='function'){

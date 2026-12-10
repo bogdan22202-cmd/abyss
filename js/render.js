@@ -256,7 +256,7 @@ function drawChar(c,t){
  if(lying){drawRag(c,t);return}
  c.rag=null;
  X.save();X.translate(c.x,c.y);
- const ro=ROLES[c.role],suit=c.suit,it=held(c),a=c.aff||{};
+ const ro=ROLES[c.role],suit=c.suit,it=held(c),a=c.aff||{},pt=c.look!=null?Math.atan2(Math.sin(c.look),Math.abs(Math.cos(c.look))):0,ldx=c.look!=null?Math.abs(Math.cos(c.look)):0,ldy=c.look!=null?Math.sin(c.look):0;
  if(c.swim){X.translate(0,-20);X.rotate(clamp(c.vx/160,-1,1)*.9);X.translate(0,20)}
  const low=!c.station&&!c.out&&!c.swim&&!c.climb&&ROOMS[c.room].ht<3;
  const crouch=low?7:!c.swim&&!c.climb&&c.act&&c.using&&c.using[1]>c.y-22?5:0;if(crouch)X.translate(0,crouch);
@@ -280,7 +280,7 @@ function drawChar(c,t){
  // задняя рука
  let ba1=c.climb?Math.PI-.2-.5*cp:-w*.45+.08,ba2=c.climb?-(.1+1.1*cp):.3+br*.05;
  if(c.swim){ba1=1.2-w*.6;ba2=.4}
- if(it&&!c.climb&&!c.swim&&(it.k==='harp'||it.k==='weld'||it.k==='ext')){ba1=.9;ba2=.7}else if(c.lh&&!c.climb&&!c.swim){ba1=.55;ba2=.95}
+ if(it&&!c.climb&&!c.swim&&(it.k==='harp'||it.k==='weld'||it.k==='ext')){ba1=.9;ba2=.7}else if(c.lh&&!c.climb&&!c.swim){if(c.look!=null){ba1=Math.atan2(ldx,ldy);ba2=.1}else{ba1=.55;ba2=.95}}
  {const LA=c.lb&&c.lb.la,[hx2,hy2]=limbX(LA,-2,-32,ba1,8,ba2,8,suit?5.5:4,shade(arm,.75));if(!LA||!LA.lost||LA.imp)cap(hx2,hy2,suit?3:2.4,LA&&LA.imp?'#8a949a':suit?'#555':shade(c.skin,.85));
   if(c.lh&&!c.climb&&(!LA||!LA.lost||LA.imp)){X.save();X.translate(hx2,hy2);X.rotate(Math.PI/2-(ba1+ba2)+.78);X.globalAlpha=.92;X.drawImage(ICON[c.lh.k],-5,-10,15,15);X.restore()}}
  if(suit){X.fillStyle='#6a7a80';rr(-11,-36,6,18,3);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke()}
@@ -310,7 +310,7 @@ function drawChar(c,t){
  if(!suit&&c.belt&&findItem(c,'vest')){X.fillStyle=lg(-8,0,8,0,'#5a6448','#2e3424');X.beginPath();X.moveTo(-6,-35);X.lineTo(6,-35);X.lineTo(7.5,-29);X.lineTo(6.5,-20.5);X.lineTo(-6.5,-20.5);X.lineTo(-7.5,-29);X.closePath();X.fill();X.strokeStyle=OL;X.lineWidth=1.2;X.stroke();X.fillStyle='#262c1e';X.fillRect(-5,-30,4,4);X.fillRect(1,-30,4,4);X.fillRect(-5,-25,10,2.5);X.fillStyle='rgba(255,255,255,.12)';X.fillRect(-5,-34,10,1.5)}
  {const LL=c.lb&&c.lb.ll,[fx,fy]=limbX(LL,1,-19,la1,10,-la2,10,suit?6:4.5,pants);if(!LL||!LL.lost)legMark(lb.ll,1,la1,fx,fy);if(!c.swim&&(!LL||!LL.lost||LL.imp))boot(fx,fy,LL&&LL.imp?'#5a6268':suit?'#444':'#26262a')}
  // голова
- const hb=Math.abs(w)*.8;X.translate(0,-hb*.5);X.save();if(!suit){X.translate(0,-42);X.scale(.88,.9);X.translate(0,42)}
+ const hb=Math.abs(w)*.8;X.translate(0,-hb*.5);X.save();if(pt&&!c.climb){X.translate(0,-38);X.rotate(clamp(pt,-.7,.7)*.75);X.translate(0,38)}if(!suit){X.translate(0,-42);X.scale(.88,.9);X.translate(0,42)}
  if(suit){const g=X.createRadialGradient(-2,-46,2,0,-43,11);g.addColorStop(0,'#f4f8f8');g.addColorStop(1,'#8a9aa0');X.fillStyle=g;X.beginPath();X.arc(0,-43,10,0,7);X.fill();X.strokeStyle=OL;X.lineWidth=1.8;X.stroke();
   X.fillStyle='#14323c';X.beginPath();X.ellipse(3,-43,6,6.5,0,0,7);X.fill();X.fillStyle=c.skin;X.globalAlpha=.6;X.beginPath();X.arc(3,-43,3.5,0,7);X.fill();X.globalAlpha=1;X.fillStyle='rgba(255,255,255,.55)';X.beginPath();X.ellipse(1,-46,2,3,.5,0,7);X.fill();
   X.fillStyle='#c9a227';X.fillRect(-9,-35,18,2.5);X.fillStyle='#fff8c0';X.beginPath();X.arc(8,-49,2,0,7);X.fill()}
@@ -341,6 +341,7 @@ function drawChar(c,t){
  else if(act&&c.using){const dx=(c.using[0]-c.x)*c.face-2,dy=c.using[1]-c.y+32;a1=Math.atan2(dx,dy);a2=0}
  else if(c.punch>0){a1=1.57;a2=0}
  else if(act){a1=1.25;a2=.25}
+ else if(it&&c.look!=null){a1=Math.atan2(ldx,ldy);a2=.05}
  else if(it){a1=.45+br*.03;a2=1.0}
  else{a1=w*.5+.06;a2=.3+br*.05}
  const AF=lb.ra.fr&&!lb.ra.sp;if(AF){a1*=.6}
@@ -498,32 +499,32 @@ function lightPass(t,Z,sx,sy){
  for(const s of S.shots)lamp(g,s.x,s.y,50,.7);
  campLights(g);
  for(const tu of S.turs)if(tu.man&&pon)cone(g,tu.pos[0],tu.pos[1],tu.a+sub.p,850,.28,.75);
- for(const c of S.crew)if(c.out&&!c.dead){const[hx,hy]=L2W(c.x+c.face*6,c.y-46);cone(g,hx,hy,sub.p+(c.face>0?0:Math.PI)+.15*c.face,330,.45,.85)}}
+ for(const c of S.crew)if(c.out&&!c.dead){const[hx,hy]=L2W(c.x+c.face*6,c.y-46);cone(g,hx,hy,sub.p+(c.look!=null?c.look:(c.face>0?0:Math.PI)+.15*c.face),330,.45,.85)}}
  // внутри лодки
  g.save();g.translate(sub.x+SCX,sub.y+SCY);g.rotate(sub.p);g.translate(-SCX,-SCY);
  g.globalCompositeOperation='source-over';g.fillStyle='rgba(1,4,8,.95)';g.beginPath();g.roundRect(HB.cx-HB.hx+14,HB.cy-HB.hy+14,HB.hx*2-28,HB.hy*2-28,HB.r-14);g.fill();g.globalCompositeOperation='destination-out';
- g.fillStyle=LOS?'rgba(0,0,0,.045)':'rgba(0,0,0,.16)';g.beginPath();g.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r);g.fill();
+ g.fillStyle=LOS?'rgba(0,0,0,.018)':'rgba(0,0,0,.16)';g.beginPath();g.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r);g.fill();
  if(LOS){g.fillStyle='rgba(0,0,0,.07)';ROOMS.forEach((r,i)=>{if(!r.bal&&roomLit(i))g.fillRect(r.L-T,r.top-T,r.wd*T+2*T,r.ht*T+2*T)})}g.fillRect(18*T,-32,5*T,34);
  if(!wallP){wallP=new Path2D();for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){const q=S.grid[y][x];if(q===1||q===2)wallP.rect(x*T-1,y*T-1,T+2,T+2)}}
- g.fillStyle=LOS?'rgba(0,0,0,.17)':'rgba(0,0,0,.3)';g.fill(wallP);
+ g.fillStyle=LOS?'rgba(0,0,0,.1)':'rgba(0,0,0,.3)';g.fill(wallP);
  // поле зрения: всё, что вне многоугольника LOS, остаётся в темноте; лампы светят своими многоугольниками (через проёмы дверей)
- const LP=LOS?lampPolys():null;if(LOS){g.save();g.clip(LOS.path);ROOMS.forEach((r,i)=>{if(r.bal)return;g.fillStyle=roomLit(i)?'rgba(0,0,0,.2)':'rgba(0,0,0,.03)';g.fillRect(r.L-T*.6,r.top-T*.6,r.wd*T+T*1.2,r.ht*T+T*1.2)})}
+ const LP=LOS?lampPolys():null;if(LOS){g.save();g.clip(LOS.path);ROOMS.forEach((r,i)=>{if(r.bal)return;g.fillStyle=roomLit(i)?'rgba(0,0,0,.2)':'rgba(0,0,0,0)';g.fillRect(r.L-T*.6,r.top-T*.6,r.wd*T+T*1.2,r.ht*T+T*1.2)})}
  ROOMS.forEach((r,i)=>{const fire=S.rs[i].fire;if(!LOS&&!VIS[i]){if(r.bal)return;if(fire>0){g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();lamp(g,r.cx,r.floor,r.wd*T*.6,fire*.5);g.restore()}return}
   g.save();if(LP&&LP[i])g.clip(LP[i].path);else{g.beginPath();g.rect(r.L-2,r.top-2,r.wd*T+4,r.ht*T+4);g.clip()}
   if(LP&&LP[i]&&roomLit(i)){const[lx,ly]=lampAt(r),a=Math.min(1,pw*1.1);lamp(g,lx,ly+r.ht*T*.45,r.wd*T*.5+190,.7*a)}
   if(LP&&LP[i]&&fire>0){const[lx]=lampAt(r);lamp(g,lx,r.floor-10,r.wd*T*.6+140,Math.min(.8,fire))}
   if(r.bal){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
   else if(roomLit(i)){const fl=pw<.7?(Math.random()<.15?.35:1):1,a=Math.min(1,pw*1.1)*fl;g.fillStyle=`rgba(0,0,0,${.86*a})`;g.fillRect(r.L,r.top,r.wd*T,r.ht*T);for(let x=r.L+T*1.5;x<r.R;x+=T*3)cone(g,x,r.top+12,Math.PI/2,r.ht*T*1.3,1.1,.8*a)}
-  else{const bl=.5+.5*Math.sin(t*3+i);if(!LOS){g.fillStyle='rgba(0,0,0,.14)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T)}lamp(g,r.R-14,r.top+14,LOS?46:70,(LOS?.3:.4)*bl)}
+  else{const bl=.5+.5*Math.sin(t*3+i);if(!LOS){g.fillStyle='rgba(0,0,0,.14)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T)}lamp(g,r.R-14,r.top+14,LOS?38:70,(LOS?.24:.4)*bl)}
   if(fire>0)lamp(g,r.cx,r.floor-10,r.wd*T*.7,Math.min(.95,fire*1.2));
-  for(const d of S.dev)if(d.r===i&&ok(d)&&d.box!==undefined)lamp(g,d.px,d.py-44,34,.4);
+  for(const d of S.dev)if(d.r===i&&ok(d)&&d.box!==undefined)lamp(g,d.px,d.py-44,LOS&&!roomLit(i)?22:34,LOS&&!roomLit(i)?.22:.4);
   if(d_reactor_glow(i))lamp(g,S.D.reactor.px,S.D.reactor.py-40,90,.55);
   for(const b of S.boxes)if(b.r===i&&b.spark>0)lamp(g,b.px,b.py,60,.8);
-  for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){const it=held(c),lk=lightOf(c);if(lk){const tp=torchPoly(c);if(tp){g.restore();g.save();g.clip(tp)}if(lk==='head')cone(g,c.x+c.face*8,c.y-48,c.face>0?.1:Math.PI-.1,270,.32,.9);else cone(g,c.x+c.face*6,c.y-44,c.face>0?.12:Math.PI-.12,lk==='suit'?260:300,.4,.9);lamp(g,c.x+c.face*14,c.y-40,40,.35);if(tp){g.restore();g.save();if(LP&&LP[i])g.clip(LP[i].path);else{g.beginPath();g.rect(r.L-2,r.top-2,r.wd*T+4,r.ht*T+4);g.clip()}}}if(c.act&&it&&it.k==='weld'&&it.v>0&&c.using)lamp(g,c.using[0],c.using[1],70,.9)}
+  for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){const it=held(c),lk=lightOf(c);if(lk){const tp=torchPoly(c);if(tp){g.restore();g.save();g.clip(tp)}const hp=c.look!=null?clamp(Math.atan2(Math.sin(c.look),Math.abs(Math.cos(c.look))),-.7,.7)*.75:.1,ha=c.face>0?hp:Math.PI-hp,la=c.look!=null?c.look:c.face>0?.12:Math.PI-.12;if(lk==='head'||lk==='suit')cone(g,c.x+c.face*8,c.y-48,ha,lk==='suit'?260:270,lk==='suit'?.38:.32,.9);else cone(g,c.x+c.face*6,c.y-36,la,300,.4,.9);lamp(g,c.x+c.face*14,c.y-40,40,.35);if(tp){g.restore();g.save();if(LP&&LP[i])g.clip(LP[i].path);else{g.beginPath();g.rect(r.L-2,r.top-2,r.wd*T+4,r.ht*T+4);g.clip()}}}if(c.act&&it&&it.k==='weld'&&it.v>0&&c.using)lamp(g,c.using[0],c.using[1],70,.9)}
   g.restore()});
  if(LOS){g.restore();
   // за спиной видно хуже: мягкое затемнение позади глаза (вперёд — ясно)
-  g.globalCompositeOperation='source-over';const bx=LOS.ex-LOS.face*30,gr=g.createLinearGradient(bx,0,bx-LOS.face*260,0);gr.addColorStop(0,'rgba(1,4,8,0)');gr.addColorStop(1,'rgba(1,4,8,.55)');
+  g.globalCompositeOperation='source-over';const la=S.P.look!=null?S.P.look:LOS.face>0?0:Math.PI,cx_=Math.cos(la),cy_=Math.sin(la),bx=LOS.ex-cx_*30,by=LOS.ey-cy_*30,gr=g.createLinearGradient(bx,by,bx-cx_*260,by-cy_*260);gr.addColorStop(0,'rgba(1,4,8,0)');gr.addColorStop(1,'rgba(1,4,8,.55)');
   g.fillStyle=gr;g.beginPath();g.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r);g.fill();g.globalCompositeOperation='destination-out'}
  g.restore();
  X.setTransform(1,0,0,1,0,0);X.save();X.scale(dpr,dpr);X.imageSmoothingEnabled=true;X.drawImage(LM,0,0,w,h,0,0,W,H);X.restore();
@@ -656,8 +657,35 @@ function machineryArt(d,t,on,e){if(!['reactor','engine','pump'].includes(d.k))re
   if(live&&wet){X.strokeStyle='#83d7dc';X.lineWidth=1.5;X.setLineDash([3,5]);X.lineDashOffset=-t*18;X.beginPath();X.moveTo(-23,cy+18);X.lineTo(-23,cy);X.lineTo(-16,cy);X.moveTo(16,cy);X.lineTo(23,cy);X.lineTo(23,cy-18);X.stroke();X.setLineDash([])}
   machineLamp(-10,cy-12,live,damage,t);machineGauge(-8,cy+12,live?(wet?.9:.15):0,'#87c4cb');for(const x of [-12,12])bolt(x,cy+15);machineWear(d,t,9,cy-6);
  }X.restore();return true}
+// терминал управления орудием: корпус — расписная модель шкафа, экран — схема лодки с прицелом; снизу лоток для ящиков снарядов
+function ammoTray(n,items,x,y,w){const h=13;X.fillStyle=lg(0,y-h,0,y,'#4a4232','#2a2418');rr(x,y-h,w,h,2);X.fill();X.strokeStyle=OL;X.lineWidth=1;X.stroke();
+ const cw=(w-4)/n;for(let i=0;i<n;i++){const cx=x+2+i*cw;X.fillStyle='rgba(0,0,0,.45)';X.fillRect(cx+1,y-h+3,cw-2,h-5);if(items[i]){X.fillStyle=lg(0,y-h-2,0,y-2,'#9a8846','#5a4c20');rr(cx+1.5,y-h-1,cw-3,h-2,1.5);X.fill();X.strokeStyle='#1a160c';X.lineWidth=.8;X.stroke();
+  X.fillStyle='#e0b840';const nr=Math.max(2,Math.floor((cw-5)/3.4));for(let q=0;q<nr;q++){X.beginPath();X.roundRect(cx+3+q*(cw-6)/nr,y-h-5,(cw-6)/nr-1,5,[1.5,1.5,0,0]);X.fill()}
+  X.fillStyle='#211c10';X.fillRect(cx+3,y-h+4,cw-6,1.6)}else{X.strokeStyle='rgba(224,184,64,.35)';X.setLineDash([2,2]);X.strokeRect(cx+2,y-h+2,cw-4,h-6);X.setLineDash([])}}
+ X.fillStyle='#e0b840';X.font='600 4px Inter';X.textAlign='center';X.fillText('СНАРЯДЫ',x+w/2,y-1.2);X.textAlign='start'}
+function gunTerm(d,t,on){const tu=S.turs[d.ti],im=PAINTED.images.cabinet,ratio=im.naturalHeight/im.naturalWidth,w=34,h=w*ratio,top=-22-h;
+ // подставка-лоток: на неё ставятся ящики снарядов
+ X.fillStyle='#2c3438';X.fillRect(-23,-22,46,3);X.fillRect(-23,-19,3,19);X.fillRect(20,-19,3,19);
+ X.drawImage(im,-w/2,top,w,h);const sx=-w*.29,sy=top+h*.153,sw=w*.59,sh=h*.347;X.save();X.beginPath();X.rect(sx,sy,sw,sh);X.clip();X.fillStyle=on?'#041a12':'#0a0d0c';X.fillRect(sx,sy,sw,sh);
+ if(on){const cx=sx+sw/2,cy=sy+sh/2,sc=sw*.5/(HB.hx*2),col='#6effb0';X.globalAlpha=.25;X.strokeStyle=col;X.lineWidth=.3;for(let g=1;g<4;g++){X.beginPath();X.moveTo(sx+sw*g/4,sy);X.lineTo(sx+sw*g/4,sy+sh);X.moveTo(sx,sy+sh*g/4);X.lineTo(sx+sw,sy+sh*g/4);X.stroke()}X.globalAlpha=1;
+  // силуэт лодки (в рамке экрана лодка всегда ровная)
+  const ox=cx-HB.cx*sc,oy=cy-HB.cy*sc;X.strokeStyle='rgba(110,255,176,.8)';X.lineWidth=.6;X.beginPath();X.roundRect(ox+(HB.cx-HB.hx)*sc,oy+(HB.cy-HB.hy)*sc,HB.hx*2*sc,HB.hy*2*sc,HB.r*sc);X.stroke();
+  X.strokeStyle='rgba(110,255,176,.25)';X.beginPath();X.moveTo(ox+(HB.cx-HB.hx)*sc+2,oy+GH*T*.5*sc);X.lineTo(ox+(HB.cx+HB.hx)*sc-2,oy+GH*T*.5*sc);X.stroke();
+  // цели — красные точки (в системе координат лодки), за краем экрана — у края
+  X.fillStyle='#ff4a4a';for(const m of S.mons){if(m.dead)continue;const[lx,ly]=W2L(m.x,m.y);let px=cx+(lx-HB.cx)*sc,py=cy+(ly-HB.cy)*sc;const edge=px<sx+1.5||px>sx+sw-1.5||py<sy+1.5||py>sy+sh-1.5;if(edge&&hyp(lx-HB.cx,ly-HB.cy)>4000)continue;px=clamp(px,sx+1.5,sx+sw-1.5);py=clamp(py,sy+1.5,sy+sh-1.5);X.globalAlpha=(edge?.45:.75)+.25*Math.sin(t*6+m.x);X.beginPath();X.arc(px,py,m.t==='levi'?1.8:1.1,0,7);X.fill()}X.globalAlpha=1;
+  // это орудие — зелёная точка и сектор прицела
+  const gx=ox+tu.lx*sc,gy=oy+tu.ly*sc;X.fillStyle='rgba(110,255,176,.12)';X.beginPath();X.moveTo(gx,gy);X.arc(gx,gy,sw*.45,tu.c-tu.hw,tu.c+tu.hw);X.fill();
+  X.strokeStyle='#ffb84a';X.lineWidth=.5;X.beginPath();X.moveTo(gx,gy);X.lineTo(gx+Math.cos(tu.a)*sw*.45,gy+Math.sin(tu.a)*sw*.45);X.stroke();
+  const ax=gx+Math.cos(tu.a)*sw*.38,ay=gy+Math.sin(tu.a)*sw*.38;X.beginPath();X.arc(ax,ay,1.6,0,7);X.moveTo(ax-2.6,ay);X.lineTo(ax+2.6,ay);X.moveTo(ax,ay-2.6);X.lineTo(ax,ay+2.6);X.stroke();
+  X.fillStyle=col;X.shadowColor=col;X.shadowBlur=4;X.beginPath();X.arc(gx,gy,1.5+.4*Math.sin(t*5),0,7);X.fill();X.shadowBlur=0;
+  X.fillStyle='#ffb84a';X.fillRect(sx+1,sy+sh-2,(sw-2)*clamp(tu.ch,0,1),1);
+  X.fillStyle='rgba(110,255,176,.05)';for(let y=sy;y<sy+sh;y+=1.2)X.fillRect(sx,y,sw,.4)}
+ X.restore();
+ // табличка: какое орудие
+ X.fillStyle='#1a1e1c';X.fillRect(-w*.2,top+h*.575,w*.4,h*.05);X.fillStyle=on?'#ffb84a':'#665';X.font='700 3.6px Inter';X.textAlign='center';X.fillText(['ВЕРХ','НИЗ','НОС','КОРМА'][d.ti]||'',0,top+h*.618);X.textAlign='start';
+ ammoTray(d.cont.n,d.cont.items,-20,0,40)}
 function devArt(d,t,on,e){const k=d.k;if((typeof paintedMachine==='function'&&paintedMachine(d,t,on,e))||machineryArt(d,t,on,e))return true;
- if(k==='magazine'){panel(-26,-66,52,66,'#5a5a48','#2e2e24',4);X.fillStyle='#14191c';X.fillRect(-20,-60,40,44);const n=magRounds();for(let i=0;i<Math.min(10,d.cont.items.length);i++)X.drawImage(ICON.ammo,-19+(i%3)*13,-58+(i/3|0)*11,13,11);
+ if(k==='magazine'){panel(-26,-66,52,66,'#5a5a48','#2e2e24',4);X.fillStyle='#14191c';X.fillRect(-20,-60,40,44);const n=magRounds();for(let i=0;i<Math.min(10,d.cont.items.length);i++)X.drawImage(ICON.ammo,-20+(i%2)*20,-60+(i/2|0)*8.8,20,10);
   X.fillStyle='#e0a940';X.font='700 7px Inter';X.textAlign='center';X.fillText(n+' сн.',0,-8);X.textAlign='start';X.strokeStyle='#6a6a58';X.lineWidth=5;X.beginPath();X.moveTo(0,-66);X.lineTo(0,-84);X.lineTo(-40,-84);X.stroke();return true}
  if(k==='firectl'){panel(-22,-30,44,30,'#4a4e5a','#262a32');crt(-20,-66,40,30,on,'#1a0a04',()=>{X.strokeStyle='#ff8a3a';X.lineWidth=.8;S.turs.forEach((tu,i)=>{const cx=-12+(i%2)*22,cy=-58+(i/2|0)*14;X.beginPath();X.arc(cx,cy,5,0,7);X.stroke();X.beginPath();X.moveTo(cx,cy);X.lineTo(cx+Math.cos(tu.a)*5,cy+Math.sin(tu.a)*5);X.stroke()})});
   for(let i=0;i<4;i++){X.fillStyle=S.turs[i].man?'#6effb0':'#433';X.fillRect(-16+i*9,-24,5,4)}return true}
@@ -665,6 +693,7 @@ function devArt(d,t,on,e){const k=d.k;if((typeof paintedMachine==='function'&&pa
   X.fillStyle='#3a464c';X.fillRect(-3,-36,6,6);crt(-22,-66,44,30,on,'#03241a',()=>{const cx=-12,cy=-51;X.strokeStyle='rgba(110,255,176,.5)';X.lineWidth=.8;X.beginPath();X.arc(cx,cy,12,0,7);X.stroke();const a=t*2;X.beginPath();X.moveTo(cx,cy);X.lineTo(cx+Math.cos(a)*12,cy+Math.sin(a)*12);X.stroke();X.fillStyle='#6effb0';for(const m of S.mons){const dx=(m.x-S.sub.x-SCX)/220,dy=(m.y-S.sub.y-SCY)/220;if(hyp(dx,dy)<12)X.fillRect(cx+dx-1,cy+dy-1,2,2)}
    X.strokeStyle='#ffb84a';X.beginPath();for(let i=0;i<20;i++){const xx=2+i,yy=-51+Math.sin(t*2+i*.5)*4*(.4+Math.abs(S.sub.thr));i?X.lineTo(xx,yy):X.moveTo(xx,yy)}X.stroke();X.fillStyle='#6effb0';X.font='6px Inter';X.fillText(Math.round(S.sub.depth)+'м',2,-41)});
   X.strokeStyle='#5a6a70';X.lineWidth=2;X.beginPath();X.moveTo(14,-30);X.lineTo(17,-38);X.stroke();X.fillStyle='#c33';X.beginPath();X.arc(17,-39,2.2,0,7);X.fill();return true}
+ if(k==='turret'&&typeof paintedReady==='function'&&paintedReady('cabinet')){gunTerm(d,t,on);return true}
  if(k==='turret'){const tu=S.turs[d.ti];panel(-20,-28,40,28,'#4e5c50','#2a342c');crt(-16,-60,32,24,on,'#2a1a04',()=>{X.strokeStyle='#ffb84a';X.lineWidth=1;X.beginPath();X.arc(0,-48,6,0,7);X.moveTo(-10,-48);X.lineTo(10,-48);X.moveTo(0,-58);X.lineTo(0,-38);X.stroke();X.fillStyle='#ffb84a';X.fillRect(-14,-40,28*tu.ch,2)});
   X.fillStyle='#222';X.fillRect(-2,-30,4,-0);X.strokeStyle='#333';X.lineWidth=3;X.beginPath();X.moveTo(8,-28);X.lineTo(10,-36);X.stroke();X.fillStyle='#c33';X.beginPath();X.arc(10,-37,2.4,0,7);X.fill();
   X.fillStyle='#3a2a20';X.fillRect(-24,-14,8,14);X.fillRect(-26,-18,12,4);d.cont.items.forEach((it,i)=>X.drawImage(ICON.ammo,-17+i*11,-12,11,11));return true}
