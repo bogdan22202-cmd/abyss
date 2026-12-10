@@ -3,7 +3,7 @@
 const SKEY='abyss-camp1';
 const STN=['Глубь-1','Риф Скорби','Колония Ирида','Шахта «Тихая»','Маяк Хадаль','Купол Вега','Застава «Мрак»','Кратер Лиры','Станция «Предел»'];
 const NAMES=['Орлов','Вера','Тимур','Лиза','Гордей','Савва','Ника','Захар','Мирон','Роман','Ева','Глеб','Майя','Степан','Ульяна','Алиса','Ярослав','Ксения','Бажен','Таисия','Лев','Дана'];
-const PRICE={tourn:18,hemo:40,implant:520,oxy:70,cutter:180,pipe:5,vest:150,helmet:90,ration:14,can:22,pistol:140,smg:260,rounds:30,shotgun:200,shells:28,hullkit:90,stim:70,mask:35,jug:40,suture:30,abx:35,plasma:50,heat:15,baton:110,splint:20,gel:25,anti:35,morph:30,adr:45,weld:70,wrench:30,screw:30,ext:50,suit:160,tank:40,fuel:30,rod:120,med:45,band:12,ammo:60,wire:15,harp:90,spear:25,light:20};
+const PRICE={water:6,filter:30,salt:4,tourn:18,hemo:40,implant:520,oxy:70,cutter:180,pipe:5,vest:150,helmet:90,ration:14,can:22,pistol:140,smg:260,rounds:30,shotgun:200,shells:28,hullkit:90,stim:70,mask:35,jug:40,suture:30,abx:35,plasma:50,heat:15,baton:110,splint:20,gel:25,anti:35,morph:30,adr:45,weld:70,wrench:30,screw:30,ext:50,suit:160,tank:40,fuel:30,rod:120,med:45,band:12,ammo:60,wire:15,harp:90,spear:25,light:20};
 const UPG={hull:['Броня корпуса','−15% урона корпусу за уровень'],eng:['Двигатель','+15% тяги'],pump:['Насосы','+25% скорости откачки'],reac:['Реактор','+20 к максимальной мощности'],gun:['Орудия','+20% урона и быстрее заряд'],sonar:['Сонар','+30% дальности, твари видны дольше'],bat:['Аккумулятор','Медленнее разряжается']};
 const UPC=[150,320,560];
 const QCH={siren:{n:'Пропавшая «Сирена»',steps:[{t:'bbox',d:'В следующем рейсе на сонаре будут обломки «Сирены». Водолазом достань чёрный ящик и привези на любую станцию.',r:300},{t:'arrive',type:'sci',d:'Отвези данные чёрного ящика на научную станцию 🔬 — пусть расшифруют.',r:200},{t:'kill',d:'Расшифровка указала на тварь, что потопила «Сирену». Найди и убей её (метка «цель» на сонаре).',r:650}]},
@@ -24,7 +24,7 @@ const RARE={trade:['hullkit'],yard:['hullkit'],hosp:['stim','implant'],mine:['hu
 const SHOPCATS={trade:['food','tool','med','arms','ammo','gear','parts'],hosp:['food','med'],mine:['food','gear','parts','tool','ammo','outp'],outpost:['food','outp','ammo','parts'],sos:['food'],sci:['food','tool','med','gear'],yard:['food','tool','gear','parts','ammo']};
 const SELLP={valu:90,art:150,ore:28,trophy:34};function sellOf(k){const ty=curNode().type;return Math.round(SELLP[k]*(ty==='sci'&&k==='art'?2:ty==='trade'?1:.6))}
 let CHEER=false,SAVE=null,STAB='mis',REPORT=null,CART={},SC='food';
-const SCAT=[['food','🍞 Провизия',['ration','can']],['tool','🔧 Инструменты',['weld','wrench','screw','ext','light','jug']],['med','✚ Медицина',['band','tourn','hemo','suture','splint','gel','med','anti','abx','plasma','morph','adr','heat']],['arms','🔫 Оружие',['pistol','smg','shotgun','harp','baton']],['ammo','📦 Боеприпасы',['rounds','shells','spear','ammo']],['gear','🤿 Снаряжение',['suit','tank','mask','vest','helmet']],['parts','⚙ Запчасти и топливо',['rod','fuel','wire']],['outp','⛏ Аванпост',['oxy','cutter']]];
+const SCAT=[['food','🍞 Провизия',['ration','can','water','filter']],['tool','🔧 Инструменты',['weld','wrench','screw','ext','light','jug']],['med','✚ Медицина',['band','tourn','hemo','suture','splint','gel','med','anti','abx','plasma','morph','adr','heat']],['arms','🔫 Оружие',['pistol','smg','shotgun','harp','baton']],['ammo','📦 Боеприпасы',['rounds','shells','spear','ammo']],['gear','🤿 Снаряжение',['suit','tank','mask','vest','helmet']],['parts','⚙ Запчасти и топливо',['rod','fuel','wire']],['outp','⛏ Аванпост',['oxy','cutter']]];
 const PACK={spear:6,band:3,ration:5,can:3,rounds:30,shells:12};
 function loadSave(){try{const t=localStorage.getItem(SKEY);if(t)SAVE=fixSave(JSON.parse(t))}catch(e){SAVE=null}}
 function store(){try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}}
@@ -50,7 +50,7 @@ function dockSync(a,b){if(!S||!S.docked)return;const s=SAVE;
  if(a==='tt'){const i=+b.dataset.i;if(S.turs[i])S.turs[i].type=s.tt[i]}
  if(a==='heal1'||a==='healall')for(const c of S.crew){const cs=s.crew[c.slot];if(cs&&!cs.st&&!c.dead&&!c.pris){c.hp=100;c.lb=newBody();c.aff=newAff()}}
  if(a==='hire'){const k=b.dataset.k,si=SLOTS.findIndex(q=>q[0]===k);if(si>=0&&!S.crew.some(c=>c.slot===k&&!c.dead)){const[sl,ro,pr,ti]=SLOTS[si];S.crew=S.crew.filter(c=>c.slot!==k);const c=newCrewObj({id:si,slot:sl,role:ro,room:pr,ti:ti===undefined?-1:ti,name:s.crew[k].n});START[ro].forEach((q,j)=>c.belt[j]=mk(q[0],q[1]));if(ro==='cap')c.bag[0]=mk('card_cap');if(ro==='sec'){c.bag[0]=mk('card_sec');c.bag[1]=mk('shotgun');c.bag[2]=mk('shells',12);c.bag[3]=mk('vest');c.bag[4]=mk('helmet')}if(ro==='gun')c.bag[0]=mk('card_gun');S.crew.push(c);toast(c.name+' поднялся на борт')}}}
-function campCrew(){if(!SAVE)return;fillFridge();for(const c of S.crew){const cs=SAVE.crew[c.slot];c.food=cs&&cs.food!==undefined?cs.food:100;c.xp=Object.assign({w:0,r:0,m:0,g:0,f:0},cs&&cs.xp||{});const st=cs&&cs.st;if(st){c.hp=st.hp;c.lb=JSON.parse(JSON.stringify(st.lb));c.aff.blood=st.blood;c.aff.pois=st.pois||0;c.aff.inf=st.inf||0}if(cs&&cs.limb)for(const k in cs.limb){Object.assign(c.lb[k],cs.limb[k]);c.lb[k].bl=0;c.lb[k].tq=0}}}
+function campCrew(){if(!SAVE)return;fillFridge();for(const c of S.crew){const cs=SAVE.crew[c.slot];c.food=cs&&cs.food!==undefined?cs.food:100;c.drink=cs&&cs.drink!==undefined?cs.drink:100;c.xp=Object.assign({w:0,r:0,m:0,g:0,f:0},cs&&cs.xp||{});const st=cs&&cs.st;if(st){c.hp=st.hp;c.lb=JSON.parse(JSON.stringify(st.lb));c.aff.blood=st.blood;c.aff.pois=st.pois||0;c.aff.inf=st.inf||0}if(cs&&cs.limb)for(const k in cs.limb){Object.assign(c.lb[k],cs.limb[k]);c.lb[k].bl=0;c.lb[k].tq=0}}}
 function campSetup(){campCrew();campMissions()}
 function campMissions(){S.mis=[];S.npc=null;S.relic=null;S.bossDead=false;S.qbossDead=false;S.qrelic=null;if(!SAVE)return;
  {const qs=qStep();if(qs){if(qs.t==='kill'){S.spawns.push({x:S.L*rnd(.4,.7),g:['levi'],boss:1,qboss:1});S.spawns.sort((a,b)=>a.x-b.x)}if(qs.t==='relic'){const x=S.L*rnd(.35,.8);S.qrelic={x,y:tAt(S.ter.F,x)-14,taken:false}}
@@ -75,8 +75,8 @@ function campTick(dt){const n=S.npc;
  const QR=S.qrelic;if(QR&&!QR.taken){for(const c of S.crew)if(c.out&&!c.dead){const[wx,wy]=L2W(c.x,c.y-20);if(hyp(wx-QR.x,wy-QR.y)<60&&give(c,mk('art'))){QR.taken=true;toast('Источник сигнала поднят!');break}}}
  const h=S.mis.find(q=>q.t==='hunt');if(h&&S.bossDead&&h.st==='act'){h.st='ok';toast('Цель охоты уничтожена!')}}
 // запас еды переходит из рейса в рейс: SAVE.food = {ration, can} порций на борту
-function fillFridge(){const fr=S.dev.find(d=>d.k==='fridge');if(!fr||!SAVE||!SAVE.food)return;fr.cont.items=[];for(const k of['ration','can','meal']){let n=SAVE.food[k]||0;while(n>0&&fr.cont.items.length<fr.cont.n){const m=Math.min(n,IT[k].st);fr.cont.items.push(mk(k,m));n-=m}}}
-function countFood(){const f={ration:0,can:0,meal:0};for(const it of insideItems())if(f[it.k]!==undefined)f[it.k]+=it.n||1;return f}
+function fillFridge(){const fr=S.dev.find(d=>d.k==='fridge');if(!fr||!SAVE||!SAVE.food)return;fr.cont.items=[];for(const k of['ration','can','meal','water']){let n=SAVE.food[k]!==undefined?SAVE.food[k]:k==='water'?8:0;while(n>0&&fr.cont.items.length<fr.cont.n){const m=Math.min(n,IT[k].st);fr.cont.items.push(mk(k,m));n-=m}}}
+function countFood(){const f={ration:0,can:0,meal:0,water:0};for(const it of insideItems())if(f[it.k]!==undefined)f[it.k]+=it.n||1;return f}
 function insideItems(){const L=[];for(const c of S.crew)if(!c.dead&&!c.out)for(const it of[...allInv(c),c.suit])if(it)L.push(it);for(const d of S.dev)if(d.cont)L.push(...d.cont.items);for(const i of S.items)L.push(i.it);return L}
 function campMarkers(){const L=[];if(S.qrelic&&!S.qrelic.taken)L.push({x:S.qrelic.x,y:S.qrelic.y,c:'#ff70ff',lab:'сигнал'});if(S.npc&&S.npc.st!=='aboard'&&S.npc.st!=='dead')L.push({x:S.npc.x,y:S.npc.y,c:'#6effb0',lab:'водолаз'});if(S.relic&&!S.relic.taken)L.push({x:S.relic.x,y:S.relic.y,c:'#d08aff',lab:'артефакт'});
  for(const m of S.mons)if(m.boss)L.push({x:m.x,y:m.y,c:'#ff4040',lab:'цель'});return L}
@@ -95,7 +95,7 @@ function campDraw(t){const n=S.npc;
 function end(win,why){if(S.over)return;glog((win?'Рейс завершён':'Рейс провален: '+why)+' · t='+Math.round(S.t)+' тварей='+(S.kills||0),'РЕЙС');glogSave();S.over=true;state='over';closeAll();clearRun();
  const rep={win,why,lines:[],sum:0,choices:[],stats:{t:Math.round(S.t),kills:S.kills||0,rocks:S.rockN||0,lost:S.crew.filter(c=>c.dead&&!c.pris).length,path:Math.round(clamp((S.sub.x+SCX)/Math.max(1,S.L),0,1)*100),food:countFood()}};
  if(SAVE){
-  for(const c of S.crew){const cs=SAVE.crew[c.slot];if(!cs)continue;if(c.dead){cs.st=null;cs.xp=null;delete cs.food;continue}cs.xp=c.xp;cs.food=Math.round(c.food===undefined?100:c.food);const lb=JSON.parse(JSON.stringify(c.lb));for(const k in lb){lb[k].bl=0;lb[k].bd=0;lb[k].w*=.8}cs.limb={};for(const k of['la','ra','ll','rl'])if(c.lb[k].lost)cs.limb[k]={lost:c.lb[k].lost,imp:c.lb[k].imp};cs.st={hp:Math.min(100,Math.max(15,c.hp)+15),lb,blood:Math.min(100,c.aff.blood+20),pois:c.aff.pois*.5,inf:c.aff.inf}}
+  for(const c of S.crew){const cs=SAVE.crew[c.slot];if(!cs)continue;if(c.dead){cs.st=null;cs.xp=null;delete cs.food;continue}cs.xp=c.xp;cs.food=Math.round(c.food===undefined?100:c.food);cs.drink=Math.round(c.drink===undefined?100:c.drink);const lb=JSON.parse(JSON.stringify(c.lb));for(const k in lb){lb[k].bl=0;lb[k].bd=0;lb[k].w*=.8}cs.limb={};for(const k of['la','ra','ll','rl'])if(c.lb[k].lost)cs.limb[k]={lost:c.lb[k].lost,imp:c.lb[k].imp};cs.st={hp:Math.min(100,Math.max(15,c.hp)+15),lb,blood:Math.min(100,c.aff.blood+20),pois:c.aff.pois*.5,inf:c.aff.inf}}
   for(const c of S.crew)if(c.dead&&!c.pris&&SAVE.crew[c.slot]&&c!==S.P){SAVE.crew[c.slot].alive=0;rep.lines.push('✝ '+c.name+' ('+ROLES[c.role].n.toLowerCase()+') погиб(ла)')}
   if(win)SAVE.food=countFood();
   if(win){const items=insideItems();
@@ -268,11 +268,11 @@ loadSave();if(SAVE&&SAVE.role)role=SAVE.role;showMenu();
 window.__abyss={get S(){return S},get SAVE(){return SAVE},update:dt=>update(dt),newGame:()=>{if(!SAVE){SAVE=freshSave(role)}startRun()},end:(w,y)=>end(w,y)};
 
 /* ===== сохранение посреди рейса ===== */
-var RKEY='abyss-run8',runT=30;
+var RKEY='abyss-run9',runT=30;
 function snapRun(){if(!S||S.over||state!=='play'||S.docked||!RUN)return;try{const sub={};for(const k in S.sub)if(typeof S.sub[k]!=='object')sub[k]=S.sub[k];
  const o={v:1,run:RUN,role,lvl:S.lvl,L:S.L,ter:S.ter,t:S.t,sub,rs:S.rs.map(r=>({w:r.w,o2:r.o2,fire:r.fire,soot:r.soot,smoke:r.smoke})),hull:S.hull.map(h=>h.hp),doors:S.doors.map(d=>[d.open,d.hp,d.broken]),
   dev:S.dev.map(d=>({cond:d.cond,on:d.on,charge:d.charge,rate:d.rate,drain:d.drain,vent:d.vent,job:d.job,cont:d.cont?d.cont.items:null})),boxes:S.boxes.map(b=>({cond:b.cond,main:b.main,w:b.wires.map(w=>w.hp)})),
-  crew:S.crew.map(c=>({id:c.id,x:c.x,y:c.y,room:c.room,hp:c.hp,ox:c.ox,belt:c.belt,bag:c.bag,lh:c.lh||null,hand:c.hand,suit:c.suit,out:c.out,dead:c.dead,uncon:c.uncon,lb:c.lb,aff:c.aff,order:c.order,holdR:c.holdR,holdX:c.holdX,face:c.face,food:c.food})),
+  crew:S.crew.map(c=>({id:c.id,x:c.x,y:c.y,room:c.room,hp:c.hp,ox:c.ox,belt:c.belt,bag:c.bag,lh:c.lh||null,hand:c.hand,suit:c.suit,out:c.out,dead:c.dead,uncon:c.uncon,lb:c.lb,aff:c.aff,order:c.order,holdR:c.holdR,holdX:c.holdX,face:c.face,food:c.food,drink:c.drink})),
   items:S.items.map(i=>({it:i.it,x:i.x,y:i.y})),mons:S.mons.map(m=>({t:m.t,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,boss:m.boss,life:m.life})),inside:S.inside.map(m=>({kind:m.kind,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,room:m.room})),
   spawns:S.spawns,mis:S.mis,npc:S.npc?Object.assign({},S.npc,{fol:null,st:S.npc.st==='follow'?'wait':S.npc.st}):null,relic:S.relic,bilge:S.bilge,turs:S.turs.map(t=>({a:t.a,ch:t.ch,heat:t.heat||0})),evT:S.evT,bossDead:S.bossDead};
  localStorage.setItem(RKEY,JSON.stringify(o))}catch(e){}}

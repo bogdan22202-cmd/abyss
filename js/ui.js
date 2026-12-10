@@ -196,9 +196,11 @@ function openCon(d){TUTF.con=1;closeAll();S.con=d;const sh=$('sh');$('sheet').hi
   case'firectl':h+=`<p class="note">Центральный пульт: управление любым орудием, переключение ◀ ▶.</p><div id="fcl"></div><button class="big" data-a="fcgo">🎯 Управлять орудиями</button>`;break;
   case'magazine':h+=`<p class="note">Боекомплект кормит все орудия по трубам, когда в их пультах кончаются снаряды. Заполняй ящиками со склада боеприпасов (люк над арсеналом).</p><div class="gau"><span>Снарядов</span><s><i id="gmg"></i></s><span class="num" id="vmg"></span></div><div id="invb"></div>`;break;
   case'stove':{const fr=S.dev.find(q=>q.k==='fridge'),n=fr?fr.cont.items.reduce((a,q)=>a+(q.k==='ration'?q.n:0),0):0,m=fr?fr.cont.items.reduce((a,q)=>a+(q.k==='meal'?q.n:0),0):0;h+=`<div class="fjob"><img src="${ICONURL.meal}" alt=""><div><b>${d.job?'Готовится обед… '+Math.ceil(d.job.t)+' с':'Плита свободна'}</b><small>В холодильнике: пайков ${n}, обедов ${m}</small></div></div><button class="big" data-a="cook" ${d.job||n<1?'disabled':''}>🍲 Приготовить обед (1 паёк → 1 обед, сытость +100)</button><p class="note">Обед кладётся в холодильник. Работает от тока. Свободный член экипажа готовит сам, если пайков хватает.</p>`;break}
-  case'fab':{const CAT=[['Медицина',['band','suture','plasma','abx','heat','splint','gel','anti','morph','adr','med']],['Снаряжение',['mask','jug','tank','ext','wire','fuel']],['Боеприпасы и топливо',['ammo','spear','rod']]];
+  case'fab':{const CAT=[['Медицина',['band','suture','plasma','abx','heat','splint','gel','anti','morph','adr','med']],['Снаряжение',['mask','jug','tank','ext','wire','fuel','filter']],['Боеприпасы и топливо',['ammo','spear','rod']]];
    h+=`<div class="cg"><div class="cgl"><div class="fjob" id="fjobc"><img id="fji" alt=""><div><b id="fjob">Свободен</b><small id="fjt"></small><s><i id="gfab"></i></s></div></div><p class="note">Работает от тока (22 ед. во время работы). Готовое появляется в лотке.</p><div id="invb"></div></div>
-   <div class="cgr">${CAT.map(([n,ks])=>`<div class="sec">${n}</div><div class="rgrid">${ks.map(k=>{const r=REC.find(q=>q[0]===k);return r?`<button class="rcp" data-a="fab" data-k="${k}"><img src="${ICONURL[k]}" alt=""><span>${esc(IT[k].s)}${r[1]>1?' ×'+r[1]:''}</span><small>${r[2]} с</small></button>`:''}).join('')}</div>`).join('')}</div></div>`;break}
+   <div class="cgr">${CAT.map(([n,ks])=>`<div class="sec">${n}</div><div class="rgrid">${ks.map(k=>{const r=REC.find(q=>q[0]===k);return r?`<button class="rcp" data-a="fab" data-k="${k}"><img src="${ICONURL[k]}" alt=""><span>${esc(IT[k].s)}${r[1]>1?' ×'+r[1]:''}</span><small>${r[2]} с${r[3]?' · '+Object.entries(r[3]).map(([k,n])=>IT[k].s.toLowerCase()+' ×'+n).join(', '):''}</small></button>`:''}).join('')}</div>`).join('')}</div></div>`;break}
+  case'purif':{const C=d.cont.items,f=C.find(q=>q.k==='filter'&&q.v>0),nw=C.reduce((a,q)=>a+(q.k==='water'?q.n:0),0);h+=`<div class="fjob"><img src="${ICONURL.water}" alt=""><div><b>${!f?'Нет рабочего фильтра':d.work?'Набирает бутылку… '+Math.ceil(30-d.pt)+' с':'Лоток полон'}</b><small>Фильтр: ${f?Math.round(f.v)+'%':'—'} · бутылок в лотке: ${nw}</small></div></div><p class="note">Опресняет забортную воду: бутылка раз в 30 с, пока в лотке меньше 8. Фильтра хватает на 8 бутылок, потом он забит солью — замени (новые делает фабрикатор), забитый отнеси в разборщик мастерской. Работает от тока.</p><div id="invb"></div>`;break}
+  case'dis':h+=`<div class="fjob"><img src="${ICONURL[d.job?d.job.k:'filtd']}" alt=""><div><b>${d.job?'Разбирает: '+esc(IT[d.job.k].s)+' — '+Math.ceil(d.job.T-d.job.t)+' с':'Свободен'}</b><small>Положи в лоток — разберёт сам</small></div></div><p class="note">Разбирает вещи на сырьё. Забитый фильтр → техническая соль ×3 (для грелок в фабрикаторе). Работает от тока.</p><div id="invb"></div>`;break;
   case'rack':h+=`<div class="row"><button class="big" data-a="rackwear">🤿 Надеть скафандр со стенда</button><button data-a="rackhang">Повесить свой</button></div><p class="note">На стенде до 5 скафандров. У каждого свой фонарь на шлеме. Баллон — в заправщике рядом.</p><div id="invb"></div>`;break;
   default:if(d.cont)h+=`<div id="invb"></div>`}
  sh.innerHTML=h;conT=0;$('sheet').classList.toggle('wide',['nav','reactor','box','balA','balB','bilge','fab'].includes(d.k));
@@ -230,7 +232,7 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
  if(a==='dump'){S.bilge.dump=!S.bilge.dump;if(S.bilge.dump&&S.bilge.w<=0){S.bilge.dump=false;toast('Цистерна пуста')}}
  if(a==='val'){const i=+b.dataset.i;S.bilge.val[i]=!S.bilge.val[i]}
  if(a==='vall')ROOMS.forEach((r,i)=>{if(!r.bal)S.bilge.val[i]=b.dataset.v==='1'});
- if(a==='fab'){if(d.job)toast('Фабрикатор занят');else{const r=REC.find(q=>q[0]===b.dataset.k);d.job={k:r[0],n:r[1],t:0,T:r[2]};toast('Изготовление: '+IT[r[0]].s)}}
+ if(a==='fab'){if(d.job)toast('Фабрикатор занят');else{const r=REC.find(q=>q[0]===b.dataset.k);if(!matTake(S.P,d,r[3])){toast('Не хватает сырья: '+Object.entries(r[3]).map(([k,n])=>IT[k].s+' ×'+n).join(', '));return}d.job={k:r[0],n:r[1],t:0,T:r[2]};toast('Изготовление: '+IT[r[0]].s);invDirty=1}}
  if(a==='scram'){sub.set=0;sub.autoR=false;const r=$('rset');if(r)r.value=0}
  if(a==='main'){d.main=!d.main;d.offBot=null;sfx('switch');toast(d.n+': рубильник '+(d.main?'включён':'выключен'))}
  if(a==='rew'){if(d.cond<=0){toast('Сначала восстанови корпус щита');return}if(boxDist(S.P,d.px,d.py)>40){toast('Подойди к щиту');return}rewire(S.P,d,+b.dataset.w);invDirty=1}
@@ -365,6 +367,29 @@ const fireB=$('fire');
 fireB.addEventListener('pointerdown',e=>{e.preventDefault();if(S.gun)S.turs[S.gi].trig=true;fireB.classList.add('hold')});
 const fu=()=>{if(S&&S.gi>=0)S.turs[S.gi].trig=false;fireB.classList.remove('hold')};fireB.addEventListener('pointerup',fu);fireB.addEventListener('pointercancel',fu);fireB.addEventListener('pointerleave',fu);
 $('gx').addEventListener('click',exitGun);
+// джойстик прицела орудия: направление от ствола, до упора — огонь
+{const gs=$('gstk'),kn=gs.querySelector('i');let gid=null;
+ const mv=e=>{const r=gs.getBoundingClientRect(),R=r.width/2,cx=r.left+R,cy=r.top+R;let dx=e.clientX-cx,dy=e.clientY-cy;const l=Math.hypot(dx,dy),m=R*.72;if(l>m){dx*=m/l;dy*=m/l}kn.style.transform=`translate(${dx}px,${dy}px)`;
+  if(!S||!S.gun)return;const tu=S.turs[S.gi];if(l>8)tu.aimT=[tu.pos[0]+dx/Math.hypot(dx,dy)*700,tu.pos[1]+dy/Math.hypot(dx,dy)*700];const edge=l>=m*.96;gs.classList.toggle('edge',edge);tu.stk=edge;tu.trig=edge||fireB.classList.contains('hold')};
+ gs.addEventListener('pointerdown',e=>{e.preventDefault();gid=e.pointerId;gs.setPointerCapture(gid);mv(e)});
+ gs.addEventListener('pointermove',e=>{if(e.pointerId===gid)mv(e)});
+ const up=e=>{if(e.pointerId!==gid)return;gid=null;kn.style.transform='';gs.classList.remove('edge');if(S&&S.gun){const tu=S.turs[S.gi];if(tu.stk&&!fireB.classList.contains('hold'))tu.trig=false;tu.stk=false}};
+ gs.addEventListener('pointerup',up);gs.addEventListener('pointercancel',up)}
+// схема лодки в режиме орудия: силуэт, сектора всех орудий, это орудие — зелёное, твари — красные
+function gunMap(){const c=$('gmap');if(!c||!S||!S.gun)return;const g=c.getContext('2d'),w=c.width,h=c.height,tu=S.turs[S.gi],t=S.t;
+ g.clearRect(0,0,w,h);g.fillStyle='#03140e';g.fillRect(0,0,w,h);g.strokeStyle='rgba(110,255,176,.08)';g.lineWidth=1;for(let x=0;x<w;x+=20){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}for(let y=0;y<h;y+=20){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
+ const sc=w*.42/(HB.hx*2),cx=w/2,cy=h/2,L=(x,y)=>[cx+(x-HB.cx)*sc,cy+(y-HB.cy)*sc];
+ for(const q of S.turs){const[gx,gy]=L(q.lx,q.ly),me=q===tu;g.fillStyle=me?'rgba(110,255,176,.16)':'rgba(110,255,176,.04)';g.beginPath();g.moveTo(gx,gy);g.arc(gx,gy,me?h*.62:h*.3,q.c-q.hw,q.c+q.hw);g.closePath();g.fill()}
+ const[ox,oy]=L(HB.cx-HB.hx,HB.cy-HB.hy);g.strokeStyle='#6effb0';g.lineWidth=1.5;g.beginPath();g.roundRect(ox,oy,HB.hx*2*sc,HB.hy*2*sc,HB.r*sc);g.stroke();
+ {const[a,b]=L(18*T,-32);g.strokeRect(a,b,5*T*sc,32*sc)}
+ g.fillStyle='rgba(110,255,176,.55)';g.font='600 13px Inter';g.fillText('СХЕМА ОРУДИЙ',8,17);
+ for(const m of S.mons){if(m.dead||m.hp<=0)continue;const[lx,ly]=W2L(m.x,m.y);let[px,py]=L(lx,ly);const out=px<4||px>w-4||py<4||py>h-4;if(out&&hyp(lx-HB.cx,ly-HB.cy)>4000)continue;px=clamp(px,4,w-4);py=clamp(py,4,h-4);
+  const arc=inArc(tu,m.x,m.y);g.fillStyle=arc?'#ff4a4a':'#a83434';g.globalAlpha=.65+.35*Math.sin(t*6+m.x);g.beginPath();g.arc(px,py,m.t==='levi'?8:arc?5:3.6,0,7);g.fill();g.globalAlpha=1}
+ for(const q of S.turs){const[gx,gy]=L(q.lx,q.ly),me=q===tu;if(!me){g.fillStyle=q.man?'#3fa070':'#2a4a3a';g.beginPath();g.arc(gx,gy,4,0,7);g.fill();continue}
+  g.strokeStyle='#ffb84a';g.lineWidth=2;g.beginPath();g.moveTo(gx,gy);g.lineTo(gx+Math.cos(q.a)*h*.6,gy+Math.sin(q.a)*h*.6);g.stroke();
+  g.fillStyle='#6effb0';g.shadowColor='#6effb0';g.shadowBlur=10;g.beginPath();g.arc(gx,gy,6.5+Math.sin(t*5),0,7);g.fill();g.shadowBlur=0}
+ const n=turRounds(tu);g.fillStyle='#ffb84a';g.font='700 15px Oswald,Inter';g.textAlign='right';g.fillText(n+' СН.',w-8,h-8);g.textAlign='left';
+ g.fillStyle='rgba(110,255,176,.04)';for(let y=0;y<h;y+=3)g.fillRect(0,y,w,1)}
 function swTur(dv){const o=S.turs[S.gi];o.trig=false;o.man=null;S.gi=(S.gi+dv+S.turs.length)%S.turs.length;const n=S.turs[S.gi];n.aimT=null;n.aim=null;toast(n.n)}
 $('gprev').addEventListener('click',()=>swTur(-1));$('gnext').addEventListener('click',()=>swTur(1));
 function s2w(x,y){return[(x-W/2)/cam.z+cam.x,(y-H/2)/cam.z+cam.y]}
@@ -491,7 +516,7 @@ function hud(){const sub=S.sub,p=S.P;
  if(sub.temp>100)al.push('ПЕРЕГРЕВ');if(sub.pw<.6)al.push('МАЛО ТОКА');if(fl>30)al.push('ЗАТОПЛЕНИЕ');if(S.mons.some(m=>m.st!=='leave'&&hyp(m.x-sub.x-SCX,m.y-sub.y-SCY)<900))al.push('ТВАРИ РЯДОМ');if(S.inside.length)al.push('ТВАРЬ ВНУТРИ');if(S.rs.some(r=>r.fire>.1))al.push('ПОЖАР');if(!p.out&&S.rs[p.room].smoke>.3)al.push('ДЫМ');
  $('top').innerHTML=`<span class="st">Глуб.<b class="num">${Math.round(sub.depth)}м</b></span><span class="st">Ход<b class="num">${Math.round(sub.vx/16*3.6)}</b></span>${S.docked?'<span class="st">⚓<b>У причала</b></span>':`<span class="st">Путь<b class="num">${Math.round(clamp((sub.x+SCX)/S.L,0,1)*100)}%</b></span>`}<span class="st ${pw<60?'al':''}">Ток<b class="num">${pw}%</b></span><span class="st secondary ${sub.temp>100?'al':''}">Реакт.<b class="num">${Math.round(sub.temp)}°</b></span><span class="st secondary ${Math.abs(sub.p)>.1?'al':''}">Крен<b class="num">${(sub.p*57.3).toFixed(0)}°</b></span><span class="st ${fl>30?'al':''}">Вода<b class="num">${fl}%</b></span>`+al.map(a=>`<span class="st al">${a}</span>`).join('');
  const tk=p.suit&&p.suit.tank;
- $('me').innerHTML=`<div class="bar">Здоровье<s><i style="width:${p.hp}%;background:${p.hp<35?'#ff4f4f':'#6cc94a'}"></i></s></div><div class="bar">Воздух<s><i style="width:${p.ox}%;background:#4fd1c5"></i></s></div><div class="bar">Сытость<s><i style="width:${p.food===undefined?100:p.food}%;background:${p.food<20?'#ff9a3a':'#d8b45a'}"></i></s></div>`+(p.suit?`<div class="bar">Баллон<s><i style="width:${tk?tk.v:0}%;background:#4a9cff"></i></s></div>`:'')+`<div class="affs">${affHTML(p).map(x=>`<span title="${x[1]}">${x[0]} ${x[1]}</span>`).join('')}</div><div class="bar rm">${p.out?'Снаружи':esc(ROOMS[p.room].n)}</div>`;
+ $('me').innerHTML=`<div class="bar">Здоровье<s><i style="width:${p.hp}%;background:${p.hp<35?'#ff4f4f':'#6cc94a'}"></i></s></div><div class="bar">Воздух<s><i style="width:${p.ox}%;background:#4fd1c5"></i></s></div><div class="bar">Сытость<s><i style="width:${p.food===undefined?100:p.food}%;background:${p.food<20?'#ff9a3a':'#d8b45a'}"></i></s></div><div class="bar">Вода<s><i style="width:${p.drink===undefined?100:p.drink}%;background:${p.drink<20?'#ff9a3a':'#5ab0e0'}"></i></s></div>`+(p.suit?`<div class="bar">Баллон<s><i style="width:${tk?tk.v:0}%;background:#4a9cff"></i></s></div>`:'')+`<div class="affs">${affHTML(p).map(x=>`<span title="${x[1]}">${x[0]} ${x[1]}</span>`).join('')}</div><div class="bar rm">${p.out?'Снаружи':esc(ROOMS[p.room].n)}</div>`;
  if(0)$('crew').innerHTML=S.crew.filter(c=>c.bot).map(c=>`<button class="cm ${c.dead?'dead':''}" data-c="${c.id}" style="border-left:4px solid ${ROLES[c.role].c}">${esc(c.name)}${c.order?' ⚑':''}${affHTML(c).map(x=>x[0]).join('')}<em>${c.dead?'погиб':c.uncon?'без сознания':esc(c.st||ROLES[c.role].n)}</em><i><u style="width:${c.hp}%;background:${c.hp<35?'#ff4f4f':'#4fd1c5'}"></u></i></button>`).join('');
  $('toast').innerHTML=S.msgs.map(m=>`<div class="${/!|погиб|Пробоина|Перегрев|пожар|Тварь|Буравчик/i.test(m.s)?'bad':''}" style="opacity:${Math.min(1,m.t)}">${esc(m.s)}</div>`).join('');
  $('ko').hidden=!p.uncon;if(p.uncon)$('ko').innerHTML=`Без сознания…<small>${esc(p.koWhy?'Причина: '+p.koWhy:'')}</small><small>Жди помощи медика или приходи в себя</small>`;
@@ -508,7 +533,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(S.gun){const tu=S.turs[S.gi];if(tu.aimT){if(!tu.aim)tu.aim=tu.aimT.slice();tu.aim[0]+=(tu.aimT[0]-tu.aim[0])*.3;tu.aim[1]+=(tu.aimT[1]-tu.aim[1])*.3}}
   hudT-=dt;if(hudT<=0){hudT=.2;hud();hudFast();conT++;if(invDirty||conT%2===0)renderInv()}
   updCon();if(HPC){hpT-=dt;if(hpT<=0){hpT=.5;if(!ptr)renderHealth()}}}
- audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);draw(now/1000);handSonar();requestAnimationFrame(loop)}
+ audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);draw(now/1000);handSonar();gunMap();requestAnimationFrame(loop)}
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;last=performance.now()});
 
 requestAnimationFrame(loop);

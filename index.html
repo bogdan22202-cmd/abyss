@@ -191,6 +191,12 @@ details li{margin:3px 0}
 #gun>*{pointer-events:auto}
 #fire{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;border:3px solid #ff6b6b;background:rgba(150,20,20,.55);color:#fff;font:700 22px Oswald,sans-serif}
 #fire.hold{background:rgba(255,60,60,.85)}
+#gstk{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:150px;height:150px;border-radius:50%;border:2px solid rgba(255,184,74,.55);background:radial-gradient(circle,rgba(255,184,74,.08) 0 40%,rgba(5,20,26,.55) 41%);touch-action:none}
+#gstk:before,#gstk:after{content:'';position:absolute;left:50%;top:8px;bottom:8px;border-left:1px dashed rgba(255,184,74,.3)}#gstk:after{left:8px;right:8px;top:50%;bottom:auto;border-left:0;border-top:1px dashed rgba(255,184,74,.3)}
+#gstk i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffcf80,#b07a2a);border:2px solid #ffe2a8;box-shadow:0 0 12px #ffb84a66;pointer-events:none}
+#gstk b{position:absolute;left:0;right:0;top:-18px;text-align:center;font:700 10px Oswald;letter-spacing:1px;color:#ffb84a;opacity:.8;pointer-events:none}
+#gstk.edge{border-color:#ff6b6b;box-shadow:0 0 0 4px #ff6b6b44}#gstk.edge i{background:radial-gradient(circle at 40% 35%,#ff9a8a,#a02a2a);border-color:#ffc0b0}
+#gmap{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(max(6px,env(safe-area-inset-top)) + 40px);width:180px;height:110px;border-radius:10px;border:1px solid #2f6a52;background:#03140e;pointer-events:none}
 #gx{position:absolute;left:12px;bottom:calc(26px + env(safe-area-inset-bottom));min-height:48px;border-radius:12px;border:1px solid var(--line);background:#12333d;color:var(--ink);font:600 14px Inter,sans-serif;padding:0 16px}
 #ginfo{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(6px,env(safe-area-inset-top)) + 40px);background:rgba(5,20,26,.85);border-radius:10px;padding:6px 12px;font-size:13px;pointer-events:none;white-space:nowrap}
 #ghelp{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));font-size:12px;opacity:.8;pointer-events:none;text-align:center;width:80vw}
@@ -339,6 +345,7 @@ body.stm.stdead #act,body.stm.stdead #me,body.stm.stdead #toast{display:grid!imp
 #ko[hidden]{display:none}
 #gun #fire{border-radius:50%;flex:none;min-height:0;font:700 22px Oswald,sans-serif;background:rgba(150,20,20,.55);border:3px solid #ff6b6b}
 #gun #fire.hold{background:rgba(255,60,60,.85)}
+#gun #fire{right:auto;left:calc(14px + env(safe-area-inset-left));bottom:calc(86px + env(safe-area-inset-bottom))}
 #crewt{position:fixed;right:calc(6px + env(safe-area-inset-right));top:calc(max(6px,env(safe-area-inset-top)) + 54px);width:92px;height:22px;border-radius:7px;border:1px solid rgba(255,255,255,.2);background:rgba(5,20,26,.85);color:var(--ink);font:600 10px Inter,sans-serif;z-index:2}
 #crew{top:calc(max(6px,env(safe-area-inset-top)) + 80px)!important}
 body.nocrew #crew{display:none}
@@ -366,7 +373,7 @@ body.nocrew #crew{display:none}
  #son{max-width:min(100%,calc(100vh - 110px));justify-self:center}
  .lev .tr{min-height:120px}
  #info{bottom:calc(8px + env(safe-area-inset-bottom))}
- #gun #fire{width:92px;height:92px;font-size:18px}#ghelp{bottom:calc(20px + env(safe-area-inset-bottom))}
+ #gun #fire{width:92px;height:92px;font-size:18px}#gstk{width:130px;height:130px}#gmap{width:150px;height:92px}#ghelp{bottom:auto;top:calc(max(6px,env(safe-area-inset-top)) + 76px);width:50vw}
  #ord{top:40px;right:96px;max-height:calc(100vh - 50px);overflow:auto}
  h1{font-size:40px}
  #station h2{font-size:20px}#station .sh{padding-bottom:4px}.tabs{margin:4px 0}.tabs button{min-height:36px!important}
@@ -415,7 +422,7 @@ body.nocrew #crew{display:none}
 <div id="info" hidden></div>
 <img id="ghost" hidden alt="">
 <canvas id="hsn" width="260" height="260" hidden></canvas><div id="helm" hidden><div id="hinfo"></div><div id="hwarn"></div><canvas id="son2" width="300" height="300"></canvas><div class="hbtns"><button id="hauto">Автопилот</button><button id="hhold">Держать глубину</button><button id="hping">Пинг</button><button id="hzap">⚡ Разряд</button><button id="hx">← Отойти</button></div><div id="hhelp">Джойстик слева — штурвал: вправо/влево — тяга, вверх/вниз — глубина. Отпустишь — лодка держит ход.</div></div>
-<div id="gun" hidden><div id="ginfo"></div><div id="gsw"><button id="gprev">◀</button><button id="gnext">▶</button></div><div id="ghelp">Нажми или веди пальцем по экрану — прицел. Держи «Огонь».</div><button id="gx">← Отойти</button><button id="fire">ОГОНЬ</button></div>
+<div id="gun" hidden><canvas id="gmap" width="360" height="220"></canvas><div id="ginfo"></div><div id="gstk"><i></i><b>ПРИЦЕЛ</b></div><div id="gsw"><button id="gprev">◀</button><button id="gnext">▶</button></div><div id="ghelp">Прицел — джойстиком справа (до упора — огонь) или пальцем по экрану. «Огонь» — слева.</div><button id="gx">← Отойти</button><button id="fire">ОГОНЬ</button></div>
 <div id="ord" hidden></div>
 <div id="radial" hidden></div>
 <div id="pick" hidden></div>

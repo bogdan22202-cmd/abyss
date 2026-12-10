@@ -72,7 +72,9 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('balA',10,5,{box:2,tool:'m'}),dv('balB',12,45,{box:5,tool:'m'}),
   dv('fab',15,41,{box:5,tool:'e',cont:{n:4,items:[]},job:null}),
   dv('stove',16,33,{px:ROOMS[16].L+46,box:1,tool:'e',job:null}),
-  dv('fridge',16,31,{px:ROOMS[16].L+18,cont:{n:16,acc:['ration','can','meal'],items:[mk('ration',5),mk('ration',5),mk('ration',5),mk('can',5),mk('can',3)]}}),
+  dv('fridge',16,31,{px:ROOMS[16].L+18,cont:{n:16,acc:['ration','can','meal','water'],items:[mk('ration',5),mk('ration',5),mk('ration',5),mk('can',5),mk('can',3),mk('water',4),mk('water',4)]}}),
+  dv('purif',16,34,{px:ROOMS[16].L+72,box:1,tool:'m',pt:0,cont:{n:5,acc:['filter','filtd','water'],items:[mk('filter'),mk('filter'),mk('water',2)]}}),
+  dv('dis',15,43,{px:ROOMS[15].R-14,box:5,tool:'e',cont:{n:4,items:[]},job:null}),
   dv('locker',16,38,{px:ROOMS[16].R-15,cont:{n:14,items:[mk('ext'),mk('wire',4),mk('fuel'),mk('fuel'),mk('tank'),mk('tank'),mk('spear',12),mk('ammo'),mk('band',6),mk('light'),mk('jug'),mk('jug'),mk('mask'),mk('mask'),mk('mask')]}}),
   dv('locker',18,46,{cont:{n:16,items:[Object.assign(mk('suit'),{arm:1}),mk('vest'),mk('helmet'),mk('mask'),mk('baton'),mk('baton'),mk('harp'),mk('harp'),mk('spear',12),mk('spear',12),mk('band',6),mk('morph',2),mk('splint',2),mk('light')]}}),
   dv('locker',19,50,{px:ROOMS[19].R-15,cont:{n:8,items:[mk('adr'),mk('med',2),mk('light'),mk('anti'),mk('gel')]}}),
@@ -111,7 +113,7 @@ const lvlT=i=>S.rs[i].w/ROOMS[i].wd;
 function surfAt(i,x){const r=ROOMS[i],base=r.floor-lvlT(i)*T,y=base-(x-r.cx)*Math.tan(S.sub.p);return clamp(y,r.top-2,r.floor)}
 function waveAt(i,x){const r=ROOMS[i],rs=S.rs[i],c=clamp(((x-r.L)/6)|0,0,r.nc-1);return rs.off[c]}
 function disturb(i,x,a){if(i<0)return;const r=ROOMS[i],rs=S.rs[i];if(rs.w<.05)return;const c=clamp(((x-r.L)/6)|0,0,r.nc-1);rs.vel[c]+=a;if(c>0)rs.vel[c-1]+=a*.5;if(c<r.nc-1)rs.vel[c+1]+=a*.5}
-const TALL={bilge:2.2,reactor:2.2,engine:1.7,locker:2,rack:2.2,dive:2,o2:1.8,med:1.9,fab:2,balA:99,balB:99};
+const TALL={purif:3.2,dis:1.6,bilge:2.2,reactor:2.2,engine:1.7,locker:2,rack:2.2,dive:2,o2:1.8,med:1.9,fab:2,balA:99,balB:99};
 const subm=d=>lvlT(d.r)>(TALL[d.k]||1.25);
 const boxLive=b=>b.cond>0&&b.main&&!b.wet;
 const SHED=['fab','charger','o2fill'],NOML={stove:10,engine:40,pump:12,o2:21,balA:8,balB:8,turret:14,nav:16,airlock:8,fab:22,bilge:20,o2fill:5,charger:8,bat:10};
@@ -249,7 +251,7 @@ function update(dt){
   if(d.box>=0){const b=S.boxes[d.box];if(!boxLive(b)||b.wires[d.wi].hp<=0)continue}
   switch(d.k){case'engine':d.need=Math.abs(sub.thr)*40;break;case'pump':d.need=d.work?(d.small?7:12):.5;break;case'o2':d.need=15+(d.vent!==false?6:0);break;case'balA':case'balB':d.need=d.mv?8:0;break;
    case'turret':d.need=S.turs[d.ti].ch<1?14:1;break;case'nav':d.need=6+(S.t-sub.ping<1?10:0);break;case'airlock':d.need=d.drain?8:1;break;
-   case'fab':d.need=d.job?22:0;break;case'stove':d.need=d.job?10:0;break;case'charger':d.need=d.cont.items.some(t=>t.v<100)?8:0;break;case'bilge':d.need=S.bilge.dump?20:.5;break;case'o2fill':d.need=d.cont.items.some(t=>t.v<100)?5:0;break;case'bat':d.need=d.charge<100?d.rate:0;break}
+   case'fab':d.need=d.job?22:0;break;case'stove':d.need=d.job?10:0;break;case'purif':d.need=d.work?6:0;break;case'dis':d.need=d.job?12:0;break;case'charger':d.need=d.cont.items.some(t=>t.v<100)?8:0;break;case'bilge':d.need=S.bilge.dump?20:.5;break;case'o2fill':d.need=d.cont.items.some(t=>t.v<100)?5:0;break;case'bat':d.need=d.charge<100?d.rate:0;break}
   if(d.box>=0)boxLoad[d.box]+=d.need}
  S.boxes.forEach((b,i)=>{b.lights=boxLive(b)&&b.wires[0].hp>0?ROOMS.filter(r=>r.box===i&&!r.bal).length*1.5*(sub.shed?.35:1):0;boxLoad[i]+=b.lights});
  // перегрузка щита: больше BOXCAP — греется, на пределе выбивает автомат
@@ -333,6 +335,7 @@ function update(dt){
  {const B=S.bilge,bd=D.bilge;for(let i=0;i<ROOMS.length;i++){if(!B.val[i]||ROOMS[i].bal)continue;const m=Math.min(S.rs[i].w,.7*dt,B.cap-B.w);if(m>0){S.rs[i].w-=m;B.w+=m}}
   if(B.dump){const e=eff(bd)*bd.cond/100;B.w=Math.max(0,B.w-6*e*dt);if(B.w<=0)B.dump=false}}
  for(const pm of S.dev)if(pm.k==='pump'&&pm.on){const e=eff(pm)*pm.cond/100*(1+.25*UP('pump'));pm.work=0;if(e>0)for(const i of pm.serve)if(S.rs[i].w>0){S.rs[i].w=Math.max(0,S.rs[i].w-(pm.small?.7:1)*e*dt);pm.work=1}}
+ waterTick(dt);
  {const f=D.fab;if(f.job&&eff(f)>0){f.job.t+=eff(f)*dt;if(f.job.t>=f.job.T&&f.cont.items.length<f.cont.n){f.cont.items.push(mk(f.job.k,f.job.n));toast('Фабрикатор: готово — '+IT[f.job.k].s);f.job=null}}}
  if((D.airlock.drain||S.rs[0].w>.3)&&!S.doors[0].open)S.rs[0].w=Math.max(0,S.rs[0].w-3*eff(D.airlock)*dt);
  ROOMS.forEach((r,i)=>{const rs=S.rs[i];rs.w=clamp(rs.w,0,r.vol);
@@ -362,7 +365,7 @@ function update(dt){
  S.tasks=buildTasks();chatter(dt);
  for(const c of S.crew){if(c.dead)continue;
   c.sayT-=dt;
-  if(c.bot&&!c.uncon&&!c.dragBy&&!(c.stunT>0))bot(c,dt);
+  if(c.bot&&!c.uncon&&!c.dragBy&&!(c.stunT>0))bot(c,dt);if(c.bot&&typeof botLook==='function')botLook(c,dt);
   if(c.bot&&!c.out&&!c.uncon&&!c.climb&&c.ground&&!c.inp.mx&&!c.act&&!c.pris){for(const o of S.crew)if(o!==c&&!o.dead&&!o.out&&o.room===c.room&&Math.abs(o.x-c.x)<11&&Math.abs(o.y-c.y)<10){c.inp.mx=(Math.sign(c.x-o.x)||(c.id>o.id?1:-1))*.55;break}}
   if(!c.bot){c.inp.mx=J.mx;c.inp.my=J.my}
   if(c.uncon){c.inp.mx=c.inp.my=0;c.act=false}
@@ -517,6 +520,8 @@ function action(c,dt){
   c.cd=f.cd;it.v--;sfx('gun');let a0=c.face>0?0:Math.PI;if(c.aim){a0=Math.atan2(c.aim[1]-(c.y-24),c.aim[0]-c.x);c.face=Math.cos(a0)>=0?1:-1}
   const a=a0+rnd(-f.spr,f.spr);S.lshots.push({x:c.x+c.face*14,y:c.y-24,vx:Math.cos(a)*f.sp,vy:Math.sin(a)*f.sp,l:.6,dmg:f.dmg,by:c.id,fa:1});
   burst(S.pl,c.x+c.face*18,c.y-24,'#ffe0a0',4,60);shake=Math.max(shake,c===S.P?f.sh:0);if(c.bot)c.aim=null;if(!c.bot&&!f.auto)c.act=false;return}
+ if(k==='spoil'){c.food=Math.min(100,(c.food===undefined?100:c.food)+10);c.hp-=8;if(it.n>1)it.n--;else c.belt[c.hand]=null;sfx('pick');if(!c.bot)toast('Фу… испорченная еда: тошнит (−8 здоровья)');c.act=false;return}
+ if(DRINK[k]){c.drink=Math.min(100,(c.drink===undefined?100:c.drink)+DRINK[k]);if(it.n>1)it.n--;else c.belt[c.hand]=null;sfx('pick');if(!c.bot)toast('Попил: жажда '+Math.round(100-c.drink)+'%');c.act=false;return}
  if(FOOD[k]){c.food=Math.min(100,(c.food===undefined?100:c.food)+FOOD[k]);if(it.n>1)it.n--;else c.belt[c.hand]=null;sfx('pick');if(!c.bot)toast('Поел: сытость '+Math.round(c.food)+'%');c.act=false;return}
  if(k==='hullkit'){const h=nearTile(c,c.out?40:60);if(h){h.hp=100;burst(c.out?S.pw:S.pl,(h.x+.5)*T,(h.y+.5)*T,'#9fe8ff',20,120);sfx('switch');toast('Ремкомплект: пробоина заделана');c.belt[c.hand]=null}else if(!c.bot)toast('Рядом нет пробоины','hk');c.act=false;return}
  if(k==='stim'){c.stimT=60;c.aff.morph=Math.max(c.aff.morph,60);if(it.n>1)it.n--;else c.belt[c.hand]=null;toast((c.bot?c.name:'Ты')+': стимулятор — минуту быстрее и без боли');sfx('vial');c.act=false;return}
@@ -554,7 +559,8 @@ function hullZap(){const sub=S.sub,B=S.D.bat;if(S.t<(sub.zapT||0)){toast('Раз
  for(const c of S.crew)if(c.out&&!c.dead)hurt(c,25,{burn:20,all:1});toast(n?'Разряд по корпусу! Задето тварей: '+n:'Разряд по корпусу');return true}
 
 /* голод: сытость падает медленно (≈100% за 35 мин рейса), у причала не падает */
-function hunger(c,dt){if(c.food===undefined)c.food=100;if(S.docked||c.dead)return;c.food=Math.max(0,c.food-dt/21);
+function hunger(c,dt){if(c.food===undefined)c.food=100;if(c.drink===undefined)c.drink=100;if(S.docked||c.dead)return;c.food=Math.max(0,c.food-dt/21);c.drink=Math.max(0,c.drink-dt/15);
+ if(c.drink<=0){c.hp-=dt*.12;if(!c.bot)toast('Обезвоживание! Выпей воды — холодильник или опреснитель столовой','thr0')}else if(c.drink<20&&!c.bot)toast('Хочется пить: бутылка воды — в холодильнике или опреснителе','thr1');
  if(c.food<=0){c.hp-=dt*.1;if(!c.bot)toast('Ты голодаешь! Поешь в столовой (холодильник)','hung0')}
  else if(c.food<20&&!c.bot)toast('Ты голоден: возьми паёк в холодильнике столовой','hung1')}
 function wear(c,i){const it=c.belt[i];if(!it||it.k!=='suit')return;const old=c.suit;c.suit=it;c.belt[i]=old;if(!c.bot)toast('Скафандр надет')}
@@ -696,3 +702,19 @@ function airWhy(c){if(c.out){const tk=c.suit&&c.suit.tank;if(!c.suit)return'сн
  const rs=S.rs[c.room];if(c.under&&!(c.suit&&c.suit.tank&&c.suit.tank.v>0))return'голова под водой — всплыви или надень скафандр';if(rs.smoke>.32&&!hasMask(c))return'дым в отсеке — нужна маска или выйди';if(rs.o2<=15)return'в отсеке кончился кислород';return''}
 
 function newCrewObj(o){const r=ROOMS[o.room];return Object.assign({id:o.id,slot:o.slot||'x',role:o.role,ti:-1,post:o.room,name:o.name,bot:true,x:o.x!==undefined?o.x:r.cx+rnd(-20,20),y:r.floor,vx:0,vy:0,hp:100,ox:100,belt:[null,null,null,null],bag:[null,null,null,null,null,null,null,null],hand:0,suit:null,out:false,room:o.room,inp:{mx:0,my:0},act:false,face:1,anim:0,order:null,think:Math.random(),task:null,dclose:null,climb:false,cd:0,dead:false,uncon:false,skin:pick(['#e8c39e','#c99a6e','#f1d2b4','#8d5a3b']),hair:pick(['#2a1a10','#111','#6a3a1a']),sayT:0,sayS:'',st:'',drag:null,dragBy:null,swim:false,under:false,ground:true,lb:newBody(),aff:newAff(),xp:{w:0,r:0,m:0,g:0,f:0}},o)}
+
+// опреснитель: с фильтром и током наливает бутылку раз в 30 с (до 8 в лотке); фильтр на 8 бутылок, потом забит
+// еда в воде: паёк и обед на полу под водой размокают за 25 с; в затопленном холодильнике портится по пайку раз в 20 с (консервы и бутылки герметичны)
+const SPOILK=['ration','meal'];
+function spoilTick(dt){for(const i of S.items){if(!SPOILK.includes(i.it.k))continue;const r=S.ra[Math.floor((i.y-4)/T)]?.[Math.floor(i.x/T)];if(r===undefined||r<0)continue;if(i.y>surfAt(r,i.x)+2){i.it.wet=(i.it.wet||0)+dt;if(i.it.wet>25){i.it.k='spoil';i.it.wet=0}}}
+ const fr=S.dev.find(d=>d.k==='fridge');if(fr&&lvlT(fr.r)>1.6){fr.wet=(fr.wet||0)+dt;if(fr.wet>20){fr.wet=0;const it=fr.cont.items.find(q=>SPOILK.includes(q.k));if(it){if(it.n>1){it.n--;const sp=fr.cont.items.find(q=>q.k==='spoil'&&q.n<IT.spoil.st);if(sp)sp.n++;else if(fr.cont.items.length<fr.cont.n)fr.cont.items.push(mk('spoil'))}else it.k='spoil';toast('Холодильник затоплен — еда портится!','frsp')}}}}
+function waterTick(dt){spoilTick(dt);const P=S.dev.find(d=>d.k==='purif');if(P){const C=P.cont.items,f=C.find(q=>q.k==='filter'&&q.v>0),nw=C.reduce((a,q)=>a+(q.k==='water'?q.n:0),0),room=C.some(q=>q.k==='water'&&q.n<IT.water.st)||C.length<P.cont.n;
+  P.work=!!f&&nw<8&&room;const e=eff(P);if(P.work&&e>0){P.pt+=dt*e;if(P.pt>=30){P.pt=0;const st=C.find(q=>q.k==='water'&&q.n<IT.water.st);if(st)st.n++;else C.push(mk('water'));f.v-=12.5;sfx('pick',.4);
+   if(f.v<=0){f.k='filtd';f.v=0;toast('Опреснитель: фильтр забит солью — поставь новый, старый — в разборщик','filt')}}}}
+ const D_=S.dev.find(d=>d.k==='dis');if(D_){const C=D_.cont.items;if(!D_.job){const i=C.findIndex(q=>DIS[q.k]);if(i>=0){const it=C[i],r=DIS[it.k];C.splice(i,1);if(it.n>1){it.n--;C.push(it)}D_.job={k:it.k,t:0,T:r.t}}}
+  else{const e=eff(D_);D_.job.t+=dt*e;if(D_.job.t>=D_.job.T){const r=DIS[D_.job.k];for(const[k,n]of r.out){const st=IT[k].st&&C.find(q=>q.k===k&&q.n+n<=IT[k].st);if(st)st.n+=n;else if(C.length<D_.cont.n)C.push(mk(k,n));else S.items.push({it:mk(k,n),x:D_.px,y:D_.py-10,vx:0,vy:0})}toast('Разборщик: готово — '+r.out.map(([k,n])=>IT[k].s+' ×'+n).join(', '),'dis');sfx('click');D_.job=null}}}}
+// сырьё для рецепта фабрикатора: из лотка фабрикатора и инвентаря того, кто запускает
+function matHave(c,F,m){if(!m)return true;return Object.entries(m).every(([k,n])=>F.cont.items.concat(c?allInv(c):[]).reduce((a,q)=>a+(q&&q.k===k?q.n:0),0)>=n)}
+function matTake(c,F,m){if(!m)return true;if(!matHave(c,F,m))return false;for(const[k,n0]of Object.entries(m)){let n=n0;const take=(arr,i)=>{const q=arr[i];const d=Math.min(n,q.n);q.n-=d;n-=d;if(q.n<=0)arr[i]=null};
+  for(let i=0;i<F.cont.items.length&&n>0;i++)if(F.cont.items[i]&&F.cont.items[i].k===k)take(F.cont.items,i);F.cont.items=F.cont.items.filter(Boolean);
+  if(c)for(const a of[c.belt,c.bag])for(let i=0;i<a.length&&n>0;i++)if(a[i]&&a[i].k===k)take(a,i)}return true}

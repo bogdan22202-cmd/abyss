@@ -59,7 +59,7 @@ function fetchPlan(b,k){
  for(const k1 of ks){const fl=S.items.find(i=>i.it.k===k1&&usable(i.it));if(fl){const r=S.ra[Math.floor((fl.y-12)/T)]?.[Math.floor(fl.x/T)];if(r>=0&&bfs(b.room,r,b))return{r,x:fl.x,take:{fl}}}}
  let best=null,bd=1e9;for(const d of S.dev){if(!d.cont||d.k==='reactor'||d.k==='turret')continue;const it=d.cont.items.find(t=>ks.includes(t.k)&&usable(t));if(!it)continue;const p=bfs(b.room,d.r,b);if(!p)continue;if(p.length<bd){bd=p.length;best={r:d.r,x:d.px,take:{d,k:it.k}}}}
  return best}
-const usable=it=>it.k==='fuel'?it.v>30:it.k==='ext'?it.v>5:it.k==='weld'?it.v>5:it.k==='tank'?it.v>40:it.k==='rod'?it.v>5:true;
+const usable=it=>it.k==='hlamp'||it.k==='light'?it.v>15:it.k==='fuel'?it.v>30:it.k==='ext'?it.v>5:it.k==='weld'?it.v>5:it.k==='tank'?it.v>40:it.k==='rod'?it.v>5:true;
 function hasUsable(b,k){return k.split('|').some(k1=>allInv(b).some(t=>t&&t.k===k1&&usable(t)))}
 function claimed(id,me){let n=0;for(const c of S.crew)if(c!==me&&!c.dead&&c.task&&c.task.id===id)n++;return n}
 function personal(b){
@@ -74,8 +74,33 @@ function personal(b){
  if(wf&&wf.v<10&&!allInv(b).some(t=>t&&t.k==='fuel'&&t.v>30)&&['mech','eng'].includes(b.role)){const p=fetchPlan(b,'fuel');if(p)return Object.assign({t:'get',id:'gc'+b.id,txt:'Беру аккумулятор'},p)}
  const flo=i=>i!==undefined&&i>=0&&!ROOMS[i].bal&&lvlT(i)/ROOMS[i].ht>.45;
  if(!b.suit&&(flo(b.room)||b.task&&flo(b.task.r))||ROOMS.some((q,i)=>!q.bal&&lvlT(i)/q.ht>.6)&&!b.suit&&['mech','eng'].includes(b.role)){const p=fetchPlan(b,'suit');if(p)return Object.assign({t:'get',id:'gs'+b.id,txt:'Беру скафандр',wear:1},p)}
+ {const lt=lightGear(b);if(lt)return lt}
+ if(b.task&&b.task.t==='exweld'&&!b.out&&!findItem(b,'hsonar')){const dv=S.dev.find(d=>d.k==='dive'&&d.cont.items.some(q=>q.k==='hsonar'));if(dv&&bfs(b.room,dv.r,b))return{t:'get',id:'gh'+b.id,r:dv.r,x:dv.px,take:{d:dv,k:'hsonar'},txt:'Беру ручной сонар',say:'Возьму сонар — снаружи пригодится'}}
+ {const dr=thirst(b);if(dr)return dr}
  if(b.food<8||b.food<30&&!S.inside.length&&!S.mons.some(m=>m.st!=='leave'&&hyp(m.x-S.sub.x-SCX,m.y-S.sub.y-SCY)<1500)||b.eatT>S.t&&b.task&&b.task.t==='eat'){const ml=meal(b);if(ml)return ml}
  return null}
+// свет: в обесточенном отсеке бот берёт налобник (или фонарь в левую руку), при свете — убирает фонарь в сумку
+const isDark=r=>r>=0&&r!==undefined&&ROOMS[r]&&!ROOMS[r].bal&&typeof roomLit==='function'&&!roomLit(r);
+function lightGear(b){if(b.suit||b.out)return null;const dark=isDark(b.room)||b.task&&isDark(b.task.r);
+ if(!dark){if(b.lh&&b.lh.k==='light'){const i=b.bag.findIndex(q=>!q);if(i>=0){b.bag[i]=b.lh;b.lh=null}}return null}
+ if(lightOf(b))return null;
+ const L=allInv(b).find(q=>q&&q.k==='light'&&q.v>0);if(L&&!b.lh){for(const a of[b.belt,b.bag]){const i=a.indexOf(L);if(i>=0)a[i]=null}b.lh=L;return null}
+ const p=fetchPlan(b,'hlamp|light');if(p&&p.r!==undefined&&(bfs(b.room,p.r,b)||[]).length<=3)return Object.assign({t:'get',id:'gl'+b.id,txt:'Беру фонарь',say:pick(['Темно, возьму фонарь','Свет пропал — где налобник?','Без фонаря ни зги'])},p);return null}
+// куда смотрит бот: на тварь в отсеке, на цель выстрела, на то, что чинит (только стоя)
+function botLook(b,dt){let tx=null,ty=null;const hx=b.x,hy=b.y-40;
+ if(b.out||b.dead||b.uncon||b.climb){b.look=null;return}
+ const m=S.inside.find(m=>m.room===b.room&&m.hp>0&&m.kind!=='fish');
+ if(b.aim&&b.act){tx=b.aim[0];ty=b.aim[1]}else if(m){tx=m.x;ty=m.y-8}else if(b.using){tx=b.using[0];ty=b.using[1]-30}
+ else{const t=b.task;if(t&&b.act){if(t.h){tx=(t.h.x+.5)*T;ty=(t.h.y+.5)*T}else if(t.door){tx=(t.door.x+.5)*T;ty=(t.door.y0+1)*T}else if(t.d){tx=t.d.px;ty=t.d.py-34}}}
+ if(tx===null||Math.abs(b.inp.mx)>.1){if(b.look!=null){const f=b.face>0?0:Math.PI;let d=f-b.look;d=Math.atan2(Math.sin(d),Math.cos(d));b.look=Math.abs(d)<.05?null:b.look+d*Math.min(1,dt*6)}return}
+ if(Math.abs(tx-hx)>4)b.face=Math.sign(tx-hx);
+ let a=Math.atan2(ty-hy,(tx-hx)||b.face*.01);if(b.look==null)b.look=b.face>0?0:Math.PI;let d=a-b.look;d=Math.atan2(Math.sin(d),Math.cos(d));b.look+=d*Math.min(1,dt*6)}
+// ручной сонар: снаружи — в левой руке, слышит тварей дальше (950) и зовёт назад; вернувшись в кубрик — кладёт в шкаф водолаза
+function botTail(b){const f=findItem(b,'hsonar');if(!f)return;const it=f.a[f.i];
+ if(b.out){if(f.i!=='lh'&&!b.lh){f.a[f.i]=null;b.lh=it}
+  const[wx,wy]=L2W(b.x,b.y-20);const m=S.mons.find(m=>m.st!=='leave'&&m.hp>0&&hyp(m.x-wx,m.y-wy)<950);
+  if(m&&b.task&&b.task.t==='exweld'){radio(b,'Сонар: тварь рядом, ухожу внутрь!','hs'+b.id,20);b.task={t:'goin',id:'in'+b.id,txt:'Возвращаюсь'};b.think=2}return}
+ if(b.room===1&&!(b.task&&b.task.t==='exweld')){const dv=S.dev.find(d=>d.k==='dive');if(dv&&dv.cont.items.length<dv.cont.n){f.a[f.i]=null;dv.cont.items.push(it)}}}
 // еда: голодный ест свой паёк или идёт к холодильнику столовой, потом сидит за столом
 const MESS=16;
 function meal(b){if(b.pris||b.food===undefined)return null;
@@ -85,6 +110,13 @@ function meal(b){if(b.pris||b.food===undefined)return null;
  if(fi){const it=fi.a[fi.i];b.food=Math.min(100,b.food+FOOD[it.k]);if(it.n>1)it.n--;else fi.a[fi.i]=null;say(b,'Перекушу на ходу');return null}
  const fr=S.dev.find(d=>d.k==='fridge');if(!fr||!fr.cont.items.length||!bfs(b.room,fr.r,b)){if(b.food<20&&Math.random()<.02)say(b,'Еды на борту не осталось…');return null}
  return{t:'eatget',id:'eatget'+b.id,r:fr.r,x:fr.px+20,fr,txt:'Иду поесть'}}
+// жажда: пьёт свою воду или берёт бутылку из холодильника / опреснителя
+function thirst(b){if(b.pris||b.drink===undefined||b.drink>=35)return null;const w=findItem(b,'water');
+ if(w){const it=w.a[w.i];b.drink=Math.min(100,b.drink+DRINK.water);if(it.n>1)it.n--;else w.a[w.i]=null;if(Math.random()<.4)say(b,pick(['Глоток воды','Пресная, хорошо','Пить хотелось']));return null}
+ if(b.drink>15&&(S.inside.length||b.task&&b.task.pr>60))return null;
+ let best=null,bd=1e9;for(const d of S.dev){if(!d.cont||!['fridge','purif'].includes(d.k)||!d.cont.items.some(q=>q.k==='water'))continue;const p=bfs(b.room,d.r,b);if(p&&p.length<bd){bd=p.length;best=d}}
+ if(!best){if(b.drink<15&&Math.random()<.02)say(b,'Воды на борту нет…');return null}
+ return{t:'get',id:'gw'+b.id,r:best.r,x:best.px+10,take:{d:best,k:'water'},txt:'Иду попить'}}
 function armed(b){return['smg','pistol','shotgun','harp','baton'].some(k=>{const f=findItem(b,k);return f&&(k==='baton'||f.a[f.i].v>0||(k==='harp'?findItem(b,'spear'):findItem(b,k==='shotgun'?'shells':'rounds')))})}
 function monRoom(r){return S.inside.some(m=>m.room===r&&m.hp>0&&m.kind!=='fish')}
 // наружу — только в спокойной обстановке: рядом нет тварей, внутри нет тварей, на лодку не нападали последние 40 с
@@ -131,7 +163,7 @@ function keepPath(b){const t=b.task;if(!t||!REPT.includes(t.t)||t.r===undefined|
 // разводим ботов: не стоять друг в друге, у одной цели — каждый на своём месте
 function spreadX(b,x,r){const R=ROOMS[r];if(!R)return x;const k=(b.id%5)-2;return clamp(x+k*13,R.L+10,R.R-10)}
 function bot(b,dt){if(b.pris){prisoner(b,dt);return}
- keepPath(b);
+ keepPath(b);botTail(b);
  if(!b.out&&!b.uncon){for(const m of S.inside)if(m.room===b.room&&m.hp>0){radio(b,(m.kind==='crawl'?'Буравчик':'Тварь')+' в отсеке «'+ROOMS[m.room].n+'»! '+(armed(b)?'Отбиваюсь!':'Нужна охрана!'),'mon'+m.room,25);break}
   if(S.rs[b.room].w/ROOMS[b.room].vol>.5&&!ROOMS[b.room].bal)radio(b,'Затопило «'+ROOMS[b.room].n+'»'+(b.suit?', я в скафандре':', ухожу'),'fl'+b.room,40);
   if(S.rs[b.room].fire>.3)radio(b,'Пожар в отсеке «'+ROOMS[b.room].n+'»!','fi'+b.room,40)}
@@ -184,7 +216,7 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
   case'dump':S.bilge.dump=true;say(b,'Сбрасываю воду за борт');b.think=0;break;
   case'valve':S.bilge.val[t.i]=!!t.open;b.think=0;break;
   case'vent':setDoor(t.door,true);t.door.keep=S.t+25;say(b,'Спускаю воду к насосу');b.think=0;break;
-  case'craft':if(!t.d.job){const r=REC.find(q=>q[0]===t.k);t.d.job={k:r[0],n:r[1],t:0,T:r[2]};say(b,'Запускаю фабрикатор')}b.think=0;break;
+  case'craft':if(!t.d.job){const r=REC.find(q=>q[0]===t.k);if(!matTake(b,t.d,r[3])){b.think=0;break}t.d.job={k:r[0],n:r[1],t:0,T:r[2]};say(b,'Запускаю фабрикатор')}b.think=0;break;
   case'ammo':{const C=t.d.cont.items;while(C.length<t.d.cont.n){const a=takeOne(b,'ammo');if(!a)break;C.push(a)}b.think=0;break}
   case'nav':if(ok(t.d)&&!S.capOff)S.sub.auto=true;if(S.t-S.sub.ping>8&&ok(t.d))doPing();if(S.mons.some(m=>m.st==='latch')&&S.t>(S.sub.zapT||0)&&S.D.bat.charge>=20){hullZap();say(b,'Разряд по корпусу!')}break;
   case'tur':S.turs[t.ti].man=b;break;

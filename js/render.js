@@ -685,6 +685,35 @@ function gunTerm(d,t,on){const tu=S.turs[d.ti],im=PAINTED.images.cabinet,ratio=i
  X.fillStyle='#1a1e1c';X.fillRect(-w*.2,top+h*.575,w*.4,h*.05);X.fillStyle=on?'#ffb84a':'#665';X.font='700 3.6px Inter';X.textAlign='center';X.fillText(['ВЕРХ','НИЗ','НОС','КОРМА'][d.ti]||'',0,top+h*.618);X.textAlign='start';
  ammoTray(d.cont.n,d.cont.items,-20,0,40)}
 function devArt(d,t,on,e){const k=d.k;if((typeof paintedMachine==='function'&&paintedMachine(d,t,on,e))||machineryArt(d,t,on,e))return true;
+ if(k==='purif'){const C=d.cont.items,f=C.find(q=>q.k==='filter'||q.k==='filtd'),nw=C.reduce((a,q)=>a+(q.k==='water'?q.n:0),0),wk=d.work&&e>0;
+  // трубы к потолку и к борту
+  X.strokeStyle='#5f7c86';X.lineWidth=3;X.beginPath();X.moveTo(-6,-88);X.lineTo(-6,-96);X.moveTo(8,-80);X.lineTo(8,-96);X.stroke();
+  // корпус на стене
+  panel(-16,-88,32,40,'#6f8c96','#3a4c54',4);bolt(-13,-85);bolt(13,-85);bolt(-13,-51);bolt(13,-51);
+  // прозрачный бак с водой
+  X.fillStyle='#0b1a22';rr(-12,-84,11,30,3);X.fill();const lv=clamp(nw/8,0,1);X.fillStyle='rgba(90,176,224,.75)';X.fillRect(-11,-55-27*lv,9,27*lv);if(wk){X.fillStyle='rgba(220,245,255,.8)';for(let i=0;i<3;i++){const ph=(t*.9+i*.33)%1;X.beginPath();X.arc(-6.5+Math.sin(i*2+t*3),-56-ph*26*Math.max(.2,lv),.9,0,7);X.fill()}}
+  X.strokeStyle='rgba(200,230,240,.5)';X.lineWidth=.8;X.strokeRect(-11.5,-83.5,10,29);
+  // картридж фильтра
+  const cl=!f||f.k==='filtd';X.fillStyle=cl?'#6a6254':'#e6dcc0';rr(2,-82,10,22,2);X.fill();X.strokeStyle=OL;X.lineWidth=1;X.stroke();X.fillStyle=cl?'#3a362c':'#8a8264';for(let i=0;i<4;i++)X.fillRect(3,-78+i*4.5,8,1.4);
+  X.fillStyle='#0b1418';X.fillRect(2,-57,10,4);X.fillStyle=f&&f.k==='filter'?(f.v>25?'#6effb0':'#ffb84a'):'#ff4a4a';X.fillRect(3,-56,8*(f&&f.k==='filter'?f.v/100:1),2);
+  // кран и полка с бутылками
+  X.fillStyle='#9aaab0';X.fillRect(-4,-48,8,3);X.fillRect(-1.5,-46,3,4);if(wk&&d.pt>26){X.fillStyle='rgba(120,200,240,.8)';X.fillRect(-.6,-42,1.2,6)}
+  X.fillStyle='#4a5a62';X.fillRect(-18,-36,36,2.5);X.fillStyle='#2c3438';X.fillRect(-16,-34,2,5);X.fillRect(14,-34,2,5);
+  for(let i=0;i<Math.min(4,nw);i++){const bx=-15+i*8;X.drawImage(ICON.water,bx-1,-50,10,14)}
+  X.fillStyle=on?'#5ab0e0':'#333';X.font='700 4px Inter';X.textAlign='center';X.fillText('H₂O',-6.5,-86.2+30);X.textAlign='start';
+  machineLamp(12,-86,on,0,t);return true}
+ if(k==='dis'){const j=d.job,p=j?j.t/j.T:0,sh=j&&e>0?Math.sin(t*30)*.6:0;
+  panel(-14,-30,28,30,'#6e6a5a','#3a382e',3);X.fillStyle='#1a1c1a';X.fillRect(-10,-26,20,10);
+  // пресс-челюсти
+  X.fillStyle='#8a969c';const jaw=j?3+Math.abs(Math.sin(t*4))*3:6;X.fillRect(-9,-26+sh,7,10-jaw/2);X.fillRect(2,-26-sh,7,10-jaw/2);X.fillStyle='#e0b840';for(let i=0;i<4;i++)X.fillRect(-10+i*6,-31,3,2);
+  // воронка
+  X.fillStyle=lg(0,-44,0,-30,'#9aa4a8','#5a6468');X.beginPath();X.moveTo(-12,-44);X.lineTo(12,-44);X.lineTo(5,-31);X.lineTo(-5,-31);X.closePath();X.fill();X.strokeStyle=OL;X.lineWidth=1;X.stroke();
+  if(j)X.drawImage(ICON[j.k],-5,-46,10,10);
+  // лоток выхода
+  X.fillStyle='#2c3438';X.fillRect(-15,-8,30,3);const items=d.cont.items.filter(q=>!DIS[q.k]);for(let i=0;i<Math.min(3,items.length);i++)X.drawImage(ICON[items[i].k],-14+i*10,-15,9,9);
+  X.fillStyle='rgba(0,0,0,.6)';X.fillRect(-10,-13,20,2);if(j){X.fillStyle='#ffb84a';X.fillRect(-10,-13,20*p,2)}
+  if(j&&e>0&&Math.random()<.2)S.pl.push({x:d.px+rnd(-6,6),y:d.py-28,vx:rnd(-8,8),vy:-rnd(4,10),l:.6,c:'rgba(240,240,230,.7)',s:1.5});
+  machineLamp(10,-26,on,0,t);return true}
  if(k==='magazine'){panel(-26,-66,52,66,'#5a5a48','#2e2e24',4);X.fillStyle='#14191c';X.fillRect(-20,-60,40,44);const n=magRounds();for(let i=0;i<Math.min(10,d.cont.items.length);i++)X.drawImage(ICON.ammo,-20+(i%2)*20,-60+(i/2|0)*8.8,20,10);
   X.fillStyle='#e0a940';X.font='700 7px Inter';X.textAlign='center';X.fillText(n+' сн.',0,-8);X.textAlign='start';X.strokeStyle='#6a6a58';X.lineWidth=5;X.beginPath();X.moveTo(0,-66);X.lineTo(0,-84);X.lineTo(-40,-84);X.stroke();return true}
  if(k==='firectl'){panel(-22,-30,44,30,'#4a4e5a','#262a32');crt(-20,-66,40,30,on,'#1a0a04',()=>{X.strokeStyle='#ff8a3a';X.lineWidth=.8;S.turs.forEach((tu,i)=>{const cx=-12+(i%2)*22,cy=-58+(i/2|0)*14;X.beginPath();X.arc(cx,cy,5,0,7);X.stroke();X.beginPath();X.moveTo(cx,cy);X.lineTo(cx+Math.cos(tu.a)*5,cy+Math.sin(tu.a)*5);X.stroke()})});
