@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бездна · суставчатый буравчик</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a21;color:#e4ded0;font:16px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:22px}h1{font-size:24px;margin:0 0 8px}p{color:#9dadb4;margin:8px 0 18px;line-height:1.5}button,select{border:1px solid #53656d;border-radius:9px;background:#263640;color:inherit;padding:10px 16px;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#546b66;border-color:#a7b6a1}.controls{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}iframe{display:block;width:100%;aspect-ratio:2/1;border:1px solid #37474f;border-radius:12px;background:#15252f}small{display:block;color:#99a9ae;line-height:1.5;margin-top:15px}a{color:#c5d6c2}
+</style>
+<main>
+<h1>Буравчик · готовая модель в движении</h1>
+<p>Три подвижные части тела, восемь лап и две раскрывающиеся клешни. Рисунок и движения взяты из игры.</p>
+<div class="controls"><select id="pose" aria-label="Поза"><option value="-1">Все позы</option><option value="0">Крупно: вправо</option><option value="1">Крупно: влево</option><option value="2">Крупно: корпус</option><option value="3">Крупно: труп</option></select><button id="pause" aria-pressed="false">Пауза</button><button id="slow" aria-pressed="false">Медленно</button><button id="bones" aria-pressed="false">Показать суставы</button></div>
+<iframe id="game" title="Живая модель буравчика: ходьба, сцепление с корпусом и труп" src="../index.html"></iframe>
+<small>Крепления скрыты под панцирем и тканью. «Показать суставы» — технический слой для проверки движения.<br><a href="../">Открыть игру</a></small>
+</main>
+<script>
+const frame=document.getElementById('game');let stopped=false,slow=false,bones=false,t=0,prev=0,focus=innerWidth<650?0:-1;document.getElementById('pose').value=focus;document.getElementById('pose').onchange=e=>focus=+e.target.value;
+for(const id of ['pause','slow','bones'])document.getElementById(id).onclick=()=>{if(id==='pause')stopped=!stopped;if(id==='slow')slow=!slow;if(id==='bones')bones=!bones;document.getElementById(id).setAttribute('aria-pressed',id==='pause'?stopped:id==='slow'?slow:bones)};
+frame.onload=async()=>{
+ const w=frame.contentWindow,d=w.document;w.requestAnimationFrame=()=>0;
+ const style=d.createElement('style');style.textContent='body>*{display:none!important}html,body{margin:0!important;overflow:hidden!important;background:#15252f!important}#c{display:block!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important}';d.head.appendChild(style);
+ const script=d.createElement('script');script.textContent='('+function(){
+  cv.width=1000;cv.height=500;window.readyCrawlPreview=PAINTED.crawlLoaded;
+  window.drawCrawlPreview=(t,bones,focus=-1)=>{
+   X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;X.fillStyle='#15252f';X.fillRect(0,0,1000,500);
+   if(focus>=0){X.scale(2,2);X.translate(-(focus%2)*500,-Math.floor(focus/2)*250)}
+   for(let row=0;row<2;row++)for(let col=0;col<2;col++){
+    if(focus>=0&&row*2+col!==focus)continue;
+    const ox=col*500,oy=row*250;X.save();X.beginPath();X.rect(ox,oy,500,250);X.clip();
+    X.strokeStyle='#31434d';X.lineWidth=1;X.strokeRect(ox+.5,oy+.5,499,249);X.fillStyle='#d9daca';X.font='18px system-ui';
+    const labels=['Ходьба · вправо','Ходьба · влево','Сцепление с корпусом','Труп · без свечения'];X.fillText(labels[row*2+col],ox+20,oy+32);
+    let x=ox+135+(t*22)%150,y=oy+112,ang=0,latch=false,inside=true,dead=false,sc=4;
+    if(!row){if(col){x=ox+365-(t*22)%150;ang=Math.PI}y=oy+176}
+    else if(!col){x=ox+220;y=oy+130;latch=true;inside=false;X.fillStyle='#374952';X.fillRect(x+11*sc,oy+48,180,190);for(let yy=oy+65;yy<oy+235;yy+=35){X.fillStyle='#78857c';X.fillRect(x+11*sc+8,yy,3,3)}}
+    else{x=ox+245;y=oy+145;inside=false;dead=true}
+    if(!row){X.strokeStyle='#84918a';X.lineWidth=2;X.beginPath();X.moveTo(ox+18,oy+185);X.lineTo(ox+480,oy+185);X.stroke()}
+    X.save();if(dead){X.translate(x,y);X.scale(1,-1);X.translate(-x,-y)}MDEAD=dead;
+    drawCrawl(x,y,ang,t,false,0,sc,latch,inside);
+    if(bones){const r=crawlRig(x,y,ang,t,sc,latch,inside,dead,0);X.translate(x,y);X.rotate(ang);X.scale(sc,sc*(Math.cos(ang)<0?-1:1));X.strokeStyle='#edb86f';X.fillStyle='#ffead2';X.lineWidth=.35;for(const l of [...r.legs,...r.claws]){X.beginPath();X.moveTo(l.a.x,l.a.y);X.lineTo(l.b.x,l.b.y);X.lineTo(l.c.x,l.c.y);X.stroke();for(const p of [l.a,l.b,l.c]){X.beginPath();X.arc(p.x,p.y,.7,0,7);X.fill()}}}
+    MDEAD=false;X.restore();X.restore();
+   }
+  };
+ }.toString()+')();';d.body.appendChild(script);
+ await w.readyCrawlPreview;
+ function tick(now){if(!prev)prev=now;const dt=Math.min(.05,(now-prev)/1000);prev=now;if(!stopped)t+=dt*(slow?.25:1);w.drawCrawlPreview(t,bones,focus);requestAnimationFrame(tick)}requestAnimationFrame(tick);
+};
+</script>
+</html>
