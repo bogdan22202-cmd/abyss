@@ -3,7 +3,10 @@
 const PAINTED={images:{},loaded:null};
 // Пиксельные pivots частей: локальная ось +X направлена к голове/концу сегмента.
 const CRAWL_PARTS={
- body:{file:'body',pivot:[64,36],scale:[.25,.32]},
+ thorax:{file:'thorax-v2',pivot:[48,54],scale:[.23,.23]},
+ abdomen:{file:'abdomen-v2',pivot:[84,40],scale:[.22,.22]},
+ head:{file:'head-v2',pivot:[16,50],scale:[.20,.23]},
+ finger:{file:'finger-v2',pivot:[9,16],scale:[.17,.20]},
  drill:{file:'drill',pivot:[4,16],scale:[.25,.35]},
  leg:{file:'leg',pivot:[7,10],tip:[58,10]}
 };
@@ -21,35 +24,67 @@ function paintedCrawlLeg(ax,ay,bx,by,width){
  X.save();X.translate(ax,ay);X.rotate(Math.atan2(by-ay,bx-ax));X.scale(len/unit,width/im.naturalHeight);
  X.drawImage(im,-p.pivot[0],-p.pivot[1]);X.restore();
 }
-function paintedCrawl(x,y,ang,t,fl,bite,sc,latch){
- // Только полный комплект: при загрузке/ошибке любой части остаётся старый drawCrawl.
- if(!['body','drill','leg'].every(k=>paintedReady('crawl_'+k)))return false;
- const dead=MDEAD,up=Math.cos(ang)<0?-1:1;
- X.save();X.translate(x,y);X.rotate(ang);X.scale(sc,sc*up);
- if(fl&&!dead)X.filter='brightness(2)';
- // Те же восемь двухзвенных ног и координаты суставов, что у Canvas-модели.
- for(const dx of [2,0]){
-  X.save();if(dx)X.globalAlpha*=.65;
-  for(let k=0;k<4;k++){
-   const ph=dead?0:Math.sin(t*(latch?4:14)+k*1.3+dx)*3;
-   const ax=-9+k*5+dx,bx=-11+k*5+ph+dx,cx=-13+k*6+ph+dx;
-   paintedCrawlLeg(ax,5,bx,11,4.3);paintedCrawlLeg(bx,11,cx,latch?13:16,3.5);
-  }X.restore();
+// Чистая кинематика: поза не записывается в тварь, S или сохранение.
+function crawlPoint(p,x,y){const c=Math.cos(p.a),s=Math.sin(p.a);return{x:p.x+x*c-y*s,y:p.y+x*s+y*c}}
+function crawlIK(a,b,l1,l2,bend){
+ const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),r=Math.max(Math.abs(l1-l2)+.001,Math.min(l1+l2-.001,d));
+ const angle=Math.atan2(dy,dx),q=Math.acos(Math.max(-1,Math.min(1,(l1*l1+r*r-l2*l2)/(2*l1*r))));
+ const foot={x:a.x+Math.cos(angle)*r,y:a.y+Math.sin(angle)*r};
+ return{a,b:{x:a.x+Math.cos(angle+bend*q)*l1,y:a.y+Math.sin(angle+bend*q)*l1},c:foot};
+}
+function crawlRig(x,y,ang,t,sc,latch,inside,dead,bite){
+ const tm=dead?0:t,ground=latch?16:inside?9/sc:16;
+ const torso={x:latch?-3-.6*Math.sin(tm*6):0,y:ground-16+(dead?0:.6*Math.sin(tm*8)),a:latch?-1.1+.07*Math.sin(tm*4):dead?.05:.09*Math.sin(tm*6)};
+ const abdomen={...crawlPoint(torso,-7,0),a:torso.a+(dead?.22:.24*Math.sin(tm*6-1))};
+ const head={...crawlPoint(torso,7,-1),a:latch?.04*Math.sin(tm*18):torso.a+(dead?.12:.15*Math.sin(tm*6+1))-(!dead?Math.min(1,bite||0)*.2:0)};
+ const legs=[],claws=[],stride=8/.68,travel=(x*Math.cos(ang)+y*Math.sin(ang))/sc;
+ for(let side=1;side>=0;side--)for(let k=0;k<4;k++){
+  const phase=dead?0:((inside?travel/stride:tm*1.7)+k*.25+side*.5)%1,ph=(phase+1)%1,stance=ph<.68;
+  const u=(ph-.68)/.32,sweep=stance?4-ph/.68*8:-4+(u*u*(3-2*u))*8;
+  const hip=crawlPoint(torso,-8+k*4.5,3),target=latch?{x:11,y:10-k*5-side*3}:{x:-10+k*7+sweep+side*1.5,y:dead?ground-3:ground-(stance?0:Math.sin(u*Math.PI)*5)};
+  legs.push({...crawlIK(hip,target,11,12,k<2?1:-1),side,stance:latch||stance,target});
  }
- paintedCrawlPart(CRAWL_PARTS.body);
- // Вращение вокруг продольной оси: остриё всегда вперёд, не «стрелкой часов».
- const phase=dead?0:t*(latch?60:18),roll=dead?0:(1-Math.cos(phase))*.5;
- X.save();X.translate(13,0);paintedCrawlPart(CRAWL_PARTS.drill);
- if(roll>0){X.save();X.globalAlpha*=roll;X.scale(1,-1);paintedCrawlPart(CRAWL_PARTS.drill);X.restore()}
- if(!dead){
-  X.beginPath();X.moveTo(0,-5);X.lineTo(14,0);X.lineTo(0,5);X.closePath();X.clip();
-  X.strokeStyle='rgba(238,225,198,.55)';X.lineWidth=.7;X.beginPath();
-  for(let i=0;i<=28;i++){const xx=i*.5,yy=Math.sin(phase-xx*1.3)*(1-xx/14)*4.8;i?X.lineTo(xx,yy):X.moveTo(xx,yy)}X.stroke();
- }X.restore();
- X.fillStyle=dead?'#25232b':'#ffdf8a';X.shadowColor='#ffcd66';X.shadowBlur=dead?0:4;
- X.beginPath();X.ellipse(10.5,-4.6,1.1,.65,-.1,0,7);X.fill();X.shadowBlur=0;
- if(!dead&&latch&&Math.random()<.5){X.fillStyle='#ffd36b';for(let k=0;k<3;k++)X.fillRect(27+rnd(0,6),rnd(-6,6),2,2)}
- X.restore();return true;
+ for(let side=1;side>=0;side--){
+  const shoulder=crawlPoint(torso,4,2),wrist=latch?{x:13,y:side?-10:11}:{x:15+Math.sin(tm*5+side*2)*2,y:ground-7+side*3};
+  claws.push({...crawlIK(shoulder,wrist,7,8,side?-1:1),side,angle:latch?(side?-.95:.65):-.22+Math.sin(tm*4+side*2)*.18,open:dead?.08:latch?.12+.06*Math.sin(tm*9+side):.3+.25*(1+Math.sin(tm*5+side*2))});
+ }
+ return{torso,abdomen,head,legs,claws,ground};
+}
+function paintedCrawlAt(part,pose){X.save();X.translate(pose.x,pose.y);X.rotate(pose.a);paintedCrawlPart(part);X.restore()}
+function paintedCrawlClaw(c){
+ paintedCrawlLeg(c.a.x,c.a.y,c.b.x,c.b.y,5);paintedCrawlLeg(c.b.x,c.b.y,c.c.x,c.c.y,4.4);
+ X.save();X.translate(c.c.x,c.c.y);X.rotate(c.angle);
+ // Оба пальца скрывают проксимальные шарниры под общей ладонью.
+ for(const side of [-1,1]){X.save();X.translate(2,side*.8);X.rotate(side*c.open);X.scale(1,-side);paintedCrawlPart(CRAWL_PARTS.finger);X.restore()}
+ paintedCrawlLeg(-2,0,3,0,4.5);X.restore();
+}
+function paintedCrawl(x,y,ang,t,fl,bite,sc,latch,inside=false){
+ if(!Object.values(CRAWL_PARTS).every(p=>paintedReady('crawl_'+p.file)))return false;
+ const dead=MDEAD,up=Math.cos(ang)<0?-1:1,rig=crawlRig(x,y,ang,t,sc,latch,inside,dead,bite);
+ X.save();X.translate(x,y);X.rotate(ang);X.scale(sc,sc*up);if(fl&&!dead)X.filter='brightness(2)';
+ for(const side of [1,0]){
+  X.save();if(side)X.globalAlpha*=.6;
+  for(const leg of rig.legs)if(leg.side===side){
+   paintedCrawlLeg(leg.a.x,leg.a.y,leg.b.x,leg.b.y,4.6);paintedCrawlLeg(leg.b.x,leg.b.y,leg.c.x,leg.c.y,3.5);
+   // Маленький крюк стопы. Крепление спрятано последним сегментом ноги.
+   X.save();X.translate(leg.c.x-(latch?.9:0),leg.c.y-(latch?0:.9));X.rotate(latch?-Math.PI/2:0);X.scale(.38,.38);paintedCrawlPart(CRAWL_PARTS.finger);X.restore();
+  }
+  if(side)paintedCrawlClaw(rig.claws[0]);X.restore();
+ }
+ paintedCrawlAt(CRAWL_PARTS.abdomen,rig.abdomen);
+ // Мягкая шея под перекрытием панциря, без открытых кругов/гнёзд.
+ X.strokeStyle='#39283d';X.lineWidth=6;X.lineCap='round';X.beginPath();X.moveTo(rig.abdomen.x,rig.abdomen.y);X.lineTo(rig.head.x+2,rig.head.y);X.stroke();
+ X.save();X.translate(rig.head.x,rig.head.y);X.rotate(rig.head.a);
+ paintedCrawlPart(CRAWL_PARTS.head);
+ X.save();X.translate(9,1.4);const phase=dead?0:t*(latch?60:18),roll=dead?0:(1-Math.cos(phase))*.5;
+ paintedCrawlPart(CRAWL_PARTS.drill);if(roll>0){X.save();X.globalAlpha*=roll;X.scale(1,-1);paintedCrawlPart(CRAWL_PARTS.drill);X.restore()}
+ if(!dead){X.beginPath();X.moveTo(0,-5);X.lineTo(14,0);X.lineTo(0,5);X.closePath();X.clip();X.strokeStyle='rgba(238,225,198,.55)';X.lineWidth=.7;X.beginPath();for(let i=0;i<=28;i++){const xx=i*.5,yy=Math.sin(phase-xx*1.3)*(1-xx/14)*4.8;i?X.lineTo(xx,yy):X.moveTo(xx,yy)}X.stroke()}X.restore();
+ X.fillStyle=dead?'#25232b':'#ffdf8a';X.shadowColor='#ffcd66';X.shadowBlur=dead?0:4;X.beginPath();X.ellipse(6.7,-3.3,.8,.55,-.1,0,7);X.fill();X.shadowBlur=0;
+ if(!dead&&latch){X.fillStyle='#ffd36b';const tip=23;for(let k=0;k<3;k++){const age=(t*8+k*.31)%1;X.globalAlpha*=1-age;X.fillRect(tip+age*4,1.4+Math.sin(k*2+t)*age*5,.8,.8)}}X.restore();
+ X.save();X.translate(rig.torso.x,rig.torso.y);X.rotate(rig.torso.a);
+ // Торцевые гнёзда технических заготовок закрыты соседними пластинами.
+ X.beginPath();X.rect(-8,-16,16,24);X.clip();paintedCrawlPart(CRAWL_PARTS.thorax);X.restore();
+ paintedCrawlClaw(rig.claws[1]);X.restore();return true;
 }
 function paintedWall(g,r,i){if(!paintedReady('wall')||![5,6,8,13,14,15,21].includes(i))return;
  g.save();g.globalAlpha=.32;const im=PAINTED.images.wall,unit=128;
