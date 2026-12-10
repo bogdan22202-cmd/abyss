@@ -38,6 +38,8 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  vd(37,7,9,15);vd(39,2,16,4);vd(44,7,15,18);vd(46,2,4,19);vd(51,7,18,21);
  doors.push({x:55,y0:5,y1:5,v:false,a:20,b:21,open:false,flow:0},{x:55,y0:10,y1:10,v:false,a:21,b:22,open:false,flow:0});
  doors.forEach(d=>{if(d.v&&d.x===46&&d.y0===2)d.lock='cap';if(d.v&&d.x===51&&d.y0===7)d.lock='gun';if(!d.v&&d.x===55)d.lock=d.y0===5?'gun':'sec'});
+ // двери с окном: сквозь стекло видно (только верхнюю часть соседнего отсека)
+ doors.forEach(d=>{if(d.v&&!d.outer&&!d.lock&&[16,30,8,37,44].includes(d.x))d.win=1});
  doors.forEach((d,i)=>{d.i=i;d.hp=100;d.broken=false;for(let y=d.y0;y<=d.y1;y++)da[y][d.x]=i});
  const hull=[];
  for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++)if(grid[y][x]===1&&da[y][x]<0){

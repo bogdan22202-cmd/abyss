@@ -31,7 +31,7 @@ function draw(t){
  const vx0=cam.x-W/2/Z-80,vx1=cam.x+W/2/Z+80,vy0=cam.y-H/2/Z-80,vy1=cam.y+H/2/Z+80;
  const sub=S.sub,[nx,ny]=L2W(NOSE,SCY),la=sub.p;
  X.save();X.translate(nx,ny);X.rotate(la);const bg=X.createRadialGradient(0,0,10,0,0,720);bg.addColorStop(0,'rgba(170,240,230,.2)');bg.addColorStop(1,'rgba(170,240,230,0)');X.fillStyle=bg;X.beginPath();X.moveTo(0,-20);X.lineTo(720,-320);X.lineTo(720,320);X.lineTo(0,20);X.fill();X.restore();
- calcVis();if(S.onSt)VIS=ROOMS.map(()=>false);bgLayers(vx0,vx1);if(!S.docked){terrain(vx0,vx1,vy0,vy1);station()}
+ calcVis();calcLOS();if(S.onSt)VIS=ROOMS.map(()=>false);bgLayers(vx0,vx1);if(!S.docked){terrain(vx0,vx1,vy0,vy1);station()}
  {const so=stOff();if(so){const k=ST;ST=so[0];X.save();X.translate(ST.ox+so[1],ST.oy+so[2]);drawStationScene(t,!!(S.docked&&S.onSt),!!S.docked);X.restore();ST=k}}
  drawCorpses(t,vx0,vx1);
  X.save();X.translate(sub.x+SCX,sub.y+SCY);X.rotate(sub.p);X.translate(-SCX,-SCY);drawSub(t);X.restore();
@@ -135,7 +135,7 @@ function drawSub(t){
  // стены и корпус
  for(const h of S.hull)drawTile(h,t);
  // двери и люки
- for(const d of S.doors){d.oa=(d.oa||0)+((d.open?1:0)-(d.oa||0))*.25;const x=d.x*T,y=d.y0*T;
+ for(const d of S.doors){{const o=d.oa||0,to=d.open?1:0;d.oa=Math.abs(to-o)<.03?to:o+Math.sign(to-o)*.03}const x=d.x*T,y=d.y0*T;
   if(d.lock){const rx=d.v?x+24:x+T+3,ry=d.v?y+(d.y1-d.y0+1)*T*.45:y+6;X.fillStyle='#1a2024';X.fillRect(rx-1,ry-1,7,11);const dn=d.deny>0&&Math.floor(d.deny*8)%2===0;X.fillStyle=d.open||d.broken?'#6effb0':dn?'#ff2020':'#d08020';X.fillRect(rx+1,ry+1,3,3);if(dn){X.save();X.globalCompositeOperation='lighter';const gg=X.createRadialGradient(rx+2.5,ry+2.5,0,rx+2.5,ry+2.5,30);gg.addColorStop(0,'rgba(255,40,30,.75)');gg.addColorStop(1,'rgba(255,0,0,0)');X.fillStyle=gg;X.fillRect(rx-28,ry-28,61,61);X.restore();X.fillStyle='rgba(255,30,30,.18)';d.v?X.fillRect(x,y,T,(d.y1-d.y0+1)*T):X.fillRect(x,y,T,T*.35)}X.fillStyle={cap:'#e0c040',sec:'#4a7ae0',gun:'#5ab05a'}[d.lock];X.fillRect(rx+1,ry+6,3,2)}
   if(d.v){const hh=(d.y1-d.y0+1)*T,dh=hh*(1-d.oa);drawDoorV(d,x,y,hh,t);
    if(d.tank&&d.oa<.95){X.save();X.beginPath();X.rect(x+5,y,14,dh);X.clip();X.fillStyle='rgba(20,20,20,.55)';for(let k=-20;k<hh;k+=10){X.beginPath();X.moveTo(x+5,y+dh-hh+k);X.lineTo(x+19,y+dh-hh+k-8);X.lineTo(x+19,y+dh-hh+k-4);X.lineTo(x+5,y+dh-hh+k+4);X.fill()}X.restore()}
@@ -149,7 +149,7 @@ function drawSub(t){
  for(const d of S.dev)drawDev(d,t);
  for(const b of S.boxes)drawBox(b,t);
  drawDebris();
- for(const it of S.items)X.drawImage(ICON[it.it.k],it.x-9,it.y-18,18,18);
+ for(const it of S.items)if(seeAt(it.x,it.y-9))X.drawImage(ICON[it.it.k],it.x-9,it.y-18,18,18);
  S.rs.forEach((rs,i)=>{const r=ROOMS[i];if(r.bal)return;
   if(rs.o2<45&&VIS[i]){X.fillStyle=`rgba(10,20,60,${(45-rs.o2)/45*.35})`;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
   if(rs.smoke>.04){const sy=smokeY(i),g=X.createLinearGradient(0,r.top,0,sy+8);g.addColorStop(0,`rgba(30,30,32,${Math.min(.85,.35+rs.smoke*.6)})`);g.addColorStop(.85,`rgba(50,50,52,${Math.min(.7,rs.smoke*.7)})`);g.addColorStop(1,'rgba(60,60,60,0)');X.fillStyle=g;X.fillRect(r.L,r.top,r.wd*T,sy+8-r.top);
@@ -160,10 +160,10 @@ function drawSub(t){
    X.fillStyle='rgba(255,230,120,.8)';X.beginPath();X.moveTo(x-3,r.floor);X.quadraticCurveTo(x,r.floor-hh*.6,x+3,r.floor);X.fill();
    if(Math.random()<.04*rs.fire)S.pl.push({x:x+rnd(-4,4),y:r.floor-hh,vx:rnd(-8,8),vy:-rnd(30,60),l:.6,c:'#ffb050',s:1.6})}
   const cx=(fa+fb)/2,g=X.createRadialGradient(cx,r.floor,5,cx,r.floor,r.wd*T);g.addColorStop(0,`rgba(255,120,30,${rs.fire*.35})`);g.addColorStop(1,'rgba(255,120,30,0)');X.fillStyle=g;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)});
- if(S.inC){MDEAD=true;for(const c of S.inC)if(VIS[c.room]){if(c.kind==='zom'){X.save();X.translate(c.x,c.y);X.scale(c.f,1);X.fillStyle='rgba(60,80,40,.55)';X.beginPath();X.ellipse(0,-1,20,3,0,0,7);X.fill();X.fillStyle='#4a5a3a';X.beginPath();X.roundRect(-16,-8,24,7,3);X.fill();X.fillStyle='#9ab48a';X.beginPath();X.arc(12,-5,5,0,7);X.fill();X.restore();continue}X.save();drawIn({kind:c.kind,x:c.x,y:c.y,vx:c.f,flash:0,stun:0,bite:0,hp:1,mhp:1},0);X.restore();X.fillStyle='rgba(90,20,30,.55)';X.beginPath();X.ellipse(c.x,c.y-1,16,2.5,0,0,7);X.fill()}MDEAD=false}
- for(const m of S.inside)if(VIS[m.room])drawIn(m,t);
- for(const c of S.crew)if(!c.out&&(VIS[c.room]||c===S.P)&&!(c===S.P&&S.onSt))drawChar(c,t);
- if(S.seenR&&!S.docked)ROOMS.forEach((r,i)=>{if(S.seenR[i])return;X.fillStyle='rgba(2,6,9,.95)';X.fillRect(r.L,r.top,r.wd*T,r.ht*T);X.fillStyle='rgba(160,200,210,.35)';X.font='700 16px Oswald,Inter';X.textAlign='center';X.fillText('?',r.cx,r.top+r.ht*T/2+6);X.textAlign='start'});
+ if(S.inC){MDEAD=true;for(const c of S.inC)if(seeBody(c.x,c.y,c.room)){if(c.kind==='zom'){X.save();X.translate(c.x,c.y);X.scale(c.f,1);X.fillStyle='rgba(60,80,40,.55)';X.beginPath();X.ellipse(0,-1,20,3,0,0,7);X.fill();X.fillStyle='#4a5a3a';X.beginPath();X.roundRect(-16,-8,24,7,3);X.fill();X.fillStyle='#9ab48a';X.beginPath();X.arc(12,-5,5,0,7);X.fill();X.restore();continue}X.save();drawIn({kind:c.kind,x:c.x,y:c.y,vx:c.f,flash:0,stun:0,bite:0,hp:1,mhp:1},0);X.restore();X.fillStyle='rgba(90,20,30,.55)';X.beginPath();X.ellipse(c.x,c.y-1,16,2.5,0,0,7);X.fill()}MDEAD=false}
+ for(const m of S.inside)if(seeBody(m.x,m.y,m.room))drawIn(m,t);
+ for(const c of S.crew)if(!c.out&&(c===S.P||seeBody(c.x,c.y,c.room))&&!(c===S.P&&S.onSt))drawChar(c,t);
+ // своё судно известно: без «?», неувиденное просто в темноте (поле зрения — js/vis.js)
  aimMark(t);
  ROOMS.forEach((r,i)=>{const sm=S.rs[i].smoke;if(r.bal||sm<.03)return;const h=r.ht*T,g=X.createLinearGradient(0,r.top,0,r.floor);g.addColorStop(0,`rgba(40,40,42,${Math.min(.92,sm*1.1)})`);g.addColorStop(Math.min(.95,.25+sm*.7),`rgba(50,50,52,${sm*.6})`);g.addColorStop(1,`rgba(60,60,60,${sm*.15})`);X.fillStyle=g;X.fillRect(r.L,r.top,r.wd*T,h)});
  X.strokeStyle='#dfe6e8';X.lineWidth=2;for(const s of S.lshots){X.beginPath();X.moveTo(s.x,s.y);X.lineTo(s.x-s.vx*.04,s.y-s.vy*.04);X.stroke()}
@@ -469,7 +469,7 @@ function calcVis(){DRN=ROOMS.map(()=>false);S.dev.forEach(d=>{if(d.k==='pump')d.
  if(p.out){if(S.doors[0].open)VIS[0]=true;return}
  VIS[p.room]=true;for(const e of S.adj[p.room])if(e.d.open){VIS[e.to]=true;
   if(!ROOMS[e.to].bal)for(const e2 of S.adj[e.to])if(e2.d.open&&e2.d.v===e.d.v&&e2.d!==e.d&&(e2.d.v?Math.sign(e2.d.x-e.d.x)===Math.sign(e.d.x*T-p.x):true))VIS[e2.to]=true}}
-const seen=c=>c.out?true:VIS[c.room];
+const seen=c=>c.out?true:seeBody(c.x,c.y,c.room);
 const LM=document.createElement('canvas'),LG=LM.getContext('2d'),LS=.5;
 function lamp(g,x,y,r,a){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(0,0,0,${a})`);q.addColorStop(.55,`rgba(0,0,0,${a*.55})`);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
 function cone(g,x,y,ang,len,spr,a){const q=g.createRadialGradient(x,y,0,x,y,len);q.addColorStop(0,`rgba(0,0,0,${a})`);q.addColorStop(.6,`rgba(0,0,0,${a*.6})`);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;
@@ -500,26 +500,34 @@ function lightPass(t,Z,sx,sy){
  // внутри лодки
  g.save();g.translate(sub.x+SCX,sub.y+SCY);g.rotate(sub.p);g.translate(-SCX,-SCY);
  g.globalCompositeOperation='source-over';g.fillStyle='rgba(1,4,8,.95)';g.beginPath();g.roundRect(HB.cx-HB.hx+14,HB.cy-HB.hy+14,HB.hx*2-28,HB.hy*2-28,HB.r-14);g.fill();g.globalCompositeOperation='destination-out';
- g.fillStyle='rgba(0,0,0,.16)';g.beginPath();g.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r);g.fill();g.fillRect(18*T,-32,5*T,34);
+ g.fillStyle=LOS?'rgba(0,0,0,.11)':'rgba(0,0,0,.16)';g.beginPath();g.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r);g.fill();g.fillRect(18*T,-32,5*T,34);
  if(!wallP){wallP=new Path2D();for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){const q=S.grid[y][x];if(q===1||q===2)wallP.rect(x*T-1,y*T-1,T+2,T+2)}}
- g.fillStyle='rgba(0,0,0,.3)';g.fill(wallP);
- ROOMS.forEach((r,i)=>{const fire=S.rs[i].fire;if(!VIS[i]){if(r.bal)return;if(fire>0){g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();lamp(g,r.cx,r.floor,r.wd*T*.6,fire*.5);g.restore()}return}
-  g.save();g.beginPath();g.rect(r.L-2,r.top-2,r.wd*T+4,r.ht*T+4);g.clip();
+ g.fillStyle=LOS?'rgba(0,0,0,.22)':'rgba(0,0,0,.3)';g.fill(wallP);
+ // поле зрения: всё, что вне многоугольника LOS, остаётся в темноте; лампы светят своими многоугольниками (через проёмы дверей)
+ const LP=LOS?lampPolys():null;if(LOS){g.save();g.clip(LOS.path);g.fillStyle='rgba(0,0,0,.2)';g.fill(LOS.path)}
+ ROOMS.forEach((r,i)=>{const fire=S.rs[i].fire;if(!LOS&&!VIS[i]){if(r.bal)return;if(fire>0){g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();lamp(g,r.cx,r.floor,r.wd*T*.6,fire*.5);g.restore()}return}
+  g.save();if(LP&&LP[i])g.clip(LP[i].path);else{g.beginPath();g.rect(r.L-2,r.top-2,r.wd*T+4,r.ht*T+4);g.clip()}
+  if(LP&&LP[i]&&roomLit(i)){const[lx,ly]=lampAt(r),a=Math.min(1,pw*1.1);lamp(g,lx,ly+r.ht*T*.45,r.wd*T*.5+300,.8*a)}
+  if(LP&&LP[i]&&fire>0){const[lx]=lampAt(r);lamp(g,lx,r.floor-10,r.wd*T*.6+140,Math.min(.8,fire))}
   if(r.bal){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
   else if(roomLit(i)){const fl=pw<.7?(Math.random()<.15?.35:1):1,a=Math.min(1,pw*1.1)*fl;g.fillStyle=`rgba(0,0,0,${.86*a})`;g.fillRect(r.L,r.top,r.wd*T,r.ht*T);for(let x=r.L+T*1.5;x<r.R;x+=T*3)cone(g,x,r.top+12,Math.PI/2,r.ht*T*1.3,1.1,.8*a)}
-  else{const bl=.5+.5*Math.sin(t*3+i);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T);lamp(g,r.R-14,r.top+14,80,.45*bl)}
+  else{const bl=.5+.5*Math.sin(t*3+i);g.fillStyle=LOS?'rgba(0,0,0,.06)':'rgba(0,0,0,.25)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T);lamp(g,r.R-14,r.top+14,80,.45*bl)}
   if(fire>0)lamp(g,r.cx,r.floor-10,r.wd*T*.7,Math.min(.95,fire*1.2));
   for(const d of S.dev)if(d.r===i&&ok(d)&&d.box!==undefined)lamp(g,d.px,d.py-44,34,.4);
   if(d_reactor_glow(i))lamp(g,S.D.reactor.px,S.D.reactor.py-40,90,.55);
   for(const b of S.boxes)if(b.r===i&&b.spark>0)lamp(g,b.px,b.py,60,.8);
-  for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){const it=held(c);if(c.suit||it&&it.k==='light'&&it.v>0)cone(g,c.x+c.face*6,c.y-44,c.face>0?.12:Math.PI-.12,c.suit?240:300,.4,.9);if(c.act&&it&&it.k==='weld'&&it.v>0&&c.using)lamp(g,c.using[0],c.using[1],70,.9)}
+  for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){const it=held(c);if(c.suit||it&&it.k==='light'&&it.v>0){const tp=torchPoly(c);if(tp){g.restore();g.save();g.clip(tp)}cone(g,c.x+c.face*6,c.y-44,c.face>0?.12:Math.PI-.12,c.suit?240:300,.4,.9);if(tp){g.restore();g.save();if(LP&&LP[i])g.clip(LP[i].path);else{g.beginPath();g.rect(r.L-2,r.top-2,r.wd*T+4,r.ht*T+4);g.clip()}}}if(c.act&&it&&it.k==='weld'&&it.v>0&&c.using)lamp(g,c.using[0],c.using[1],70,.9)}
   g.restore()});
+ if(LOS){g.restore();
+  // за спиной видно хуже: мягкое затемнение позади глаза (вперёд — ясно)
+  g.globalCompositeOperation='source-over';const bx=LOS.ex-LOS.face*30,gr=g.createLinearGradient(bx,0,bx-LOS.face*260,0);gr.addColorStop(0,'rgba(1,4,8,0)');gr.addColorStop(1,'rgba(1,4,8,.55)');
+  g.fillStyle=gr;g.beginPath();g.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r);g.fill();g.globalCompositeOperation='destination-out'}
  g.restore();
  X.setTransform(1,0,0,1,0,0);X.save();X.scale(dpr,dpr);X.imageSmoothingEnabled=true;X.drawImage(LM,0,0,w,h,0,0,W,H);X.restore();
  // цветное свечение поверх
  X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));X.globalCompositeOperation='lighter';
  if(pon){const[nx,ny]=L2W(NOSE-.4*T,SCY+4);X.save();X.translate(nx,ny);X.rotate(sub.p);const q=X.createRadialGradient(0,0,0,0,0,900);q.addColorStop(0,'rgba(150,230,220,.16)');q.addColorStop(1,'rgba(150,230,220,0)');X.fillStyle=q;X.beginPath();X.moveTo(0,0);X.arc(0,0,900,-.42,.42);X.fill();for(let k=0;k<6;k++){const a=-.36+k*.14+Math.sin(t*.4+k)*.03;X.fillStyle=`rgba(170,240,230,${.03+.02*Math.sin(t*.7+k*2)})`;X.beginPath();X.moveTo(0,0);X.arc(0,0,820,a-.025,a+.025);X.fill()}X.restore()}
- X.save();X.translate(sub.x+SCX,sub.y+SCY);X.rotate(sub.p);X.translate(-SCX,-SCY);
+ X.save();X.translate(sub.x+SCX,sub.y+SCY);X.rotate(sub.p);X.translate(-SCX,-SCY);if(LOS)X.clip(LOS.path);
  ROOMS.forEach((r,i)=>{if(!VIS[i]||r.bal)return;const fire=S.rs[i].fire;
   if(fire>0){const q=X.createRadialGradient(r.cx,r.floor,4,r.cx,r.floor,r.wd*T*.7);q.addColorStop(0,`rgba(255,110,20,${fire*.45})`);q.addColorStop(1,'rgba(255,110,20,0)');X.fillStyle=q;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
   if(!roomLit(i)){const bl=.5+.5*Math.sin(t*3+i);X.fillStyle=`rgba(255,20,20,${.08*bl})`;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
@@ -710,7 +718,7 @@ function devArt(d,t,on,e){const k=d.k;if((typeof paintedMachine==='function'&&pa
  return false}
 function drawDoorV(d,x,y,hh,t){const dh=hh*(1-d.oa);X.fillStyle='#1a2024';X.fillRect(x+2,y,20,hh);X.fillStyle='#3a464c';X.fillRect(x+2,y,3,hh);X.fillRect(x+19,y,3,hh);for(let k=6;k<hh;k+=12){bolt(x+3.5,y+k);bolt(x+20.5,y+k)}
  X.save();X.beginPath();X.rect(x+5,y,14,dh);X.clip();const sy=y+dh-hh;X.fillStyle=lg(x+5,0,x+19,0,'#8a7a50','#c8a850','#7a6a40');X.fillRect(x+5,sy,14,hh);X.fillStyle='#2a2a2a';X.fillRect(x+5,sy,1.5,hh);X.fillRect(x+17.5,sy,1.5,hh);
- X.fillStyle='rgba(0,0,0,.3)';X.fillRect(x+6,sy+hh*.33,12,1.5);X.fillRect(x+6,sy+hh*.66,12,1.5);X.fillStyle='#14232a';X.beginPath();X.arc(x+12,sy+12,4,0,7);X.fill();X.strokeStyle='#c8a040';X.lineWidth=1.3;X.stroke();X.fillStyle='rgba(140,220,255,.35)';X.beginPath();X.arc(x+11,sy+11,1.6,0,7);X.fill();
+ X.fillStyle='rgba(0,0,0,.3)';X.fillRect(x+6,sy+hh*.33,12,1.5);X.fillRect(x+6,sy+hh*.66,12,1.5);if(d.win){const w0=sy+DWIN[0],w1=sy+DWIN[1];X.fillStyle='#14232a';X.fillRect(x+6.5,w0-1,11,w1-w0+2);const gg=X.createLinearGradient(x+7,w0,x+17,w1);gg.addColorStop(0,'rgba(150,225,255,.5)');gg.addColorStop(1,'rgba(60,110,140,.25)');X.fillStyle=gg;X.fillRect(x+8,w0,8,w1-w0);X.strokeStyle='#c8a040';X.lineWidth=1.2;X.strokeRect(x+7.5,w0-.5,9,w1-w0+1);X.strokeStyle='rgba(255,255,255,.35)';X.lineWidth=.8;X.beginPath();X.moveTo(x+9.5,w1-3);X.lineTo(x+13,w0+3);X.stroke()}else{X.fillStyle='#4a4430';X.beginPath();X.arc(x+12,sy+12,3.6,0,7);X.fill();X.strokeStyle='#2a2618';X.lineWidth=1;X.stroke();bolt(x+12,sy+12)}
  wheel(x+12,sy+hh*.55,5.5,d.oa*7+(d.i||0),'#d0b060');X.restore()}
 // стыковочные люки лодки: верхний — потолок Коридора, нижний — пол Трюма (оба на лестничной шахте LX)
 function drawDockHatches(){const dm=S.docked&&ST?ST.dm:null;
