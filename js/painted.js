@@ -2,6 +2,7 @@
 /* Оригинальные растровые материалы; до загрузки работают прежние модели Canvas. */
 const PAINTED={images:{},loaded:null};
 // Пиксельные pivots частей: локальная ось +X направлена к голове/концу сегмента.
+const CRAWL_DRILL_MOUNT={x:8.4,y:-3.2,scale:.78};
 const CRAWL_PARTS={
  thorax:{file:'thorax-v2',pivot:[48,54],scale:[.23,.23]},
  abdomen:{file:'abdomen-v2',pivot:[84,40],scale:[.22,.22]},
@@ -76,11 +77,11 @@ function paintedCrawl(x,y,ang,t,fl,bite,sc,latch,inside=false){
  X.strokeStyle='#39283d';X.lineWidth=6;X.lineCap='round';X.beginPath();X.moveTo(rig.abdomen.x,rig.abdomen.y);X.lineTo(rig.head.x+2,rig.head.y);X.stroke();
  X.save();X.translate(rig.head.x,rig.head.y);X.rotate(rig.head.a);
  paintedCrawlPart(CRAWL_PARTS.head);
- X.save();X.translate(9,1.4);const phase=dead?0:t*(latch?60:18),roll=dead?0:(1-Math.cos(phase))*.5;
+ const dm=CRAWL_DRILL_MOUNT;X.save();X.translate(dm.x,dm.y);X.scale(dm.scale,dm.scale);const phase=dead?0:t*(latch?60:18),roll=dead?0:(1-Math.cos(phase))*.5;
  paintedCrawlPart(CRAWL_PARTS.drill);if(roll>0){X.save();X.globalAlpha*=roll;X.scale(1,-1);paintedCrawlPart(CRAWL_PARTS.drill);X.restore()}
  if(!dead){X.beginPath();X.moveTo(0,-5);X.lineTo(14,0);X.lineTo(0,5);X.closePath();X.clip();X.strokeStyle='rgba(238,225,198,.55)';X.lineWidth=.7;X.beginPath();for(let i=0;i<=28;i++){const xx=i*.5,yy=Math.sin(phase-xx*1.3)*(1-xx/14)*4.8;i?X.lineTo(xx,yy):X.moveTo(xx,yy)}X.stroke()}X.restore();
  X.fillStyle=dead?'#25232b':'#ffdf8a';X.shadowColor='#ffcd66';X.shadowBlur=dead?0:4;X.beginPath();X.ellipse(6.7,-3.3,.8,.55,-.1,0,7);X.fill();X.shadowBlur=0;
- if(!dead&&latch){X.fillStyle='#ffd36b';const tip=23;for(let k=0;k<3;k++){const age=(t*8+k*.31)%1;X.globalAlpha*=1-age;X.fillRect(tip+age*4,1.4+Math.sin(k*2+t)*age*5,.8,.8)}}X.restore();
+ if(!dead&&latch){X.fillStyle='#ffd36b';const tip=dm.x+14*dm.scale;for(let k=0;k<3;k++){const age=(t*8+k*.31)%1;X.globalAlpha*=1-age;X.fillRect(tip+age*4,dm.y+Math.sin(k*2+t)*age*5,.8,.8)}}X.restore();
  X.save();X.translate(rig.torso.x,rig.torso.y);X.rotate(rig.torso.a);
  // Торцевые гнёзда технических заготовок закрыты соседними пластинами.
  X.beginPath();X.rect(-8,-16,16,24);X.clip();paintedCrawlPart(CRAWL_PARTS.thorax);X.restore();

@@ -1,6 +1,6 @@
 'use strict';
 /* ===== трупы тварей и обломки =====
-   Убитая тварь не исчезает: тело медленно переворачивается брюхом вверх и тонет до дна.
+   Убитая тварь не исчезает: тело тонет до дна без принудительного переворота.
    Мощный выстрел (урон ≥ GIB_DMG, сейчас — рельсотрон) разрывает тело на части:
    голова, клешни, челюсти, плавники, сегменты, щупальца. Части тоже тонут и лежат на дне. */
 const GIB_DMG=80,MAXCORPSE=30,MAXGIB=90;
@@ -37,12 +37,10 @@ function updCorpses(dt){
  if(!S.corpses)S.corpses=[];if(!S.gibs)S.gibs=[];
  const cx=S.sub.x+SCX;
  for(const c of S.corpses){const r=corpseR(c.t);
-  c.roll=Math.min(1,c.roll+dt*.45);
   if(c.bl>0){c.bl-=dt;if(Math.random()<dt*6)S.pw.push({x:c.x+rnd(-r,r)*.5,y:c.y,vx:rnd(-10,10),vy:rnd(-14,-4),l:rnd(.6,1.2),c:'#5a1a26',s:3})}
   if(!c.rest){
    c.vy=Math.min(c.vy+(c.t==='jelly'?12:34)*dt,c.t==='jelly'?24:55);c.vx*=1-1.4*dt;
    c.x+=c.vx*dt;c.y+=c.vy*dt;
-   const tg=Math.cos(c.ang)<0?Math.PI:0;let d=tg-c.ang;d=Math.atan2(Math.sin(d),Math.cos(d));c.ang+=d*Math.min(1,dt*.8);
    const f=tAt(S.ter.F,c.x)-r*.55;if(c.y>=f){c.y=f;c.vx=0;c.vy=0;c.rest=1}
    const ce=tAt(S.ter.C,c.x)+r;if(c.y<ce)c.y=ce}
   pushFromSub(c,r*.8);for(const sg of c.seg)pushFromSub(sg,8);
@@ -76,10 +74,8 @@ function drawCorpses(t,vx0,vx1){
  for(const c of S.corpses){if(c.x<vx0-400||c.x>vx1+400)continue;
   const m={t:c.t,x:c.x,y:c.y,ang:c.ang,seg:c.seg,flash:0,bite:0,ph:c.ph,st:'dead',hp:1,mhp:1,stun:0,zap:0};
   X.save();X.globalAlpha=.82;X.translate(c.x,c.y);
-  if(c.t==='jelly')X.scale(1+c.roll*.25,1-c.roll*.35);
-  else{X.rotate(c.ang);X.scale(1,Math.cos(c.roll*Math.PI));X.rotate(-c.ang)}
   X.translate(-c.x,-c.y);
-  drawMon(m,c.t===('jelly')?c.t0+S.t*.25:c.t0);X.restore()}
+  drawMon(m,c.t0);X.restore()}
  MDEAD=false;
  if(S.gibs)for(const g of S.gibs)if(g.x>vx0-100&&g.x<vx1+100)drawGib(g);
  X.globalAlpha=1}
