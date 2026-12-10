@@ -287,7 +287,15 @@ function update(dt){
  if(sub.auto&&ok(N)){let tgt=0,wsum=0,gmin=1e9;
   for(const la of[0,250,550,900]){let hi=-1e9,lo=1e9;for(let q=-640;q<=640;q+=128){const x=cx+la+q;hi=Math.max(hi,tAt(S.ter.C,x));lo=Math.min(lo,tAt(S.ter.F,x))}
    const w=la===0?2:1;tgt+=((hi+lo)/2+10)*w;wsum+=w;gmin=Math.min(gmin,lo-hi)}
-  tgt/=wsum;sub.dvy=clamp((tgt-cy)/90-sub.vy/120,-1,1);sub.thr=gmin<600?.5:gmin<780?.75:.95}
+  tgt/=wsum;let slow=1;
+  // мины: известные после пинга (или видимые рядом) обходим сверху или снизу, у большой сбавляем ход
+  {let bm=null,bd=1e9;for(const m of S.mines||[]){if(m.dead)continue;const dx=m.x-cx;if(dx<-HB.hx-60||dx>HB.hx+1300)continue;if(!m.known&&hyp(dx,m.y-cy)>450)continue;const M=MINE[m.s||2],clr=HB.hy+M.r+(M.prox||0)+150;if(Math.abs(m.y-cy)>clr*1.3)continue;if(m.s===3&&dx<HB.hx+600&&Math.abs(m.y-cy)<clr)slow=Math.min(slow,.55);if(dx<bd){bd=dx;bm=[m,clr]}}
+   if(bm){const[m,clr]=bm,up=m.y-tAt(S.ter.C,m.x),dn=tAt(S.ter.F,m.x)-m.y,need=clr+HB.hy*.6;let sd=m.y>cy?-1:1;if(sd<0&&up<need&&dn>up)sd=1;else if(sd>0&&dn<need&&up>dn)sd=-1;tgt=m.y+sd*clr;if(!m.avoid){m.avoid=1;toast('Автопилот: мина по курсу — обхожу '+(sd<0?'сверху':'снизу'))}}}
+  // вертикальное течение: балласт заранее работает против сноса
+  let cvy=0;if(typeof curAt==='function'){const c0=curAt(cx)[1],c1=curAt(cx+HB.hx+500)[1];cvy=Math.abs(c1)>Math.abs(c0)?c1:c0}
+  sub.dvy=clamp((tgt-cy)/90-sub.vy/120-cvy/150*.8,-1,1);sub.thr=(gmin<600?.5:gmin<780?.75:.95)*slow;
+  // аномалия: проходим зону на полном ходу, если позволяет проход
+  if(S.anomIn&&gmin>=600&&slow===1)sub.thr=1}
  if(sub.hold&&!sub.auto){if(sub.holdY===undefined)sub.holdY=sub.y;if(!S.helm||!(typeof jo!=='undefined'&&jo.id!==null&&Math.abs(jo.my)>.08))sub.dvy=clamp((sub.holdY-sub.y)/90-sub.vy/110,-1,1)}
  {let w='';const dir=sub.vx>=0?1:-1;for(const la of[150,350,650]){const x=cx+dir*(HB.hx+la)*.9;const top=cy-HB.hy-34-tAt(S.ter.C,x),bot=tAt(S.ter.F,x)-(cy+HB.hy);if(top<50&&!w)w='⚠ СКАЛА СВЕРХУ ВПЕРЕДИ — опустись';if(bot<50&&!w)w='⚠ СКАЛА СНИЗУ ВПЕРЕДИ — поднимись'}sub.warn=Math.abs(sub.vx)>8?w:''}
  const E=D.engine,ef=eff(E)*(.35+.65*E.cond/100);
@@ -711,7 +719,7 @@ function turret(dt){const sub=S.sub;
   if(mine)tu.man=S.P;
   const e=eff(d);if(tu.ch<1&&e>0)tu.ch=Math.min(1,tu.ch+.45*e*dt*(1+.2*UP('gun')));
   tu.bcd-=dt;const[bx,by]=L2W(tu.lx,tu.ly);tu.pos=[bx,by];
-  if(tu.man&&tu.man.bot){let best=null,bd=tu.type==='flak'?480:820;for(const m of(S.mines||[])){if(m.dead)continue;const q=hyp(m.x-bx,m.y-by);if(q<520&&q<bd&&inArc(tu,m.x,m.y)){bd=q;best={x:m.x,y:m.y,vx:sub.vx,vy:sub.vy}}}for(const m of S.mons){if(m.st==='leave')continue;const q=hyp(m.x-bx,m.y-by);if(q<bd&&inArc(tu,m.x,m.y)){bd=q;best=m}}
+  if(tu.man&&tu.man.bot){let best=null,bd=tu.type==='flak'?480:820;for(const m of(S.mines||[])){if(m.dead)continue;const q=hyp(m.x-bx,m.y-by),B=MINE[m.s||2].blast,[mlx,mly]=W2L(m.x,m.y);if(sdSub(mlx,mly)<B+50)continue;if(q<Math.max(520,B+340)&&q<bd&&inArc(tu,m.x,m.y)){bd=q;best={x:m.x,y:m.y,vx:sub.vx,vy:sub.vy}}}for(const m of S.mons){if(m.st==='leave')continue;const q=hyp(m.x-bx,m.y-by);if(q<bd&&inArc(tu,m.x,m.y)){bd=q;best=m}}
    if(best){const lt=bd/900,j=(5-lvOf(tu.man,'g'))*9;if(!tu.jit||Math.random()<.03)tu.jit=[rnd(-j,j),rnd(-j,j)];tu.aim=[best.x+(best.vx-sub.vx)*lt+tu.jit[0],best.y+(best.vy-sub.vy)*lt+tu.jit[1]];tu.trig=tu.bcd<=0}else{tu.trig=false;tu.aim=null}}
   if(!tu.man)tu.trig=false;
   if(!tu.aim)continue;
@@ -736,7 +744,7 @@ function monEvent(){const L=Math.max(0,Math.round(((RUN?RUN.dg:1)-1)*4)),r=Math.
  else if(r<.82){for(let k=0;k<2+(L>1?1:0);k++)spawnAt('jelly',side+rnd(-.5,.5),rnd(700,1000));toast('Сонар: скопление разрядниц по курсу — береги щиты');sfx('tension')}
  else if(Math.random()<.45){spawnAt('pry',side+rnd(-.5,.5),1300);toast('Сонар: крупная цель кружит, ищет окна…');sfx('big')}
  else{spawnAt('levi',side+rnd(-.4,.4),1600);toast('Сонар: огромная цель идёт на перехват!');sfx('big');shout(4,'leviathan')}}
-function attractPing(){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;let n=0;for(const m of S.mons){if(hyp(m.x-cx,m.y-cy)<5200){m.life=Math.max(m.life,40);if(m.st==='leave'&&m.hp>m.mhp*.3)m.st='go';n++}}
+function attractPing(){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;let n=0;for(const m of S.mines||[])if(!m.dead&&hyp(m.x-cx,m.y-cy)<2600*(1+.3*UP('sonar')))m.known=1;for(const m of S.mons){if(hyp(m.x-cx,m.y-cy)<5200){m.life=Math.max(m.life,40);if(m.st==='leave'&&m.hp>m.mhp*.3)m.st='go';n++}}
  if(Math.random()<.12&&cx>800){const t=pick(['spine','dart','crawl']);for(let k=0;k<2;k++)spawnAt(t,rnd(0,6.28),rnd(1300,1600));toast('Пинг привлёк внимание…','pinga')}}
 
 /* ===== замена проводов ===== */
