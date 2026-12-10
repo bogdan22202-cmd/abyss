@@ -309,7 +309,7 @@ function update(dt){
   if(wy-12<c){pd=Math.max(pd,c-(wy-12));hitT.push(h)}if(wy+12>f){pu=Math.max(pu,wy+12-f);hitT.push(h)}}
  sub.onFloor=false;if(pu>0&&sub.vy>=-5&&Math.abs(sub.vx)<60){const xs=sub.x+SCX-SCX*.8,xn=sub.x+SCX+SCX*.8,sl=clamp(Math.atan2(tAt(S.ter.F,xn)-tAt(S.ter.F,xs),xn-xs),-.5,.5);sub.p+=(sl-sub.p)*Math.min(1,1.2*dt);sub.onFloor=true}
  if(hitT.length){const sp=hyp(sub.vx,sub.vy);
-  if(sub.hitCd<=0&&sp>10){sub.hitCd=.6;S.rockN=(S.rockN||0)+1;if(sp>40)for(const c of S.crew)if(!c.dead&&!c.out&&!c.climb){const f=Math.min(1,sp/160);if(c.rag){for(const q of c.rag.p)q.ox+=Math.sign(sub.vx||1)*f*6}else{c.vx-=Math.sign(sub.vx||1)*f*220;c.vy=Math.min(c.vy,-f*120);c.knock=.2+f*.3}}hitT.slice(0,6).forEach(h=>dmgTile(h,sp*.45));shake=.5;toast('Удар о скалу!','rock');sfx('rock')}
+  if(sub.hitCd<=0&&sp>10){sub.hitCd=.6;S.rockN=(S.rockN||0)+1;if(sp>40)for(const c of S.crew)if(!c.dead&&!c.out&&!c.climb){const f=Math.min(1,sp/160);if(c.rag){for(const q of c.rag.p)q.ox+=Math.sign(sub.vx||1)*f*6}else{c.vx-=Math.sign(sub.vx||1)*f*220;c.vy=Math.min(c.vy,-f*120);c.knock=.2+f*.3;if(f>.6){c.downT=1;c.rag=null}}}hitT.slice(0,6).forEach(h=>dmgTile(h,sp*.45));shake=.5;toast('Удар о скалу!','rock');sfx('rock')}
   sub.y+=pd-pu;if(pd>0&&sub.vy<0)sub.vy=-sub.vy*.3;if(pu>0&&sub.vy>0)sub.vy=-sub.vy*.3;sub.vx*=1-1.5*dt}
  // --- вода
  const depth=sub.depth=2600+(sub.y+SCY)/16,pf=1+Math.max(0,depth-2600)/500;
@@ -360,6 +360,7 @@ function update(dt){
   if(c.bot&&!c.out&&!c.uncon&&!c.climb&&c.ground&&!c.inp.mx&&!c.act&&!c.pris){for(const o of S.crew)if(o!==c&&!o.dead&&!o.out&&o.room===c.room&&Math.abs(o.x-c.x)<11&&Math.abs(o.y-c.y)<10){c.inp.mx=(Math.sign(c.x-o.x)||(c.id>o.id?1:-1))*.55;break}}
   if(!c.bot){c.inp.mx=J.mx;c.inp.my=J.my}
   if(c.uncon){c.inp.mx=c.inp.my=0;c.act=false}
+  if(c.downT>0){c.downT-=dt;c.inp.mx=c.inp.my=0;c.act=false;if(c.downT<=0){c.rag=null;if(!c.bot)toast('Поднимаешься на ноги','up')}}
   if(c.dragBy){const b=c.dragBy;if(b.dead||b.uncon||!c.uncon||b.drag!==c){c.dragBy=null;if(b.drag===c)b.drag=null}else{c.x=b.x-b.face*16;c.y=b.y;c.room=b.room;c.out=b.out;c.vx=c.vy=0}}
   if(!c.dragBy)phys(c,dt);
   breathe(c,dt);

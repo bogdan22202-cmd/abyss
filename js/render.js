@@ -245,7 +245,7 @@ function limb(x,y,a1,l1,a2,l2,w,col){const kx=x+Math.sin(a1)*l1,ky=y+Math.cos(a1
 function shade(c,k){const n=parseInt(c.slice(1),16),f=v=>clamp(Math.round(v*k),0,255);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
 const CREW_PALETTE={cap:'#344c67',eng:'#b68a3c',mech:'#a55b36',med:'#c9d8d4',gun:'#667654',sec:'#4f606e',pris:'#bd703b'};
 function drawChar(c,t){
- const lying=c.dead||c.uncon;
+ const lying=c.dead||c.uncon||c.downT>0;
  if(lying){drawRag(c,t);return}
  c.rag=null;
  X.save();X.translate(c.x,c.y);

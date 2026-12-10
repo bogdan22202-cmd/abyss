@@ -12,7 +12,7 @@ function pickPart(kind){const r=Math.random();if(kind==='fall')return r<.5?'ll':
 // отбрасывание: от сильного удара персонаж отлетает, отскакивает от стен; лежачее тело толкает как куклу
 function knock(c,dmg,kx,kind){if(c.out||kind==='fall'||dmg<5)return;const dir=kx!==undefined&&kx!==0?Math.sign(kx):(Math.random()<.5?-1:1),f=Math.min(1,dmg/30);
  if(c.rag){for(const q of c.rag.p){q.ox-=dir*(2+f*5);q.oy+=1+f*3}return}
- c.vx=dir*(90+f*200);c.vy=Math.min(c.vy,-(60+f*170));c.knock=.25+f*.35;c.climb=false}
+ c.vx=dir*(90+f*200);c.vy=Math.min(c.vy,-(60+f*170));c.knock=.25+f*.35;c.climb=false;if(f>.55&&!c.dead){c.downT=.9+f*.6;c.rag=null}}
 // защита: скафандр (боевой — сильнее), бронежилет и каска в инвентаре
 function armorK(c,part,o){let k=1;if(o&&(o.kind==='fall'||o.all&&o.burn&&!o.kind))return k;if(c.suit)k*=c.suit.arm?.5:.8;
  if(typeof findItem==='function'){if(part==='head'){if(findItem(c,'helmet'))k*=.5}else if(findItem(c,'vest'))k*=.66}return k}
