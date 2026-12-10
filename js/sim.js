@@ -210,7 +210,10 @@ const HOLEN={mite:1,dart:2,spine:2};
 function breachFor(lx,ly,need){for(const h of S.hull){if(h.hp>0||(!h.nx&&!h.ny)||h.room<0||ROOMS[h.room].bal)continue;if(hyp(lx-(h.x+.5)*T,ly-(h.y+.5)*T)>70)continue;
   if(S.rs[h.room].w/ROOMS[h.room].vol<.35)continue;let n=1;if(need>1)for(const q of S.hull)if(q!==h&&q.hp<=0&&Math.abs(q.x-h.x)+Math.abs(q.y-h.y)===1)n++;if(n>=need)return h}return null}
 function nearHullL(lx,ly){let best=null,bd=1e9;for(const h of S.hull){if(!h.nx&&!h.ny)continue;const d=hyp(lx-(h.x+.5)*T,ly-(h.y+.5)*T);if(d<bd){bd=d;best=h}}return best}
-function dmgTile(h,a){if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
+// наружные узлы: гребной винт (корма) и купол сонара (нос); чинятся только снаружи сваркой
+function extParts(){if(!S.ext)S.ext={prop:{n:'Гребной винт',x:-1,y:7,nx:-1,ny:0,hp:100,ext:1},sonar:{n:'Купол сонара',x:GW,y:7,nx:1,ny:0,hp:100,ext:1}};return S.ext}
+function extHit(h,a){const E=extParts();for(const[k,cond]of[['prop',h.x<=3],['sonar',h.x>=HR-2]]){if(!cond)continue;if(a<6)continue;const q=E[k],was=q.hp;q.hp=Math.max(0,q.hp-a*.12);if(was>=50&&q.hp<50)radio(null,q.n+' повреждён'+(k==='prop'?' — тяга падает':' — сонар видит хуже')+'. Нужен ремонт снаружи','ext'+k,30)}}
+function dmgTile(h,a){if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
  for(let i=0;i<8;i++)S.pw.push({x:wx,y:wy,vx:rnd(-80,80),vy:rnd(-80,80),l:.6,c:'#c8d4d8',s:2});
  if(h.room>=0){const ix=(h.x+.5)*T-h.nx*10,iy=(h.y+.5)*T-h.ny*10;S.pl.push({x:ix,y:iy,vx:-h.nx*80,vy:-h.ny*80,l:.4,c:'#e8f0f0',s:3,g:1});
   const n=Math.min(10,a/3|0);for(let k=0;k<n;k++)S.pl.push({x:ix,y:iy,vx:-h.nx*rnd(60,220)+rnd(-90,90),vy:-h.ny*rnd(60,220)+rnd(-120,40),l:rnd(.4,.9),c:'#9aa8ae',s:rnd(1.5,3.5),g:1,shard:1});
@@ -281,7 +284,7 @@ function update(dt){
  {let w='';const dir=sub.vx>=0?1:-1;for(const la of[150,350,650]){const x=cx+dir*(HB.hx+la)*.9;const top=cy-HB.hy-34-tAt(S.ter.C,x),bot=tAt(S.ter.F,x)-(cy+HB.hy);if(top<50&&!w)w='⚠ СКАЛА СВЕРХУ ВПЕРЕДИ — опустись';if(bot<50&&!w)w='⚠ СКАЛА СНИЗУ ВПЕРЕДИ — поднимись'}sub.warn=Math.abs(sub.vx)>8?w:''}
  const E=D.engine,ef=eff(E)*(.35+.65*E.cond/100);
  if(ok(E))E.cond=Math.max(0,E.cond-Math.abs(sub.thr)*.04*dt);
- const ax=sub.thr*55*ef*(1+.15*UP('eng'));sub.vx+=ax*dt;sub.vx-=sub.vx*.7*dt;
+ const ax=sub.thr*55*ef*(1+.15*UP('eng'))*(.55+.45*extParts().prop.hp/100);sub.vx+=ax*dt;sub.vx-=sub.vx*.7*dt;
  const ff=floodFrac(),dvp=sub.dvy*40,bt=clamp(.5+(dvp-sub.vy)*.025+dvp*.004-ff*1.6,0,1),trim=clamp(sub.p*2.5+trimFF()+(sub.trimSet||0)*.3,-.5,.5);
  for(const[k,ri,sg]of[['balA',10,1],['balB',12,-1]]){const d=D[k],r=ROOMS[ri],rs=S.rs[ri];d.mv=0;const e=eff(d);
   if(e>.1){const df=(sub.balMan?sub.balSet[k==='balA'?0:1]:balTarget(bt,trim,sg))*r.vol-rs.w;d.dir=Math.sign(df);if(Math.abs(df)>.2){d.mv=1;rs.w+=clamp(df,-4*e*dt,4*e*dt)}}}
@@ -483,6 +486,7 @@ function action(c,dt){
  if(k==='weld'){if(it.v<=0){if(!c.bot)toast('Аккумулятор сварки сел — перетащи на неё заряженный аккумулятор','wf');return}
   {let dr=null,bd2=c.aim?26:40;for(const d of S.doors){if(d.hp>=100||c.out)continue;const dx=(d.x+.5)*T,dy=(d.y0+d.y1+1)/2*T;const q=c.aim?hyp(dx-c.aim[0],dy-c.aim[1]):boxDist(c,dx,dy);if(q<bd2&&boxDist(c,dx,dy)<50){bd2=q;dr=d}}
    if(dr&&(c.aim||!nearTile(c,50))){dr.hp=Math.min(100,dr.hp+22*skill(c,'weld')*dt);it.v=Math.max(0,it.v-1.2*dt);c.using=[(dr.x+.5)*T,(dr.y0+dr.y1+1)/2*T];if(Math.random()<.7)spark(c,c.using[0]+rnd(-6,6),c.using[1]+rnd(-20,20),'#ffd36b');if(dr.hp>=100&&dr.broken){dr.broken=false;toast('Дверь заварена и снова закрывается')}return}}
+  if(c.out){const E=extParts();for(const k in E){const q=E[k];if(q.hp<100&&hyp((q.x+.5)*T-c.x,(q.y+.5)*T-(c.y-20))<70){q.hp=Math.min(100,q.hp+14*skill(c,'weld')*dt);it.v=Math.max(0,it.v-1*dt);c.using=[(q.x+.5)*T,(q.y+.5)*T];if(Math.random()<.6)spark(c,c.using[0]+rnd(-8,8),c.using[1]+rnd(-8,8),'#ffd36b');if(q.hp>=100&&!c.bot)toast(q.n+' починен');return}}}
   let h;if(c.aim){h=null;let bd=30;for(const q of S.hull){if(q.hp>=100)continue;const qx=(q.x+.5)*T,qy=(q.y+.5)*T,da=hyp(qx-c.aim[0],qy-c.aim[1]);if(da<bd&&boxDist(c,qx,qy)-12<(c.out?44:60)){bd=da;h=q}}
    if(!h){c.using=c.aim;if(Math.random()<.4)spark(c,c.aim[0],c.aim[1],'#9fdcff');it.v=Math.max(0,it.v-.3*dt);toast('Наведи сварку на трещину или пробоину рядом','aimw');return}}else h=nearTile(c,c.out?34:50);if(h){h.hp=Math.min(100,h.hp+22*skill(c,'weld')*dt);gain(c,'w',dt*1.2);it.v=Math.max(0,it.v-1.5*dt);c.using=[(h.x+.5)*T-h.nx*10,(h.y+.5)*T-h.ny*10];if(Math.random()<.7)spark(c,c.using[0],c.using[1],'#ffd36b');if(h.hp>=100&&!c.bot)toast('Корпус заварен')}else if(!c.bot)toast('Рядом нет пробоин','nowe');return}
  if(k==='wrench'||k==='screw'){const tool=k==='wrench'?'m':'e',d=nearFix(c,42,tool);

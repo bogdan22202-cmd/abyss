@@ -15,6 +15,7 @@ function buildTasks(){
  for(const h of S.hull){if(h.hp>=100)continue;const sev=(100-h.hp)/100;
   if(h.room>=0&&!ROOMS[h.room].bal){const r=ROOMS[h.room];add({t:'weld',id:h.id,h,r:h.room,x:clamp((h.x+.5)*T,r.L+10,r.R-10),pr:40+sev*60,max:h.hp<40?2:1,need:'weld',txt:'Варю: '+r.n})}
   else if(h.hp<75)add({t:'exweld',id:h.id,h,pr:25+sev*45,max:1,need:'weld',txt:'Варю снаружи'})}
+ {const E=extParts();for(const k in E){const q=E[k];if(q.hp<70)add({t:'exweld',id:'ext'+k,h:q,pr:24+(100-q.hp)*.4,max:1,need:'weld',txt:'Чиню снаружи: '+q.n.toLowerCase()})}}
  for(const d of S.doors)if(d.hp<100&&!d.outer){const r=ROOMS[d.a].bal?d.b:d.a;add({t:'weldd',id:'dd'+d.i,door:d,r,x:clamp((d.x+.5)*T,ROOMS[r].L+10,ROOMS[r].R-10),pr:d.broken?58:30,max:1,need:'weld',txt:'Варю дверь'})}
  S.rs.forEach((rs,i)=>{if(rs.fire>.04)add({t:'fire',id:'f'+i,r:i,x:(()=>{const[a,b]=fireSpan(i),R=ROOMS[i];return clamp(a-26>R.L+10?a-26:b+26,R.L+10,R.R-10)})(),pr:60+rs.fire*40,max:2,need:'ext',txt:'Тушу: '+ROOMS[i].n})});
  for(const d of S.dev)if(d.tool&&d.cond<70&&(!ROOMS[d.r].bal||lvlT(d.r)/ROOMS[d.r].ht<.4))add({t:d.tool==='e'?'fix_e':'fix_m',id:'d'+d.k+d.x,d,r:d.r,x:d.px,pr:20+(100-d.cond)*.6,max:1,need:d.tool==='e'?'screw':'wrench',txt:'Чиню: '+DN[d.k]});
@@ -66,7 +67,7 @@ function personal(b){
  if(b.out)return null;
  const deep=lvlT(r)/R.ht>.45||S.rs[r].smoke>.55&&!hasMask(b)||S.rs[r].o2<22||S.rs[r].fire>.35&&!hasUsable(b,'ext');
  if(deep&&!b.suit){const s=nearestRoom(r,safeRoom);if(s>=0&&s!==r)return{t:'flee',id:'flee'+b.id,r:s,x:ROOMS[s].cx+rnd(-20,20),txt:'Ухожу отсюда!',say:'Тону! Ухожу!'}}
- if(r===0&&b.suit&&!S.doors[1].open&&(S.doors[0].open||S.rs[0].w>ROOMS[0].vol*.12))return{t:'drain',id:'drain',r:0,x:4*T,txt:'Откачиваю шлюз'};
+ if(r===0&&b.suit&&!S.doors[1].open&&!(b.task&&b.task.t==='exweld')&&(S.doors[0].open||S.rs[0].w>ROOMS[0].vol*.12))return{t:'drain',id:'drain',r:0,x:4*T,txt:'Откачиваю шлюз'};
  if(b.suit&&(!b.suit.tank||b.suit.tank.v<30)){if(hasUsable(b,'tank')){const f=allInv(b).find(t=>t&&t.k==='tank'&&usable(t));const a=b.belt.includes(f)?b.belt:b.bag,i=a.indexOf(f);const o=b.suit.tank;b.suit.tank=f;a[i]=o;return null}
   const p=fetchPlan(b,'tank');if(p)return Object.assign({t:'get',id:'gt'+b.id,txt:'Меняю баллон'},p)}
  const wf=allInv(b).find(t=>t&&t.k==='weld');if(wf&&wf.v<10){const fu=allInv(b).find(t=>t&&t.k==='fuel'&&t.v>30);if(fu){const o=wf.v;wf.v=fu.v;fu.v=o}}

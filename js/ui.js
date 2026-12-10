@@ -138,7 +138,7 @@ function openCon(d){closeAll();S.con=d;const sh=$('sh');$('sheet').hidden=false;
    <div id="misl" class="note"></div>
    <div class="gau"><span>До станции</span><s><i id="gdist"></i></s><span class="num" id="vdist"></span></div>
    <div class="gau"><span>Дифферент</span><s><i id="gpitch"></i></s><span class="num" id="vpitch"></span></div>
-   <div class="gau"><span>Балласт</span><s><i id="gbal"></i></s><span class="num" id="vbal"></span></div><div id="comm">${typeof commHTML==='function'?commHTML():''}</div></div></div>`;break;
+   <div class="gau"><span>Балласт</span><s><i id="gbal"></i></s><span class="num" id="vbal"></span></div><div class="gau"><span>Винт</span><s><i id="gprop"></i></s><span class="num" id="vprop"></span></div><div class="gau"><span>Купол сонара</span><s><i id="gsdome"></i></s><span class="num" id="vsdome"></span></div><div id="comm">${typeof commHTML==='function'?commHTML():''}</div></div></div>`;break;
   case'reactor':h+=`<div class="cg"><div class="cgl"><div class="gau"><span>Выход / нагрузка</span><s><i id="gout"></i><u id="gload"></u></s><span class="num" id="vout"></span></div>
    <div class="gau"><span>Температура</span><s><i id="gtemp"></i></s><span class="num" id="vtemp"></span></div>
    <div class="gau"><span>Сеть</span><s><i id="gpw"></i></s><span class="num" id="vpw"></span></div>
@@ -221,7 +221,8 @@ function updCon(force){const d=S.con;if(!d||$('sheet').hidden)return;const sub=S
   $('rh').textContent=(d.cond<100?'Ремонт: '+(d.tool==='e'?'отвёртка':'гаечный ключ')+' в руке + «Действие».':'Исправен.')+(d.k!=='box'&&subm(d)?' Затоплен!':'')+pw}
   {const rh=$('rh');if(rh)rh.hidden=rh.textContent==='Исправен.'}
  switch(d.k){
-  case'nav':$('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.title)+(m.st==='ok'?' ✔':'')).join(' · '):'';g('gdist',(sub.x+SCX)/S.L,Math.round(Math.max(0,S.L-sub.x-SCX)/16)+' м');g('gpitch',.5+sub.p*2.5,(sub.p*57.3).toFixed(1)+'°',Math.abs(sub.p)>.1?'#ff4f4f':'#4fd1c5');
+  case'nav':{const E=extParts();g('gprop',E.prop.hp/100,Math.round(E.prop.hp)+'%',E.prop.hp<50?'#ff4f4f':null);g('gsdome',E.sonar.hp/100,Math.round(E.sonar.hp)+'%',E.sonar.hp<50?'#ff4f4f':null)}
+$('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.title)+(m.st==='ok'?' ✔':'')).join(' · '):'';g('gdist',(sub.x+SCX)/S.L,Math.round(Math.max(0,S.L-sub.x-SCX)/16)+' м');g('gpitch',.5+sub.p*2.5,(sub.p*57.3).toFixed(1)+'°',Math.abs(sub.p)>.1?'#ff4f4f':'#4fd1c5');
    const bf=(S.rs[10].w+S.rs[12].w)/(ROOMS[10].vol+ROOMS[12].vol);g('gbal',bf,Math.round(bf*100)+'%');
    $('bauto').classList.toggle('on',sub.auto);[-1,0,1].forEach(v=>$('tr'+v).classList.toggle('on',(sub.trimSet||0)===v));levSet('lthr',-sub.thr);levSet('ldvy',sub.dvy);$('vthr').textContent=Math.round(sub.thr*100)+'%';$('vdvy').textContent=sub.dvy<-.05?'вверх':sub.dvy>.05?'вниз':'держать';break;
   case'reactor':{const mx=150;g('gout',sub.out/mx,Math.round(sub.out)+' / '+Math.round(sub.load));$('gload').style.left=clamp(sub.load/mx,0,1)*100+'%';
@@ -268,7 +269,7 @@ function sonarCast(rng){if(!S.sonP)S.sonP=[];if(S.sonT===S.t)return;const dt=Mat
  for(let a=a0;a<a1;a+=.012)sonarRay(a,rng);S.sonA=a1%(Math.PI*2);
  if(S.sub.ping&&S.sub.ping!==S.sonPing&&S.t-S.sub.ping<.2){S.sonPing=S.sub.ping;for(let a=0;a<Math.PI*2;a+=.01)sonarRay(a,rng*1.35)}
  if(S.sonP.length>2400)S.sonP.splice(0,S.sonP.length-2400)}
-function drawSonar(cc){const c=cc||$('son');if(!c)return;const g=c.getContext('2d'),w=c.width,R=w/2,sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,rng=2600*(1+.3*UP('sonar')),sc=R/rng,on=ok(S.D.nav);
+function drawSonar(cc){const c=cc||$('son');if(!c)return;const g=c.getContext('2d'),w=c.width,R=w/2,sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,rng=2600*(1+.3*UP('sonar'))*(.4+.6*extParts().sonar.hp/100),sc=R/rng,on=ok(S.D.nav);
  g.setTransform(1,0,0,1,0,0);g.fillStyle='#021c14';g.fillRect(0,0,w,w);g.save();g.beginPath();g.arc(R,R,R-2,0,7);g.clip();
  if(!on){g.fillStyle='#3a1010';g.font='700 28px Oswald';g.textAlign='center';g.fillText('НЕТ ПИТАНИЯ',R,R);g.restore();return}
  g.strokeStyle='rgba(110,255,176,.15)';g.lineWidth=1;for(let k=1;k<=4;k++){g.beginPath();g.arc(R,R,R*k/4,0,7);g.stroke()}g.beginPath();g.moveTo(0,R);g.lineTo(w,R);g.moveTo(R,0);g.lineTo(R,w);g.stroke();
