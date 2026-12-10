@@ -85,7 +85,7 @@ function meal(b){if(b.pris||b.food===undefined)return null;
  const fr=S.dev.find(d=>d.k==='fridge');if(!fr||!fr.cont.items.length||!bfs(b.room,fr.r,b)){if(b.food<20&&Math.random()<.02)say(b,'Еды на борту не осталось…');return null}
  return{t:'eatget',id:'eatget'+b.id,r:fr.r,x:fr.px+20,fr,txt:'Иду поесть'}}
 function armed(b){return['smg','pistol','shotgun','harp','baton'].some(k=>{const f=findItem(b,k);return f&&(k==='baton'||f.a[f.i].v>0||(k==='harp'?findItem(b,'spear'):findItem(b,k==='shotgun'?'shells':'rounds')))})}
-function monRoom(r){return S.inside.some(m=>m.room===r&&m.hp>0)}
+function monRoom(r){return S.inside.some(m=>m.room===r&&m.hp>0&&m.kind!=='fish')}
 // наружу — только в спокойной обстановке: рядом нет тварей, внутри нет тварей, на лодку не нападали последние 40 с
 function safeOut(r){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;if(S.inside.length)return false;if(S.t-(S.attackT||-999)<12)return false;return!S.mons.some(m=>m.st!=='leave'&&m.hp>0&&hyp(m.x-cx,m.y-cy)<(r||1000))}
 function decide(b){
