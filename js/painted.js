@@ -2,7 +2,8 @@
 /* Оригинальные растровые материалы; до загрузки работают прежние модели Canvas. */
 const PAINTED={images:{},loaded:null};
 // Пиксельные pivots частей: локальная ось +X направлена к голове/концу сегмента.
-const CRAWL_DRILL_MOUNT={x:8.4,y:-3.2,scale:.78};
+// Бур сидит в гнезде на лбу головы (пиксель [58,34] head-v2) и не толще этого гнезда.
+const CRAWL_DRILL_MOUNT={x:8.2,y:-3.7,sx:.6,sy:.42};
 const CRAWL_PARTS={
  thorax:{file:'thorax-v2',pivot:[48,54],scale:[.23,.23]},
  abdomen:{file:'abdomen-v2',pivot:[84,40],scale:[.22,.22]},
@@ -33,20 +34,45 @@ function crawlIK(a,b,l1,l2,bend){
  const foot={x:a.x+Math.cos(angle)*r,y:a.y+Math.sin(angle)*r};
  return{a,b:{x:a.x+Math.cos(angle+bend*q)*l1,y:a.y+Math.sin(angle+bend*q)*l1},c:foot};
 }
-function crawlRig(x,y,ang,t,sc,latch,inside,dead,bite){
- const tm=dead?0:t,ground=latch?16:inside?9/sc:16;
- const torso={x:latch?-3-.6*Math.sin(tm*6):0,y:ground-16+(dead?0:.6*Math.sin(tm*8)),a:latch?-1.1+.07*Math.sin(tm*4):dead?.05:.09*Math.sin(tm*6)};
- const abdomen={...crawlPoint(torso,-7,0),a:torso.a+(dead?.22:.24*Math.sin(tm*6-1))};
- const head={...crawlPoint(torso,7,-1),a:latch?.04*Math.sin(tm*18):torso.a+(dead?.12:.15*Math.sin(tm*6+1))-(!dead?Math.min(1,bite||0)*.2:0)};
- const legs=[],claws=[],stride=8/.68,travel=(x*Math.cos(ang)+y*Math.sin(ang))/sc;
+// Локальная ось рига: +X к голове, +Y к брюху. gnd(wx)→wy — высота дна в мире: стопы ставятся на рельеф.
+function crawlRig(x,y,ang,t,sc,latch,inside,dead,bite,gnd){
+ const tm=dead?0:t,up=Math.cos(ang)<0?-1:1,ca=Math.cos(ang),sa=Math.sin(ang),swim=!latch&&!inside&&!gnd&&!dead,ground=latch?16:inside?9/sc:16;
+ // точка дна под локальной x: вертикально вниз в мире, обратно в локальные координаты
+ const floorAt=lx=>{if(!gnd)return{x:lx,y:ground};const px=lx*sc,py=ground*sc*up,wx=x+px*ca-py*sa,dx=wx-x,dy=gnd(wx)-y;return{x:(dx*ca+dy*sa)/sc,y:(-dx*sa+dy*ca)/(sc*up)}};
+ const legs=[],claws=[];let torso,abdomen,head;
+ if(swim){
+  // плавание: брасс клешнями, лапы гребут волной назад, брюшко работает как хвост
+  const q=tm*1.4,w=2*Math.PI*q;
+  torso={x:-.8*Math.cos(w),y:.9*Math.sin(w),a:.08*Math.sin(w-.6)};
+  abdomen={...crawlPoint(torso,-7,0),a:torso.a+.32*Math.sin(w-1.4)};
+  head={...crawlPoint(torso,7,-1),a:torso.a+.07*Math.sin(w+.7)-Math.min(1,bite||0)*.2};
+  for(let side=1;side>=0;side--)for(let k=0;k<4;k++){
+   const hip=crawlPoint(torso,-8+k*4.5,3),pw=2*Math.PI*(tm*2.1-k*.17+side*.5),th=torso.a+2.3+.5*Math.sin(pw),r=14.5+4.5*Math.cos(pw);
+   const target={x:hip.x+Math.cos(th)*r,y:hip.y+Math.sin(th)*r};
+   legs.push({...crawlIK(hip,target,11,12,-1),side,stance:false,target});
+  }
+  for(let side=1;side>=0;side--){
+   const ws=w-side*.35,shoulder=crawlPoint(torso,4,2),wrist=crawlPoint({...shoulder,a:torso.a},9+5.5*Math.cos(ws),4+5*Math.sin(ws));
+   claws.push({...crawlIK(shoulder,wrist,7,8,side?-1:1),side,angle:torso.a+.15+.45*Math.sin(ws-.4),open:.12+.42*(1+Math.cos(ws+.5))/2});
+  }
+  return{torso,abdomen,head,legs,claws,ground,swim:true};
+ }
+ torso={x:latch?-3-.6*Math.sin(tm*6):0,y:ground-16+(dead?0:.6*Math.sin(tm*8)),a:latch?-1.1+.07*Math.sin(tm*4):dead?.05:.09*Math.sin(tm*6)};
+ abdomen={...crawlPoint(torso,-7,0),a:torso.a+(dead?.22:.24*Math.sin(tm*6-1))};
+ head={...crawlPoint(torso,7,-1),a:latch?.04*Math.sin(tm*18):torso.a+(dead?.12:.15*Math.sin(tm*6+1))-(!dead?Math.min(1,bite||0)*.2:0)};
+ const stride=8/.68,travel=x*up/sc;
  for(let side=1;side>=0;side--)for(let k=0;k<4;k++){
-  const phase=dead?0:((inside?travel/stride:tm*1.7)+k*.25+side*.5)%1,ph=(phase+1)%1,stance=ph<.68;
-  const u=(ph-.68)/.32,sweep=stance?4-ph/.68*8:-4+(u*u*(3-2*u))*8;
-  const hip=crawlPoint(torso,-8+k*4.5,3),target=latch?{x:11,y:10-k*5-side*3}:{x:-10+k*7+sweep+side*1.5,y:dead?ground-3:ground-(stance?0:Math.sin(u*Math.PI)*5)};
+  // поочерёдная походка: соседние лапы и пары левая/правая в противофазе
+  const phase=dead?0:((inside||gnd?travel/stride:tm*1.7)+((k+side)%2)*.5+k*.07)%1,ph=(phase+1)%1,stance=ph<.68;
+  const u=(ph-.68)/.32,sweep=stance?4-ph/.68*8:-4+(u*u*(3-2*u))*8,lift=stance||dead?0:Math.sin(u*Math.PI)*5;
+  const hip=crawlPoint(torso,-8+k*4.5,3);let target;
+  if(latch)target={x:11,y:10-k*5-side*3};
+  else{const f=floorAt(-10+k*7+sweep+side*1.5);target={x:f.x,y:(dead?f.y-3:f.y)-lift}}
   legs.push({...crawlIK(hip,target,11,12,k<2?1:-1),side,stance:latch||stance,target});
  }
  for(let side=1;side>=0;side--){
-  const shoulder=crawlPoint(torso,4,2),wrist=latch?{x:13,y:side?-10:11}:{x:15+Math.sin(tm*5+side*2)*2,y:ground-7+side*3};
+  const shoulder=crawlPoint(torso,4,2);let wrist=latch?{x:13,y:side?-10:11}:{x:15+Math.sin(tm*5+side*2)*2,y:ground-7+side*3};
+  if(gnd&&!latch){const f=floorAt(wrist.x);wrist={x:wrist.x,y:Math.min(wrist.y,f.y-2)}}
   claws.push({...crawlIK(shoulder,wrist,7,8,side?-1:1),side,angle:latch?(side?-.95:.65):-.22+Math.sin(tm*4+side*2)*.18,open:dead?.08:latch?.12+.06*Math.sin(tm*9+side):.3+.25*(1+Math.sin(tm*5+side*2))});
  }
  return{torso,abdomen,head,legs,claws,ground};
@@ -59,16 +85,16 @@ function paintedCrawlClaw(c){
  for(const side of [-1,1]){X.save();X.translate(2,side*.8);X.rotate(side*c.open);X.scale(1,-side);paintedCrawlPart(CRAWL_PARTS.finger);X.restore()}
  paintedCrawlLeg(-2,0,3,0,4.5);X.restore();
 }
-function paintedCrawl(x,y,ang,t,fl,bite,sc,latch,inside=false){
+function paintedCrawl(x,y,ang,t,fl,bite,sc,latch,inside=false,gnd=null){
  if(!Object.values(CRAWL_PARTS).every(p=>paintedReady('crawl_'+p.file)))return false;
- const dead=MDEAD,up=Math.cos(ang)<0?-1:1,rig=crawlRig(x,y,ang,t,sc,latch,inside,dead,bite);
+ const dead=MDEAD,up=Math.cos(ang)<0?-1:1,rig=crawlRig(x,y,ang,t,sc,latch,inside,dead,bite,gnd);
  X.save();X.translate(x,y);X.rotate(ang);X.scale(sc,sc*up);if(fl&&!dead)X.filter='brightness(2)';
  for(const side of [1,0]){
   X.save();if(side)X.globalAlpha*=.6;
   for(const leg of rig.legs)if(leg.side===side){
    paintedCrawlLeg(leg.a.x,leg.a.y,leg.b.x,leg.b.y,4.6);paintedCrawlLeg(leg.b.x,leg.b.y,leg.c.x,leg.c.y,3.5);
    // Маленький крюк стопы. Крепление спрятано последним сегментом ноги.
-   X.save();X.translate(leg.c.x-(latch?.9:0),leg.c.y-(latch?0:.9));X.rotate(latch?-Math.PI/2:0);X.scale(.38,.38);paintedCrawlPart(CRAWL_PARTS.finger);X.restore();
+   X.save();X.translate(leg.c.x-(latch?.9:0),leg.c.y-(latch||rig.swim?0:.9));X.rotate(latch?-Math.PI/2:rig.swim?Math.atan2(leg.c.y-leg.b.y,leg.c.x-leg.b.x)-.4:0);X.scale(.38,.38);paintedCrawlPart(CRAWL_PARTS.finger);X.restore();
   }
   if(side)paintedCrawlClaw(rig.claws[0]);X.restore();
  }
@@ -77,11 +103,11 @@ function paintedCrawl(x,y,ang,t,fl,bite,sc,latch,inside=false){
  X.strokeStyle='#39283d';X.lineWidth=6;X.lineCap='round';X.beginPath();X.moveTo(rig.abdomen.x,rig.abdomen.y);X.lineTo(rig.head.x+2,rig.head.y);X.stroke();
  X.save();X.translate(rig.head.x,rig.head.y);X.rotate(rig.head.a);
  paintedCrawlPart(CRAWL_PARTS.head);
- const dm=CRAWL_DRILL_MOUNT;X.save();X.translate(dm.x,dm.y);X.scale(dm.scale,dm.scale);const phase=dead?0:t*(latch?60:18),roll=dead?0:(1-Math.cos(phase))*.5;
+ const dm=CRAWL_DRILL_MOUNT;X.save();X.translate(dm.x,dm.y);X.scale(dm.sx,dm.sy);const phase=dead?0:t*(latch?60:18),roll=dead?0:(1-Math.cos(phase))*.5;
  paintedCrawlPart(CRAWL_PARTS.drill);if(roll>0){X.save();X.globalAlpha*=roll;X.scale(1,-1);paintedCrawlPart(CRAWL_PARTS.drill);X.restore()}
  if(!dead){X.beginPath();X.moveTo(0,-5);X.lineTo(14,0);X.lineTo(0,5);X.closePath();X.clip();X.strokeStyle='rgba(238,225,198,.55)';X.lineWidth=.7;X.beginPath();for(let i=0;i<=28;i++){const xx=i*.5,yy=Math.sin(phase-xx*1.3)*(1-xx/14)*4.8;i?X.lineTo(xx,yy):X.moveTo(xx,yy)}X.stroke()}X.restore();
  X.fillStyle=dead?'#25232b':'#ffdf8a';X.shadowColor='#ffcd66';X.shadowBlur=dead?0:4;X.beginPath();X.ellipse(6.7,-3.3,.8,.55,-.1,0,7);X.fill();X.shadowBlur=0;
- if(!dead&&latch){X.fillStyle='#ffd36b';const tip=dm.x+14*dm.scale;for(let k=0;k<3;k++){const age=(t*8+k*.31)%1;X.globalAlpha*=1-age;X.fillRect(tip+age*4,dm.y+Math.sin(k*2+t)*age*5,.8,.8)}}X.restore();
+ if(!dead&&latch){X.fillStyle='#ffd36b';const tip=dm.x+14*dm.sx;for(let k=0;k<3;k++){const age=(t*8+k*.31)%1;X.globalAlpha*=1-age;X.fillRect(tip+age*4,dm.y+Math.sin(k*2+t)*age*5,.8,.8)}}X.restore();
  X.save();X.translate(rig.torso.x,rig.torso.y);X.rotate(rig.torso.a);
  // Торцевые гнёзда технических заготовок закрыты соседними пластинами.
  X.beginPath();X.rect(-8,-16,16,24);X.clip();paintedCrawlPart(CRAWL_PARTS.thorax);X.restore();

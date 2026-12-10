@@ -402,7 +402,7 @@ function drawMon(m,t){
   X.save();X.translate(14,4);X.rotate(o);X.beginPath();X.moveTo(0,2);X.quadraticCurveTo(10,6,15,-1);X.lineTo(9,0);X.lineTo(0,-2);X.closePath();X.fill();X.strokeStyle=OL;X.lineWidth=1;X.stroke();X.restore();
   X.fillStyle=MDEAD?'#2c2a26':'#d9ff5c';X.shadowColor='#d9ff5c';X.shadowBlur=MDEAD?0:10;X.beginPath();X.arc(7,-5,2.6,0,7);X.fill();X.shadowBlur=0;
   X.fillStyle=MDEAD?'#2c2a26':'rgba(200,120,255,.5)';for(let k=0;k<3;k++){X.beginPath();X.arc(-4-k*4,3,1.3,0,7);X.fill()}X.restore()}
- if(m.t==='crawl')drawCrawl(m.x,m.y,m.ang||0,t,fl,m.bite||0,1,m.st==='latch');
+ if(m.t==='crawl')drawCrawl(m.x,m.y,m.ang||0,t,fl,m.bite||0,1,m.st==='latch',false,m.walk&&!MDEAD?CRAWL_GND:null);
  if(m.t==='dart'){// иглорыб в профиль: игла, спинной и грудной плавники, хвост, один глаз, светлое брюхо
   const up=Math.cos(m.ang)<0?-1:1,sw=Math.sin(t*14+m.ph)*(MDEAD?0:3);X.save();X.translate(m.x,m.y);X.rotate(m.ang);X.scale(1,up);
   X.strokeStyle=fl?'#fff':'#c8d0d4';X.lineWidth=1.6;X.beginPath();X.moveTo(30,0);X.lineTo(46,-1);X.stroke();
@@ -577,8 +577,9 @@ function drawTile(h,t){const x=h.x*T,y=h.y*T,f=h.hp/100,sd=h.x*13+h.y*7,cx=x+T/2
   if(h.hp<=0&&Math.random()<.1)S.pl.push({x:cx+rnd(-8,8),y:cy+rnd(-8,8),vx:rnd(-60,60),vy:rnd(-60,20),l:.25,c:'#ffd36b',s:1.5,g:1})}}
 function drawDebris(){for(const d of S.debris){X.save();X.translate(d.x,d.y);X.rotate(d.a);X.fillStyle=d.c;X.fillRect(-d.s,-d.s*.35,d.s*2,d.s*.7);X.strokeStyle='rgba(0,0,0,.5)';X.lineWidth=.6;X.strokeRect(-d.s,-d.s*.35,d.s*2,d.s*.7);X.restore()}}
 
-function drawCrawl(x,y,ang,t,fl,bite,sc,latch,inside=false){// буравчик в профиль: панцирь-купол, ноги снизу, бур спереди, один глаз
- if(typeof paintedCrawl==='function'&&paintedCrawl(x,y,ang,t,fl,bite,sc,latch,inside))return;
+const CRAWL_GND=wx=>tAt(S.ter.F,wx);
+function drawCrawl(x,y,ang,t,fl,bite,sc,latch,inside=false,gnd=null){// буравчик в профиль: панцирь-купол, ноги снизу, бур спереди, один глаз
+ if(typeof paintedCrawl==='function'&&paintedCrawl(x,y,ang,t,fl,bite,sc,latch,inside,gnd))return;
  const up=Math.cos(ang)<0?-1:1;X.save();X.translate(x,y);X.rotate(ang);X.scale(sc,sc*up);X.lineCap='round';
  for(const[col,dx]of[['#1a100a',2],['#2a1a12',0]]){X.strokeStyle=col;X.lineWidth=2.2;for(let k=0;k<4;k++){const ph=MDEAD?0:Math.sin(t*(latch?4:14)+k*1.3+dx)*3;X.beginPath();X.moveTo(-9+k*5+dx,5);X.lineTo(-11+k*5+ph+dx,11);X.lineTo(-13+k*6+ph+dx,latch?13:16);X.stroke()}}
  const g=X.createLinearGradient(0,-11,0,6);g.addColorStop(0,fl?'#fff':'#9a6a42');g.addColorStop(1,fl?'#ddd':'#3a2214');X.fillStyle=g;X.beginPath();X.moveTo(-16,5);X.quadraticCurveTo(-16,-12,0,-12);X.quadraticCurveTo(14,-12,14,4);X.closePath();X.fill();X.strokeStyle='#120a06';X.lineWidth=1.4;X.stroke();

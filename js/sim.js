@@ -599,11 +599,14 @@ function mon(m,dt){
   else if(m.st==='ch'){vx=dx/dd*240;vy=dy/dd*240;if(th&&!tc){const hs=S.hull.slice().sort((a,b)=>hyp(lx-(a.x+.5)*T,ly-(a.y+.5)*T)-hyp(lx-(b.x+.5)*T,ly-(b.y+.5)*T)).slice(0,3);hs.forEach(h=>dmgTile(h,22));sub.vx+=dx/dd*30;sub.vy+=dy/dd*30;shake=.9;sfx('ram');m.st='bk';m.stT=rnd(5,8);m.bite=.5;toast('Пастырь таранит лодку!')}if(m.stT<=0){m.st='bk';m.stT=2}}
   else{vx=-dx/dd*120;vy=-dy/dd*90+Math.sin(m.ph)*40;if(m.stT<=0){m.st='go';m.stT=rnd(1,3)}}}
  if(tc&&dd<28&&m.cd<=0){m.cd=1;hurt(tc,m.t==='levi'?40:12,{kind:'bite',bleed:.8,pois:m.t==='spine'?15:0,frac:m.t==='levi'?.5:0,sever:m.t==='levi'?.45:m.t==='lurk'?.35:m.t==='grab'?.3:.04});toast(tc.bot?tc.name+' атакован снаружи!':'На тебя напали!','atk'+tc.id);if(tc.bot)say(tc,'Ай! Тварь!')}
+ // буравчик у дна ползёт по нему на лапах; к лодке подплывает. На крутых склонах — плывёт
+ if(m.t==='crawl'&&m.st!=='latch'&&m.st!=='leave'&&!tc){const fy=tAt(S.ter.F,m.x),sl=Math.abs(tAt(S.ter.F,m.x+20)-tAt(S.ter.F,m.x-20))/40;m.walk=sl<.9&&fy-m.y<(m.walk?70:110)&&(quiet||Math.abs(dx)>(m.walk?220:300))?1:0;if(m.walk){m.wd=quiet?(Math.cos(m.ph*.3+m.td)<0?-1:1):dx<0?-1:1;vx=m.wd*(quiet?30:mt.sp*.55);vy=(fy-16-m.y)*4;k=4}}else m.walk=0;
  m.bite=Math.max(0,(m.bite||0)-dt);
  m.vx+=(vx-m.vx)*Math.min(1,k*dt);m.vy+=(vy-m.vy)*Math.min(1,k*dt);m.x+=m.vx*dt;m.y+=m.vy*dt;
  const c0=tAt(S.ter.C,m.x)+mt.r,f0=tAt(S.ter.F,m.x)-mt.r;if(m.y<c0){m.y=c0;m.vy=Math.abs(m.vy)}if(m.y>f0){m.y=f0;m.vy=-Math.abs(m.vy)}
  pushOut(m,mt.r);
  m.ang=Math.atan2(m.vy,m.vx);
+ if(m.walk){const a=tAt(S.ter.F,m.x-10*m.wd),b=tAt(S.ter.F,m.x+10*m.wd);m.y+=((a+b)/2-16-m.y)*Math.min(1,8*dt);m.ang=Math.atan2(b-a,20*m.wd)}
  let px=m.x,py=m.y;const sp=m.t==='levi'?30:10,n=m.seg.length;
  m.seg.forEach((s,i)=>{const a=Math.atan2(s.y-py,s.x-px);s.x=px+Math.cos(a)*sp;s.y=py+Math.sin(a)*sp;pushOut(s,m.t==='levi'?Math.max(10,38*(1-i/n*.75)):Math.max(4,10-i*1.1));px=s.x;py=s.y});
  if(Math.random()<dt*.06&&m.st!=='leave'&&hyp(m.x-cx,m.y-cy)<1200)sfx(m.t==='dart'?'screech':'roar',{levi:3,jelly:1.4,spine:1,crawl:.8,dart:1,mite:.6,lurk:1.6,grab:3}[m.t]||1);
@@ -666,7 +669,7 @@ function turret(dt){const sub=S.sub;
 
 
 /* ===== внезапные атаки ===== */
-function spawnAt(t,ang,dist){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;let x=cx+Math.cos(ang)*dist,y=cy+Math.sin(ang)*dist;const c=tAt(S.ter.C,x)+60,f=tAt(S.ter.F,x)-60;y=clamp(y,c,Math.max(c,f));spawnMon(t,x,y);const m=S.mons[S.mons.length-1];m.life+=30;m.stT=0;return m}
+function spawnAt(t,ang,dist){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;let x=cx+Math.cos(ang)*dist,y=cy+Math.sin(ang)*dist;const c=tAt(S.ter.C,x)+60,f=tAt(S.ter.F,x)-60;y=clamp(y,c,Math.max(c,f));spawnMon(t,x,y);const m=S.mons[S.mons.length-1];m.life+=30;m.stT=0;if(t==='crawl'&&Math.random()<.45)m.y=tAt(S.ter.F,x)-16;return m}
 function monEvent(){const L=Math.max(0,Math.round(((RUN?RUN.dg:1)-1)*4)),r=Math.random(),fr=Math.random()<.65;const side=fr?0:Math.PI;
  if(r<.28){const n=3+(Math.random()*(2+L))|0;for(let k=0;k<n;k++)spawnAt('dart',side+rnd(-.6,.6),rnd(1200,1500));toast('Сонар: стая иглорыбов '+(fr?'спереди':'сзади')+'!');sfx('tension')}
  else if(r<.5){const n=2+(Math.random()*(1+L*.6))|0;for(let k=0;k<n;k++)spawnAt('crawl',rnd(0,6.28),rnd(900,1200));toast('Сонар: что-то мелкое кружит вокруг корпуса…');sfx('tension')}
