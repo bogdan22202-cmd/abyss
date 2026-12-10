@@ -40,12 +40,14 @@ function outpostSetup(){const n=ST.n;if(n.type!=='sos')return;ST.dead=true;ST.ki
  for(const s of secs){if(Math.random()<.75)ST.crates.push({x:s.x0+rnd(30,s.x1-s.x0-30),f:s.f,done:ST.kind==='cleared'});if(Math.random()<.55)ST.bodies.push({x:s.x0+rnd(24,s.x1-s.x0-24),f:s.f,r:Math.random()<.5?1:-1,role:pick(['eng','mech','med','sec','cap'])})}
  if(ST.kind==='infected'||ST.kind==='survivor'){const k=ST.kind==='infected'?4+Math.floor(Math.random()*3)+Math.min(3,n.layer>>1):1+Math.floor(Math.random()*2);
   for(let i=0;i<k;i++){const s=pick(secs),c=mkNPC(pick(['eng','mech','med','sec']),s.x0+rnd(30,s.x1-s.x0-30),'Заражённый',null);c.f=s.f;c.inf=true;c.hp=70;c.skin=pick(['#9ab48a','#8aa47a','#a8b898']);c.hair='#2a2a20';c.cd=0;c.tx=c.x;ST.inf.push(c)}}
+ if(ST.kind!=='cleared'){ST.traps=[];for(const s of secs)if(Math.random()<.4)ST.traps.push({x:s.x0+rnd(40,s.x1-s.x0-40),f:s.f,cd:0})}
  if(ST.kind==='survivor'){const s=secs.reduce((a,b)=>Math.abs(b.x0-ST.hatch)>Math.abs(a.x0-ST.hatch)?b:a),c=mkNPC(pick(['eng','med','mech']),s.x0+(s.x1-s.x0)*.5,'Выживший','surv');c.f=s.f;c.fixed=true;ST.surv=c;ST.npcs.push(c)}}
 
 // ремонт карты после визита: сигнал отработан
 function sosDone(){if(ST&&ST.dead&&ST.n&&ST.n.sos)ST.n.sos.done=1;if(typeof store==='function')store()}
 
 function infTick(dt){if(!ST||!ST.dead||!ST.inf)return;const p=ST.p;
+ for(const tr of ST.traps||[]){tr.cd-=dt;if(tr.f===p.f&&Math.abs(tr.x-p.x)<16&&!p.tube&&tr.cd<=0){tr.cd=1;hurt(S.P,7,{burn:10,all:1});sfx('zap');shake=Math.max(shake,.2);toast('Под током! Пол искрит — обходи','trap')}}
  for(const c of ST.inf){if(c.hp<=0){if(!c.down){c.down=1;c.dt=0;sfx('thud');toast('Заражённый упал');S.kills=(S.kills||0)+1}c.dt+=dt;continue}
   c.cd-=dt;c.sayT-=dt;c.flash=Math.max(0,(c.flash||0)-dt*3);const same=c.f===p.f&&!p.tube&&!(p.climbT>0);
   if(same&&Math.abs(p.x-c.x)<420){const d=p.x-c.x;c.face=Math.sign(d)||c.face;if(Math.abs(d)>22){c.vx=Math.sign(d)*58}else{c.vx=0;if(c.cd<=0){c.cd=1.1;c.punch=.25;hurt(S.P,9,{kind:'bite',bleed:.5,zom:14,kx:d});sfx('bite');shake=Math.max(shake,.25);toast('Заражённый кусает!','ibite')}}}
@@ -81,6 +83,7 @@ function outpostTick(dt){if(!ST||!ST.dead)return;infTick(dt);
 
 /* рисунок: тела, ящики, заражённые, аварийный свет */
 function outpostDraw(t){if(!ST||!ST.dead)return;const fl=f=>ST.floors[f];
+ for(const tr of ST.traps||[]){const y=fl(tr.f);X.fillStyle='rgba(120,180,255,.18)';X.fillRect(tr.x-18,y-3,36,3);if(Math.random()<.35){X.strokeStyle='rgba(180,220,255,.9)';X.lineWidth=1.2;X.beginPath();let px=tr.x+rnd(-16,16),py=y-1;X.moveTo(px,py);for(let k=0;k<3;k++){px+=rnd(-6,6);py-=rnd(3,8);X.lineTo(px,py)}X.stroke()}}
  for(const b of ST.bodies){const y=fl(b.f);X.save();X.translate(b.x,y);X.scale(b.r,1);X.fillStyle='rgba(80,10,10,.6)';X.beginPath();X.ellipse(0,-1,22,3,0,0,7);X.fill();
   X.fillStyle=ROLES[b.role].c;X.beginPath();X.roundRect(-14,-9,22,8,3);X.fill();X.fillStyle='#3a3a3a';X.fillRect(8,-6,12,5);X.fillStyle='#c8b8a0';X.beginPath();X.arc(-17,-6,5,0,7);X.fill();X.strokeStyle=OL;X.lineWidth=1;X.stroke();X.restore()}
  for(const c of ST.crates){const y=fl(c.f);X.fillStyle=c.done?'#4a3e2a':'#7a6a4a';X.fillRect(c.x-11,y-16,22,16);X.strokeStyle=OL;X.lineWidth=1.2;X.strokeRect(c.x-11,y-16,22,16);X.beginPath();X.moveTo(c.x-11,y-16);X.lineTo(c.x+11,y);X.stroke();

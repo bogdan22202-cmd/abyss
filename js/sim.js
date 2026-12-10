@@ -367,6 +367,7 @@ function update(dt){
  S.boomT=(S.boomT||0)-dt;if(S.boomT<=0){S.boomT=.5;boomCheck()}
  if(S.hijack!==undefined&&S.hijack!==null){const h=S.crew.find(c=>c.id===S.hijack);if(!h||h.dead||h.uncon||h.pst!=='esc'||h.room!==4){S.hijack=null;for(const d of S.doors)if(d.lock==='pris')d.lock=null;radio(null,'Рубка снова наша!','hij2',10)}else{S.sub.thr=0;S.sub.auto=false;S.sub.dvy=0}}
  if(typeof sosTick==='function')sosTick(dt);
+ if(!S.seenR)S.seenR=ROOMS.map(()=>false);if(typeof VIS!=='undefined'&&VIS.length)VIS.forEach((v,i)=>{if(v&&!S.view&&!S.helm&&!S.gun)S.seenR[i]=true});{const P=S.P;if(P&&!P.out&&P.room>=0)S.seenR[P.room]=true}
  {const SV=S.dev.find(d=>d.k==='stove');if(SV&&SV.job){const e=eff(SV);SV.job.t-=dt*e;if(e>0&&Math.random()<dt*3)S.pl.push({x:SV.px+rnd(-6,6),y:SV.py-40,vx:rnd(-4,4),vy:-rnd(14,26),l:1.4,c:'rgba(230,230,230,.35)',s:4,smoke:1});
   if(SV.job.t<=0){SV.job=null;const fr=S.dev.find(d=>d.k==='fridge');const st=fr&&fr.cont.items.find(q=>q.k==='meal'&&q.n<IT.meal.st);if(st)st.n++;else if(fr&&fr.cont.items.length<fr.cont.n)fr.cont.items.push(mk('meal'));else S.items.push({it:mk('meal'),x:SV.px,y:SV.py-10,vx:0,vy:0});sfx('pick');toast('Обед готов — в холодильнике','meal')}}}
  S.spoilT=(S.spoilT||0)-dt;if(S.spoilT<=0){S.spoilT=1;spoilFood()}
