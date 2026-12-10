@@ -34,7 +34,7 @@ frame.onload=async()=>{
     else if(!col){x=ox+220;y=oy+130;latch=true;inside=false;X.fillStyle='#374952';X.fillRect(x+11*sc,oy+48,180,190);for(let yy=oy+65;yy<oy+235;yy+=35){X.fillStyle='#78857c';X.fillRect(x+11*sc+8,yy,3,3)}}
     else{x=ox+245;y=oy+145;inside=false;dead=true}
     if(!row){X.strokeStyle='#84918a';X.lineWidth=2;X.beginPath();X.moveTo(ox+18,oy+185);X.lineTo(ox+480,oy+185);X.stroke()}
-    X.save();if(dead){X.translate(x,y);X.scale(1,-1);X.translate(-x,-y)}MDEAD=dead;
+    X.save();MDEAD=dead;
     drawCrawl(x,y,ang,t,false,0,sc,latch,inside);
     if(bones){const r=crawlRig(x,y,ang,t,sc,latch,inside,dead,0);X.translate(x,y);X.rotate(ang);X.scale(sc,sc*(Math.cos(ang)<0?-1:1));X.strokeStyle='#edb86f';X.fillStyle='#ffead2';X.lineWidth=.35;for(const l of [...r.legs,...r.claws]){X.beginPath();X.moveTo(l.a.x,l.a.y);X.lineTo(l.b.x,l.b.y);X.lineTo(l.c.x,l.c.y);X.stroke();for(const p of [l.a,l.b,l.c]){X.beginPath();X.arc(p.x,p.y,.7,0,7);X.fill()}}}
     MDEAD=false;X.restore();X.restore();
