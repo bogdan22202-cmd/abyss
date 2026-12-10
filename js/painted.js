@@ -20,6 +20,47 @@ PAINTED.loaded=Promise.all(['engine','wall','battery','pump','reactor','cabinet'
  const img=new Image();PAINTED.images[name]=img;img.onload=()=>resolve();img.onerror=()=>resolve();img.src='assets/painted/'+name+'.webp';
 }))).then(()=>{if(typeof buildArt==='function'){INT=null;EXT=null}if(typeof S!=='undefined'&&S)S.wires=null});
 function paintedReady(name){const image=PAINTED.images[name];return image&&image.complete&&image.naturalWidth>0}
+const GRAB_PARTS={
+ mantle:{file:'mantle',pivot:[150,56],scale:[.5,.5]},
+ head:{file:'head',pivot:[20,40],scale:[.32,.36]},
+ fin:{file:'fin',pivot:[78,48],scale:[.45,.45]},
+ tentacle:{file:'tentacle',pivot:[4,12],tip:[60,12]},
+ tip:{file:'tip',pivot:[5,12],tip:[59,12]}
+};
+PAINTED.grabLoaded=Promise.all(Object.values(GRAB_PARTS).map(p=>new Promise(resolve=>{
+ const im=new Image();PAINTED.images['grab_'+p.file]=im;im.onload=im.onerror=()=>resolve();im.src='assets/painted/creatures/grab/'+p.file+'.webp';
+})));
+function paintedGrabReady(){return Object.values(GRAB_PARTS).every(p=>paintedReady('grab_'+p.file))}
+// Копия цепочки: постоянные звенья, последний сустав IK сохраняет точку хвата.
+function grabChain(src,len){
+ if(src.length<2)return src.map(p=>({x:p.x,y:p.y}));
+ const out=[{x:src[0].x,y:src[0].y}],n=src.length-1;
+ for(let i=1;i<=n-2;i++){const a=out[i-1],dx=src[i].x-src[i-1].x,dy=src[i].y-src[i-1].y,d=Math.hypot(dx,dy)||1;out.push({x:a.x+dx/d*len,y:a.y+dy/d*len})}
+ if(n===1){const a=out[0],dx=src[1].x-a.x,dy=src[1].y-a.y,d=Math.hypot(dx,dy)||1;out.push({x:a.x+dx/d*len,y:a.y+dy/d*len});return out}
+ const a=out[n-2],b=src[n-1],c=src[n],cross=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x),ik=crawlIK(a,c,len,len,cross<0?1:-1);
+ out.push(ik.b,ik.c);return out;
+}
+// Чистая поза: читает физические ropes, не шагает Verlet и не меняет m/S.
+function grabRig(m,t,ang,ropes,dead){
+ const up=Math.cos(ang)<0?-1:1,c=Math.cos(ang),s=Math.sin(ang),tm=dead?0:t;
+ const mantle={x:0,y:0,a:dead?0:Math.sin(tm*2)*.018};
+ const head={...crawlPoint(mantle,14,0),a:mantle.a+(dead?0:Math.sin(tm*2+.8)*.035)};
+ const fins=[{...crawlPoint(mantle,-22,-13),a:mantle.a-.1+Math.sin(tm*2.4)*.12,side:1},{...crawlPoint(mantle,-20,13),a:mantle.a+.1-Math.sin(tm*2.4)*.12,side:-1}];
+ const chains=ropes.map((r,k)=>{const src=r.p.map(p=>{const dx=p.x-m.x,dy=p.y-m.y;return{x:dx*c+dy*s,y:(-dx*s+dy*c)*up}});return{points:grabChain(src,r.seg),width:11-k*.6,len:r.seg}});
+ return{mantle,head,fins,chains,up};
+}
+function paintedGrabPart(name,pose,flip=1){const p=GRAB_PARTS[name],im=PAINTED.images['grab_'+p.file];X.save();X.translate(pose.x,pose.y);X.rotate(pose.a);X.scale(1,flip);X.drawImage(im,-p.pivot[0]*p.scale[0],-p.pivot[1]*p.scale[1],im.naturalWidth*p.scale[0],im.naturalHeight*p.scale[1]);X.restore()}
+function paintedGrabLink(name,a,b,width){const p=GRAB_PARTS[name],im=PAINTED.images['grab_'+p.file],d=Math.hypot(b.x-a.x,b.y-a.y);X.save();X.translate(a.x,a.y);X.rotate(Math.atan2(b.y-a.y,b.x-a.x));X.scale(d/(p.tip[0]-p.pivot[0]),width/im.naturalHeight);X.drawImage(im,-p.pivot[0],-p.pivot[1]);X.restore()}
+function paintedGrab(m,t,fl,ang,ropes){
+ if(!paintedGrabReady())return false;
+ const dead=MDEAD,r=grabRig(m,t,ang,ropes,dead);X.save();X.translate(m.x,m.y);X.rotate(ang);X.scale(1,r.up);if(fl&&!dead)X.filter='brightness(2)';
+ paintedGrabPart('fin',r.fins[1],-1);
+ // Вся ткань щупальца нарисована отдельными перекрывающимися звеньями.
+ for(let k=r.chains.length-1;k>=0;k--){const ch=r.chains[k],n=ch.points.length-1;X.save();X.globalAlpha*=k>2?.68:1;for(let i=0;i<n;i++){const w=ch.width*(1-.75*i/n);paintedGrabLink(i===n-1?'tip':'tentacle',ch.points[i],ch.points[i+1],w)}X.restore()}
+ paintedGrabPart('head',r.head);paintedGrabPart('mantle',r.mantle);paintedGrabPart('fin',r.fins[0]);
+ const eye=crawlPoint(r.head,17.4,-4.2);X.fillStyle=dead?'#231b26':'#ffcf71';X.shadowColor='#ffb84c';X.shadowBlur=dead?0:10;X.beginPath();X.ellipse(eye.x,eye.y,2.4,1.8,r.head.a,0,7);X.fill();X.shadowBlur=0;X.fillStyle='#130e17';X.fillRect(eye.x-.5,eye.y-1.5,1,3);
+ X.restore();return true;
+}
 function paintedCrawlPart(part){const im=PAINTED.images['crawl_'+part.file],sx=part.scale[0],sy=part.scale[1];X.drawImage(im,-part.pivot[0]*sx,-part.pivot[1]*sy,im.naturalWidth*sx,im.naturalHeight*sy)}
 function paintedCrawlLeg(ax,ay,bx,by,width){
  const p=CRAWL_PARTS.leg,im=PAINTED.images.crawl_leg,len=Math.hypot(bx-ax,by-ay),unit=p.tip[0]-p.pivot[0];
