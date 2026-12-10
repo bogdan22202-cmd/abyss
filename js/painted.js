@@ -71,12 +71,27 @@ function grabRig(m,t,ang,ropes,dead){
 }
 function paintedGrabPart(name,pose,flip=1){const p=GRAB_PARTS[name],im=PAINTED.images['grab_'+p.file];X.save();X.translate(pose.x,pose.y);X.rotate(pose.a);X.scale(1,flip);X.drawImage(im,-p.pivot[0]*p.scale[0],-p.pivot[1]*p.scale[1],im.naturalWidth*p.scale[0],im.naturalHeight*p.scale[1]);X.restore()}
 function paintedGrabLink(name,a,b,width){const p=GRAB_PARTS[name],im=PAINTED.images['grab_'+p.file],d=Math.hypot(b.x-a.x,b.y-a.y);X.save();X.translate(a.x,a.y);X.rotate(Math.atan2(b.y-a.y,b.x-a.x));X.scale(d/(p.tip[0]-p.pivot[0]),width/im.naturalHeight);X.drawImage(im,-p.pivot[0],-p.pivot[1]);X.restore()}
+function grabArm(ch,dead){
+ const P=ch.points,n=P.length-1;if(n<2)return;const m=n-1,W=i=>ch.width*(1-.6*i/n)*.5,L=[],R=[],N=[];
+ for(let i=0;i<=m;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(n,i+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d,w=W(i);N.push([nx,ny]);L.push({x:P[i].x-nx*w,y:P[i].y-ny*w});R.push({x:P[i].x+nx*w,y:P[i].y+ny*w})}
+ const smooth=(pts,first)=>{if(first)X.moveTo(pts[0].x,pts[0].y);else X.lineTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length-1;i++)X.quadraticCurveTo(pts[i].x,pts[i].y,(pts[i].x+pts[i+1].x)/2,(pts[i].y+pts[i+1].y)/2);const e=pts.at(-1);X.lineTo(e.x,e.y)};
+ X.beginPath();smooth(L,true);smooth(R.slice().reverse(),false);X.closePath();
+ X.fillStyle=dead?'#3e2431':'#4e2236';X.fill();X.strokeStyle='#170b12';X.lineWidth=1.1;X.lineJoin='round';X.stroke();
+ // мышечный тёмный низ и бирюзовый гребень сверху — тоже сплошными линиями
+ X.lineCap='round';X.strokeStyle=dead?'rgba(30,50,52,.6)':'rgba(52,86,86,.6)';X.beginPath();for(let i=0;i<=m;i++){const w=W(i)*.5,x=P[i].x-N[i][0]*w,y=P[i].y-N[i][1]*w;i?X.lineTo(x,y):X.moveTo(x,y)}X.lineWidth=Math.max(.8,W(m)*.35);X.stroke();
+ X.strokeStyle='rgba(20,8,16,.35)';X.beginPath();for(let i=0;i<=m;i++){const w=W(i)*.55,x=P[i].x+N[i][0]*w,y=P[i].y+N[i][1]*w;i?X.lineTo(x,y):X.moveTo(x,y)}X.lineWidth=Math.max(1,W(m)*.6);X.stroke();
+ // ряд присосок снизу, мельче к концу
+ X.fillStyle=dead?'rgba(110,96,88,.6)':'rgba(160,128,122,.7)';for(let i=0;i<m;i++)for(const f of [.5]){const a=P[i],b=P[i+1],w=W(i+f),x=a.x+(b.x-a.x)*f+N[i][0]*w*.78,y=a.y+(b.y-a.y)*f+N[i][1]*w*.78;X.beginPath();X.ellipse(x,y,Math.max(.5,w*.26),Math.max(.4,w*.17),Math.atan2(b.y-a.y,b.x-a.x),0,7);X.fill()}
+ // коготь: последнее звено, корень спрятан в конце ленты
+ const a=P[m],b=P[n],ex={x:a.x+(b.x-a.x)*1.5,y:a.y+(b.y-a.y)*1.5},bk={x:a.x-(b.x-a.x)*.3,y:a.y-(b.y-a.y)*.3};paintedGrabLink('tip',bk,ex,W(m)*2.6);
+}
 function paintedGrab(m,t,fl,ang,ropes){
  if(!paintedGrabReady())return false;
  const dead=MDEAD,r=grabRig(m,t,ang,ropes,dead);X.save();X.translate(m.x,m.y);X.rotate(ang);X.scale(1,r.up);if(fl&&!dead)X.filter='brightness(2)';
  paintedGrabPart('fin',r.fins[1],-1);
  // Вся ткань щупальца нарисована отдельными перекрывающимися звеньями.
- const arms=near=>{for(let k=r.chains.length-1;k>=0;k--){if((k<3)!==near)continue;const ch=r.chains[k],n=ch.points.length-1;X.save();if(!near)X.globalAlpha*=.75;for(let i=0;i<n;i++){const w=ch.width*(1-.55*i/n);paintedGrabLink(i===n-1?'tip':'tentacle',ch.points[i],ch.points[i+1],w)}X.restore()}};
+ // Щупальце — одна гладкая лента по цепочке (без повторяющихся звеньев); на конце рисованный коготь tip.webp.
+ const arms=near=>{for(let k=r.chains.length-1;k>=0;k--){if((k<3)!==near)continue;X.save();if(!near)X.globalAlpha*=.8;grabArm(r.chains[k],dead);X.restore()}};
  arms(false);arms(true);paintedGrabPart('head',r.head);paintedGrabPart('mantle',r.mantle);paintedGrabPart('fin',r.fins[0]);
  const eye=crawlPoint(r.head,17.4,-4.2);X.fillStyle=dead?'#231b26':'#ffcf71';X.shadowColor='#ffb84c';X.shadowBlur=dead?0:10;X.beginPath();X.ellipse(eye.x,eye.y,2.4,1.8,r.head.a,0,7);X.fill();X.shadowBlur=0;X.fillStyle='#130e17';X.fillRect(eye.x-.5,eye.y-1.5,1,3);
  X.restore();return true;
