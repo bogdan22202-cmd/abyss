@@ -212,7 +212,7 @@ function breachFor(lx,ly,need){for(const h of S.hull){if(h.hp>0||(!h.nx&&!h.ny)|
 function nearHullL(lx,ly){let best=null,bd=1e9;for(const h of S.hull){if(!h.nx&&!h.ny)continue;const d=hyp(lx-(h.x+.5)*T,ly-(h.y+.5)*T);if(d<bd){bd=d;best=h}}return best}
 // наружные узлы: гребной винт (корма) и купол сонара (нос); чинятся только снаружи сваркой
 function extParts(){if(!S.ext)S.ext={prop:{n:'Гребной винт',x:-1,y:7,nx:-1,ny:0,hp:100,ext:1},sonar:{n:'Купол сонара',x:GW,y:7,nx:1,ny:0,hp:100,ext:1}};return S.ext}
-function extHit(h,a){const E=extParts();for(const[k,cond]of[['prop',h.x<=3],['sonar',h.x>=HR-2]]){if(!cond)continue;if(a<6)continue;const q=E[k],was=q.hp;q.hp=Math.max(0,q.hp-a*.12);if(was>=50&&q.hp<50)radio(null,q.n+' повреждён'+(k==='prop'?' — тяга падает':' — сонар видит хуже')+'. Нужен ремонт снаружи','ext'+k,30)}}
+function extHit(h,a){const E=extParts();for(const[k,cond]of[['prop',h.x<=3],['sonar',h.x>=HR-2]]){if(!cond)continue;if(a<10)continue;const q=E[k],was=q.hp;q.hp=Math.max(0,q.hp-a*.06);if(was>=50&&q.hp<50)radio(null,q.n+' повреждён'+(k==='prop'?' — тяга падает':' — сонар видит хуже')+'. Нужен ремонт снаружи','ext'+k,30)}}
 function dmgTile(h,a){if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
  for(let i=0;i<8;i++)S.pw.push({x:wx,y:wy,vx:rnd(-80,80),vy:rnd(-80,80),l:.6,c:'#c8d4d8',s:2});
  if(h.room>=0){const ix=(h.x+.5)*T-h.nx*10,iy=(h.y+.5)*T-h.ny*10;S.pl.push({x:ix,y:iy,vx:-h.nx*80,vy:-h.ny*80,l:.4,c:'#e8f0f0',s:3,g:1});
@@ -284,7 +284,7 @@ function update(dt){
  {let w='';const dir=sub.vx>=0?1:-1;for(const la of[150,350,650]){const x=cx+dir*(HB.hx+la)*.9;const top=cy-HB.hy-34-tAt(S.ter.C,x),bot=tAt(S.ter.F,x)-(cy+HB.hy);if(top<50&&!w)w='⚠ СКАЛА СВЕРХУ ВПЕРЕДИ — опустись';if(bot<50&&!w)w='⚠ СКАЛА СНИЗУ ВПЕРЕДИ — поднимись'}sub.warn=Math.abs(sub.vx)>8?w:''}
  const E=D.engine,ef=eff(E)*(.35+.65*E.cond/100);
  if(ok(E))E.cond=Math.max(0,E.cond-Math.abs(sub.thr)*.04*dt);
- const ax=sub.thr*55*ef*(1+.15*UP('eng'))*(.55+.45*extParts().prop.hp/100);sub.vx+=ax*dt;sub.vx-=sub.vx*.7*dt;
+ const ax=sub.thr*55*ef*(1+.15*UP('eng'))*(.7+.3*extParts().prop.hp/100);sub.vx+=ax*dt;sub.vx-=sub.vx*.7*dt;
  const ff=floodFrac(),dvp=sub.dvy*40,bt=clamp(.5+(dvp-sub.vy)*.025+dvp*.004-ff*1.6,0,1),trim=clamp(sub.p*2.5+trimFF()+(sub.trimSet||0)*.3,-.5,.5);
  for(const[k,ri,sg]of[['balA',10,1],['balB',12,-1]]){const d=D[k],r=ROOMS[ri],rs=S.rs[ri];d.mv=0;const e=eff(d);
   if(e>.1){const df=(sub.balMan?sub.balSet[k==='balA'?0:1]:balTarget(bt,trim,sg))*r.vol-rs.w;d.dir=Math.sign(df);if(Math.abs(df)>.2){d.mv=1;rs.w+=clamp(df,-4*e*dt,4*e*dt)}}}
