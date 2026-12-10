@@ -60,6 +60,18 @@ function crawlRig(x,y,ang,t,sc,latch,inside,dead,bite,gnd){
  torso={x:latch?-3-.6*Math.sin(tm*6):0,y:ground-16+(dead?0:.6*Math.sin(tm*8)),a:latch?-1.1+.07*Math.sin(tm*4):dead?.05:.09*Math.sin(tm*6)};
  abdomen={...crawlPoint(torso,-7,0),a:torso.a+(dead?.22:.24*Math.sin(tm*6-1))};
  head={...crawlPoint(torso,7,-1),a:latch?.04*Math.sin(tm*18):torso.a+(dead?.12:.15*Math.sin(tm*6+1))-(!dead?Math.min(1,bite||0)*.2:0)};
+ if(dead&&!latch){
+  // труп: мышцы расслаблены. Тонет — лапы обвисли; лежит на палубе/дне — брюхом на полу, лапы разъехались по рельефу
+  const lying=inside||!!gnd,base=lying?floorAt(0).y:ground;
+  torso={x:0,y:lying?base-6:0,a:lying&&gnd?(floorAt(6).y-floorAt(-6).y)/12*.6:.04};
+  abdomen={...crawlPoint(torso,-7,0),a:torso.a+(lying?.1:.3)};head={...crawlPoint(torso,7,-1),a:torso.a+(lying?.18:.35)};
+  for(let side=1;side>=0;side--)for(let k=0;k<4;k++){const hip=crawlPoint(torso,-8+k*4.5,3);let target;
+   if(lying){const f=floorAt(hip.x+(k-1.5)*9+side*3);target={x:f.x,y:f.y}}else target={x:hip.x+(k-1.5)*4-2+side*2,y:hip.y+15-side*2-Math.abs(k-1.5)};
+   legs.push({...crawlIK(hip,target,11,12,lying?(k<2?1:-1):-1),side,stance:lying,target})}
+  for(let side=1;side>=0;side--){const shoulder=crawlPoint(torso,4,2);let wrist;if(lying){const f=floorAt(shoulder.x+13+side*3);wrist={x:f.x,y:f.y-3.5}}else wrist={x:shoulder.x+4+side*2,y:shoulder.y+12};
+   claws.push({...crawlIK(shoulder,wrist,7,8,side?-1:1),side,angle:lying?-.3+side*.12:1.1,open:.08})}
+  return{torso,abdomen,head,legs,claws,ground,dead:true};
+ }
  const stride=8/.68,travel=x*up/sc;
  for(let side=1;side>=0;side--)for(let k=0;k<4;k++){
   // поочерёдная походка: соседние лапы и пары левая/правая в противофазе

@@ -15,7 +15,7 @@ function makeCorpse(m,gib){
  if(!S.corpses)S.corpses=[];S.kills=(S.kills||0)+1;
  const ang=m.ang!==undefined?m.ang:(m.t==='jelly'?0:Math.atan2(m.vy||0,m.vx||1));
  if(gib)return gibBody(m.t,m.x,m.y,ang,m.vx||0,m.vy||0,m.seg,!!m.boss);
- S.corpses.push({t:m.t,x:m.x,y:m.y,ang,seg:m.seg.map(s=>({x:s.x,y:s.y})),vx:(m.vx||0)*.3,vy:(m.vy||0)*.3,
+ S.corpses.push({ropes:m.ropes,t:m.t,x:m.x,y:m.y,ang,seg:m.seg.map(s=>({x:s.x,y:s.y})),vx:(m.vx||0)*.3,vy:(m.vy||0)*.3,
   hp:m.mhp*1.2,ph:m.ph||0,t0:rnd(0,9),roll:0,rest:0,big:!!m.boss,bl:2});
  if(S.corpses.length>MAXCORPSE)S.corpses.shift()}
 
@@ -72,7 +72,7 @@ function drawCorpses(t,vx0,vx1){
  if(!S.corpses)return;
  MDEAD=true;
  for(const c of S.corpses){if(c.x<vx0-400||c.x>vx1+400)continue;
-  const m={t:c.t,x:c.x,y:c.y,ang:c.ang,seg:c.seg,flash:0,bite:0,ph:c.ph,st:'dead',hp:1,mhp:1,stun:0,zap:0};
+  const m={t:c.t,x:c.x,y:c.y,ang:c.ang,seg:c.seg,flash:0,bite:0,ph:c.ph,st:'dead',hp:1,mhp:1,stun:0,zap:0,rest:c.rest,_src:c};
   X.save();X.globalAlpha=.82;X.translate(c.x,c.y);
   X.translate(-c.x,-c.y);
   drawMon(m,c.t0);X.restore()}
