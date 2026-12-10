@@ -93,7 +93,7 @@ function campDraw(t){const n=S.npc;
 
 /* --- конец рейса --- */
 function end(win,why){if(S.over)return;glog((win?'Рейс завершён':'Рейс провален: '+why)+' · t='+Math.round(S.t)+' тварей='+(S.kills||0),'РЕЙС');glogSave();S.over=true;state='over';closeAll();clearRun();
- const rep={win,why,lines:[],sum:0,stats:{t:Math.round(S.t),kills:S.kills||0,rocks:S.rockN||0,lost:S.crew.filter(c=>c.dead&&!c.pris).length,path:Math.round(clamp((S.sub.x+SCX)/Math.max(1,S.L),0,1)*100),food:countFood()}};
+ const rep={win,why,lines:[],sum:0,choices:[],stats:{t:Math.round(S.t),kills:S.kills||0,rocks:S.rockN||0,lost:S.crew.filter(c=>c.dead&&!c.pris).length,path:Math.round(clamp((S.sub.x+SCX)/Math.max(1,S.L),0,1)*100),food:countFood()}};
  if(SAVE){
   for(const c of S.crew){const cs=SAVE.crew[c.slot];if(!cs)continue;if(c.dead){cs.st=null;cs.xp=null;delete cs.food;continue}cs.xp=c.xp;cs.food=Math.round(c.food===undefined?100:c.food);const lb=JSON.parse(JSON.stringify(c.lb));for(const k in lb){lb[k].bl=0;lb[k].bd=0;lb[k].w*=.8}cs.st={hp:Math.min(100,Math.max(15,c.hp)+15),lb,blood:Math.min(100,c.aff.blood+20),pois:c.aff.pois*.5,inf:c.aff.inf}}
   for(const c of S.crew)if(c.dead&&!c.pris&&SAVE.crew[c.slot]&&c!==S.P){SAVE.crew[c.slot].alive=0;rep.lines.push('✝ '+c.name+' ('+ROLES[c.role].n.toLowerCase()+') погиб(ла)')}
@@ -104,7 +104,10 @@ function end(win,why){if(S.over)return;glog((win?'Рейс завершён':'Р
     if(m.t==='hunt'){pay=m.st==='ok'?m.reward:0;txt=m.st==='ok'?'Охота выполнена':'Матёрый Пастырь жив'}
     if(m.t==='rescue'){pay=m.st==='ok'?m.reward:0;txt=m.st==='ok'?'Водолаз спасён':'Водолаз не спасён'}
     if(m.t==='prison'){const ok=S.crew.filter(q=>q.pris&&!q.dead&&!q.gone&&q.room===22).length;pay=Math.round(m.reward*ok/m.n);txt='Заключённые в камере: '+ok+' из '+m.n}
-    if(m.t==='relic'){const has=items.some(i=>i.k==='art');pay=has?m.reward:0;txt=has?'Артефакт доставлен':'Артефакт не доставлен'}
+    if(m.t==='relic'){const has=items.some(i=>i.k==='art');if(has){rep.choices.push({k:'relic',pay:m.reward,from:m.from});txt='Артефакт у тебя — решай, кому отдать'}else txt='Артефакт не доставлен'}
+    if(m.t==='cargo'&&pay>0&&Math.random()<.3){rep.choices.push({k:'contra',pay,from:m.from});pay=0;txt='Груз оказался контрабандой — решай'}
+    if(m.t==='prison'&&pay>0&&Math.random()<.35)rep.choices.push({k:'bribe',per:Math.round(m.reward/m.n),from:m.from});
+    if(m.t==='relic'&&rep.choices.some(c=>c.k==='relic')){rep.lines.push('❓ '+txt);continue}if(m.t==='cargo'&&rep.choices.some(c=>c.k==='contra')&&!pay){rep.lines.push('❓ '+txt);continue}
     rep.lines.push((pay?'✔ ':'✘ ')+txt+(pay?' — +'+pay+' кр':''));rep.sum+=pay;if(pay)SAVE.stats.done++;if(pay){SAVE.chain={t:m.t,n:(m.chain||0)+1}}else if(m.chain){SAVE.chain=null;rep.lines.push('✘ Цепочка заказов прервана')}if(m.from)addRep(m.from,pay?8:-6)}
    const base=60+SAVE.route*20;rep.sum+=base;rep.lines.unshift('Оплата рейса: +'+base+' кр');
    const relicPaid=S.mis.some(m=>m.t==='relic')&&items.some(i=>i.k==='art')?1:0;let artN=-relicPaid;for(const i of items){if(i.k==='valu')SAVE.goods.push('valu');if(i.k==='ore'||i.k==='trophy')for(let q=0;q<(i.n||1);q++)SAVE.goods.push(i.k);if(i.k==='art'){if(artN>=0)SAVE.goods.push('art');artN++}}
@@ -144,8 +147,12 @@ function reportHTML(R){const st=R.stats||{},mm=Math.floor((st.t||0)/60),ss=Strin
  const grp={pay:[],mis:[],loss:[],note:[]};for(const l of R.lines){if(l.startsWith('✝'))grp.loss.push(l);else if(l.startsWith('✔')||l.startsWith('✘'))grp.mis.push(l);else if(/^Оплата|кр$|−\d+ кр/.test(l))grp.pay.push(l);else grp.note.push(l)}
  const row=l=>{const ok=l.startsWith('✔'),bad=l.startsWith('✘')||l.startsWith('✝')||/−\d/.test(l);const m=l.match(/([+−-]\d+ кр)/);const txt=l.replace(/^[✔✘✝]\s*/,'').replace(/\s*[—:]\s*[+−-]\d+ кр$/,'');return`<div class="rl ${ok?'ok':bad?'bad':''}"><i>${ok?'✔':l.startsWith('✘')?'✘':l.startsWith('✝')?'✝':'•'}</i><span>${esc(txt)}</span>${m?`<b>${m[1]}</b>`:''}</div>`};
  const sec=(t,a)=>a.length?`<div class="rsec">${t}</div>${a.map(row).join('')}`:'';
+ const CH={relic:c=>['Артефакт: кому отдать?','Заказчик ждёт артефакт. Незнакомец в баре даёт почти вдвое больше — но заказчик обидится, а незнакомец может обмануть.',[['Отдать заказчику',`+${c.pay} кр, репутация +8`],['Продать незнакомцу',`≈ +${Math.round(c.pay*1.8)} кр, репутация −15, риск обмана`]]],
+  contra:c=>['Груз — контрабанда','В ящиках оказалось оружие без документов. Охрана станции платит за сдачу, получатель — за молчание.',[['Сдать охране',`+${Math.round(c.pay*.6)} кр, репутация +12`],['Довезти и промолчать',`+${Math.round(c.pay*1.5)} кр, шанс штрафа 30%`]]],
+  bribe:c=>['Заключённый предлагает взятку','«Отпусти меня на станции — заплачу.» Отпустишь — потеряешь плату за него и уважение.',[['Отказать','ничего не меняется'],['Отпустить за деньги',`+${c.per*2} кр, −${c.per} кр за перевозку, репутация −20`]]]};
+ const chs=(R.choices||[]).map((c,i)=>{const[t,d,o]=CH[c.k](c);return`<div class="card on"><div class="ct"><b>❓ ${t}</b></div><p>${esc(d)}</p><div class="cb">${o.map(([a,b],j)=>`<button data-s="choice" data-i="${i}" data-o="${j}" title="${esc(b)}">${esc(a)}<small style="display:block;font-size:10px;opacity:.75">${esc(b)}</small></button>`).join('')}</div></div>`}).join('');
  return`<div class="rep2 ${R.win?'ok':'bad'}"><div class="rh2"><span class="ri">${R.win?'⚓':'⚠'}</span><div><small>${R.win?'Рейс завершён':'Рейс провален'}</small><b>${esc(R.title)}</b></div>${R.win?`<em>+${R.sum} кр</em>`:''}</div>
-  <div class="rtiles">${tiles}</div>${sec('Оплата',grp.pay)}${sec('Задания',grp.mis)}${sec('Потери',grp.loss)}${sec('Заметки',grp.note)}<div class="cb"><button data-s="okrep" class="primary">Понятно</button></div></div>`}
+  <div class="rtiles">${tiles}</div>${sec('Оплата',grp.pay)}${sec('Задания',grp.mis)}${sec('Потери',grp.loss)}${sec('Заметки',grp.note)}${chs}<div class="cb"><button data-s="okrep" class="primary" ${(R.choices||[]).length?'disabled title="Сначала прими решение"':''}>Понятно</button></div></div>`}
 function stationPanel(tab){STAB=tab;$('station').hidden=false;renderStation()}
 function renderStation(){const s=SAVE,el=$('stb');
  const nn=curNode();$('sth').innerHTML=`<div><h2>${STYPE[nn.type].ic} ${esc(nn.name)}</h2><small>${STYPE[nn.type].n} · ${BIO[nn.biome].n} · рейс ${s.route} · ${DIFFV[s.diff].n.toLowerCase()} · репутация «${FACT[nn.type]}»: ${repOf(nn.type)>0?'+':''}${repOf(nn.type)}</small></div><button id="sclose" data-s="close">✕ На станцию</button><b class="money">${s.money} кр</b>`;
@@ -199,7 +206,7 @@ $('station').addEventListener('click',e=>{const b=e.target.closest('button');if(
  if(a==='qtake'){s.quest={id:s.qoffer,step:0};s.qoffer=null;s.qs=0}
  if(a==='heal1'||a==='healall'){for(const[sl]of SLOTS){if(a==='heal1'&&sl!==b.dataset.k)continue;const cs=s.crew[sl];if(!cs||!cs.st)continue;const cost=healCost(cs.st);if(cost&&s.money>=cost){s.money-=cost;cs.st=null}}flashNote('Экипаж подлечен');addRep(curNode().type,1)}
  if(a==='qdrop'){s.quest=null;s.qs=0}
- if(a==='close'){REPORT=null;$('station').hidden=true;return}
+ if(a==='close'){if(REPORT&&REPORT.choices&&REPORT.choices.length){flashNote('Сначала прими решение в отчёте');return}REPORT=null;$('station').hidden=true;return}
  if(a==='okrep')REPORT=null;
  if(a==='take'){if(s.missions.length>=2){flashNote('Не больше двух заданий');return}s.missions.push(Object.assign({},s.board.find(m=>m.id===b.dataset.id),{from:curNode().type}))}
  if(a==='drop')s.missions=s.missions.filter(m=>m.id!==b.dataset.id);
@@ -210,6 +217,11 @@ $('station').addEventListener('click',e=>{const b=e.target.closest('button');if(
  if(a==='pay'){const tot=Object.entries(CART).reduce((q,[k,n])=>q+priceOf(k)*n,0);if(tot<=s.money){for(const[k,n]of Object.entries(CART))for(let q=0;q<n;q++)if(s.stock.length<16)s.stock.push(k);s.money-=tot;CART={};flashNote('Погружено в трюм')}}
  if(a==='tt'){const i=+b.dataset.i,k=b.dataset.k,p=TTYPE[k].p;if(!s.tt)s.tt=['std','std','std','std'];if(s.money>=p){s.money-=p;s.tt[i]=k;flashNote(TTYPE[k].n+' установлен')}}
  if(a==='up'){const k=b.dataset.k,c=UPC[s.up[k]];if(s.up[k]<3&&s.money>=c){s.money-=c;s.up[k]++}}
+ if(a==='choice'&&REPORT&&REPORT.choices){const c=REPORT.choices[+b.dataset.i],o=+b.dataset.o,f=c.from||curNode().type;let msg='';
+  if(c.k==='relic'){if(o===0){s.money+=c.pay;addRep(f,8);msg='Заказчик доволен: +'+c.pay+' кр'}else{const cheat=Math.random()<.25,v=Math.round(c.pay*(cheat?.6:1.8));s.money+=v;addRep(f,-15);msg=cheat?'Незнакомец обманул: всего +'+v+' кр':'Незнакомец заплатил: +'+v+' кр'}}
+  if(c.k==='contra'){if(o===0){const v=Math.round(c.pay*.6);s.money+=v;addRep(curNode().type,12);msg='Охрана благодарна: +'+v+' кр'}else{const v=Math.round(c.pay*1.5);if(Math.random()<.3){const fine=Math.min(s.money+v,120);s.money+=v-fine;addRep(curNode().type,-10);msg='Попался! Штраф '+fine+' кр'}else{s.money+=v;msg='Получатель доволен: +'+v+' кр'}}}
+  if(c.k==='bribe'){if(o===0)msg='Отказал — заключённый остался в камере';else{s.money+=c.per;addRep(f,-20);msg='Отпустил: +'+c.per+' кр на руки'}}
+  REPORT.lines.push('✔ '+msg);REPORT.choices.splice(+b.dataset.i,1);flashNote(msg)}
  if(a==='haggle'){const key=s.route+'|'+s.map.pos;if(!(s.hag&&s.hag.at===key)){const ok=Math.random()<.5+clamp(repOf(curNode().type),-50,100)/250;s.hag={at:key,k:ok?.85:1.1};flashNote(ok?'Сторговались: −15%':'Торговец обиделся: +10%');sfx('radio')}}
  if(a==='sellall'||a==='sellk'){let sum=0;s.goods=s.goods.filter(k=>{if(a==='sellall'||k===b.dataset.k){sum+=sellOf(k);return false}return true});s.money+=sum;flashNote('+'+sum+' кр');sfx('pick')}
  if(a==='sell'){const k=b.dataset.k,i=s.goods.indexOf(k);if(i>=0){s.goods.splice(i,1);s.money+=sellOf(k);flashNote('+'+sellOf(k)+' кр')}}
