@@ -172,7 +172,7 @@ function drawSub(t){
  for(const tu of S.turs){X.save();X.translate(tu.lx,tu.ly);X.fillStyle=lg(0,-14,0,14,'#6a7a82','#3a4a52');X.beginPath();X.arc(0,0,15,tu.c-Math.PI/2,tu.c+Math.PI/2);X.closePath();X.fill();X.strokeStyle=OL;X.lineWidth=2;X.stroke();
   X.rotate(tu.a);if(tu.type==='rail'){X.fillStyle=lg(0,-4,0,4,'#c8d8e0','#5a6a78');X.fillRect(0,-3,46,6);X.strokeRect(0,-3,46,6);X.fillStyle='#5ac8ff';for(let k=0;k<4;k++)X.fillRect(8+k*9,-5,3,10);X.fillStyle=`rgba(120,220,255,${.4+.4*tu.ch})`;X.fillRect(42,-2,4,4)}else if(tu.type==='flak'){X.fillStyle=lg(0,-6,0,6,'#b8b0a0','#6a6458');X.fillRect(0,-7,26,5);X.fillRect(0,2,26,5);X.strokeRect(0,-7,26,5);X.strokeRect(0,2,26,5);X.fillStyle='#e0a940';X.fillRect(4,-3,10,6)}else{X.fillStyle=lg(0,-5,0,5,'#b8c4c8','#6a7a80');X.fillRect(0,-5,34,10);X.strokeRect(0,-5,34,10);X.fillStyle='#e0a940';X.fillRect(30,-6,6,12)}X.fillStyle=tu.man?'#6effb0':'#334';X.fillRect(4,-2,5,4);X.restore()}
  for(const c of S.crew)if(c.out&&!c.dead){const ax=-6,ay=3*T+10,ex=c.x,ey=c.y-22,d=hyp(ex-ax,ey-ay),sag=Math.max(0,TETHER-d)*.35+10;X.strokeStyle='rgba(20,16,8,.8)';X.lineWidth=3.5;X.beginPath();X.moveTo(ax,ay);X.quadraticCurveTo((ax+ex)/2,Math.max(ay,ey)+sag,ex,ey);X.stroke();X.strokeStyle=d>TETHER*.93?'#ff6b4a':'#e0b030';X.lineWidth=1.8;X.stroke()}
- for(const c of S.crew)if(c.out)drawChar(c,t);
+ for(const c of S.crew)if(c.out&&!c.eaten)drawChar(c,t);
  // дыхание наружу и пузыри
  for(const c of S.crew)if(c.out&&!c.dead&&Math.random()<.05){const[wx,wy]=L2W(c.x,c.y-42);S.pw.push({x:wx,y:wy,vx:rnd(-5,5),vy:-rnd(20,40),l:2,c:'rgba(200,240,255,.7)',s:2,bub:1})}
 }
@@ -386,14 +386,42 @@ function labels(c){const p=L2W(c.x,c.y),near=!S.P.out&&!c.out&&c.room===S.P.room
  // Раскладываем подписи в мировых координатах: они не перекрываются при крене лодки.
  let yy=-65,free=false;for(let row=0;row<3;row++){yy=-65-row*21;const b=[p[0]-width/2,p[1]+yy,width,hh];if(!labelBounds.some(a=>b[0]<a[0]+a[2]+4&&b[0]+b[2]+4>a[0]&&b[1]<a[1]+a[3]+3&&b[1]+b[3]+3>a[1])){labelBounds.push(b);free=true;break}}if(!free){X.restore();return}
  X.fillStyle=c.uncon?'rgba(73,24,26,.95)':'rgba(8,25,32,.92)';rr(-width/2,yy,width,hh,3);X.fill();X.fillStyle=c.uncon?'#ffac96':'#b5c7cc';X.fillRect(-width/2,yy,2,hh);X.fillText(text,0,yy+hh-4,width-10);X.restore()}
-function drawIn(m,t){if(m.stun>0){X.strokeStyle='rgba(170,210,255,.9)';X.lineWidth=1.2;for(let k=0;k<3;k++){X.beginPath();let px=m.x+rnd(-12,12),py=m.y-8+rnd(-10,8);X.moveTo(px,py);for(let s=0;s<3;s++){px+=rnd(-8,8);py+=rnd(-8,8);X.lineTo(px,py)}X.stroke()}X.fillStyle='#cfe';X.font='700 9px Inter';X.fillText('✶✶',m.x-8,m.y-24)}if(m.kind==='fish'){drawMon({_src:m,_in:1,t:m.t,x:m.x,y:m.y,ang:m.ang||0,seg:[],flash:m.flash,bite:m.bite||0,ph:m.ph,st:'go',hp:m.hp,mhp:m.mhp,stun:0,zap:0},t);return}if(m.kind==='zom'){const z={role:m.role||'eng',x:m.x,y:m.y,vx:m.vx,vy:0,face:m.vx<0?-1:1,anim:S.t*4,hp:50,ox:100,belt:[null,null,null,null],bag:[],hand:0,suit:null,lb:newBody(),aff:newAff(),skin:'#9ab48a',hair:'#2a2a20',station:true,room:m.room,lying:false};if(MDEAD){z.dead=false}X.save();if(m.flash>0)X.globalAlpha=.6;X.translate(m.x,m.y);X.rotate(.12*z.face);X.translate(-m.x,-m.y);drawChar(z,t);X.restore();X.fillStyle='#ff3030';X.beginPath();X.arc(m.x+z.face*4,m.y-40,1.4,0,7);X.fill();return}if(m.kind==='crawl')return drawCrawl(m.x,m.y-9,m.vx<0?Math.PI:0,t,m.flash>0,m.bite||0,1.15,false,true);X.save();X.translate(m.x,m.y-7);X.scale(m.vx<0?-1:1,1);X.fillStyle=m.flash>0?'#fff':lg(0,-8,0,8,'#4a3460','#1d1028');X.beginPath();X.ellipse(0,0,14,8,0,0,7);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke();
+function drawIn(m,t){if(m.stun>0){X.strokeStyle='rgba(170,210,255,.9)';X.lineWidth=1.2;for(let k=0;k<3;k++){X.beginPath();let px=m.x+rnd(-12,12),py=m.y-8+rnd(-10,8);X.moveTo(px,py);for(let s=0;s<3;s++){px+=rnd(-8,8);py+=rnd(-8,8);X.lineTo(px,py)}X.stroke()}X.fillStyle='#cfe';X.font='700 9px Inter';X.fillText('✶✶',m.x-8,m.y-24)}if(m.kind==='fish'){drawMon({_src:m,_in:1,t:m.t,x:m.x,y:m.y,ang:m.ang||0,seg:[],flash:m.flash,bite:m.bite||0,ph:m.ph,st:'go',hp:m.hp,mhp:m.mhp,stun:0,zap:0},t);return}if(m.kind==='zom'){const z={role:m.role||'eng',x:m.x,y:m.y,vx:m.vx,vy:0,face:m.vx<0?-1:1,anim:S.t*4,hp:50,ox:100,belt:[null,null,null,null],bag:[],hand:0,suit:null,lb:newBody(),aff:newAff(),skin:'#9ab48a',hair:'#2a2a20',station:true,room:m.room,lying:false};if(MDEAD){z.dead=false}X.save();if(m.flash>0)X.globalAlpha=.6;X.translate(m.x,m.y);X.rotate(.12*z.face);X.translate(-m.x,-m.y);drawChar(z,t);X.restore();X.fillStyle='#ff3030';X.beginPath();X.arc(m.x+z.face*4,m.y-40,1.4,0,7);X.fill();return}if(m.kind==='claw')return drawClaw(m,t);if(m.kind==='crawl')return drawCrawl(m.x,m.y-9,m.vx<0?Math.PI:0,t,m.flash>0,m.bite||0,1.15,false,true);X.save();X.translate(m.x,m.y-7);X.scale(m.vx<0?-1:1,1);X.fillStyle=m.flash>0?'#fff':lg(0,-8,0,8,'#4a3460','#1d1028');X.beginPath();X.ellipse(0,0,14,8,0,0,7);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke();
  X.fillStyle='#c86bff';for(let i=-2;i<=2;i++){X.beginPath();X.moveTo(i*4-2,-6);X.lineTo(i*4,-13-Math.sin(t*10+i)*2);X.lineTo(i*4+2,-6);X.fill()}
  X.strokeStyle='#2d1f3a';X.lineWidth=2;for(let i=0;i<3;i++){X.beginPath();X.moveTo(-5+i*5,6);X.lineTo(-7+i*5+Math.sin(t*16+i)*3,11);X.stroke()}
  const o=(m.bite||0)*20;X.fillStyle='#e8dcc0';X.beginPath();X.moveTo(12,-2);X.lineTo(19,-4-o);X.lineTo(14,0);X.lineTo(19,4+o);X.lineTo(12,2);X.fill();
  X.fillStyle=MDEAD?'#2c2a26':'#d9ff5c';X.shadowColor='#d9ff5c';X.shadowBlur=MDEAD?0:8;X.beginPath();X.arc(9,-3,2,0,7);X.fill();X.shadowBlur=0;X.restore()}
 let MDEAD=false;
+// конечность взломщика: та же рисованная ткань щупалец, что у хватателя, цепочка от пробитого окна до клешни
+const PRY_TINT='hue-rotate(105deg) saturate(.7) brightness(.78)';
+function pryLimb(r,w0,fl,st=1){const p=st>1?r.p.filter((q,i)=>i%st===0||i===r.p.length-1):r.p,n=p.length-1,painted=typeof paintedGrabReady==='function'&&paintedGrabReady();
+ if(!painted){ropeDraw(r,fl?'#fff':'#3f5a52',w0,.3,'rgba(200,255,230,.3)',null,OL);return}
+ X.save();X.filter=fl?'brightness(2)':PRY_TINT;for(let i=0;i<n;i++)paintedGrabLink(i===n-1?'tip':'tentacle',p[i],p[i+1],w0*(1-.65*i/n));X.restore()}
+function drawClaw(m,t){const h=m.h,n=12;
+ if(!m.rope)m.rope=ropeMake(m.ax,m.ay,n,4,-h.nx,-h.ny);
+ const d=hyp(m.x-m.ax,m.y-m.ay);m.rope.seg=clamp(d/n*1.12,2,16);
+ ropeStep(m.rope,m.ax,m.ay,{g:.15,drag:.8,tip:{x:m.x,y:m.y,k:1,pin:true},wave:{nx:h.ny,ny:-h.nx,amp:.9,ph:t*4+m.i*1.3}});
+ pryLimb(m.rope,21,m.flash>0);
+ if(m.hp<m.mhp){X.fillStyle='rgba(0,0,0,.5)';X.fillRect(m.x-10,m.y-16,20,3);X.fillStyle='#ff6b6b';X.fillRect(m.x-10,m.y-16,20*m.hp/m.mhp,3)}}
+function drawPry(m,t,fl){const att=!MDEAD&&(m.st==='pry'||m.st==='reach')&&m.wh,ra=m.ang||0,up=Math.cos(ra)<0?-1:1,cr=Math.cos(ra),sr=Math.sin(ra),H=ropeHost(m),N=4;
+ const anc=k=>{const lx=22,ly=(-7+k*4.5)*up;return[m.x+lx*cr-ly*sr,m.y+lx*sr+ly*cr]};
+ if(!H.ropes)H.ropes=Array.from({length:N},(_,k)=>{const[ax,ay]=anc(k);return ropeMake(ax,ay,6,11,cr,sr)});
+ let wx=0,wy=0;if(att){const h=m.wh;[wx,wy]=L2W((h.x+.5)*T-h.nx*6,(h.y+.5)*T-h.ny*6)}
+ H.ropes.forEach((r,k)=>{const[ax,ay]=anc(k);let tip=null;
+  r.seg=att?clamp(hyp(wx-ax,wy-ay)/6*1.05,3,11):11;
+  if(att){const sp=m.st==='pry'?10+Math.sin(t*7+k*2)*8:4;tip={x:wx+Math.cos(k*1.7+t*(m.st==='pry'?5:1.5))*sp,y:wy+Math.sin(k*2.3+t*(m.st==='pry'?6:1.5))*sp,k:.35,pin:false}}
+  ropeStep(r,ax,ay,{g:MDEAD?.4:0,drag:MDEAD?.9:.86,world:!m._in,hull:!m._in&&!att,fx:MDEAD||tip?0:-cr*1.3,fy:MDEAD||tip?0:-sr*1.3,wave:MDEAD?null:{nx:-sr,ny:cr,amp:tip?.5:1.5,ph:t*3+k*.8},tip});
+  pryLimb(r,att?10-k*.5:13-k*.5,fl,att?3:1)});
+ const painted=typeof paintedGrabReady==='function'&&paintedGrabReady();
+ X.save();X.translate(m.x,m.y);X.rotate(ra);X.scale(.72,.72*up);
+ if(painted){X.filter=fl?'brightness(2)':PRY_TINT;const a=MDEAD?0:Math.sin(t*2)*.02;paintedGrabPart('fin',{x:-20,y:12,a:.1+a*4},-1);paintedGrabPart('head',{x:14,y:0,a:a*2});paintedGrabPart('mantle',{x:0,y:0,a});X.filter='none'}
+ else{X.fillStyle=fl?'#fff':'#2f4a44';X.beginPath();X.ellipse(-20,0,46,24,0,0,7);X.fill();X.strokeStyle=OL;X.lineWidth=2;X.stroke()}
+ // три глаза в ряд — не как у хватателя; светятся сильнее, когда он ломится
+ for(let e=0;e<3;e++){const ex=20+e*5,ey=-6+e*1.2;X.fillStyle=MDEAD?'#222':'#9dffb4';X.shadowColor='#7dffa0';X.shadowBlur=MDEAD?0:(att?14:8);X.beginPath();X.ellipse(ex,ey,2.2-e*.3,1.6,0,0,7);X.fill()}X.shadowBlur=0;
+ X.restore()}
 function drawMon(m,t){
  const fl=m.flash>0;
+ if(m.t==='pry'){drawPry(m,t,fl);if(m.hp<m.mhp&&!MDEAD){X.fillStyle='rgba(0,0,0,.5)';X.fillRect(m.x-20,m.y-48,40,4);X.fillStyle='#ff6b6b';X.fillRect(m.x-20,m.y-48,40*m.hp/m.mhp,4)}return}
  if(m.t==='spine'){// хребтовик: червь в профиль — шипы по спине, светлое брюхо, челюсти сверху и снизу, один глаз
   for(let i=m.seg.length-1;i>=0;i--){const s=m.seg[i],r=10-i*1.1,pv=i?m.seg[i-1]:m,a=Math.atan2(pv.y-s.y,pv.x-s.x),up=Math.cos(a)<0?-1:1;
    X.save();X.translate(s.x,s.y);X.rotate(a);X.scale(1,up);const g=X.createLinearGradient(0,-r,0,r);g.addColorStop(0,fl?'#fff':'#2a1838');g.addColorStop(.6,fl?'#eee':'#5a4070');g.addColorStop(1,fl?'#ddd':'#8a7090');X.fillStyle=g;X.beginPath();X.ellipse(0,0,r*1.15,r,0,0,7);X.fill();X.strokeStyle=OL;X.lineWidth=1;X.stroke();
