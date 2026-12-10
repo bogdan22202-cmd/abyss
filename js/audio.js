@@ -55,7 +55,14 @@ function sfx(k,a,pan){if(!AC||!sndOn)return;const now=AC.currentTime;if(lastS[k]
   case'big':play('subdrop',.8);play('rumble',.5,.8);break;
   case'pdown':play('pdown',.6);break;
   case'pup':play('pup',.5);break;
-  case'bub':play(pick(['bub1','bub2','bub3']),.25,rnd(.7,1.2),pan);break}}
+  case'bub':play(pick(['bub1','bub2','bub3']),.25,rnd(.7,1.2),pan);break;
+  case'radio':play('static',.18,2.2);tone('square',1250,1250,.05,.05);tone('square',1650,1650,.05,.04,.07);break;
+  case'groan':tone('sawtooth',rnd(70,95),rnd(50,60),.9,.07*a);play('stretch',.12,.4);break;
+  case'breach':play('breach',.7,R(),pan);play('splash',.5,.8,pan);break;
+  case'klaxon':tone('sawtooth',420,420,.35,.06);tone('sawtooth',320,320,.35,.06,.4);break;
+  case'beep':tone('sine',990,990,.12,.06);break;
+  case'rung':play('clang',.07,rnd(1.6,2),pan);break;
+  default:if(BUF[k])play(k,.45*a+.1,R(),pan)}}
 // сонар: пинг и эхо целей
 function doPing(){const sub=S.sub;if(S.t-sub.ping<1.5)return;sub.ping=S.t;sfx('ping');attractPing();if(!AC||!sndOn)return;
  const cx=sub.x+SCX,cy=sub.y+SCY,rng=2600*(1+.3*UP('sonar'));
@@ -69,8 +76,16 @@ function audioTick(dt){musicTick(dt);if(!AC||!sndOn||!S)return;const t=AC.curren
  set(LOOP.eng,play_?.08*Math.abs(sub.thr)*eff(S.D.engine):0,38+Math.abs(sub.thr)*22);
  let lk=0;if(inside)for(const h of S.hull)if(h.leak&&h.room===p.room)lk+=h.leak;set(LOOP.leak,Math.min(.3,lk*.22));
  const w=held(p);set(LOOP.weld,play_&&p.act&&w&&w.k==='weld'&&w.v>0&&p.using?.35:0);
- set(LOOP.fire,inside?Math.min(.35,S.rs[p.room].fire*.45):0);set(LOOP.water,inside&&p.swim?.2:0);
+ set(LOOP.fire,inside?Math.min(.35,S.rs[p.room].fire*.45):0);
+ if(!LOOP.pump&&AC){const g=AC.createGain();g.gain.value=0;const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=72;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=220;o.connect(f);f.connect(g);g.connect(MG);o.start();LOOP.pump={g,src:o}}
+ {let pw=0;if(inside)for(const d of S.dev)if(d.k==='pump'&&d.work&&d.r===p.room&&eff(d)>0)pw=.05;set(LOOP.pump,pw)}
+ if(LOOP.weld&&play_&&p.act&&w&&w.k==='cutter'&&w.v>0)set(LOOP.weld,.45);set(LOOP.water,inside&&p.swim?.2:0);
  if(!play_)return;
+ if(!S.docked){S._klx=(S._klx||0)-dt;const ff=typeof floodFrac==='function'?floodFrac():0;if(S._klx<=0&&(ff>.18||S.inside.length||S.hijack!=null&&S.hijack!==undefined)){S._klx=ff>.35?3.5:6;sfx('klaxon')}}
+ if(inside&&S.rs[p.room].o2<30){S._o2b=(S._o2b||0)-dt;if(S._o2b<=0){S._o2b=1.2;sfx('beep')}}
+ if(p.climb&&Math.abs(p.vy)>20){S._rg=(S._rg||0)-dt;if(S._rg<=0){S._rg=.3;sfx('rung')}}
+ if(inside){S._bs=(S._bs||0)-dt;if(S._bs<=0){S._bs=.45;for(const c of S.crew)if(c!==p&&c.bot&&!c.dead&&!c.out&&c.room===p.room&&c.ground&&Math.abs(c.vx)>40){play('step',.05,rnd(.8,1.1),clamp((c.x-p.x)/300,-1,1));break}}}
+ if(S.inside.length&&Math.random()<dt*.2){const m=pick(S.inside);if(m.room===p.room||S.adj&&S.adj[p.room]&&S.adj[p.room].some(e=>e.to===m.room))sfx('screech',.4)}
  creakT-=dt;if(creakT<=0){creakT=rnd(7,18)*(1-.5*clamp((sub.depth-2600)/400,0,1));sfx('creak')}
  if(inside&&!p.swim&&!p.climb&&p.ground&&Math.abs(p.vx)>40){stepT-=dt;if(stepT<=0){stepT=.36;play('step',.12,rnd(.8,1.1))}}
  if(p.swim||p.out){bubT-=dt;if(bubT<=0){bubT=rnd(1.5,4);sfx('bub')}}

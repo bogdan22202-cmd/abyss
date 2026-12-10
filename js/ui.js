@@ -356,6 +356,7 @@ $('fs').addEventListener('click',goFS);
 $('pz').addEventListener('click',()=>{if(!S||state!=='play')return;closeAll();paused=true;$('pause').hidden=false});
 $('pzl').addEventListener('click',()=>{const info=['Бездна — журнал событий',new Date().toString(),navigator.userAgent,'Экран: '+innerWidth+'x'+innerHeight,S?('Рейс: t='+Math.round(S.t)+' путь='+Math.round((S.sub.x+SCX)/Math.max(1,S.L)*100)+'% вода='+Math.round(floodFrac()*100)+'% у причала='+!!S.docked):'',''];
  const b=new Blob([info.concat(GLOG).join('\n')],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='abyss-log-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)});
+$('radio').addEventListener('click',()=>$('radio').classList.toggle('min'));
 $('pzc').addEventListener('click',()=>{$('pause').hidden=true;paused=false;last=performance.now()});
 $('pzm').addEventListener('click',()=>{$('pause').hidden=true;paused=false;if(typeof snapRun==='function'&&S&&!S.docked)snapRun();if(S&&S.docked&&typeof leaveStation==='function')leaveStation();if(typeof showMenu==='function')showMenu()});
 const sndB=()=>{$('snd').textContent=sndOn?'🔊':'🔇'};$('snd').addEventListener('click',()=>{audioInit();setSnd(!sndOn);sndB()});sndB();
@@ -403,7 +404,8 @@ function closeAll(){HPC=null;$('sheet').classList.remove('wide');if($('radial'))
 /* ----- HUD ----- */
 let hudT=0;
 function hud(){const sub=S.sub,p=S.P;
- {const el=$('radio');if(el){const L=(S.radio||[]).filter(r=>S.t-r.t<14),h=L.map(r=>`<div style="border-color:${r.col};${r.q>.15?'opacity:'+(1-r.q*.45):''}"><i>${r.q>.4?'📶':'📻'}</i><b style="color:${r.col==='#e8eef0'?'#fff':r.col}">${esc(r.n)}:</b>${esc(r.txt)}</div>`).join('');if(el.innerHTML!==h)el.innerHTML=h}}
+ {const el=$('radio');if(el){const L=(S.radio||[]).filter(r=>S.t-r.t<40).slice(-6),tm=v=>{const m=Math.floor(v/60);return String(m).padStart(2,'0')+':'+String(Math.floor(v%60)).padStart(2,'0')};
+  const h=L.length?`<div class="rh">РАЦИЯ · канал 1${el.classList.contains('min')?' ▸':' ▾'}</div><div class="rl">${L.map(r=>`<p style="opacity:${S.t-r.t>25?.55:1}"><i>${tm(r.t)}</i><b style="color:${r.col==='#e8eef0'?'#fff':r.col}">${esc(r.n)}:</b> ${esc(r.txt)}</p>`).join('')}</div>`:'';if(el.innerHTML!==h)el.innerHTML=h}}
  const fl=Math.round(floodFrac()*100),pw=Math.round(sub.pw*100),al=[];
  if(sub.temp>100)al.push('ПЕРЕГРЕВ');if(sub.pw<.6)al.push('МАЛО ТОКА');if(fl>30)al.push('ЗАТОПЛЕНИЕ');if(S.mons.some(m=>m.st!=='leave'&&hyp(m.x-sub.x-SCX,m.y-sub.y-SCY)<900))al.push('ТВАРИ РЯДОМ');if(S.inside.length)al.push('ТВАРЬ ВНУТРИ');if(S.rs.some(r=>r.fire>.1))al.push('ПОЖАР');if(!p.out&&S.rs[p.room].smoke>.3)al.push('ДЫМ');
  $('top').innerHTML=`<span class="st">Глуб.<b class="num">${Math.round(sub.depth)}м</b></span><span class="st">Ход<b class="num">${Math.round(sub.vx/16*3.6)}</b></span>${S.docked?'<span class="st">⚓<b>У причала</b></span>':`<span class="st">Путь<b class="num">${Math.round(clamp((sub.x+SCX)/S.L,0,1)*100)}%</b></span>`}<span class="st ${pw<60?'al':''}">Ток<b class="num">${pw}%</b></span><span class="st secondary ${sub.temp>100?'al':''}">Реакт.<b class="num">${Math.round(sub.temp)}°</b></span><span class="st secondary ${Math.abs(sub.p)>.1?'al':''}">Крен<b class="num">${(sub.p*57.3).toFixed(0)}°</b></span><span class="st ${fl>30?'al':''}">Вода<b class="num">${fl}%</b></span>`+al.map(a=>`<span class="st al">${a}</span>`).join('');

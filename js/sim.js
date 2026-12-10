@@ -125,7 +125,7 @@ function radioNoise(c){const P=S.P;const[ax,ay]=c.out?L2W(c.x,c.y):L2W(c.x,c.y),
 function garble(s,q){const N='▒░·—';let o='';for(const ch of s)o+=ch!==' '&&Math.random()<q?N[(Math.random()*4)|0]:ch;return o}
 const TETHER=1700;
 function radio(c,txt,key,cd){if(!S)return;if(!S.rseen)S.rseen={};if(key){if(S.rseen[key]&&S.t-S.rseen[key]<(cd||20))return;S.rseen[key]=S.t}if(!S.radio)S.radio=[];
- const q=c&&S.P&&c!==S.P?radioNoise(c):0;S.radio.push({n:c?c.name:'Тревога',col:c?ROLES[c.role].c:'#ff6b6b',txt:q>0?garble(txt,q):txt,t:S.t,q});if(S.radio.length>5)S.radio.shift();glog((c?c.name:'Тревога')+': '+txt,'РАЦИЯ');if(typeof sfx==='function')sfx('static',.15)}
+ const q=c&&S.P&&c!==S.P?radioNoise(c):0;S.radio.push({n:c?c.name:'Тревога',col:c?ROLES[c.role].c:'#ff6b6b',txt:q>0?garble(txt,q):txt,t:S.t,q});if(S.radio.length>5)S.radio.shift();glog((c?c.name:'Тревога')+': '+txt,'РАЦИЯ');if(typeof sfx==='function')sfx('radio')}
 function toast(s,key){if(key){if(S.seen[key]&&S.t-S.seen[key]<8)return;S.seen[key]=S.t}glog(s);S.msgs.push({s,t:4});if(S.msgs.length>3)S.msgs.shift()}
 function L2W(lx,ly){const c=Math.cos(S.sub.p),s=Math.sin(S.sub.p),dx=lx-SCX,dy=ly-SCY;return[S.sub.x+SCX+dx*c-dy*s,S.sub.y+SCY+dx*s+dy*c]}
 function W2L(wx,wy){const c=Math.cos(S.sub.p),s=Math.sin(S.sub.p),dx=wx-S.sub.x-SCX,dy=wy-S.sub.y-SCY;return[SCX+dx*c+dy*s,SCY-dx*s+dy*c]}
@@ -172,7 +172,7 @@ function pushOut(p,rad){const[lx,ly]=W2L(p.x,p.y),d=sdSub(lx,ly);if(d>=rad)retur
 // только внешняя обшивка (у внутренних стен нормаль нулевая — за них твари цепляться не должны)
 // тварь заплывает внутрь через пробоину: короткий рывок от наружной стороны обшивки в отсек
 function swimIn(h,o){const cx=(h.x+.5)*T,cy=(h.y+.5)*T,sx=cx+h.nx*T*.6,sy=cy+h.ny*T*.6+10,R=ROOMS[h.room],tx=clamp(cx-h.nx*T*1.2,R.L+12,R.R-12),ty=h.ny>0?R.floor:h.ny<0?R.top+30:clamp(cy+12,R.top+20,R.floor);
- burst(S.pl,cx,cy,'#9fd8ff',14,120);return Object.assign({x:sx,y:sy,vx:(tx-sx)/.45,vy:(ty-sy)/.45,enterT:.45,room:h.room,cd:.5,flash:0,ph:0},o)}
+ burst(S.pl,cx,cy,'#9fd8ff',14,120);sfx('breach');return Object.assign({x:sx,y:sy,vx:(tx-sx)/.45,vy:(ty-sy)/.45,enterT:.45,room:h.room,cd:.5,flash:0,ph:0},o)}
 // взрывоопасные баллоны (кислород для резака сильнее, воздушные слабее) рвутся в огне
 const BOOMK={oxy:1,tank:.55};
 // пожар в пространстве: очаг fx, пламя охватывает отсек по мере силы огня; дым — слой под потолком
@@ -337,6 +337,7 @@ function update(dt){
  for(const c of S.crew){if(c.dead)continue;
   c.sayT-=dt;
   if(c.bot&&!c.uncon&&!c.dragBy&&!(c.stunT>0))bot(c,dt);
+  if(c.bot&&!c.out&&!c.uncon&&!c.climb&&c.ground&&!c.inp.mx&&!c.act&&!c.pris){for(const o of S.crew)if(o!==c&&!o.dead&&!o.out&&o.room===c.room&&Math.abs(o.x-c.x)<11&&Math.abs(o.y-c.y)<10){c.inp.mx=(Math.sign(c.x-o.x)||(c.id>o.id?1:-1))*.55;break}}
   if(!c.bot){c.inp.mx=J.mx;c.inp.my=J.my}
   if(c.uncon){c.inp.mx=c.inp.my=0;c.act=false}
   if(c.dragBy){const b=c.dragBy;if(b.dead||b.uncon||!c.uncon||b.drag!==c){c.dragBy=null;if(b.drag===c)b.drag=null}else{c.x=b.x-b.face*16;c.y=b.y;c.room=b.room;c.out=b.out;c.vx=c.vy=0}}
@@ -535,7 +536,7 @@ function mon(m,dt){
  if(!m.boss&&(m.life<0||m.hp<m.mhp*.3)){if(dd>1800){m.hp=0;return}m.st='leave';vx=-dx/dd*mt.sp*.8;vy=-dy/dd*mt.sp*.8}
  else if(m.t==='crawl'){
   if(m.st==='latch'){const h=m.lh;const[wx,wy]=L2W((h.x+.5)*T+h.nx*24,(h.y+.5)*T+h.ny*24);m.x=wx;m.y=wy;m.vx=sub.vx;m.vy=sub.vy;m.ang=Math.atan2(-h.ny,-h.nx)+sub.p;m.ph+=dt*6;
-   m.lt=(m.lt||0)+dt;if(m.cd<=0){m.cd=.45;dmgTile(h,4.5);m.bite=.2}
+   m.lt=(m.lt||0)+dt;S.attackT=S.t;if(m.cd<=0){m.cd=.45;dmgTile(h,4.5);m.bite=.2}
    if(m.lt>22&&h.hp>0){m.st='go';m.lh=null;m.lt=0;m.cd=3;m.vx=-h.nx*60;m.vy=-h.ny*60;return}
    if(h.hp<=0){m.hp=0;m.gone=1;S.inside.push(swimIn(h,{kind:'crawl',hp:60,mhp:60}));toast('Буравчик пробрался внутрь: '+ROOMS[h.room].n+'!');radio(null,'Буравчик внутри — '+ROOMS[h.room].n+'! Охрана, на зачистку','in'+h.room,10);shout(h.room,'mon');shake=.5}
    if(m.hp<m.mhp*.3){m.st='go';m.life=-1}
@@ -543,7 +544,7 @@ function mon(m,dt){
   if(th&&!tc){let h=th;if(h.room<0||ROOMS[h.room].bal){let bd=90;h=null;for(const q of S.hull){if(q.room<0||ROOMS[q.room].bal||!q.nx&&!q.ny)continue;const dq=hyp(lx-(q.x+.5)*T,ly-(q.y+.5)*T);if(dq<bd){bd=dq;h=q}}}
    if(h){m.st='latch';m.lh=h;m.cd=.8;toast('Что-то вцепилось в корпус: '+ROOMS[h.room].n,'latch'+h.room)}}}
  else if(m.t==='spine'){if(sd<60){vx=vx*.2+m.td*70;vy=vy*.2+Math.sin(m.ph*2)*60;if(m.ph%1.5<dt)m.td=rnd(-1,1)}
-  if(th&&m.cd<=0&&!tc){m.cd=1.2;dmgTile(th,8);m.bite=.3;
+  if(th&&m.cd<=0&&!tc){m.cd=1.2;S.attackT=S.t;dmgTile(th,8);m.bite=.3;
    if(th.hp<=0&&th.room>=0&&!ROOMS[th.room].bal&&Math.random()<.35){m.hp=0;m.gone=1;S.inside.push(swimIn(th,{hp:35,mhp:35}));toast('Тварь проникла в отсек: '+ROOMS[th.room].n);radio(null,'Тварь внутри — '+ROOMS[th.room].n+'! Охрана, на зачистку','in'+th.room,10)}}}
  else if(m.t==='dart'){if(m.st==='go'){if(dd<650){vx=-dy/dd*120;vy=dx/dd*120}if(m.stT<=0&&dd<900){m.st='ch';m.dir=[dx/dd,dy/dd];m.stT=2.5}}
   else if(m.st==='ch'){vx=m.dir[0]*mt.sp;vy=m.dir[1]*mt.sp;k=6;if(th&&!tc){dmgTile(th,30);m.st='bk';m.stT=1.6;m.vx*=-.5;m.vy*=-.5}if(m.stT<=0){m.st='go';m.stT=rnd(2,4)}}

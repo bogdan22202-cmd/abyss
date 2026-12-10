@@ -57,7 +57,7 @@ function applyMed(c,o,k,part){const a=o.aff,sk=skill0(c,'med');if(typeof gain===
   case'morph':a.morph=90;o.hp=Math.min(100,o.hp+5);msg='боль снята';sfx('vial');break;
   case'adr':o.uncon=false;o.ox=Math.max(o.ox,70);o.hp=Math.min(100,o.hp+15);a.blood=Math.max(a.blood,32);msg='пришёл(ла) в себя';sfx('vial');break;
   case'heat':a.cold=0;msg='согрет(а)';sfx('heal');break}
- toast((o===S.P?'Ты':o.name)+': '+msg)}
+ if(c===S.P||o===S.P)toast((o===S.P?'Ты':o.name)+': '+msg)}
 function treatPlan(c){const a=c.aff,bl=bleedSum(c);
  if(c.uncon)return['adr|med',82,'Привожу в чувство '];if(bl>.2)return['band|med',55+bl*12,'Перевязываю '];if(a.blood<55)return['plasma',52,'Переливаю плазму '];
  if(a.pois>35)return['anti',50,'Даю антитоксин '];if(legFrac(c)||armFrac(c))return['splint',42,'Накладываю шину '];if(a.inf>35)return['abx',40,'Даю антибиотик '];

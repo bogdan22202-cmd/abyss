@@ -21,7 +21,7 @@ function newSos(y){const k=y>.6?pick(['infected','infected','survivor','dead']):
 
 /* --- рация: обрывки SOS в рейсе --- */
 function radioRaw(name,col,txt,q,key,cd){if(!S)return;if(!S.rseen)S.rseen={};if(key){if(S.rseen[key]&&S.t-S.rseen[key]<(cd||20))return;S.rseen[key]=S.t}if(!S.radio)S.radio=[];
- S.radio.push({n:name,col,txt:q>0?garble(txt,q):txt,t:S.t,q});if(S.radio.length>5)S.radio.shift();glog(name+': '+txt,'РАЦИЯ');sfx('static',.2)}
+ S.radio.push({n:name,col,txt:q>0?garble(txt,q):txt,t:S.t,q});if(S.radio.length>5)S.radio.shift();glog(name+': '+txt,'РАЦИЯ');sfx('radio')}
 function sosTick(dt){if(!S||S.docked||!RUN||!SAVE)return;const n=SAVE.map.nodes[RUN.dest];if(!sosNode(n))return;
  const prog=clamp((S.sub.x+SCX)/Math.max(1,S.L),0,1);if(prog<.25)return;S.sosT=(S.sosT||8)-dt;if(S.sosT>0)return;S.sosT=rnd(22,34);
  radioRaw('SOS','#ff5a5a',pick(SOSMSG[n.sos.kind]),clamp(1.05-prog,.1,.9),null)}
@@ -51,7 +51,7 @@ function infTick(dt){if(!ST||!ST.dead||!ST.inf)return;const p=ST.p;
   if(same&&Math.abs(p.x-c.x)<420){const d=p.x-c.x;c.face=Math.sign(d)||c.face;if(Math.abs(d)>22){c.vx=Math.sign(d)*58}else{c.vx=0;if(c.cd<=0){c.cd=1.1;c.punch=.25;hurt(S.P,9,{kind:'bite',bleed:.5,pois:6,kx:d});sfx('bite');shake=Math.max(shake,.25);toast('Заражённый кусает!','ibite')}}}
   else{if(Math.abs(c.tx-c.x)<6){if(Math.random()<dt*.4)c.tx=rnd(T*2,ST.w-T*2);c.vx=0}else c.vx=Math.sign(c.tx-c.x)*28;c.face=Math.sign(c.vx)||c.face;
    if(c.f!==p.f&&Math.abs(c.x-ST.lift)<20&&Math.random()<dt*.25)c.f=p.f}
-  c.x=clamp(c.x+c.vx*dt,T+12,ST.w-T-12);c.anim+=Math.abs(c.vx)*dt*.11;if(c.sayT<-5&&Math.random()<dt*.15){c.sayS=pick(['Грр…','Хрр…','…ммм…']);c.sayT=2;sfx('stretch',.15)}}}
+  c.x=clamp(c.x+c.vx*dt,T+12,ST.w-T-12);c.anim+=Math.abs(c.vx)*dt*.11;if(c.sayT<-5&&Math.random()<dt*.15){c.sayS=pick(['Грр…','Хрр…','…ммм…']);c.sayT=2;sfx('groan',Math.abs(c.x-ST.p.x)<300?1:.4)}}}
 
 // бой на станции: оружие из руки игрока
 function stAttack(){const p=ST.p,P=S.P;if(!ST.dead||!ST.inf||(P.cd||0)>0)return;const it=held(P),k=it&&it.k;let rng=40,dmg=8,cd=.5,n=1,spr=0;

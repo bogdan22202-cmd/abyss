@@ -89,8 +89,8 @@ const ROLES={
 };
 const DN={locker:'Шкаф',charger:'Зарядная станция',fridge:'Холодильник',o2fill:'Заправщик O₂',airlock:'Пульт шлюза',loader:'Заряжатель орудий',turret:'Пульт орудий',nav:'Навигация и сонар',engine:'Двигатель',bat:'Аккумулятор',reactor:'Реактор',o2:'Генератор O₂',pump:'Трюмные насосы',med:'Медшкаф',balA:'Насос балласта (корма)',balB:'Насос балласта (нос)',cargo:'Грузовой ящик',fab:'Фабрикатор',magazine:'Боекомплект',firectl:'Пульт управления огнём',bilge:'Сточная цистерна',box:'Электрощит'};
 const REC=[['mask',1,20],['jug',1,20],['band',3,15],['suture',2,25],['plasma',1,40],['abx',2,30],['heat',2,15],['splint',2,20],['gel',2,25],['anti',2,30],['morph',2,30],['adr',1,40],['wire',2,20],['fuel',1,30],['spear',6,25],['ammo',1,45],['med',1,40],['tank',1,35],['ext',1,40],['rod',1,100]];
-const SLOTS=[['cap','cap',4],['eng','eng',6],['mech','mech',5],['med','med',9],['eng2','eng',5],['mech2','mech',13],['med2','med',9],['g0','gun',3,0],['g1','gun',17,1],['g2','gun',4,2],['g3','gun',1,3],['sec','sec',18]];
-const DEFN=['Орлов','Вера','Тимур','Лиза','Глеб','Роман','Майя','Гордей','Савва','Ника','Захар','Мирон'];
+const SLOTS=[['cap','cap',4],['eng','eng',6],['mech','mech',5],['med','med',9],['eng2','eng',5],['mech2','mech',13],['med2','med',9],['g0','gun',3,0],['g1','gun',17,1],['g2','gun',4,2],['g3','gun',1,3],['sec','sec',18],['sec2','sec',21]];
+const DEFN=['Орлов','Вера','Тимур','Лиза','Глеб','Роман','Майя','Гордей','Савва','Ника','Захар','Мирон','Борис'];
 const DIFFV={easy:{m:.7,d:.65,n:'Лёгкая'},norm:{m:1,d:1,n:'Нормальная'},hard:{m:1.3,d:1.3,n:'Тяжёлая'}};
 const DF=()=>DIFFV[(typeof SAVE!=='undefined'&&SAVE&&SAVE.diff)||'norm'];
 const LOCKS={cap:['card_cap','card_sec'],gun:['card_cap','card_sec','card_gun'],sec:['card_cap','card_sec'],pris:['card_cap']};const LOCKN={cap:'капитана или охраны',gun:'стрелка, охраны или капитана',sec:'охраны или капитана',pris:'капитана (заблокировано изнутри — или прорежь резаком)'};
