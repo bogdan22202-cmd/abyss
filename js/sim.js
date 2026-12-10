@@ -290,12 +290,14 @@ function update(dt){
   tgt/=wsum;let slow=1;
   // мины: известные после пинга (или видимые рядом) обходим сверху или снизу, у большой сбавляем ход
   {let bm=null,bd=1e9;for(const m of S.mines||[]){if(m.dead)continue;const dx=m.x-cx;if(dx<-HB.hx-60||dx>HB.hx+1300)continue;if(!m.known&&hyp(dx,m.y-cy)>450)continue;const M=MINE[m.s||2],clr=HB.hy+M.r+(M.prox||0)+150;if(Math.abs(m.y-cy)>clr*1.3)continue;if(m.s===3&&dx<HB.hx+600&&Math.abs(m.y-cy)<clr)slow=Math.min(slow,.55);if(dx<bd){bd=dx;bm=[m,clr]}}
-   if(bm){const[m,clr]=bm,up=m.y-tAt(S.ter.C,m.x),dn=tAt(S.ter.F,m.x)-m.y,need=clr+HB.hy*.6;let sd=m.y>cy?-1:1;if(sd<0&&up<need&&dn>up)sd=1;else if(sd>0&&dn<need&&up>dn)sd=-1;tgt=m.y+sd*clr;if(!m.avoid){m.avoid=1;toast('Автопилот: мина по курсу — обхожу '+(sd<0?'сверху':'снизу'))}}}
+   if(bm){const[m,clr]=bm,up=m.y-tAt(S.ter.C,m.x),dn=tAt(S.ter.F,m.x)-m.y,need=clr+HB.hy*.6;let sd=m.y>cy?-1:1;if(sd<0&&up<need&&dn>up)sd=1;else if(sd>0&&dn<need&&up>dn)sd=-1;tgt=m.y+sd*clr;if(!m.avoid){m.avoid=1;capSay((m.s===3?'Большая мина по курсу! Сбавляю ход, обходим ':'Мина по курсу — обходим ')+(sd<0?'сверху.':'снизу.'),'mineav'+Math.round(m.x),30)}}}
   // вертикальное течение: балласт заранее работает против сноса
   let cvy=0;if(typeof curAt==='function'){const c0=curAt(cx)[1],c1=curAt(cx+HB.hx+500)[1];cvy=Math.abs(c1)>Math.abs(c0)?c1:c0}
   sub.dvy=clamp((tgt-cy)/90-sub.vy/120-cvy/150*.8,-1,1);sub.thr=(gmin<600?.5:gmin<780?.75:.95)*slow;
   // аномалия: проходим зону на полном ходу, если позволяет проход
-  if(S.anomIn&&gmin>=600&&slow===1)sub.thr=1}
+  if(S.anomIn&&gmin>=600&&slow===1)sub.thr=1;
+  if(S.anomIn&&!sub.anomWas)capSay('Входим в аномалию: приборы будут сбоить. Идём полным ходом, держитесь.','anomr',60);if(!S.anomIn&&sub.anomWas)capSay('Вышли из аномалии, приборы в норме.','anomr2',60);sub.anomWas=S.anomIn;
+  {const[chx]=typeof curAt==='function'?curAt(cx):[0];if(cvy>60)capSay('Течение тянет ко дну — продуваю балласт.','curd',45);else if(cvy<-60)capSay('Течение несёт к потолку — принимаю балласт.','curu',45);else if(chx<-60)capSay('Встречное течение — даю полный ход.','curh',45)}}
  if(sub.hold&&!sub.auto){if(sub.holdY===undefined)sub.holdY=sub.y;if(!S.helm||!(typeof jo!=='undefined'&&jo.id!==null&&Math.abs(jo.my)>.08))sub.dvy=clamp((sub.holdY-sub.y)/90-sub.vy/110,-1,1)}
  {let w='';const dir=sub.vx>=0?1:-1;for(const la of[150,350,650]){const x=cx+dir*(HB.hx+la)*.9;const top=cy-HB.hy-34-tAt(S.ter.C,x),bot=tAt(S.ter.F,x)-(cy+HB.hy);if(top<50&&!w)w='⚠ СКАЛА СВЕРХУ ВПЕРЕДИ — опустись';if(bot<50&&!w)w='⚠ СКАЛА СНИЗУ ВПЕРЕДИ — поднимись'}sub.warn=Math.abs(sub.vx)>8?w:''}
  const E=D.engine,ef=eff(E)*(.35+.65*E.cond/100);
@@ -679,7 +681,7 @@ function clawIn(m,dt){const R=ROOMS[m.room],H=m.host;m.cd-=dt;m.ph+=dt;m.flash=M
 function clawYank(m,c){const h=m.h,H=m.host;clawFree(m);m.cd=2;c.out=true;c.climb=false;c.x=(h.x+.5)*T+h.nx*T*1.6;c.y=(h.y+.5)*T+h.ny*T*1.6+20;c.vx=h.nx*120;c.vy=h.ny*120;
  const nm=c.bot?c.name:'тебя';
  if(!c.dead&&H&&H.hp>H.mhp*.5&&Math.random()<.55){c.hp=0;c.eaten=1;H.hp=Math.min(H.mhp,H.hp+60);toast('Взломщик утащил '+nm+' за борт и сожрал…');radio(null,'Его… утащило в окно. Его больше нет','eat'+c.id,5)}
- else{toast(c.bot?c.name+' вытащен(а) за борт!':'Тебя вытащило за борт! Скорее к шлюзу!','yank'+c.id);radio(null,(c.bot?c.name:'Человека')+' вытащило за борт через окно!','yank'+c.id,5)}}
+ else{toast(c.bot?c.name+' вытащен(а) за борт!':'Тебя вытащило за борт! Скорее к шлюзу!','yank'+c.id);radio(null,'Клешня вытащила за борт через окно: '+(c.bot?c.name:'человека')+'!','yank'+c.id,5)}}
 // рыба/тварь в затопленном отсеке: плавает в воде, кусает тех, кто в воде; без воды бьётся и дохнет
 function fishIn(m,dt){const R=ROOMS[m.room],mt=MT[m.t];m.cd-=dt;m.ph+=dt;m.flash=Math.max(0,m.flash-dt*3);const surf=surfAt(m.room,m.x),deep=R.floor-surf;
  if(deep<14){m.vy=Math.min(m.vy+600*dt,400);m.x+=m.vx*dt;m.y=Math.min(R.floor-4,m.y+m.vy*dt);m.vx*=.9;m.hp-=12*dt;if(Math.random()<dt*4){m.vy=-rnd(80,160);m.vx=rnd(-60,60)}m.ang=Math.sin(m.ph*12)*.6;return}
@@ -687,19 +689,50 @@ function fishIn(m,dt){const R=ROOMS[m.room],mt=MT[m.t];m.cd-=dt;m.ph+=dt;m.flash
  let tx,ty;if(t){tx=t.x;ty=t.y-20}else{if(!m.wx||Math.abs(m.wx-m.x)<10){m.wx=rnd(R.L+14,R.R-14);m.wy=rnd(surf+10,R.floor-8)}tx=m.wx;ty=m.wy}
  const dx=tx-m.x,dy=ty-m.y,d=hyp(dx,dy)||1,sp=mt.sp*.45;m.vx+=(dx/d*sp-m.vx)*Math.min(1,3*dt);m.vy+=(dy/d*sp-m.vy)*Math.min(1,3*dt);m.x=clamp(m.x+m.vx*dt,R.L+8,R.R-8);m.y=clamp(m.y+m.vy*dt,surf+6,R.floor-6);m.ang=Math.atan2(m.vy,m.vx);
  if(t&&bd<22&&m.cd<=0){m.cd=m.t==='mite'?.7:1;m.bite=.3;hurt(t,m.t==='mite'?4:10,{kind:'bite',bleed:.5,pois:m.t==='spine'?12:0,kx:t.x-m.x});sfx('bite');if(t===S.P)toast('Тебя кусают в воде!','fbite')}m.bite=Math.max(0,(m.bite||0)-dt)}
+// Буравчик внутри: засада у шкафа на одиночку, бегство раненым через пробоину (или в дальний отсек — отлежаться)
+function crawlHideX(r,x){let best=null,bd=1e9;for(const d of S.dev)if(d.r===r&&d.px!==undefined&&!['pump','balA','balB'].includes(d.k)){const q=Math.abs(d.px-x);if(q<bd){bd=q;best=d.px+(d.px<ROOMS[r].cx?14:-14)}}return best===null?(x<ROOMS[r].cx?ROOMS[r].L+16:ROOMS[r].R-16):clamp(best,ROOMS[r].L+14,ROOMS[r].R-14)}
+function crawlMind(m,dt){
+ if(m.ambT===undefined){m.ambT=Math.random()<.55?S.t+rnd(25,45):0;m.noAmb=0}
+ const crewIn=S.crew.filter(c=>!c.dead&&!c.out&&c.room===m.room);
+ if(m.flash>.5&&m.hid){m.hid=0;m.noAmb=S.t+10}
+ // ранен — удирает
+ if(!m.fl&&m.hp<m.mhp*.35){m.fl=1;m.hid=0;m.esc=null;toast('Буравчик ранен и удирает!','crfl');radio(null,'Буравчик ранен, удирает — не упустите!','crfl',15)}
+ if(m.fl){
+  if(m.hp>=m.mhp*.6&&!m.esc){m.fl=0;m.hid=0;return null}
+  if(m.esc===null||m.esc===undefined||m.esc.hp>0){let best=null,bl=1e9;for(const h of S.hull){if(h.hp>0||h.room<0||ROOMS[h.room].bal)continue;const p=h.room===m.room?[]:bfs(m.room,h.room);if(!p)continue;if(p.length<bl){bl=p.length;best=h}}m.esc=best||false}
+  if(m.esc){const h=m.esc,hx=(h.x+.5)*T,hy=(h.y+.5)*T;
+   if(m.room===h.room&&Math.abs(m.x-hx)<26){m.rm=1;const[wx,wy]=L2W(hx+h.nx*30,hy+h.ny*30);spawnMon('crawl',wx,wy);const o=S.mons[S.mons.length-1];o.hp=m.hp;o.st='leave';o.life=20;o.vx=h.nx*120;o.vy=h.ny*120;
+    burst(S.pl,hx,hy,'#c86bff',10,90);toast('Буравчик удрал через пробоину в «'+ROOMS[h.room].n+'»','crout');return'done'}
+   return{fake:1,room:h.room,x:clamp(hx,ROOMS[h.room].L+12,ROOMS[h.room].R-12),y:ROOMS[h.room].floor}}
+  // пробоин нет — уходит подальше от людей и отлёживается за шкафом
+  if(!m.lair||S.t>m.lairT){let best=m.room,bs=-1;ROOMS.forEach((R,i)=>{if(R.bal)return;const p=i===m.room?[]:bfs(m.room,i);if(!p)return;let near=1e9;for(const c of S.crew)if(!c.dead&&!c.out){const q=c.room===i?[]:bfs(c.room,i);if(q)near=Math.min(near,q.length)}const sc=Math.min(near,6)*3-p.length;if(sc>bs){bs=sc;best=i}});m.lair=best;m.lairT=S.t+8;m.esc=null}
+  if(m.room===m.lair){const hx=crawlHideX(m.room,m.x);if(Math.abs(m.x-hx)<10){m.hid=1;m.hp=Math.min(m.mhp*.6,m.hp+2*dt)}return{fake:1,room:m.room,x:hx,y:ROOMS[m.room].floor}}
+  m.hid=0;return{fake:1,room:m.lair,x:ROOMS[m.lair].cx,y:ROOMS[m.lair].floor}}
+ // засада: в отсеке много людей или кто-то с оружием — прячется; одиночка без оружия рядом — бросок
+ const lone=crewIn.length===1&&!armed(crewIn[0])?crewIn[0]:null;
+ if(m.hid&&lone&&Math.abs(lone.x-m.x)<160&&Math.abs(lone.y-m.y)<60){m.hid=0;m.noAmb=S.t+12;m.lunge=.5;m.vx=clamp((lone.x-m.x)*2.3,-420,420);if(!(surfAt(m.room,m.x)<m.y-6))m.vy=-220;m.cd=0;sfx('screech');
+  if(lone===S.P){toast('Из-за укрытия выскочил Буравчик!','crjump');shake=Math.max(shake,.3)}else{say(lone,pick(['А-а! Откуда он?!','Он прятался!','Помогите!']));radio(lone,'Буравчик прятался в «'+ROOMS[m.room].n+'» и прыгнул на меня! Помогите!','cramb'+m.room,20)}return null}
+ if(m.lunge>0)return null;
+ if(m.hid&&lone){if(!m.hw)m.hw=S.t+rnd(6,10);if(S.t<m.hw)return{fake:1,room:m.room,x:m.x,y:m.y}}else m.hw=0;
+ const crowd=crewIn.length>=2||crewIn.some(c=>armed(c)),wait=S.t<m.ambT&&!crewIn.length;
+ if(S.t>m.noAmb&&(wait||crowd&&!crewIn.some(c=>hyp(c.x-m.x,c.y-m.y)<50))){const hx=crawlHideX(m.room,m.x);m.hid=Math.abs(m.x-hx)<10?1:0;return{fake:1,room:m.room,x:hx,y:ROOMS[m.room].floor}}
+ m.hid=0;return null}
 function monIn(m,dt){if(m.enterT>0){m.enterT-=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;if(m.enterT<=0){m.vx=0;m.vy=0}return}if(m.kind==='fish')return fishIn(m,dt);if(m.kind==='claw')return clawIn(m,dt);if(solidIn(Math.floor(m.x/T),Math.floor((m.y-8)/T))){const R=ROOMS[m.room];if(R){m.x=clamp(m.x,R.L+14,R.R-14);m.y=R.floor;if(solidIn(Math.floor(m.x/T),Math.floor((m.y-8)/T)))m.x=R.cx}}
  m.cd-=dt;m.ph+=dt;m.flash=Math.max(0,m.flash-dt*3);m.zapfx=Math.max(0,(m.zapfx||0)-dt);
  if(m.stun>0){m.stun-=dt;m.vx*=.85;const sw=surfAt(m.room,m.x)<m.y-6;if(!sw)m.vy=Math.min(m.vy+700*dt,500);else m.vy*=.9;mv(m,dt,solidIn,8,14);if(m.hp<=0){burst(S.pl,m.x,m.y,'#c86bff',20,120);toast('Тварь убита')}return}const big=m.kind==='crawl',sp=big?100:m.kind==='zom'?62:90;
  const sw=surfAt(m.room,m.x)<m.y-6;let t=null,bd=1e9,tr=null;
- for(const c of S.crew)if(!c.dead&&!c.out){let d;if(c.room===m.room)d=hyp(c.x-m.x,c.y-m.y);else{const p=bfs(m.room,c.room);if(!p)continue;d=300+p.length*250}if(d<bd){bd=d;t=c}}
+ if(big){const r=crawlMind(m,dt);if(r==='done')return;if(r)t=r}
+ if(!t)for(const c of S.crew)if(!c.dead&&!c.out){let d;if(c.room===m.room)d=hyp(c.x-m.x,c.y-m.y);else{const p=bfs(m.room,c.room);if(!p)continue;d=300+p.length*250}if(d<bd){bd=d;t=c}}
  let gx=null,climb=false;
  if(t&&t.room!==m.room){const p=bfs(m.room,t.room),e=p[0].d,nx=p[0].to;
-  if(e.v){const dx=(e.x+.5)*T;gx=dx;if(!e.open&&Math.abs(m.x-dx)<22){gx=null;m.vx*=.8;if(m.cd<=0){m.cd=.35;e.hp=Math.max(0,e.hp-(big?9:6));m.bite=.25;burst(S.pl,dx+(m.x<dx?-10:10),m.y-10,'#ffd36b',5,90);if(!VIS||!VIS[m.room])toast('Что-то ломится в дверь: '+ROOMS[m.room].n,'dbang'+e.i);if(e.hp<=0){e.broken=true;e.open=true;toast('Тварь выломала дверь!');shake=.3}}}}
+  if(e.v){const dx=(e.x+.5)*T;gx=dx+(e.open?Math.sign(ROOMS[nx].cx-ROOMS[m.room].cx)*30:0);if(!e.open&&Math.abs(m.x-dx)<22){gx=null;m.vx*=.8;if(m.cd<=0){m.cd=.35;e.hp=Math.max(0,e.hp-(big?9:6));m.bite=.25;burst(S.pl,dx+(m.x<dx?-10:10),m.y-10,'#ffd36b',5,90);if(!VIS||!VIS[m.room])toast('Что-то ломится в дверь: '+ROOMS[m.room].n,'dbang'+e.i);if(e.hp<=0){e.broken=true;e.open=true;toast('Тварь выломала дверь!');shake=.3}}}}
   else{const down=ROOMS[nx].y0>ROOMS[m.room].y0,hx=(e.x+.5)*T;gx=hx;if(Math.abs(m.x-hx)<14){if(e.open){climb=true;m.vy=down?110:-110;m.vx=(hx-m.x)*4}else if(m.cd<=0&&(down?m.y>ROOMS[m.room].floor-6:true)){m.cd=.35;e.hp=Math.max(0,e.hp-(big?9:6));if(e.hp<=0){e.broken=true;e.open=true;toast('Тварь выломала люк!')}}
     else if(!down&&!e.open){m.vy=Math.min(m.vy,-60)}}}}
+ else if(t&&t.fake){gx=Math.abs(t.x-m.x)>6?t.x:null;if(gx===null)m.vx*=.7}
  else if(t){gx=t.x;const dy=t.y-10-m.y;if(sw)m.vy+=(clamp(dy,-1,1)*100-m.vy)*4*dt;
   if(Math.abs(t.x-m.x)<(big?30:26)&&Math.abs(t.y-m.y)<40&&m.cd<=0){m.cd=big?.8:.9;sfx('bite');hurt(t,big?14:10,m.kind==='zom'?{kind:'bite',bleed:.4,zom:18,kx:t.x-m.x,sever:.04,lv:1}:{kind:'bite',bleed:.6,pois:big?12:18,kx:t.x-m.x,sever:big?.03:0,lv:1});m.bite=.3;burst(S.pl,t.x,t.y-20,'#c33',6,60);if(t===S.P){toast('Тебя кусают!','bite');shake=Math.max(shake,.25)}else say(t,'Ай! Помогите!')}}
  else{let dv=null,dd=1e9;for(const d of S.dev)if(d.r===m.room&&d.cond>0&&d.tool){const q=Math.abs(d.px-m.x);if(q<dd){dd=q;dv=d}}if(dv){gx=dv.px;if(dd<24&&m.cd<=0){m.cd=.6;dv.cond=Math.max(0,dv.cond-6);m.bite=.3;spark({out:false},dv.px,dv.py-20,'#ffd36b')}}}
+ if(m.lunge>0){m.lunge-=dt;gx=null}
  if(gx!==null&&!climb){const dx=gx-m.x;m.vx+=((Math.abs(dx)>4?Math.sign(dx):0)*(sw?120:sp)-m.vx)*4*dt}
  m.bite=Math.max(0,(m.bite||0)-dt);
  if(!sw&&!climb)m.vy=Math.min(m.vy+700*dt,500);
@@ -744,7 +777,7 @@ function monEvent(){const L=Math.max(0,Math.round(((RUN?RUN.dg:1)-1)*4)),r=Math.
  else if(r<.82){for(let k=0;k<2+(L>1?1:0);k++)spawnAt('jelly',side+rnd(-.5,.5),rnd(700,1000));toast('Сонар: скопление разрядниц по курсу — береги щиты');sfx('tension')}
  else if(Math.random()<.45){spawnAt('pry',side+rnd(-.5,.5),1300);toast('Сонар: крупная цель кружит, ищет окна…');sfx('big')}
  else{spawnAt('levi',side+rnd(-.4,.4),1600);toast('Сонар: огромная цель идёт на перехват!');sfx('big');shout(4,'leviathan')}}
-function attractPing(){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;let n=0;for(const m of S.mines||[])if(!m.dead&&hyp(m.x-cx,m.y-cy)<2600*(1+.3*UP('sonar')))m.known=1;for(const m of S.mons){if(hyp(m.x-cx,m.y-cy)<5200){m.life=Math.max(m.life,40);if(m.st==='leave'&&m.hp>m.mhp*.3)m.st='go';n++}}
+function attractPing(){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;let n=0;{let nw=0,big=0;for(const m of S.mines||[])if(!m.dead&&hyp(m.x-cx,m.y-cy)<2600*(1+.3*UP('sonar'))){if(!m.known){nw++;if(m.s===3)big++}m.known=1;m.kt=S.t}if(nw)capSay('Сонар: '+nw+' '+(nw===1?'мина':nw<5?'мины':'мин')+' рядом'+(big?', среди них большая':'')+'. Отметил на экране.','minep',10,'')}for(const m of S.mons){if(hyp(m.x-cx,m.y-cy)<5200){m.life=Math.max(m.life,40);if(m.st==='leave'&&m.hp>m.mhp*.3)m.st='go';n++}}
  if(Math.random()<.12&&cx>800){const t=pick(['spine','dart','crawl']);for(let k=0;k<2;k++)spawnAt(t,rnd(0,6.28),rnd(1300,1600));toast('Пинг привлёк внимание…','pinga')}}
 
 /* ===== замена проводов ===== */

@@ -320,7 +320,7 @@ function drawSonar(cc){const c=cc||$('son');if(!c)return;const g=c.getContext('2
  for(const q of S.sonP){const age=S.t-q.t,life=q.k==='rock'?5:3.2;if(age>life)continue;const al=(1-age/life)*(q.k==='rock'?.85:1),px=R+(q.x-cx)*sc,py=R+(q.y-cy)*sc;
   if(q.k==='rock'){g.fillStyle=`rgba(110,255,176,${al*.9})`;g.fillRect(px-1.6,py-1.6,3.2,3.2)}
   else sonBlip(g,q,px,py,sc,al)}
- anomSonar(g,R,cx,cy,sc);
+ mineSonar(g,R,cx,cy,sc,1.4);anomSonar(g,R,cx,cy,sc);
  if(pa<1.4){g.strokeStyle=`rgba(110,255,176,${1-pa/1.4})`;g.lineWidth=3;g.beginPath();g.arc(R,R,pa/1.4*R,0,7);g.stroke()}
  const a=S.sonA||0;const gr=g.createConicGradient?g.createConicGradient(a-.6,R,R):null;if(gr){gr.addColorStop(0,'rgba(110,255,176,0)');gr.addColorStop(.095,'rgba(110,255,176,.22)');gr.addColorStop(.096,'rgba(110,255,176,0)');g.fillStyle=gr;g.beginPath();g.arc(R,R,R,0,7);g.fill()}
  g.strokeStyle='rgba(110,255,176,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R);g.lineTo(R+Math.cos(a)*R,R+Math.sin(a)*R);g.stroke();
@@ -348,7 +348,7 @@ function handSonar(){const c=$('hsn'),p=S&&S.P;const on=p&&state==='play'&&!p.de
  g.strokeStyle='rgba(110,255,176,.15)';g.lineWidth=1;for(let k=1;k<=3;k++){g.beginPath();g.arc(R,R,R*k/3,0,7);g.stroke()}
  for(const q of S.hsP){const age=S.t-q.t,life=q.k==='rock'||q.k==='sub'?3.5:2.4;if(age>life)continue;const al=1-age/life,px=R+(q.x-ox)*sc,py=R+(q.y-oy)*sc;
   if(q.k==='rock'){g.fillStyle=`rgba(110,255,176,${al*.85})`;g.fillRect(px-1.8,py-1.8,3.6,3.6)}else if(q.k==='sub'){g.fillStyle=`rgba(190,230,255,${al})`;g.fillRect(px-2,py-2,4,4)}else sonBlip(g,q,px,py,sc,al)}
- anomSonar(g,R,ox,oy,sc);
+ for(const m of S.mines||[])if(!m.dead&&hyp(m.x-ox,m.y-oy)<HSR){m.kt=S.t;m.known=1}mineSonar(g,R,ox,oy,sc,1.2);anomSonar(g,R,ox,oy,sc);
  const pa=S.t-(S.hsPing||-9);if(pa<1){g.strokeStyle=`rgba(110,255,176,${1-pa})`;g.lineWidth=3;g.beginPath();g.arc(R,R,pa*R,0,7);g.stroke()}
  const a=S.hsA;g.strokeStyle='rgba(110,255,176,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R);g.lineTo(R+Math.cos(a)*R,R+Math.sin(a)*R);g.stroke();
  {const[sx,sy]=[S.sub.x+SCX,S.sub.y+SCY],dx=sx-ox,dy=sy-oy,d=hyp(dx,dy);if(d*sc>R-10){const q=(R-12)/(d*sc);g.fillStyle='#bfe6ff';g.beginPath();g.arc(R+dx*sc*q,R+dy*sc*q,5,0,7);g.fill();g.font='700 14px Inter';g.textAlign='center';g.fillText('лодка '+Math.round(d/16)+'м',R+dx*sc*q,R+dy*sc*q-9)}}

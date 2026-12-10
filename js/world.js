@@ -76,7 +76,7 @@ function worldTick(dt){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;routeEvents(dt,
  for(const s of S.samples){if(s.got)continue;for(const c of S.crew)if(c.out&&!c.dead){const[wx,wy]=L2W(c.x,c.y-20);if(hyp(wx-s.x,wy-s.y)<60&&give(c,mk('sample'))){s.got=true;toast((c.bot?c.name:'Ты')+': образец кристалла собран');invDirty=1;break}}}
  const bk=biomeKeyAt(cx);if(bk==='ice')for(const c of S.crew)if(c.out&&!c.dead)c.aff.cold=Math.min(100,c.aff.cold+2.5*dt);
  if(bk==='abyss'){S.presT-=dt;if(S.presT<=0){S.presT=rnd(18,30);if(UP('hull')<2){const h=pick(S.hull);dmgTile(h,7);toast('Давление глубины давит на корпус','press')}}}}
-function worldMarkers(){const L=[];for(const w of S.wrecks||[])if(!w.taken)L.push({x:w.x,y:w.y,c:w.sos?'#ff5a5a':w.quest?'#ff8a3a':'#e0a940',lab:w.sos?'SOS':w.quest?'чёрный ящик':'обломки'});if(S.pod&&!S.pod.got)L.push({x:S.pod.x,y:S.pod.y,c:'#ff4060',lab:'SOS'});for(const q of S.crates||[])if(!q.got)L.push({x:q.x,y:q.y,c:'#6ab0ff',lab:'груз'});for(const s of S.samples||[])if(!s.got)L.push({x:s.x,y:s.y,c:'#9ae0ff',lab:'образец'});if(S.t-S.sub.ping<6)for(const m of S.mines||[])if(!m.dead)L.push({x:m.x,y:m.y,c:'#ff3030',lab:''});return L}
+function worldMarkers(){const L=[];for(const w of S.wrecks||[])if(!w.taken)L.push({x:w.x,y:w.y,c:w.sos?'#ff5a5a':w.quest?'#ff8a3a':'#e0a940',lab:w.sos?'SOS':w.quest?'чёрный ящик':'обломки'});if(S.pod&&!S.pod.got)L.push({x:S.pod.x,y:S.pod.y,c:'#ff4060',lab:'SOS'});for(const q of S.crates||[])if(!q.got)L.push({x:q.x,y:q.y,c:'#6ab0ff',lab:'груз'});for(const s of S.samples||[])if(!s.got)L.push({x:s.x,y:s.y,c:'#9ae0ff',lab:'образец'});return L}
 function drawWorldFeat(t){
  for(const m of S.mines||[]){if(m.dead)continue;const M=MINE[m.s||2],R=M.r;X.strokeStyle='#3a3a30';X.lineWidth=1+m.s*.4;X.beginPath();X.moveTo(m.x,m.y+R);X.lineTo(m.x+Math.sin(m.ph)*4,m.fy);X.stroke();
   X.save();X.translate(m.x,m.y+Math.sin(m.ph*.7)*2);X.fillStyle=lg(-R,-R,R,R,'#6a6a58','#24241c');X.beginPath();X.arc(0,0,R,0,7);X.fill();X.strokeStyle='#0b1215';X.lineWidth=1.5;X.stroke();
@@ -207,3 +207,11 @@ function anomSonar(g,R,cx,cy,sc){const an=anomNear(cx);if(an<=0)return;const t=S
   g.strokeStyle=`rgba(200,140,255,${al*.6})`;g.lineWidth=1;g.beginPath();g.arc(px,py,10+((t*20+i*9)%20),0,7);g.stroke()}}
  if(S.anomIn&&Math.random()<.3){g.fillStyle='rgba(200,150,255,.18)';const y=Math.random()*R*2;g.fillRect(0,y,R*2,3+Math.random()*8)}
  if(an>.6){g.fillStyle=`rgba(220,180,255,${.6+.3*Math.sin(t*6)})`;g.font='700 18px Inter';g.textAlign='center';g.fillText('ПОМЕХИ',R,R*1.75)}}
+// мины на сонаре: мина — твёрдый предмет, пинг её находит; отметка остаётся, пока мина цела, и тускнеет после пинга
+function mineSonar(g,R,ox,oy,sc,fs){for(const m of S.mines||[]){if(m.dead||!m.known)continue;const px=R+(m.x-ox)*sc,py=R+(m.y-oy)*sc;if(hyp(px-R,py-R)>R-4)continue;
+ const M=MINE[m.s||2],al=.45+.55*Math.max(0,1-(S.t-(m.kt||0))/6),rr=Math.max(3.5,(2+m.s*1.6)*fs),bl=m.s===3&&Math.sin(S.t*6)>0;
+ g.strokeStyle=`rgba(255,${bl?150:225},${bl?60:90},${al})`;g.fillStyle=`rgba(255,${bl?150:225},${bl?60:90},${al*.8})`;g.lineWidth=1.5;
+ g.beginPath();g.arc(px,py,rr,0,7);g.fill();for(let k=0;k<8;k++){const a=k*Math.PI/4;g.beginPath();g.moveTo(px+Math.cos(a)*rr,py+Math.sin(a)*rr);g.lineTo(px+Math.cos(a)*(rr+3*fs),py+Math.sin(a)*(rr+3*fs));g.stroke()}
+ if(M.prox){g.setLineDash([4,4]);g.beginPath();g.arc(px,py,Math.max(rr+6,(M.prox+M.r)*sc),0,7);g.stroke();g.setLineDash([])}
+ if(m.s===3){g.font=`700 ${Math.round(13*fs)}px Inter`;g.textAlign='center';g.fillText('МИНА',px,py-rr-6*fs)}}}
+
