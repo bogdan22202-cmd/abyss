@@ -172,3 +172,38 @@ function routeEvents(dt,cx,cy){if(S.revT===undefined){S.revT=rnd(110,180);S.crat
   if(who){q.got=true;let n=0;for(const it of q.loot){if(who!=='sub'&&give(who,it)){n++;continue}const fr=S.dev.find(d=>d.k==='fridge'),L0=S.dev.find(d=>d.k==='locker'&&d.r===0)||S.D.lockerA;const dst=FOOD[it.k]||DRINK[it.k]?fr:L0;if(dst&&dst.cont.items.length<dst.cont.n&&(!dst.cont.acc||dst.cont.acc.includes(it.k)))dst.cont.items.push(it);else{const R=ROOMS[0];S.items.push({it,x:R.cx+rnd(-20,20),y:R.floor-6,vx:0,vy:0})}n++}
    toast('Груз подобран: '+q.loot.map(it=>IT[it.k].s+(it.n>1?' ×'+it.n:'')).join(', ')+(who==='sub'?' — еда и вода в холодильнике, остальное в шлюзе':''));sfx('pup');invDirty=1}}
  S.crates=S.crates.filter(q=>!q.got||S.t<0)}
+
+/* ===== вода вокруг: муть, взвесь, снос течением; аномалия видна по взвеси и на сонаре ===== */
+// течение в точке x: скорость сноса взвеси (у краёв зоны плавно затухает)
+function curAt(x){let vx=0,vy=0;for(const c of S.currents||[]){const f=clamp(Math.min(x-c.x0+300,c.x1+300-x)/300,0,1);if(f<=0)continue;const pw=(c.pw||1)*f;if(c.kind==='v')vy+=c.dir*150*pw;else vx+=c.dir*190*pw}return[vx,vy]}
+// близость аномалии: 1 внутри, плавно растёт за ~900 до неё
+function anomNear(x){let k=0;for(const a of S.anoms||[]){const d=x<a.x0?a.x0-x:x>a.x1?x-a.x1:0;k=Math.max(k,clamp(1-d/900,0,1)*(a.pw||1))}return Math.min(1,k)}
+const WSN=[0,1,2].map(L=>Array.from({length:[110,60,55][L]},()=>({x:Math.random(),y:Math.random(),s:rnd(.6,1.2),ph:rnd(0,6)})));
+let WDR=[[0,0],[0,0],[0,0]],WT=0,MURK=null;
+function murkTex(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+ for(let i=0;i<70;i++){const x=Math.random()*512,y=Math.random()*512,r=rnd(40,130),a=rnd(.05,.16);for(const ox of[-512,0,512])for(const oy of[-512,0,512]){const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r);gr.addColorStop(0,`rgba(150,215,225,${a})`);gr.addColorStop(1,'rgba(150,215,225,0)');g.fillStyle=gr;g.fillRect(x+ox-r,y+oy-r,r*2,r*2)}}
+ return c}
+// дальняя часть: медленная муть и мелкая взвесь (экранные координаты, до мира)
+function waterBack(t,Z){if(!MURK)MURK=murkTex();const dt=Math.min(.1,Math.max(0,t-(WT||t)));WT=t;
+ const[cvx,cvy]=curAt(cam.x),an=anomNear(cam.x);
+ for(let L=0;L<3;L++){const k=[.35,.6,1][L];WDR[L][0]+=(cvx*k+Math.sin(t*.13+L)*3)*dt;WDR[L][1]+=(cvy*k+[5,8,11][L])*dt}
+ X.save();X.globalAlpha=.55;for(const[f,a]of[[.15,1],[.32,.7]]){const p=X.createPattern(MURK,'repeat'),ox=-(cam.x*f*Z)+WDR[0][0]*f*2+Math.sin(t*.07)*40*a,oy=-(cam.y*f*Z)+WDR[0][1]*f*2;X.globalAlpha=.5*a;X.save();X.translate(((ox%512)+512)%512-512,((oy%512)+512)%512-512);X.fillStyle=p;X.fillRect(0,0,W+1024,H+1024);X.restore()}X.restore();
+ const vio=an>0?`rgba(200,140,255,`:`rgba(180,230,235,`;
+ for(let L=0;L<2;L++){const ps=[.25,.45][L],al=[.22,.32][L];X.fillStyle=vio+al+')';
+  for(const s of WSN[L]){const px=((s.x*W-cam.x*Z*ps+WDR[L][0]*Z*ps)%W+W)%W,py=((s.y*H-cam.y*Z*ps+WDR[L][1]*Z*ps)%H+H)%H,r=s.s*(1+L*.6);
+   if(an>.3&&Math.sin(t*9+s.ph*7)>.93){X.fillStyle=`rgba(230,190,255,${.5*an})`;X.fillRect(px-r,py-r,r*2.4,r*2.4);X.fillStyle=vio+al+')'}else X.fillRect(px,py,r,r)}}}
+// ближняя взвесь — в мире, перед тьмой (видна только в свете прожектора и ламп), не внутри лодки
+function waterNear(t,Z,sx,sy){const[cvx,cvy]=curAt(cam.x),sp=hyp(cvx,cvy),an=anomNear(cam.x);
+ X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));X.save();clipOutSub();
+ const vw=W/Z,vh=H/Z,x0=cam.x-vw/2,y0=cam.y-vh/2;X.strokeStyle=an>0?'rgba(215,170,255,.55)':'rgba(200,240,245,.5)';X.fillStyle=X.strokeStyle;X.lineWidth=1.2/Math.max(.6,Z*.6);
+ for(const s of WSN[2]){const px=x0+((s.x*vw+WDR[2][0])%vw+vw)%vw,py=y0+((s.y*vh+WDR[2][1])%vh+vh)%vh;if(py<tAt(S.ter.C,px)||py>tAt(S.ter.F,px))continue;
+  if(sp>30){const k=.1+sp/2500;X.beginPath();X.moveTo(px,py);X.lineTo(px-cvx*k,py-cvy*k);X.stroke()}else{const r=s.s*1.6;X.fillRect(px,py+Math.sin(t+s.ph)*2,r,r)}}
+ X.restore();X.setTransform(dpr,0,0,dpr,0,0)}
+// аномалия на сонаре: рябь помех, ложные отметки и «призраки», чем ближе — тем сильнее
+function anomSonar(g,R,cx,cy,sc){const an=anomNear(cx);if(an<=0)return;const t=S.t;
+ for(let i=0;i<Math.round(60*an);i++){g.fillStyle=`rgba(${Math.random()<.5?'200,150,255':'110,255,176'},${Math.random()*.5*an})`;g.fillRect(Math.random()*R*2,Math.random()*R*2,2,2)}
+ for(const a of S.anoms||[]){const mx=(a.x0+a.x1)/2;for(let i=0;i<5;i++){const s=Math.sin(t*1.3+i*2.1),gx=mx+Math.sin(i*7.3+Math.floor(t*.7+i))*(a.x1-a.x0)*.5,gy=cy+Math.cos(i*3.7+Math.floor(t*.5+i*1.3))*300;
+  const px=R+(gx-cx)*sc,py=R+(gy-cy)*sc,al=Math.max(0,s)*.8*an;if(al<.05)continue;g.fillStyle=`rgba(200,140,255,${al})`;g.beginPath();g.arc(px,py,4+((i*5)%9),0,7);g.fill();
+  g.strokeStyle=`rgba(200,140,255,${al*.6})`;g.lineWidth=1;g.beginPath();g.arc(px,py,10+((t*20+i*9)%20),0,7);g.stroke()}}
+ if(S.anomIn&&Math.random()<.3){g.fillStyle='rgba(200,150,255,.18)';const y=Math.random()*R*2;g.fillRect(0,y,R*2,3+Math.random()*8)}
+ if(an>.6){g.fillStyle=`rgba(220,180,255,${.6+.3*Math.sin(t*6)})`;g.font='700 18px Inter';g.textAlign='center';g.fillText('ПОМЕХИ',R,R*1.75)}}

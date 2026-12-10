@@ -26,7 +26,7 @@ function draw(t){
  if(!S)return;
  const[tx,ty,z]=camTarget();cam.x+=(tx-cam.x)*.15;cam.y+=(ty-cam.y)*.15;cam.z+=(z-cam.z)*.1;
  const Z=cam.z,sx=shake>0?rnd(-1,1)*shake*12:0,sy=shake>0?rnd(-1,1)*shake*12:0;
- X.fillStyle='rgba(180,230,235,.28)';for(const s of snow){const px=((s.x*W-cam.x*Z*s.s*.4)%W+W)%W,py=((s.y*H-cam.y*Z*s.s*.4+t*8*s.s)%H+H)%H;X.fillRect(px,py,s.s*1.6,s.s*1.6)}
+ waterBack(t,Z);
  X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));
  const vx0=cam.x-W/2/Z-80,vx1=cam.x+W/2/Z+80,vy0=cam.y-H/2/Z-80,vy1=cam.y+H/2/Z+80;
  const sub=S.sub,[nx,ny]=L2W(NOSE,SCY),la=sub.p;
@@ -44,6 +44,7 @@ function draw(t){
  if(S.gun){const tu=S.turs[S.gi],p=tu.pos;X.strokeStyle='rgba(255,200,90,.18)';X.lineWidth=2/Z;X.beginPath();X.moveTo(p[0],p[1]);X.arc(p[0],p[1],900,tu.c+sub.p-tu.hw,tu.c+sub.p+tu.hw);X.closePath();X.stroke();{const wa=tu.a+sub.p,ca=Math.cos(wa),sa=Math.sin(wa);let ex=p[0],ey=p[1];for(let d=30;d<1250;d+=25){ex=p[0]+ca*d;ey=p[1]+sa*d;if(ey<tAt(S.ter.C,ex)||ey>tAt(S.ter.F,ex))break}X.strokeStyle='rgba(255,230,140,.45)';X.lineWidth=2/Z;X.setLineDash([3/Z,9/Z]);X.beginPath();X.moveTo(p[0]+ca*30,p[1]+sa*30);X.lineTo(ex,ey);X.stroke();X.setLineDash([]);X.fillStyle='rgba(255,230,140,.8)';X.beginPath();X.arc(ex,ey,5/Z,0,7);X.fill()}
  if(tu.aim){X.strokeStyle='rgba(255,90,90,.5)';X.lineWidth=1.5/Z;X.setLineDash([8/Z,6/Z]);X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(tu.aim[0],tu.aim[1]);X.stroke();X.setLineDash([]);X.beginPath();X.arc(tu.aim[0],tu.aim[1],14/Z,0,7);X.stroke()}}
  X.setTransform(dpr,0,0,dpr,0,0);
+ if(!S.docked)waterNear(t,Z,sx,sy);
  lightPass(t,Z,sx,sy);bgGlow(Z,sx,sy);screenFX(t);if(typeof anomFX==='function')anomFX(t);
  X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));for(const c of S.crew)if(!c.dead&&(c===S.P||seen(c))&&!(c===S.P&&S.onSt))labels(c);X.setTransform(dpr,0,0,dpr,0,0);
 }

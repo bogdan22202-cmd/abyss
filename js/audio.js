@@ -11,6 +11,10 @@ function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
  const loop=(type,f,filt,fq)=>{const g=AC.createGain();g.gain.value=0;let src;if(type==='noise'){src=AC.createBufferSource();src.buffer=NB;src.loop=true}else{src=AC.createOscillator();src.type=type;src.frequency.value=f}
   let n=src;if(filt){const fl=AC.createBiquadFilter();fl.type=filt;fl.frequency.value=fq;if(filt==='bandpass')fl.Q.value=1.2;src.connect(fl);n=fl}n.connect(g);g.connect(MG);src.start();return{g,src}};
  LOOP.hum=loop('sawtooth',55,'lowpass',180);LOOP.eng=loop('triangle',42,'lowpass',160);LOOP.leak=loop('noise',0,'bandpass',900);LOOP.fire=loop('noise',0,'lowpass',500);LOOP.water=loop('noise',0,'lowpass',300);
+ // глубина: толща воды (низкий гул с медленной волной), обтекание корпуса, лопасти винта, течение, гул аномалии
+ LOOP.sea=loop('noise',0,'lowpass',140);LOOP.flow=loop('noise',0,'bandpass',520);LOOP.cur=loop('noise',0,'bandpass',260);
+ {const g=AC.createGain();g.gain.value=0;const n=AC.createBufferSource();n.buffer=NB;n.loop=true;n.playbackRate.value=.6;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=150;f.Q.value=2;const am=AC.createGain();am.gain.value=.5;const lfo=AC.createOscillator();lfo.frequency.value=4;const lg_=AC.createGain();lg_.gain.value=.5;lfo.connect(lg_);lg_.connect(am.gain);n.connect(f);f.connect(am);am.connect(g);g.connect(MG);n.start();lfo.start();LOOP.prop={g,src:lfo}}
+ {const g=AC.createGain();g.gain.value=0;const o=AC.createOscillator();o.type='sine';o.frequency.value=310;const fm=AC.createOscillator();fm.frequency.value=5.3;const fg=AC.createGain();fg.gain.value=60;fm.connect(fg);fg.connect(o.frequency);const o2=AC.createOscillator();o2.type='triangle';o2.frequency.value=93;o.connect(g);o2.connect(g);g.connect(DLY);g.connect(MG);o.start();o2.start();fm.start();LOOP.anom={g,src:o}}
  for(const k of SNDS)fetch('snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).then(bf=>{BUF[k]=bf;if(k==='rumbleL')LOOP.amb=sloop('rumbleL',.55);if(k==='static')LOOP.weld=sloop('static',1.6);if(k==='battle')LOOP.bat=sloop('battle',1)}).catch(()=>{})}
 function sloop(k,rate){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=BUF[k];s.loop=true;s.playbackRate.value=rate;g.gain.value=0;s.connect(g);g.connect(MG);s.start();return{g,src:s}}
 function setSnd(on){sndOn=on;try{localStorage.setItem('abyss-snd',on?'1':'0')}catch(e){}if(MG)MG.gain.value=on?.9:0}
@@ -80,7 +84,17 @@ function audioTick(dt){musicTick(dt);if(!AC||!sndOn||!S)return;const t=AC.curren
  if(!LOOP.pump&&AC){const g=AC.createGain();g.gain.value=0;const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=72;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=220;o.connect(f);f.connect(g);g.connect(MG);o.start();LOOP.pump={g,src:o}}
  {let pw=0;if(inside)for(const d of S.dev)if(d.k==='pump'&&d.work&&d.r===p.room&&eff(d)>0)pw=.05;set(LOOP.pump,pw)}
  if(LOOP.weld&&play_&&p.act&&w&&w.k==='cutter'&&w.v>0)set(LOOP.weld,.45);set(LOOP.water,inside&&p.swim?.2:0);
+ {const sea=play_&&!S.docked?(p.out?.16:.07):0;set(LOOP.sea,sea*(.75+.25*Math.sin(t*.23)*Math.sin(t*.071)));
+  const spd=hyp(sub.vx,sub.vy);set(LOOP.flow,play_&&!S.docked?Math.min(.12,spd/900)*(p.out?1.6:.6):0);
+  const th=play_&&!S.docked?Math.abs(sub.thr)*eff(S.D.engine):0;set(LOOP.prop,th*(p.out?.22:.1));if(LOOP.prop)LOOP.prop.src.frequency.setTargetAtTime(2.5+th*8,t,.4);
+  let cv=0;if(play_&&!S.docked&&typeof curAt==='function'){const[a,b]=curAt(sub.x+SCX);cv=Math.min(.2,hyp(a,b)/1100)}set(LOOP.cur,cv*(p.out?1.4:.7));
+  const an=play_&&!S.docked&&typeof anomNear==='function'?anomNear(sub.x+SCX):0;set(LOOP.anom,an*.035,280+Math.sin(t*.7)*40)}
  if(!play_)return;
+ // давление: щелчки и стоны металла тем чаще, чем глубже; изредка — далёкий зов из темноты
+ if(!S.docked){const dp=clamp(((sub.depth||2600)-2200)/1200,0,1);S._tick=(S._tick||rnd(2,5))-dt;if(S._tick<=0){S._tick=rnd(2.5,7)*(1-.5*dp);play('clang',.03+.04*dp,rnd(2.4,3.4),rnd(-.8,.8))}
+  S._grn=(S._grn||rnd(15,30))-dt;if(S._grn<=0){S._grn=rnd(18,40)*(1-.4*dp);sfx('groan',.6+dp*.6);if(Math.random()<.5)play('stretch',.1,rnd(.18,.26),rnd(-.7,.7),.5)}
+  S._far=(S._far||rnd(40,80))-dt;if(S._far<=0){S._far=rnd(60,140);const f=rnd(120,170);tone('sine',f,f*.62,3.2,.03,0,true,rnd(-.8,.8));tone('sine',f*1.5,f*.9,2.6,.012,.3,true)}
+  if(S.anomIn&&Math.random()<dt*.8)play('static',.08,rnd(.6,1.6),rnd(-.6,.6))}
  if(!S.docked){S._klx=(S._klx||0)-dt;const ff=typeof floodFrac==='function'?floodFrac():0;if(S._klx<=0&&(ff>.18||S.inside.length||S.hijack!=null&&S.hijack!==undefined)){S._klx=ff>.35?3.5:6;sfx('klaxon')}}
  if(inside&&S.rs[p.room].o2<30){S._o2b=(S._o2b||0)-dt;if(S._o2b<=0){S._o2b=1.2;sfx('beep')}}
  if(p.climb&&Math.abs(p.vy)>20){S._rg=(S._rg||0)-dt;if(S._rg<=0){S._rg=.3;sfx('rung')}}
