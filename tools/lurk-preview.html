@@ -1,0 +1,20 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бездна · Засадник</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#101a21;color:#e4ded0;font:16px system-ui}main{max-width:1100px;margin:auto;padding:20px}h1{font-size:24px}p,small{color:#a3b2b7;line-height:1.5}button,select{border:1px solid #53656d;border-radius:9px;background:#263640;color:inherit;padding:10px;font:inherit;margin:0 6px 12px 0}iframe{display:block;width:100%;aspect-ratio:2/1;border:1px solid #37474f;border-radius:12px;background:#15252f}a{color:#c5d6c2}</style>
+<main><h1>Засадник · составная рисованная модель</h1><p>Пасть с подвижной нижней челюстью и составная удочка. Свечение приманки рисует код.</p>
+<select id="pose" aria-label="Поза"><option value="-1">Все позы</option><option value="0">Крупно: вправо</option><option value="1">Крупно: влево</option><option value="2">Крупно: атака</option><option value="3">Крупно: труп</option></select><button id="pause" aria-pressed="false">Пауза</button><button id="slow" aria-pressed="false">Медленно</button>
+<iframe id="game" title="Живой просмотр Хватателя" src="../index.html"></iframe><p><small>Удочка гнётся звеньями постоянной длины. У трупа нет свечения и активной анимации. <a href="../">Открыть игру</a></small></p></main>
+<script>
+const frame=document.getElementById('game');let stopped=false,slow=false,t=0,last=0,focus=innerWidth<650?0:-1;document.getElementById('pose').value=focus;document.getElementById('pose').onchange=e=>focus=+e.target.value;
+for(const id of ['pause','slow'])document.getElementById(id).onclick=()=>{if(id==='pause')stopped=!stopped;else slow=!slow;document.getElementById(id).setAttribute('aria-pressed',id==='pause'?stopped:slow)};
+frame.onload=async()=>{const w=frame.contentWindow,d=w.document;w.requestAnimationFrame=()=>0;const style=d.createElement('style');style.textContent='body>*{display:none!important}html,body{margin:0!important;overflow:hidden!important;background:#15252f!important}#c{display:block!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important}';d.head.appendChild(style);
+ const script=d.createElement('script');script.textContent='('+function(){
+  cv.width=1000;cv.height=500;window.lurkPreviewReady=PAINTED.lurkLoaded;
+  window.drawLurkPreview=(t,dt,focus)=>{
+   X.setTransform(1,0,0,1,0,0);X.globalAlpha=1;X.fillStyle='#15252f';X.fillRect(0,0,1000,500);if(focus>=0){X.scale(2,2);X.translate(-(focus%2)*500,-Math.floor(focus/2)*250)}
+   for(let i=0;i<4;i++){if(focus>=0&&i!==focus)continue;const ox=i%2*500,oy=Math.floor(i/2)*250;X.save();X.beginPath();X.rect(ox,oy,500,250);X.clip();X.strokeStyle='#31434d';X.lineWidth=1;X.strokeRect(ox+.5,oy+.5,499,249);X.fillStyle='#d9daca';X.font='18px system-ui';X.fillText(['Живой · вправо','Живой · влево','Атака · челюсть','Труп · без свечения'][i],ox+18,oy+30);X.translate(ox+250,oy+145);X.scale(3.2,3.2);MDEAD=i===3;paintedLurk({x:0,y:0,ang:i===1?Math.PI:0,st:i===2?'ch':'go',bite:i===2?0:.2+Math.sin(t*3)*.15,ph:0},t,false);MDEAD=false;X.restore()}
+  };
+ }.toString()+')();';d.body.appendChild(script);await w.lurkPreviewReady;
+ function tick(now){if(!last)last=now;let dt=Math.min(.04,(now-last)/1000)*(slow?.25:1);last=now;if(stopped)dt=0;t+=dt;w.drawLurkPreview(t,dt,focus);requestAnimationFrame(tick)}requestAnimationFrame(tick);
+};
+</script></html>
