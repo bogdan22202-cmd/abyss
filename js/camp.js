@@ -3,7 +3,7 @@
 const SKEY='abyss-camp1';
 const STN=['Глубь-1','Риф Скорби','Колония Ирида','Шахта «Тихая»','Маяк Хадаль','Купол Вега','Застава «Мрак»','Кратер Лиры','Станция «Предел»'];
 const NAMES=['Орлов','Вера','Тимур','Лиза','Гордей','Савва','Ника','Захар','Мирон','Роман','Ева','Глеб','Майя','Степан','Ульяна','Алиса','Ярослав','Ксения','Бажен','Таисия','Лев','Дана'];
-const PRICE={water:6,filter:30,salt:4,tourn:18,hemo:40,implant:520,oxy:70,cutter:180,pipe:5,vest:150,helmet:90,ration:14,can:22,pistol:140,smg:260,rounds:30,shotgun:200,shells:28,hullkit:90,stim:70,mask:35,jug:40,suture:30,abx:35,plasma:50,heat:15,baton:110,splint:20,gel:25,anti:35,morph:30,adr:45,weld:70,wrench:30,screw:30,ext:50,suit:160,tank:40,fuel:30,rod:120,med:45,band:12,ammo:60,wire:15,harp:90,spear:25,light:20};
+const PRICE={water:6,filter:30,salt:4,scrap:3,batd:2,tourn:18,hemo:40,implant:520,oxy:70,cutter:180,pipe:5,vest:150,helmet:90,ration:14,can:22,pistol:140,smg:260,rounds:30,shotgun:200,shells:28,hullkit:90,stim:70,mask:35,jug:40,suture:30,abx:35,plasma:50,heat:15,baton:110,splint:20,gel:25,anti:35,morph:30,adr:45,weld:70,wrench:30,screw:30,ext:50,suit:160,tank:40,fuel:30,rod:120,med:45,band:12,ammo:60,wire:15,harp:90,spear:25,light:20};
 const UPG={hull:['Броня корпуса','−15% урона корпусу за уровень'],eng:['Двигатель','+15% тяги'],pump:['Насосы','+25% скорости откачки'],reac:['Реактор','+20 к максимальной мощности'],gun:['Орудия','+20% урона и быстрее заряд'],sonar:['Сонар','+30% дальности, твари видны дольше'],bat:['Аккумулятор','Медленнее разряжается']};
 const UPC=[150,320,560];
 const QCH={siren:{n:'Пропавшая «Сирена»',steps:[{t:'bbox',d:'В следующем рейсе на сонаре будут обломки «Сирены». Водолазом достань чёрный ящик и привези на любую станцию.',r:300},{t:'arrive',type:'sci',d:'Отвези данные чёрного ящика на научную станцию 🔬 — пусть расшифруют.',r:200},{t:'kill',d:'Расшифровка указала на тварь, что потопила «Сирену». Найди и убей её (метка «цель» на сонаре).',r:650}]},
@@ -268,7 +268,7 @@ loadSave();if(SAVE&&SAVE.role)role=SAVE.role;showMenu();
 window.__abyss={get S(){return S},get SAVE(){return SAVE},update:dt=>update(dt),newGame:()=>{if(!SAVE){SAVE=freshSave(role)}startRun()},end:(w,y)=>end(w,y)};
 
 /* ===== сохранение посреди рейса ===== */
-var RKEY='abyss-run9',runT=30;
+var RKEY='abyss-run10',runT=30;
 function snapRun(){if(!S||S.over||state!=='play'||S.docked||!RUN)return;try{const sub={};for(const k in S.sub)if(typeof S.sub[k]!=='object')sub[k]=S.sub[k];
  const o={v:1,run:RUN,role,lvl:S.lvl,L:S.L,ter:S.ter,t:S.t,sub,rs:S.rs.map(r=>({w:r.w,o2:r.o2,fire:r.fire,soot:r.soot,smoke:r.smoke})),hull:S.hull.map(h=>h.hp),doors:S.doors.map(d=>[d.open,d.hp,d.broken]),
   dev:S.dev.map(d=>({cond:d.cond,on:d.on,charge:d.charge,rate:d.rate,drain:d.drain,vent:d.vent,job:d.job,cont:d.cont?d.cont.items:null})),boxes:S.boxes.map(b=>({cond:b.cond,main:b.main,w:b.wires.map(w=>w.hp)})),

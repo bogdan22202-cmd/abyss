@@ -74,7 +74,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('stove',16,33,{px:ROOMS[16].L+46,box:1,tool:'e',job:null}),
   dv('fridge',16,31,{px:ROOMS[16].L+18,cont:{n:16,acc:['ration','can','meal','water'],items:[mk('ration',5),mk('ration',5),mk('ration',5),mk('can',5),mk('can',3),mk('water',4),mk('water',4)]}}),
   dv('purif',16,34,{px:ROOMS[16].L+72,box:1,tool:'m',pt:0,cont:{n:5,acc:['filter','filtd','water'],items:[mk('filter'),mk('filter'),mk('water',2)]}}),
-  dv('dis',15,43,{px:ROOMS[15].R-14,box:5,tool:'e',cont:{n:4,items:[]},job:null}),
+  dv('trash',15,43,{px:ROOMS[15].R-14,cont:{n:10,acc:JUNK,items:[]}}),
   dv('locker',16,38,{px:ROOMS[16].R-15,cont:{n:14,items:[mk('ext'),mk('wire',4),mk('fuel'),mk('fuel'),mk('tank'),mk('tank'),mk('spear',12),mk('ammo'),mk('band',6),mk('light'),mk('jug'),mk('jug'),mk('mask'),mk('mask'),mk('mask')]}}),
   dv('locker',18,46,{cont:{n:16,items:[Object.assign(mk('suit'),{arm:1}),mk('vest'),mk('helmet'),mk('mask'),mk('baton'),mk('baton'),mk('harp'),mk('harp'),mk('spear',12),mk('spear',12),mk('band',6),mk('morph',2),mk('splint',2),mk('light')]}}),
   dv('locker',19,50,{px:ROOMS[19].R-15,cont:{n:8,items:[mk('adr'),mk('med',2),mk('light'),mk('anti'),mk('gel')]}}),
@@ -113,7 +113,7 @@ const lvlT=i=>S.rs[i].w/ROOMS[i].wd;
 function surfAt(i,x){const r=ROOMS[i],base=r.floor-lvlT(i)*T,y=base-(x-r.cx)*Math.tan(S.sub.p);return clamp(y,r.top-2,r.floor)}
 function waveAt(i,x){const r=ROOMS[i],rs=S.rs[i],c=clamp(((x-r.L)/6)|0,0,r.nc-1);return rs.off[c]}
 function disturb(i,x,a){if(i<0)return;const r=ROOMS[i],rs=S.rs[i];if(rs.w<.05)return;const c=clamp(((x-r.L)/6)|0,0,r.nc-1);rs.vel[c]+=a;if(c>0)rs.vel[c-1]+=a*.5;if(c<r.nc-1)rs.vel[c+1]+=a*.5}
-const TALL={purif:3.2,dis:1.6,bilge:2.2,reactor:2.2,engine:1.7,locker:2,rack:2.2,dive:2,o2:1.8,med:1.9,fab:2,balA:99,balB:99};
+const TALL={purif:3.2,trash:1.4,bilge:2.2,reactor:2.2,engine:1.7,locker:2,rack:2.2,dive:2,o2:1.8,med:1.9,fab:2,balA:99,balB:99};
 const subm=d=>lvlT(d.r)>(TALL[d.k]||1.25);
 const boxLive=b=>b.cond>0&&b.main&&!b.wet;
 const SHED=['fab','charger','o2fill'],NOML={stove:10,engine:40,pump:12,o2:21,balA:8,balB:8,turret:14,nav:16,airlock:8,fab:22,bilge:20,o2fill:5,charger:8,bat:10};
@@ -251,7 +251,7 @@ function update(dt){
   if(d.box>=0){const b=S.boxes[d.box];if(!boxLive(b)||b.wires[d.wi].hp<=0)continue}
   switch(d.k){case'engine':d.need=Math.abs(sub.thr)*40;break;case'pump':d.need=d.work?(d.small?7:12):.5;break;case'o2':d.need=15+(d.vent!==false?6:0);break;case'balA':case'balB':d.need=d.mv?8:0;break;
    case'turret':d.need=S.turs[d.ti].ch<1?14:1;break;case'nav':d.need=6+(S.t-sub.ping<1?10:0);break;case'airlock':d.need=d.drain?8:1;break;
-   case'fab':d.need=d.job?22:0;break;case'stove':d.need=d.job?10:0;break;case'purif':d.need=d.work?6:0;break;case'dis':d.need=d.job?12:0;break;case'charger':d.need=d.cont.items.some(t=>t.v<100)?8:0;break;case'bilge':d.need=S.bilge.dump?20:.5;break;case'o2fill':d.need=d.cont.items.some(t=>t.v<100)?5:0;break;case'bat':d.need=d.charge<100?d.rate:0;break}
+   case'fab':d.need=d.job?22:0;break;case'stove':d.need=d.job?10:0;break;case'purif':d.need=d.work?6:0;break;case'charger':d.need=d.cont.items.some(t=>t.v<100)?8:0;break;case'bilge':d.need=S.bilge.dump?20:.5;break;case'o2fill':d.need=d.cont.items.some(t=>t.v<100)?5:0;break;case'bat':d.need=d.charge<100?d.rate:0;break}
   if(d.box>=0)boxLoad[d.box]+=d.need}
  S.boxes.forEach((b,i)=>{b.lights=boxLive(b)&&b.wires[0].hp>0?ROOMS.filter(r=>r.box===i&&!r.bal).length*1.5*(sub.shed?.35:1):0;boxLoad[i]+=b.lights});
  // перегрузка щита: больше BOXCAP — греется, на пределе выбивает автомат
@@ -336,7 +336,7 @@ function update(dt){
   if(B.dump){const e=eff(bd)*bd.cond/100;B.w=Math.max(0,B.w-6*e*dt);if(B.w<=0)B.dump=false}}
  for(const pm of S.dev)if(pm.k==='pump'&&pm.on){const e=eff(pm)*pm.cond/100*(1+.25*UP('pump'));pm.work=0;if(e>0)for(const i of pm.serve)if(S.rs[i].w>0){S.rs[i].w=Math.max(0,S.rs[i].w-(pm.small?.7:1)*e*dt);pm.work=1}}
  waterTick(dt);
- {const f=D.fab;if(f.job&&eff(f)>0){f.job.t+=eff(f)*dt;if(f.job.t>=f.job.T&&f.cont.items.length<f.cont.n){f.cont.items.push(mk(f.job.k,f.job.n));toast('Фабрикатор: готово — '+IT[f.job.k].s);f.job=null}}}
+ {const f=D.fab;if(f.job&&eff(f)>0){f.job.t+=eff(f)*dt;if(f.job.t>=f.job.T&&f.cont.items.length<f.cont.n){if(f.job.out){for(const[k,n]of f.job.out){const st=IT[k].st&&f.cont.items.find(q=>q.k===k&&q.n+n<=IT[k].st);if(st)st.n+=n;else if(f.cont.items.length<f.cont.n)f.cont.items.push(mk(k,n));else S.items.push({it:mk(k,n),x:f.px,y:f.py-10,vx:0,vy:0})}toast('Фабрикатор: разобрано — '+f.job.out.map(([k,n])=>IT[k].s+' ×'+n).join(', '))}else{f.cont.items.push(mk(f.job.k,f.job.n));toast('Фабрикатор: готово — '+IT[f.job.k].s)}f.job=null}}}
  if((D.airlock.drain||S.rs[0].w>.3)&&!S.doors[0].open)S.rs[0].w=Math.max(0,S.rs[0].w-3*eff(D.airlock)*dt);
  ROOMS.forEach((r,i)=>{const rs=S.rs[i];rs.w=clamp(rs.w,0,r.vol);
   const o=rs.off,v=rs.vel,n=r.nc;for(let c=0;c<n;c++){v[c]+=(-30*o[c]-2.2*v[c])*dt}
@@ -705,14 +705,12 @@ function newCrewObj(o){const r=ROOMS[o.room];return Object.assign({id:o.id,slot:
 
 // опреснитель: с фильтром и током наливает бутылку раз в 30 с (до 8 в лотке); фильтр на 8 бутылок, потом забит
 // еда в воде: паёк и обед на полу под водой размокают за 25 с; в затопленном холодильнике портится по пайку раз в 20 с (консервы и бутылки герметичны)
-const SPOILK=['ration','meal'];
-function spoilTick(dt){for(const i of S.items){if(!SPOILK.includes(i.it.k))continue;const r=S.ra[Math.floor((i.y-4)/T)]?.[Math.floor(i.x/T)];if(r===undefined||r<0)continue;if(i.y>surfAt(r,i.x)+2){i.it.wet=(i.it.wet||0)+dt;if(i.it.wet>25){i.it.k='spoil';i.it.wet=0}}}
+const SPOILK=['ration','meal'],WETK=['ration','meal','fuel'];
+function spoilTick(dt){for(const i of S.items){if(!WETK.includes(i.it.k))continue;const r=S.ra[Math.floor((i.y-4)/T)]?.[Math.floor(i.x/T)];if(r===undefined||r<0)continue;if(i.y>surfAt(r,i.x)+2){i.it.wet=(i.it.wet||0)+dt;if(i.it.wet>25){i.it.k=i.it.k==='fuel'?'batd':'spoil';i.it.v=0;i.it.wet=0}}}
  const fr=S.dev.find(d=>d.k==='fridge');if(fr&&lvlT(fr.r)>1.6){fr.wet=(fr.wet||0)+dt;if(fr.wet>20){fr.wet=0;const it=fr.cont.items.find(q=>SPOILK.includes(q.k));if(it){if(it.n>1){it.n--;const sp=fr.cont.items.find(q=>q.k==='spoil'&&q.n<IT.spoil.st);if(sp)sp.n++;else if(fr.cont.items.length<fr.cont.n)fr.cont.items.push(mk('spoil'))}else it.k='spoil';toast('Холодильник затоплен — еда портится!','frsp')}}}}
 function waterTick(dt){spoilTick(dt);const P=S.dev.find(d=>d.k==='purif');if(P){const C=P.cont.items,f=C.find(q=>q.k==='filter'&&q.v>0),nw=C.reduce((a,q)=>a+(q.k==='water'?q.n:0),0),room=C.some(q=>q.k==='water'&&q.n<IT.water.st)||C.length<P.cont.n;
   P.work=!!f&&nw<8&&room;const e=eff(P);if(P.work&&e>0){P.pt+=dt*e;if(P.pt>=30){P.pt=0;const st=C.find(q=>q.k==='water'&&q.n<IT.water.st);if(st)st.n++;else C.push(mk('water'));f.v-=12.5;sfx('pick',.4);
-   if(f.v<=0){f.k='filtd';f.v=0;toast('Опреснитель: фильтр забит солью — поставь новый, старый — в разборщик','filt')}}}}
- const D_=S.dev.find(d=>d.k==='dis');if(D_){const C=D_.cont.items;if(!D_.job){const i=C.findIndex(q=>DIS[q.k]);if(i>=0){const it=C[i],r=DIS[it.k];C.splice(i,1);if(it.n>1){it.n--;C.push(it)}D_.job={k:it.k,t:0,T:r.t}}}
-  else{const e=eff(D_);D_.job.t+=dt*e;if(D_.job.t>=D_.job.T){const r=DIS[D_.job.k];for(const[k,n]of r.out){const st=IT[k].st&&C.find(q=>q.k===k&&q.n+n<=IT[k].st);if(st)st.n+=n;else if(C.length<D_.cont.n)C.push(mk(k,n));else S.items.push({it:mk(k,n),x:D_.px,y:D_.py-10,vx:0,vy:0})}toast('Разборщик: готово — '+r.out.map(([k,n])=>IT[k].s+' ×'+n).join(', '),'dis');sfx('click');D_.job=null}}}}
+   if(f.v<=0){f.k='filtd';f.v=0;toast('Опреснитель: фильтр забит солью — поставь новый, старый — в мусорку','filt')}}}}}
 // сырьё для рецепта фабрикатора: из лотка фабрикатора и инвентаря того, кто запускает
 function matHave(c,F,m){if(!m)return true;return Object.entries(m).every(([k,n])=>F.cont.items.concat(c?allInv(c):[]).reduce((a,q)=>a+(q&&q.k===k?q.n:0),0)>=n)}
 function matTake(c,F,m){if(!m)return true;if(!matHave(c,F,m))return false;for(const[k,n0]of Object.entries(m)){let n=n0;const take=(arr,i)=>{const q=arr[i];const d=Math.min(n,q.n);q.n-=d;n-=d;if(q.n<=0)arr[i]=null};

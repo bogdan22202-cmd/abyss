@@ -79,19 +79,23 @@ const IT={
  spoil:{n:'Испорченная еда',s:'Испорч.',d:'Паёк или обед, размокший в воде. Есть можно, но сытость +10 и ты отравишься (−8 здоровья).',c:'#6a7a4a',st:5},
  water:{n:'Бутылка воды',s:'Вода',d:'Пресная вода из опреснителя: «Действие» — выпить (жажда утолена на 60%). Хранится в холодильнике и в лотке опреснителя.',c:'#5ab0e0',st:4},
  filter:{n:'Фильтр опреснителя',s:'Фильтр',d:'Ставится в опреснитель столовой: хватает на 8 бутылок. Потом забивается солью.',c:'#d8d0b0'},
- filtd:{n:'Забитый фильтр',s:'Заб. фильтр',d:'Фильтр, забитый солью. Положи в разборщик мастерской — получишь техническую соль.',c:'#8a8270'},
+ filtd:{n:'Забитый фильтр',s:'Заб. фильтр',d:'Фильтр, забитый солью. Выбрось в мусорку мастерской или сразу разбери в фабрикаторе — получишь техническую соль.',c:'#8a8270'},
  salt:{n:'Техническая соль',s:'Соль',d:'Соль из забитых фильтров — сырьё для фабрикатора (химические грелки). Не пищевая: такую ещё надо очищать.',c:'#e8e8e0',st:10},
+ batd:{n:'Испорченный аккумулятор',s:'Исп. акк.',d:'Аккумулятор замкнуло в воде — больше не заряжается. Выбрось в мусорку или разбери в фабрикаторе: металлолом и провод.',c:'#6a5a48'},
+ scrap:{n:'Металлолом',s:'Лом',d:'Обрезки металла из разобранного хлама — сырьё для фабрикатора.',c:'#8a8070',st:10},
  meal:{n:'Горячий обед',s:'Обед',d:'Приготовлен на плите столовой: «Действие» — съесть (сытость +100). Не портится в воде (в контейнере).',c:'#e0a050',st:4},
  can:{n:'Консервы',s:'Консервы',d:'Сытные консервы: «Действие» — съесть (сытость +80).',c:'#a8b0b4',st:5}
 };
 // огнестрел: ёмкость, перезарядка, урон, скорость пули, разброс, автоогонь
 const FA={pistol:{cap:12,cd:.38,dmg:24,sp:900,spr:.03,auto:false,sh:.1},smg:{cap:30,cd:.11,dmg:13,sp:850,spr:.09,auto:true,sh:.07}};
 const FOOD={ration:55,can:80,meal:100},DRINK={water:60};
-// разборщик: что во что разбирается (секунды, выход)
-const DIS={filtd:{t:20,out:[['salt',3]]}};
+// разборка хлама в фабрикаторе: что во что разбирается (секунды, выход)
+const DIS={filtd:{t:20,out:[['salt',3]]},batd:{t:25,out:[['scrap',1],['wire',1]]},pipe:{t:10,out:[['scrap',2]]}};
+// что принимает мусорка мастерской
+const JUNK=['filtd','batd','spoil','scrap','pipe','salt'];
 // название предмета с учётом вариантов (боевой скафандр — это скафандр с бронёй)
 function itN(it,f){if(it&&it.k==='suit'&&it.arm)return f==='s'?'Боев. скафандр':f==='d'?'Бронированный скафандр охраны: держит воду и давление и вдвое снижает урон. Дышит из баллона.':'Боевой скафандр';return IT[it.k][f]}
-function mk(k,n){const it={k,v:k==='filtd'?0:k==='ammo'?10:k==='harp'||k==='shotgun'?6:FA[k]?FA[k].cap:k==='jug'?0:100,n:n||1};if(k==='suit')it.tank=mk('tank');return it}
+function mk(k,n){const it={k,v:k==='filtd'||k==='batd'?0:k==='ammo'?10:k==='harp'||k==='shotgun'?6:FA[k]?FA[k].cap:k==='jug'?0:100,n:n||1};if(k==='suit')it.tank=mk('tank');return it}
 const ROLES={
  cap:{n:'Капитан',c:'#2f5fb8',d:'Ведёт лодку: сонар, тяга, глубина',hat:'cap'},
  eng:{n:'Инженер',c:'#c89a1a',d:'Реактор, щиты, электрика',hat:'hard'},
@@ -101,8 +105,8 @@ const ROLES={
  pris:{n:'Заключённый',c:'#e07020',d:'',hat:'none'},
  sec:{n:'Охранник',c:'#4a5266',d:'Шокер и пистолет-пулемёт: твари и беглецы внутри лодки',hat:'sec'}
 };
-const DN={purif:'Опреснитель',dis:'Разборщик',locker:'Шкаф',rack:'Стенд скафандров',dive:'Шкаф водолаза',stove:'Плита',charger:'Зарядная станция',fridge:'Холодильник',o2fill:'Заправщик O₂',airlock:'Пульт шлюза',loader:'Заряжатель орудий',turret:'Пульт орудий',nav:'Навигация и сонар',engine:'Двигатель',bat:'Аккумулятор',reactor:'Реактор',o2:'Генератор O₂',pump:'Трюмные насосы',med:'Медшкаф',balA:'Насос балласта (корма)',balB:'Насос балласта (нос)',cargo:'Грузовой ящик',fab:'Фабрикатор',magazine:'Боекомплект',firectl:'Пульт управления огнём',bilge:'Сточная цистерна',box:'Электрощит'};
-const REC=[['mask',1,20],['jug',1,20],['band',3,15],['suture',2,25],['plasma',1,40],['abx',2,30],['heat',2,15,{salt:1}],['splint',2,20],['gel',2,25],['anti',2,30],['morph',2,30],['adr',1,40],['wire',2,20],['fuel',1,30],['spear',6,25],['ammo',1,45],['med',1,40],['tank',1,35],['ext',1,40],['filter',1,40],['rod',1,100]];
+const DN={purif:'Опреснитель',trash:'Мусорка',locker:'Шкаф',rack:'Стенд скафандров',dive:'Шкаф водолаза',stove:'Плита',charger:'Зарядная станция',fridge:'Холодильник',o2fill:'Заправщик O₂',airlock:'Пульт шлюза',loader:'Заряжатель орудий',turret:'Пульт орудий',nav:'Навигация и сонар',engine:'Двигатель',bat:'Аккумулятор',reactor:'Реактор',o2:'Генератор O₂',pump:'Трюмные насосы',med:'Медшкаф',balA:'Насос балласта (корма)',balB:'Насос балласта (нос)',cargo:'Грузовой ящик',fab:'Фабрикатор',magazine:'Боекомплект',firectl:'Пульт управления огнём',bilge:'Сточная цистерна',box:'Электрощит'};
+const REC=[['mask',1,20],['jug',1,20],['band',3,15],['suture',2,25],['plasma',1,40],['abx',2,30],['heat',2,15,{salt:1}],['splint',2,20],['gel',2,25],['anti',2,30],['morph',2,30],['adr',1,40],['wire',2,20],['fuel',1,30],['spear',6,25],['ammo',1,45],['med',1,40],['tank',1,35],['ext',1,40],['filter',1,40],['pipe',1,20,{scrap:2}],['rod',1,100]];
 const SLOTS=[['cap','cap',4],['eng','eng',6],['mech','mech',5],['med','med',9],['eng2','eng',5],['mech2','mech',13],['med2','med',9],['g0','gun',3,0],['g1','gun',17,1],['g2','gun',4,2],['g3','gun',1,3],['sec','sec',18],['sec2','sec',21]];
 const DEFN=['Орлов','Вера','Тимур','Лиза','Глеб','Роман','Майя','Гордей','Савва','Ника','Захар','Мирон','Борис'];
 const DIFFV={easy:{m:.7,d:.65,n:'Лёгкая'},norm:{m:1,d:1,n:'Нормальная'},hard:{m:1.3,d:1.3,n:'Тяжёлая'}};
@@ -172,6 +176,8 @@ function drawIcon(g,k,s){
  case'spoil':g.fillStyle=gr(0,10,0,40,'#8a9a5a','#4a5a2a');g.beginPath();g.moveTo(8,14);g.lineTo(40,12);g.lineTo(38,38);g.lineTo(10,40);g.closePath();g.fill();ol();g.fillStyle='rgba(60,90,30,.8)';for(const[x,y,r]of[[16,22,4],[30,30,5],[24,16,3]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.strokeStyle='#d8e8a0';g.lineWidth=1.5;for(const x of[18,28]){g.beginPath();g.moveTo(x,10);g.quadraticCurveTo(x+4,5,x,0);g.stroke()}break;
  case'water':g.fillStyle='#1a3a50';g.fillRect(19,5,10,5);g.fillStyle=gr(12,0,36,0,'rgba(120,200,240,.95)','rgba(40,110,170,.95)');g.beginPath();g.moveTo(20,10);g.lineTo(28,10);g.lineTo(28,15);g.quadraticCurveTo(35,17,35,24);g.lineTo(35,41);g.quadraticCurveTo(35,44,32,44);g.lineTo(16,44);g.quadraticCurveTo(13,44,13,41);g.lineTo(13,24);g.quadraticCurveTo(13,17,20,15);g.closePath();g.fill();ol();g.fillStyle='rgba(255,255,255,.45)';g.fillRect(16,22,3,18);g.fillStyle='#e8f6ff';g.fillRect(13,28,22,7);g.fillStyle='#2a6aa0';g.font='700 6px Inter';g.textAlign='center';g.fillText('H₂O',24,34);break;
  case'filter':case'filtd':{const cl=k==='filtd';g.fillStyle=gr(10,0,38,0,cl?'#8a8270':'#efe8d0',cl?'#4a4438':'#b8ae88');g.beginPath();g.roundRect(12,8,24,34,4);g.fill();ol();g.fillStyle=cl?'#3a362c':'#7a7458';for(let i=0;i<6;i++)g.fillRect(14,12+i*5,20,2);g.fillStyle='#5a6a70';g.fillRect(10,5,28,5);g.fillRect(10,40,28,5);if(cl){g.fillStyle='rgba(240,240,230,.85)';for(const[x,y]of[[16,18],[29,24],[20,31],[31,14],[24,37]]){g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}}break}
+ case'batd':g.fillStyle=gr(12,0,36,0,'#5a4a3a','#2a2018');g.beginPath();g.roundRect(12,12,24,30,4);g.fill();ol();g.fillStyle='#6a6458';g.fillRect(19,7,10,6);g.fillStyle='#3a2e24';g.fillRect(16,18,16,4);g.fillRect(16,25,16,4);g.fillRect(16,32,16,4);g.fillStyle='rgba(160,90,40,.75)';for(const[x,y,r]of[[17,15,4],[31,34,5],[29,20,3]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.strokeStyle='#ff5a3a';g.lineWidth=3;g.beginPath();g.moveTo(14,14);g.lineTo(34,40);g.stroke();break;
+ case'scrap':g.fillStyle=gr(0,10,0,42,'#a8a49a','#5a5850');g.beginPath();g.moveTo(6,36);g.lineTo(14,18);g.lineTo(24,24);g.lineTo(30,12);g.lineTo(42,30);g.lineTo(36,42);g.lineTo(12,42);g.closePath();g.fill();ol();g.fillStyle='rgba(140,80,40,.6)';g.fillRect(16,30,8,6);g.fillRect(30,24,5,8);g.strokeStyle='#2a2a26';g.lineWidth=2;g.beginPath();g.moveTo(14,24);g.lineTo(22,34);g.moveTo(32,18);g.lineTo(36,30);g.stroke();g.fillStyle='#d8d4c8';g.beginPath();g.arc(22,27,2,0,7);g.arc(34,33,2,0,7);g.fill();break;
  case'salt':g.fillStyle=gr(0,14,0,42,'#c8c0a8','#7a7058');g.beginPath();g.moveTo(8,40);g.lineTo(12,18);g.lineTo(36,18);g.lineTo(40,40);g.closePath();g.fill();ol();g.fillStyle='#f4f4ee';g.beginPath();g.moveTo(12,20);g.quadraticCurveTo(24,6,36,20);g.fill();for(const[x,y]of[[18,13],[27,11],[31,16]]){g.fillRect(x,y,3,3)}g.fillStyle='#4a4030';g.font='700 7px Inter';g.textAlign='center';g.fillText('NaCl',24,34);break;
  case'meal':g.fillStyle=gr(0,26,0,42,'#e8e4dc','#8a8478');g.beginPath();g.ellipse(24,30,17,7,0,0,Math.PI);g.lineTo(7,30);g.fill();ol();g.fillStyle='#c8803a';g.beginPath();g.ellipse(24,30,15,4,0,0,7);g.fill();g.fillStyle='#e8c060';for(const[x,y]of[[18,29],[26,31],[30,28]]){g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1.5;for(const x of[17,24,31]){g.beginPath();g.moveTo(x,22);g.quadraticCurveTo(x-3,16,x,10);g.stroke()}break;
  case'trophy':g.fillStyle=gr(0,10,0,40,'#e8dcc0','#8a7a5a');g.beginPath();g.moveTo(10,40);g.quadraticCurveTo(14,14,30,8);g.quadraticCurveTo(22,22,22,40);g.closePath();g.fill();ol();g.fillStyle=gr(0,20,0,42,'#8a4a6a','#3a1a2a');g.beginPath();g.ellipse(32,34,10,7,0,0,7);g.fill();ol();g.fillStyle='rgba(255,200,240,.6)';g.beginPath();g.arc(30,32,2,0,7);g.fill();break;
