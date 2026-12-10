@@ -49,10 +49,11 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  const dv=(k,r,x,o)=>Object.assign({k,r,x,cond:100,on:true,px:(x+.5)*T,py:ROOMS[r].floor,need:0,pw:0},o||{});
  const rodA=mk('rod'),rodB=mk('rod');rodA.v=70;rodB.v=70;
  const dev=[
-  dv('locker',0,2,{px:ROOMS[0].L+17,cont:{n:8,items:[mk('suit'),mk('suit'),mk('suit'),mk('tank'),mk('tank'),mk('light')]}}),
+  dv('rack',0,2,{px:ROOMS[0].L+19,cont:{n:5,acc:['suit'],items:[mk('suit'),mk('suit'),mk('suit'),mk('suit'),mk('suit')]}}),
   dv('o2fill',0,4,{box:0,tool:'e',cont:{n:2,acc:['tank'],items:[mk('tank'),mk('tank')]}}),
   dv('airlock',0,6,{px:ROOMS[0].R-17,box:0,tool:'e',drain:false}),
-  dv('locker',1,9,{cont:{n:20,items:[mk('mask'),mk('mask'),mk('weld'),mk('wrench'),mk('screw'),mk('ext'),mk('ext'),mk('fuel'),mk('fuel'),mk('wire',4),mk('med',2),mk('band',6),mk('rod'),mk('rod'),mk('ammo'),mk('ammo'),mk('harp'),mk('spear',12),mk('tank')]}}),
+  dv('dive',1,8,{px:ROOMS[1].L+13,cont:{n:8,items:[mk('hsonar'),mk('tank'),mk('tank'),mk('light'),mk('hlamp'),mk('hlamp')]}}),
+  dv('locker',1,9,{px:ROOMS[1].L+47,cont:{n:20,items:[mk('mask'),mk('mask'),mk('weld'),mk('wrench'),mk('screw'),mk('ext'),mk('ext'),mk('fuel'),mk('fuel'),mk('wire',4),mk('med',2),mk('band',6),mk('rod'),mk('rod'),mk('ammo'),mk('ammo'),mk('harp'),mk('spear',12),mk('tank')]}}),
   dv('turret',3,26,{box:1,tool:'e',ti:0,cont:{n:3,acc:['ammo'],items:[mk('ammo'),mk('ammo')]}}),
   dv('turret',17,24,{box:3,tool:'e',ti:1,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
   dv('turret',4,44,{box:4,tool:'e',ti:2,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
@@ -72,7 +73,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('fab',15,41,{box:5,tool:'e',cont:{n:4,items:[]},job:null}),
   dv('stove',16,33,{px:ROOMS[16].L+46,box:1,tool:'e',job:null}),
   dv('fridge',16,31,{px:ROOMS[16].L+18,cont:{n:16,acc:['ration','can','meal'],items:[mk('ration',5),mk('ration',5),mk('ration',5),mk('can',5),mk('can',3)]}}),
-  dv('locker',16,38,{px:ROOMS[16].R-15,cont:{n:14,items:[mk('ext'),mk('wire',4),mk('fuel'),mk('fuel'),mk('tank'),mk('tank'),mk('spear',12),mk('ammo'),mk('band',6),mk('suit'),mk('light'),mk('jug'),mk('jug'),mk('mask'),mk('mask'),mk('mask')]}}),
+  dv('locker',16,38,{px:ROOMS[16].R-15,cont:{n:14,items:[mk('ext'),mk('wire',4),mk('fuel'),mk('fuel'),mk('tank'),mk('tank'),mk('spear',12),mk('ammo'),mk('band',6),mk('light'),mk('jug'),mk('jug'),mk('mask'),mk('mask'),mk('mask')]}}),
   dv('locker',18,46,{cont:{n:16,items:[Object.assign(mk('suit'),{arm:1}),mk('vest'),mk('helmet'),mk('mask'),mk('baton'),mk('baton'),mk('harp'),mk('harp'),mk('spear',12),mk('spear',12),mk('band',6),mk('morph',2),mk('splint',2),mk('light')]}}),
   dv('locker',19,50,{px:ROOMS[19].R-15,cont:{n:8,items:[mk('adr'),mk('med',2),mk('light'),mk('anti'),mk('gel')]}}),
   dv('magazine',21,53,{px:ROOMS[21].L+44,box:5,tool:'m',cont:{n:10,acc:['ammo'],items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo')]}}),
@@ -110,7 +111,7 @@ const lvlT=i=>S.rs[i].w/ROOMS[i].wd;
 function surfAt(i,x){const r=ROOMS[i],base=r.floor-lvlT(i)*T,y=base-(x-r.cx)*Math.tan(S.sub.p);return clamp(y,r.top-2,r.floor)}
 function waveAt(i,x){const r=ROOMS[i],rs=S.rs[i],c=clamp(((x-r.L)/6)|0,0,r.nc-1);return rs.off[c]}
 function disturb(i,x,a){if(i<0)return;const r=ROOMS[i],rs=S.rs[i];if(rs.w<.05)return;const c=clamp(((x-r.L)/6)|0,0,r.nc-1);rs.vel[c]+=a;if(c>0)rs.vel[c-1]+=a*.5;if(c<r.nc-1)rs.vel[c+1]+=a*.5}
-const TALL={bilge:2.2,reactor:2.2,engine:1.7,locker:2,o2:1.8,med:1.9,fab:2,balA:99,balB:99};
+const TALL={bilge:2.2,reactor:2.2,engine:1.7,locker:2,rack:2.2,dive:2,o2:1.8,med:1.9,fab:2,balA:99,balB:99};
 const subm=d=>lvlT(d.r)>(TALL[d.k]||1.25);
 const boxLive=b=>b.cond>0&&b.main&&!b.wet;
 const SHED=['fab','charger','o2fill'],NOML={stove:10,engine:40,pump:12,o2:21,balA:8,balB:8,turret:14,nav:16,airlock:8,fab:22,bilge:20,o2fill:5,charger:8,bat:10};
@@ -225,8 +226,11 @@ function dmgTile(h,a){if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.r
  shake=Math.max(shake,!S.P.out&&S.P.room===h.room?.4:.15);
  if(was>=60&&h.hp<60&&h.room>=0){toast('Пробоина: '+ROOMS[h.room].n,'br'+h.room);shout(h.room,'breach');sfx('alarm')}
  try{if(!S.P.out&&S.P.room===h.room&&navigator.vibrate)navigator.vibrate(40)}catch(e){}}
-const allInv=c=>[...c.belt,...c.bag];
-function findItem(c,k){for(let i=0;i<4;i++)if(c.belt[i]&&c.belt[i].k===k)return{a:c.belt,i};for(let i=0;i<8;i++)if(c.bag[i]&&c.bag[i].k===k)return{a:c.bag,i};return null}
+const allInv=c=>[...c.belt,...c.bag,c.lh||null];
+function findItem(c,k){for(let i=0;i<4;i++)if(c.belt[i]&&c.belt[i].k===k)return{a:c.belt,i};for(let i=0;i<8;i++)if(c.bag[i]&&c.bag[i].k===k)return{a:c.bag,i};if(c.lh&&c.lh.k===k)return{a:c,i:'lh'};return null}
+// левая рука: c.lh — отдельная ячейка; правая — выбранная ячейка пояса (held). Фонарь светит из любой руки, налобник — из инвентаря.
+const inHands=(c,k)=>{const r=held(c);return r&&r.k===k&&r||c.lh&&c.lh.k===k&&c.lh||null};
+const lightOf=c=>{if(c.dead)return null;if(c.suit)return'suit';const L=inHands(c,'light');if(L&&L.v>0)return'hand';const h=findItem(c,'hlamp');if(h&&h.a[h.i].v>0)return'head';return null};
 const has=(c,k)=>!!findItem(c,k);
 function give(c,it){
  if(IT[it.k].st)for(const a of[c.belt,c.bag])for(const s of a)if(s&&s.k===it.k&&s.n<IT[it.k].st){const m=Math.min(it.n,IT[it.k].st-s.n);s.n+=m;it.n-=m;if(it.n<=0)return true}
@@ -373,7 +377,7 @@ function update(dt){
  }
  if(S.docked&&typeof ST!=='undefined'&&ST&&ST.drain>0)stDrainTick(dt);
   for(const d of S.dev)if(d.k==='charger'){const e=eff(d);if(e>0)for(const q of d.cont.items)q.v=Math.min(100,q.v+4*e*dt)}
- for(const c of S.crew){const it=held(c);if(it&&it.k==='light'&&it.v>0&&!c.dead)it.v=Math.max(0,it.v-.3*dt)}
+ for(const c of S.crew){if(c.dead)continue;for(const it of[held(c),c.lh])if(it&&it.k==='light'&&it.v>0)it.v=Math.max(0,it.v-.3*dt);if(!c.suit&&!inHands(c,'light')){const h=findItem(c,'hlamp');if(h){const q=h.a[h.i];if(q.v>0)q.v=Math.max(0,q.v-.15*dt)}}}
  S.boomT=(S.boomT||0)-dt;if(S.boomT<=0){S.boomT=.5;boomCheck()}
  if(S.hijack!==undefined&&S.hijack!==null){const h=S.crew.find(c=>c.id===S.hijack);if(!h||h.dead||h.uncon||h.pst!=='esc'||h.room!==4){S.hijack=null;for(const d of S.doors)if(d.lock==='pris')d.lock=null;radio(null,'Рубка снова наша!','hij2',10)}else{S.sub.thr=0;S.sub.auto=false;S.sub.dvy=0}}
  if(typeof sosTick==='function')sosTick(dt);
@@ -531,6 +535,7 @@ function action(c,dt){
    S.lshots.push({x:c.x+c.face*12,y:c.y-24,vx:ax*600,vy:ay*600,l:.8,dmg:25,by:c.id})}
   if(!c.bot)c.act=false;return}
  if(k==='suit'){wear(c,c.hand);c.act=false;return}
+ if(k==='hsonar'){c.act=false;if(!c.out){if(!c.bot)toast('Ручной сонар работает снаружи');return}if(S.t-(S.hsPing||-9)<2)return;S.hsPing=S.t;sfx('ping');const[wx,wy]=L2W(c.x,c.y-30);for(const m of S.mons)if(hyp(m.x-wx,m.y-wy)<1400){m.life=Math.max(m.life||0,30);if(m.st==='leave'&&m.hp>m.mhp*.3)m.st='go'}if(!c.bot)toast('Пинг! Эхо видно дальше — но твари услышали');return}
  if(k&&!c.bot&&['tank','fuel','oxy','spear','rod','ammo','wire'].includes(k)){toast({tank:'Перетащи баллон на скафандр в инвентаре',fuel:'Перетащи аккумулятор на сварку или фонарь в инвентаре',oxy:'Перетащи баллон кислорода на резак в инвентаре',spear:'Перетащи гарпуны на ружьё в инвентаре',rod:'Стержень кладут в гнездо реактора',ammo:'Снаряды кладут в заряжатель в орудийной',wire:'Провод нужен для ремонта сгоревшего щита'}[k],'hint'+k);c.act=false;return}
  melee(c,k==='pipe'?16:8);
 }

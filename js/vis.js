@@ -6,7 +6,7 @@
    пересечение. Тот же расчёт — для ламп комнат: свет проходит в соседнюю комнату только
    через открытый проём (и окно двери), по мере подъёма двери полоса света растёт.
    Всё в координатах лодки; только визуал (ИИ и боты видят как раньше). */
-const DWIN=[4,20];// окно двери: от верха полотна, px
+const DWIN=[46,22];// окно двери: верх и низ стекла — расстояние от низа полотна, px (глаза ≈34 px над полом)
 let OCC_W=null,LAMPC={key:'',p:[]};
 function occWalls(){
  if(OCC_W&&OCC_W.g===S.grid)return OCC_W.s;
@@ -16,7 +16,7 @@ function occWalls(){
  OCC_W={g:S.grid,s};return s}
 function occDoors(){const s=[];for(const d of S.doors){if(d.broken)continue;const o=d.oa||0;
  if(d.v){const x=d.x*T+12,y=d.y0*T,hh=(d.y1-d.y0+1)*T,dh=hh*(1-o);if(dh<1)continue;
-  if(d.win){const sy=y+dh-hh,w0=sy+DWIN[0],w1=sy+DWIN[1];if(w0>y)s.push([x,y,x,Math.min(w0,y+dh)]);if(y+dh>w1)s.push([x,Math.max(y,w1),x,y+dh])}
+  if(d.win){const sy=y+dh-hh,w0=sy+hh-DWIN[0],w1=sy+hh-DWIN[1];if(w0>y)s.push([x,y,x,Math.min(w0,y+dh)]);if(y+dh>w1)s.push([x,Math.max(y,w1),x,y+dh])}
   else s.push([x,y,x,y+dh])}
  else{const cx=d.x*T+T/2,w=T*(1-o*.85)/2+1,y=d.y0*T+12;s.push([cx-w,y,cx+w,y])}}return s}
 function occAll(){return occWalls().concat(occDoors())}

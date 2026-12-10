@@ -66,7 +66,7 @@ function sfx(k,a,pan){if(!AC||!sndOn)return;const now=AC.currentTime;if(lastS[k]
 // сонар: пинг и эхо целей
 function doPing(){const sub=S.sub;if(S.t-sub.ping<1.5)return;sub.ping=S.t;sfx('ping');attractPing();if(!AC||!sndOn)return;
  const cx=sub.x+SCX,cy=sub.y+SCY,rng=2600*(1+.3*UP('sonar'));
- for(const m of S.mons){const d=hyp(m.x-cx,m.y-cy);if(d>rng)continue;const big={levi:3,jelly:1.6,spine:1,dart:.8,crawl:.9}[m.t]||1,del=.35+d/1600,v=clamp((1-d/rng)*.12*big,.015,.3),f=1900/Math.sqrt(big);
+ for(const m of S.mons){const d=hyp(m.x-cx,m.y-cy);if(d>rng)continue;if(m.t==='lurk'&&hyp(m.vx||0,m.vy||0)<25)continue;const big={levi:3,grab:1.8,jelly:1.6,lurk:1.4,spine:1,dart:.8,crawl:.9,mite:.4}[m.t]||1,del=.35+d/1600,v=clamp((1-d/rng)*.12*big,.015,.3),f=1900/Math.sqrt(big);
   tone('sine',f,f*.96,.18+big*.08,v,del,false,(m.x-cx)/rng);if(big>2)tone('sine',f/2,f/2.1,.5,v*.7,del+.03)}
  if(S.npc&&S.npc.st!=='aboard'){const d=hyp(S.npc.x-cx,S.npc.y-cy);if(d<rng*1.5){tone('sine',2400,2400,.12,.08,.35+d/1600);tone('sine',2400,2400,.12,.08,.55+d/1600)}}}
 function audioTick(dt){musicTick(dt);if(!AC||!sndOn||!S)return;const t=AC.currentTime,set=(L,v,f)=>{if(!L)return;L.g.gain.setTargetAtTime(v,t,.25);if(f&&L.src.frequency)L.src.frequency.setTargetAtTime(f,t,.3)};

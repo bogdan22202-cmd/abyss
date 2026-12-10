@@ -148,6 +148,7 @@ details li{margin:3px 0}
 .slot small{position:absolute;right:3px;bottom:1px;font:600 9px Inter,sans-serif;pointer-events:none}.slot small.lo{color:#ff6b6b}
 .slot sup{position:absolute;left:4px;top:2px;font-size:8px;opacity:.5;pointer-events:none}
 .slot.hand{width:40px;font-size:20px}.slot.hand sup{font-size:9px}
+.slot.hd{width:46px}.slot.hd sup{font-size:8px;letter-spacing:-.2px}.slot.hd img{opacity:1}.slot.hl{border-style:dashed}#hot .hsep{width:2px;align-self:stretch;margin:4px 2px;background:#6a858855;border-radius:2px}
 .slot.sel{border-color:var(--brass);box-shadow:0 0 0 2px rgba(224,169,64,.45);background:rgba(60,45,10,.85)}
 .slot.ov{border-color:var(--teal);box-shadow:0 0 0 3px rgba(79,209,197,.5)}
 .slot.cs{border-style:dashed;border-color:rgba(224,169,64,.45)}
@@ -298,6 +299,7 @@ svg.body .bp{cursor:pointer}svg.body .bp>*:first-child{stroke:#0b1215;stroke-wid
 #hinfo{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(6px,env(safe-area-inset-top)) + 4px);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:96vw;pointer-events:none}
 #hinfo span{background:rgba(5,20,26,.88);border:1px solid rgba(79,209,197,.3);border-radius:8px;padding:3px 8px;font:500 13px Oswald,sans-serif;white-space:nowrap}
 #hwarn{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(6px,env(safe-area-inset-top)) + 38px);pointer-events:none;font:700 15px Oswald,sans-serif;color:#ff6b6b;text-shadow:0 0 10px #f00}
+#hsn{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(max(6px,env(safe-area-inset-top)) + 96px);width:130px;height:130px;border-radius:50%;border:2px solid rgba(110,255,176,.45);box-shadow:0 0 12px #000a;pointer-events:none;z-index:3}#hsn[hidden]{display:none}
 #son2{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(max(6px,env(safe-area-inset-top)) + 70px);width:150px;height:150px;border-radius:50%;border:2px solid rgba(110,255,176,.35);pointer-events:none}
 .hbtns{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;width:150px}
 .hbtns button,#gsw button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(10,35,42,.92);color:var(--ink);font:600 14px Inter,sans-serif}.hbtns button.on{background:var(--brass);color:#241600}
@@ -411,7 +413,7 @@ body.nocrew #crew{display:none}
 <div id="sheet" hidden><div id="sh"></div></div>
 <div id="info" hidden></div>
 <img id="ghost" hidden alt="">
-<div id="helm" hidden><div id="hinfo"></div><div id="hwarn"></div><canvas id="son2" width="300" height="300"></canvas><div class="hbtns"><button id="hauto">Автопилот</button><button id="hhold">Держать глубину</button><button id="hping">Пинг</button><button id="hzap">⚡ Разряд</button><button id="hx">← Отойти</button></div><div id="hhelp">Джойстик слева — штурвал: вправо/влево — тяга, вверх/вниз — глубина. Отпустишь — лодка держит ход.</div></div>
+<canvas id="hsn" width="260" height="260" hidden></canvas><div id="helm" hidden><div id="hinfo"></div><div id="hwarn"></div><canvas id="son2" width="300" height="300"></canvas><div class="hbtns"><button id="hauto">Автопилот</button><button id="hhold">Держать глубину</button><button id="hping">Пинг</button><button id="hzap">⚡ Разряд</button><button id="hx">← Отойти</button></div><div id="hhelp">Джойстик слева — штурвал: вправо/влево — тяга, вверх/вниз — глубина. Отпустишь — лодка держит ход.</div></div>
 <div id="gun" hidden><div id="ginfo"></div><div id="gsw"><button id="gprev">◀</button><button id="gnext">▶</button></div><div id="ghelp">Нажми или веди пальцем по экрану — прицел. Держи «Огонь».</div><button id="gx">← Отойти</button><button id="fire">ОГОНЬ</button></div>
 <div id="ord" hidden></div>
 <div id="radial" hidden></div>

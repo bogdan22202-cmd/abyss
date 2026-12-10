@@ -14,7 +14,7 @@ function jmove(e){let dx=e.clientX-jo.x,dy=e.clientY-jo.y;const d=hyp(dx,dy),m=4
  jo.mx=Math.abs(dx/m)<.18?0:dx/m;jo.my=Math.abs(dy/m)<.25?0:dy/m}
 addEventListener('keydown',e=>{keys[e.code]=1;if(state!=='play')return;
  if(e.code==='KeyE')useBtn();if(e.code==='Space'){S.P.act=true;e.preventDefault()}if(e.code==='Escape')closeAll();if(e.code==='KeyI')openInv();if(e.code==='KeyO')togView();
- if(/^Digit[1-4]$/.test(e.code))S.P.hand=+e.code[5]-1;if(e.code==='Backquote'){S.P.hand=-1;invDirty=1}if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=true});
+ if(/^Digit[1-4]$/.test(e.code))S.P.hand=+e.code[5]-1;if(e.code==='Backquote'){S.P.hand=-1;invDirty=1}if(e.code==='KeyQ'){swapHands();invDirty=1}if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=true});
 addEventListener('keyup',e=>{keys[e.code]=0;if(state!=='play')return;if(e.code==='Space')S.P.act=false;if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=false});
 function readInput(){let mx=jo.mx,my=jo.my;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;
  if(S.gun||!$('sheet').hidden&&jo.id===null){mx=jo.mx;my=jo.my}
@@ -51,15 +51,18 @@ function useBtn(){if(S&&S.onSt&&ST){if(!$('station').hidden||!$('wmap').hidden)r
 /* ----- инвентарь ----- */
 let invDirty=1,drag=null,ptr=0;
 function cont(){return S.con&&S.con.cont}
-function gS(id){const p=S.P,n=+id.slice(1);switch(id[0]){case'b':return p.belt[n];case'g':return p.bag[n];case's':return id==='su'?p.suit:null;case't':return p.suit&&p.suit.tank||null;case'c':return cont()?cont().items[n]||null:null}}
-function sS(id,it){const p=S.P,n=+id.slice(1);switch(id[0]){case'b':p.belt[n]=it;break;case'g':p.bag[n]=it;break;case's':p.suit=it;break;case't':if(p.suit)p.suit.tank=it;break;
+function gS(id){const p=S.P,n=+id.slice(1);switch(id[0]){case'b':return p.belt[n];case'g':return p.bag[n];case's':return id==='su'?p.suit:null;case'l':return p.lh||null;case'r':return p.hand>=0?p.belt[p.hand]:null;case't':return p.suit&&p.suit.tank||null;case'c':return cont()?cont().items[n]||null:null}}
+function sS(id,it){const p=S.P,n=+id.slice(1);switch(id[0]){case'b':p.belt[n]=it;break;case'g':p.bag[n]=it;break;case's':p.suit=it;break;case'l':p.lh=it;break;case'r':{if(p.hand<0){if(!it)break;let j=p.belt.findIndex(s=>!s);p.hand=j<0?0:j}p.belt[p.hand]=it;break}case't':if(p.suit)p.suit.tank=it;break;
  case'c':{const a=cont().items;if(!it){if(n<a.length)a.splice(n,1)}else if(n<a.length)a[n]=it;else a.push(it);break}}}
 function acc(id,it){if(!it)return true;if(id==='su')return it.k==='suit'&&!S.P.out;if(id==='tk')return it.k==='tank'&&!!S.P.suit;if(id[0]==='c'){const c=cont();return!!c&&(!c.acc||c.acc.includes(it.k))}return true}
-function moveItem(a,b){if(a===b)return;const A=gS(a),B=gS(b);if(!A)return;
+function moveItem(a,b){if(a===b)return;const P_=S.P;
+ if((a==='rh'||b==='rh')&&P_.hand<0){const o=a==='rh'?b:a;if(o[0]==='b'){P_.hand=+o[1];toast('В правой руке: '+(P_.belt[P_.hand]?IT[P_.belt[P_.hand].k].s:'пусто'));return}const j=P_.belt.findIndex(s=>!s);P_.hand=j<0?0:j}
+ if((a==='rh'&&b==='b'+P_.hand)||(b==='rh'&&a==='b'+P_.hand))return;
+ const A=gS(a),B=gS(b);if(!A)return;
  if((a==='su'||b==='su')&&S.P.out){toast('Снаружи скафандр не снять');return}
  if(B){
   if(A.k==='tank'&&B.k==='suit'){const o=B.tank||null;B.tank=A;sS(a,o);toast('Баллон вставлен в скафандр');return}
-  if(A.k==='fuel'&&(B.k==='weld'||B.k==='light')){const o=B.v;B.v=A.v;A.v=o;toast((B.k==='weld'?'Сварка':'Фонарь')+': аккумулятор '+Math.round(B.v)+'%, старый — '+Math.round(A.v)+'%');sfx('click');invDirty=1;return}
+  if(A.k==='fuel'&&(B.k==='weld'||B.k==='light'||B.k==='hlamp')){const o=B.v;B.v=A.v;A.v=o;toast((B.k==='weld'?'Сварка':B.k==='hlamp'?'Налобник':'Фонарь')+': аккумулятор '+Math.round(B.v)+'%, старый — '+Math.round(A.v)+'%');sfx('click');invDirty=1;return}
   if(A.k==='oxy'&&B.k==='cutter'){const m=Math.min(A.v,100-B.v);B.v+=m;A.v-=m;if(A.v<=0)sS(a,null);toast('Резак заправлен: '+Math.round(B.v)+'%');return}
   if(A.k==='rounds'&&FA[B.k]){const cp=FA[B.k].cap,m=Math.min(A.n,cp-B.v);if(m<=0){toast(IT[B.k].n+' уже заряжен');return}B.v+=m;A.n-=m;if(A.n<=0)sS(a,null);toast(IT[B.k].n+' заряжен: '+B.v+'/'+cp);return}
   if(A.k==='shells'&&B.k==='shotgun'){const m=Math.min(A.n,6-B.v);B.v+=m;A.n-=m;if(A.n<=0)sS(a,null);toast('Дробовик заряжен: '+B.v+'/6');return}
@@ -79,15 +82,18 @@ function quick(id){// быстрый перенос при открытом ко
  if(c&&(!c.acc||c.acc.includes(it.k))&&c.items.length<c.n){sS(id,null);c.items.push(it);return}
  return showInfo(id)}
 function slotHTML(id,cls,nm){const it=gS(id),p=S.P;let s='',v='';
- if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(FA[it.k])v=it.v+'/'+FA[it.k].cap;else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug','light','cutter','oxy'].includes(it.k))v=Math.round(it.v)+'%';
-  const low=['weld','ext','tank','fuel','rod','harp','ammo','light','cutter','oxy'].includes(it.k)&&it.v<=(it.k==='harp'||it.k==='ammo'?0:15);
+ if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(FA[it.k])v=it.v+'/'+FA[it.k].cap;else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug','light','hlamp','cutter','oxy'].includes(it.k))v=Math.round(it.v)+'%';
+  const low=['weld','ext','tank','fuel','rod','harp','ammo','light','hlamp','cutter','oxy'].includes(it.k)&&it.v<=(it.k==='harp'||it.k==='ammo'?0:15);
   s=`<img src="${ICONURL[it.k]}" alt=""><small class="${low?'lo':''}">${esc(v)}</small>${nm?`<em>${esc(itN(it,'s'))}</em>`:''}`}
  const sel=id[0]==='b'&&p.hand===+id[1]?' sel':'';
  return`<button class="slot${sel} ${cls||''}" data-s="${id}" aria-label="${it?esc(itN(it,'n')):'пусто'}">${s}${id[0]==='b'?`<sup>${+id[1]+1}</sup>`:''}</button>`}
-function renderHot(){const h=$('hot').querySelector('.hs');h.innerHTML=`<button class="slot hand${S.P.hand<0?' sel':''}" data-s="bh" aria-label="Свободная рука"><span>✋</span><sup>Ё</sup></button>`+[0,1,2,3].map(i=>slotHTML('b'+i)).join('')}
+function handHTML(id){const p=S.P,it=gS(id),L=id==='lh';const inner=it?`<img src="${ICONURL[it.k]}" alt="">`:`<span>${L?'🤚':'✋'}</span>`;
+ return`<button class="slot hand hd${L?' hl':' hr'}${!L&&p.hand<0?' sel':''}" data-s="${id}" aria-label="${L?'Левая рука':'Правая рука'}${it?': '+esc(itN(it,'n')):''}">${inner}<sup>${L?'Л·Q':'П·Ё'}</sup></button>`}
+function renderHot(){const h=$('hot').querySelector('.hs');h.innerHTML=handHTML('lh')+handHTML('rh')+'<i class="hsep"></i>'+[0,1,2,3].map(i=>slotHTML('b'+i)).join('')}
+function swapHands(){const p=S.P;if(!p.lh&&!held(p)){toast('Руки пусты');return}moveItem('lh','rh');if(!p.lh&&!held(p))return;const l=p.lh,r=held(p);toast('Левая: '+(l?IT[l.k].s:'пусто')+' · Правая: '+(r?IT[r.k].s:'пусто'));invDirty=1}
 // Окно инвентаря: при открытом шкафу — две панели (шкаф | ты), у каждой ячейки подпись.
 function invHTML(){const p=S.P,c=cont(),N=(ids,cls)=>ids.map(i=>slotHTML(i,cls,1)).join('');
- const me=`<div class="lbl">Пояс <small>в руке: ${esc(held(p)?IT[held(p).k].s:'пусто')}</small></div><div class="slots g">${N(['b0','b1','b2','b3'])}</div>`+
+ const me=`<div class="lbl">Руки <small>левая · правая</small></div><div class="slots g eq"><label>${slotHTML('lh','eqs',1)}<i>Левая</i></label><label>${slotHTML('rh','eqs',1)}<i>Правая</i></label></div><div class="lbl">Пояс <small>в правой руке: ${esc(held(p)?IT[held(p).k].s:'пусто')}</small></div><div class="slots g">${N(['b0','b1','b2','b3'])}</div>`+
   `<div class="lbl">Рюкзак</div><div class="slots g">${N(['g0','g1','g2','g3','g4','g5','g6','g7'])}</div>`+
   `<div class="lbl">Снаряжение</div><div class="slots g eq"><label>${slotHTML('su','eqs',1)}<i>Скафандр</i></label><label>${slotHTML('tk','eqs',1)}<i>Баллон</i></label></div>`;
  if(!c)return`<div class="inv2 solo"><div class="pan">${me}</div></div><p class="note">Нажми — описание и действия. Перетаскивай между ячейками: баллон → на скафандр, горючее → на сварку, гарпуны → на ружьё. За пределы панели — выбросить.</p>`;
@@ -107,14 +113,17 @@ function pend(e){ptr=Math.max(0,ptr-1);if(!drag||e.pointerId!==drag.pid)return;c
 document.addEventListener('pointerup',pend);document.addEventListener('pointercancel',pend);
 function tapSlot(id){const p=S.P;if(cont()&&!$('sheet').hidden)return quick(id);
  if(id==='bh'){p.hand=-1;toast('Свободная рука');invDirty=1;return}
+ if(id==='rh'&&$('sheet').hidden){if(p.hand<0)return toast('Правая рука свободна');p.hand=-1;toast('Правая рука свободна');invDirty=1;return}
+ if(id==='lh'&&!p.lh)return toast('Левая рука пуста — перетащи сюда предмет (фонарь, сонар…)');
  if(id[0]==='b'){const i=+id[1];if(p.hand!==i){p.hand=i;const it=p.belt[i];if(it)toast('В руке: '+IT[it.k].s);invDirty=1;return}}
  showInfo(id)}
 function showInfo(id){const it=gS(id),el=$('info');if(!it){el.hidden=true;return}const p=S.P,I=it.arm?Object.assign({},IT[it.k],{n:itN(it,'n'),s:itN(it,'s'),d:itN(it,'d')}):IT[it.k];
  let st='';if(it.k==='suit')st='Баллон: '+(it.tank?Math.round(it.tank.v)+'%':'нет');else if(I.st)st='Количество: '+it.n;else if(it.k==='harp')st='Заряжено: '+it.v+'/6';else if(it.k==='ammo')st='Снарядов: '+it.v;else if(['weld','ext','tank','fuel','rod','baton','jug'].includes(it.k))st='Заполнено: '+Math.round(it.v)+'%';
- const bt=[];if(id[0]!=='b')bt.push(['hand','В руку']);if(it.k==='suit'&&id!=='su')bt.push(['wear','Надеть']);if(id==='su')bt.push(['unwear','Снять']);if(it.k==='med'||it.k==='band')bt.push(['heal','Применить']);bt.push(['drop','Выбросить']);bt.push(['x','Закрыть']);
+ const bt=[];if(id[0]!=='b'&&id!=='rh')bt.push(['hand','В правую']);if(id!=='lh')bt.push(['lhand','В левую']);else bt.push(['swap','Поменять руки']);if(it.k==='suit'&&id!=='su')bt.push(['wear','Надеть']);if(id==='su')bt.push(['unwear','Снять']);if(it.k==='med'||it.k==='band')bt.push(['heal','Применить']);bt.push(['drop','Выбросить']);bt.push(['x','Закрыть']);
  el.innerHTML=`<div class="ih"><img src="${ICONURL[it.k]}" alt=""><div><b>${esc(I.n)}</b><small>${esc(st)}</small></div></div><p>${esc(I.d)}</p><div class="row">${bt.map(b=>`<button data-i="${b[0]}">${b[1]}</button>`).join('')}</div>`;el.hidden=false;el.dataset.s=id}
 $('info').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=$('info').dataset.s,p=S.P,a=b.dataset.i;
- if(a==='hand'){const it=gS(id);let j=p.belt.findIndex(s=>!s);if(j<0)j=p.hand;moveItem(id,'b'+j);p.hand=j}
+ if(a==='hand'){const it=gS(id);let j=p.belt.findIndex(s=>!s);if(j<0)j=Math.max(0,p.hand);moveItem(id,'b'+j);p.hand=j}
+ if(a==='lhand')moveItem(id,'lh');if(a==='swap')swapHands();
  if(a==='wear'){const it=gS(id);if(p.out){toast('Снаружи нельзя');return}const o=p.suit;p.suit=it;sS(id,o)}
  if(a==='unwear')unwear(p);
  if(a==='heal'){let j=p.belt.findIndex(s=>!s);if(id[0]!=='b'){if(j<0)j=p.hand;moveItem(id,'b'+j)}else j=+id[1];p.hand=j;action(p,0)}
@@ -172,6 +181,7 @@ function openCon(d){TUTF.con=1;closeAll();S.con=d;const sh=$('sh');$('sheet').hi
   case'fab':{const CAT=[['Медицина',['band','suture','plasma','abx','heat','splint','gel','anti','morph','adr','med']],['Снаряжение',['mask','jug','tank','ext','wire','fuel']],['Боеприпасы и топливо',['ammo','spear','rod']]];
    h+=`<div class="cg"><div class="cgl"><div class="fjob" id="fjobc"><img id="fji" alt=""><div><b id="fjob">Свободен</b><small id="fjt"></small><s><i id="gfab"></i></s></div></div><p class="note">Работает от тока (22 ед. во время работы). Готовое появляется в лотке.</p><div id="invb"></div></div>
    <div class="cgr">${CAT.map(([n,ks])=>`<div class="sec">${n}</div><div class="rgrid">${ks.map(k=>{const r=REC.find(q=>q[0]===k);return r?`<button class="rcp" data-a="fab" data-k="${k}"><img src="${ICONURL[k]}" alt=""><span>${esc(IT[k].s)}${r[1]>1?' ×'+r[1]:''}</span><small>${r[2]} с</small></button>`:''}).join('')}</div>`).join('')}</div></div>`;break}
+  case'rack':h+=`<div class="row"><button class="big" data-a="rackwear">🤿 Надеть скафандр со стенда</button><button data-a="rackhang">Повесить свой</button></div><p class="note">На стенде до 5 скафандров. У каждого свой фонарь на шлеме. Баллон — в заправщике рядом.</p><div id="invb"></div>`;break;
   default:if(d.cont)h+=`<div id="invb"></div>`}
  sh.innerHTML=h;conT=0;$('sheet').classList.toggle('wide',['nav','reactor','box','balA','balB','bilge','fab'].includes(d.k));
  // длинные подсказки — свёрнуты под «Как пользоваться»
@@ -190,6 +200,8 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
  if(a==='sosr'||a==='dockq'){commAct(a);setTimeout(()=>{const c=$('comm');if(c&&typeof commHTML==='function')c.innerHTML=commHTML()},1600);return}
  if(a==='reel'){const L=S.crew.filter(c=>c.out&&!c.dead);if(!L.length){toast('Снаружи никого нет');return}L.forEach(c=>c.reel=6);if(!S.doors[0].open)toast('Открой наружную дверь — тянем к шлюзу');else toast('Тянем трос!');sfx('stretch');return}
  if(a==='cook'){if(!ok(d)){toast('Плита без тока');return}if(cookStart()){toast('Обед готовится');openCon(d)}else toast('Нужен паёк в холодильнике');return}
+ if(a==='rackwear'||a==='rackhang'){const p=S.P,c=d.cont;if(a==='rackwear'){if(p.suit){toast('Скафандр уже надет');return}if(!c.items.length){toast('Стенд пуст');return}let bi=0;c.items.forEach((q,i)=>{if((q.tank?q.tank.v:-1)>(c.items[bi].tank?c.items[bi].tank.v:-1))bi=i});p.suit=c.items.splice(bi,1)[0];sfx('pick');toast('Скафандр надет'+(p.suit.tank?' · баллон '+Math.round(p.suit.tank.v)+'%':' — без баллона!'))}
+  else{if(!p.suit){toast('На тебе нет скафандра');return}if(p.suit.arm){toast('Боевой скафандр — в караульную');return}if(c.items.length>=c.n){toast('Стенд заполнен');return}c.items.push(p.suit);p.suit=null;sfx('pick');toast('Скафандр повешен на стенд')}invDirty=1;renderInv();return}
  if(a==='ping'){if(ok(d)){doPing()}else toast('Нет питания')}
  if(a==='zap'){if(ok(d))hullZap();else toast('Нет питания')}
  if(a==='stop'){sub.thr=0;sub.dvy=0;sub.auto=false}
@@ -263,8 +275,18 @@ function navInit(){
 // сонар на лучах: развёртка пускает лучи, отражения от скал — точки, от тварей — яркие пятна (гаснут со временем)
 function sonarRay(a,rng,str){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,ca=Math.cos(a),sa=Math.sin(a);
  for(let d=SCX*.4;d<rng;d+=38){const x=cx+ca*d,y=cy+sa*d;
-  for(const m of S.mons){const r=MT[m.t].r;if(hyp(m.x-x,m.y-y)<r+22){S.sonP.push({x:m.x,y:m.y,t:S.t,k:m.t==='levi'?'levi':'mon',r});return}}
+  for(const m of S.mons){const r=MT[m.t].r;if(hyp(m.x-x,m.y-y)<r+22){S.sonP.push(sonHit(m,x,y));return}}
   if(y<tAt(S.ter.C,x)||y>tAt(S.ter.F,x)){S.sonP.push({x,y,t:S.t,k:'rock'});return}}}
+// эхо от твари: у каждого вида своя «подпись». Засадник в покое отвечает как камень.
+function sonHit(m,x,y){if(m.t==='lurk'&&hyp(m.vx||0,m.vy||0)<25)return{x,y,t:S.t,k:'rock'};return{x:m.x,y:m.y,t:S.t,k:m.t,r:MT[m.t].r,id:m.id||0}}
+const SONC={levi:'255,80,80',jelly:'196,140,255',grab:'255,110,150',lurk:'150,230,170',mite:'255,214,120',in:'255,240,120'};
+function sonBlip(g,q,px,py,sc,al){const k=q.k,col=SONC[k]||'255,184,74',r=(q.r||10)*sc*1.3+3;
+ if(k==='mite'){g.fillStyle=`rgba(${col},${al})`;for(let i=0;i<7;i++){const a=i*2.4+q.t*3,d=(i%3+1)*r*.55;g.fillRect(px+Math.cos(a)*d-1.2,py+Math.sin(a)*d-1.2,2.4,2.4)}return}
+ if(k==='jelly')al*=.55+.45*Math.sin(S.t*9+q.x*.01);
+ g.fillStyle=`rgba(${col},${al})`;g.beginPath();g.arc(px,py,k==='lurk'?r*.7:r,0,7);g.fill();
+ if(k==='grab'){g.strokeStyle=`rgba(${col},${al*.8})`;g.lineWidth=1.5;g.beginPath();for(let i=0;i<5;i++){const a=i*1.26+.3;g.moveTo(px+Math.cos(a)*r,py+Math.sin(a)*r);g.lineTo(px+Math.cos(a+.3)*r*1.9,py+Math.sin(a+.3)*r*1.9)}g.stroke()}
+ if(k==='levi'){g.strokeStyle=`rgba(${col},${al*.6})`;g.lineWidth=2;g.beginPath();g.arc(px,py,r*1.5,0,7);g.stroke()}
+ g.fillStyle=`rgba(255,255,255,${al*.6})`;g.beginPath();g.arc(px,py,2,0,7);g.fill()}
 function sonarCast(rng){if(!S.sonP)S.sonP=[];if(S.sonT===S.t)return;const dt=Math.min(.1,S.t-(S.sonT||S.t));S.sonT=S.t;const a0=S.sonA||0,a1=a0+dt*2.2;
  for(let a=a0;a<a1;a+=.012)sonarRay(a,rng);S.sonA=a1%(Math.PI*2);
  if(S.sub.ping&&S.sub.ping!==S.sonPing&&S.t-S.sub.ping<.2){S.sonPing=S.sub.ping;for(let a=0;a<Math.PI*2;a+=.01)sonarRay(a,rng*1.35)}
@@ -276,7 +298,7 @@ function drawSonar(cc){const c=cc||$('son');if(!c)return;const g=c.getContext('2
  sonarCast(rng);const pa=S.t-sub.ping;
  for(const q of S.sonP){const age=S.t-q.t,life=q.k==='rock'?5:3.2;if(age>life)continue;const al=(1-age/life)*(q.k==='rock'?.85:1),px=R+(q.x-cx)*sc,py=R+(q.y-cy)*sc;
   if(q.k==='rock'){g.fillStyle=`rgba(110,255,176,${al*.9})`;g.fillRect(px-1.6,py-1.6,3.2,3.2)}
-  else{const big=q.k==='levi',col=big?'255,80,80':q.k==='in'?'255,240,120':'255,184,74';g.fillStyle=`rgba(${col},${al})`;g.beginPath();g.arc(px,py,(q.r||10)*sc*1.3+3,0,7);g.fill();g.fillStyle=`rgba(255,255,255,${al*.6})`;g.beginPath();g.arc(px,py,2,0,7);g.fill()}}
+  else sonBlip(g,q,px,py,sc,al)}
  if(pa<1.4){g.strokeStyle=`rgba(110,255,176,${1-pa/1.4})`;g.lineWidth=3;g.beginPath();g.arc(R,R,pa/1.4*R,0,7);g.stroke()}
  const a=S.sonA||0;const gr=g.createConicGradient?g.createConicGradient(a-.6,R,R):null;if(gr){gr.addColorStop(0,'rgba(110,255,176,0)');gr.addColorStop(.095,'rgba(110,255,176,.22)');gr.addColorStop(.096,'rgba(110,255,176,0)');g.fillStyle=gr;g.beginPath();g.arc(R,R,R,0,7);g.fill()}
  g.strokeStyle='rgba(110,255,176,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R);g.lineTo(R+Math.cos(a)*R,R+Math.sin(a)*R);g.stroke();
@@ -287,6 +309,27 @@ function drawSonar(cc){const c=cc||$('son');if(!c)return;const g=c.getContext('2
  g.strokeStyle='#e0a940';g.lineWidth=3;g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.thr*R*.6,R+sub.dvy*R*.6);g.stroke();g.fillStyle='#e0a940';g.beginPath();g.arc(R+sub.thr*R*.6,R+sub.dvy*R*.6,8,0,7);g.fill();
  g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.vx*2*sc*6,R+sub.vy*2*sc*6);g.stroke();
  g.restore()}
+
+/* ----- ручной сонар водолаза ----- */
+const HSR=950;
+function hsonRay(ox,oy,a,rng){const ca=Math.cos(a),sa=Math.sin(a);
+ for(let d=24;d<rng;d+=26){const x=ox+ca*d,y=oy+sa*d;
+  for(const m of S.mons){if(hyp(m.x-x,m.y-y)<MT[m.t].r+16){const h=sonHit(m,x,y);S.hsP.push(h);if(h.k!=='rock'&&S.t-(S.hsB||0)>.22){S.hsB=S.t;const big={levi:3,grab:1.8,jelly:1.6,lurk:1.4,spine:1,crawl:.9,dart:.8,mite:.4}[m.t]||1;tone('sine',2300/Math.sqrt(big),2200/Math.sqrt(big),.07+big*.03,.035,.02+d/2400,false,ca*.6)}return}}
+  const[lx,ly]=W2L(x,y);if(sdSub(lx,ly)<0){S.hsP.push({x,y,t:S.t,k:'sub'});return}
+  if(y<tAt(S.ter.C,x)||y>tAt(S.ter.F,x)){S.hsP.push({x,y,t:S.t,k:'rock'});return}}}
+function handSonar(){const c=$('hsn'),p=S&&S.P;const on=p&&state==='play'&&!p.dead&&!S.onSt&&!S.view&&!S.helm&&!S.gun&&inHands(p,'hsonar');if(!c)return;c.hidden=!on;if(!on)return;
+ const g=c.getContext('2d'),w=c.width,R=w/2;g.setTransform(1,0,0,1,0,0);g.fillStyle='#021c14';g.fillRect(0,0,w,w);g.save();g.beginPath();g.arc(R,R,R-2,0,7);g.clip();
+ if(!p.out){g.fillStyle='#6effb088';g.font='700 20px Oswald';g.textAlign='center';g.fillText('КОРПУС ГЛУШИТ',R,R-6);g.font='16px Inter';g.fillText('работает снаружи',R,R+18);g.restore();return}
+ const[ox,oy]=L2W(p.x,p.y-30),sc=R/HSR;if(!S.hsP)S.hsP=[];const dt=Math.min(.1,S.t-(S.hsT||S.t));S.hsT=S.t;const a0=S.hsA||0,a1=a0+dt*3.2;for(let a=a0;a<a1;a+=.02)hsonRay(ox,oy,a,HSR);S.hsA=a1%(Math.PI*2);
+ if(S.hsPing&&S.hsPing!==S.hsPd){S.hsPd=S.hsPing;for(let a=0;a<Math.PI*2;a+=.012)hsonRay(ox,oy,a,HSR*1.3)}
+ if(S.hsP.length>1400)S.hsP.splice(0,S.hsP.length-1400);
+ g.strokeStyle='rgba(110,255,176,.15)';g.lineWidth=1;for(let k=1;k<=3;k++){g.beginPath();g.arc(R,R,R*k/3,0,7);g.stroke()}
+ for(const q of S.hsP){const age=S.t-q.t,life=q.k==='rock'||q.k==='sub'?3.5:2.4;if(age>life)continue;const al=1-age/life,px=R+(q.x-ox)*sc,py=R+(q.y-oy)*sc;
+  if(q.k==='rock'){g.fillStyle=`rgba(110,255,176,${al*.85})`;g.fillRect(px-1.8,py-1.8,3.6,3.6)}else if(q.k==='sub'){g.fillStyle=`rgba(190,230,255,${al})`;g.fillRect(px-2,py-2,4,4)}else sonBlip(g,q,px,py,sc,al)}
+ const pa=S.t-(S.hsPing||-9);if(pa<1){g.strokeStyle=`rgba(110,255,176,${1-pa})`;g.lineWidth=3;g.beginPath();g.arc(R,R,pa*R,0,7);g.stroke()}
+ const a=S.hsA;g.strokeStyle='rgba(110,255,176,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R);g.lineTo(R+Math.cos(a)*R,R+Math.sin(a)*R);g.stroke();
+ {const[sx,sy]=[S.sub.x+SCX,S.sub.y+SCY],dx=sx-ox,dy=sy-oy,d=hyp(dx,dy);if(d*sc>R-10){const q=(R-12)/(d*sc);g.fillStyle='#bfe6ff';g.beginPath();g.arc(R+dx*sc*q,R+dy*sc*q,5,0,7);g.fill();g.font='700 14px Inter';g.textAlign='center';g.fillText('лодка '+Math.round(d/16)+'м',R+dx*sc*q,R+dy*sc*q-9)}}
+ g.fillStyle='#e6f4f1';g.beginPath();g.arc(R,R,3.5,0,7);g.fill();g.restore()}
 
 /* ----- орудия ----- */
 function enterHelm(){const d=S.con;if(!ok(d))toast('Пульт не работает — нет питания');closeAll();S.helm=true;$('helm').hidden=false;document.body.classList.add('hm');S.sub.holdY=S.sub.y}
@@ -447,7 +490,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(S.gun){const tu=S.turs[S.gi];if(tu.aimT){if(!tu.aim)tu.aim=tu.aimT.slice();tu.aim[0]+=(tu.aimT[0]-tu.aim[0])*.3;tu.aim[1]+=(tu.aimT[1]-tu.aim[1])*.3}}
   hudT-=dt;if(hudT<=0){hudT=.2;hud();hudFast();conT++;if(invDirty||conT%2===0)renderInv()}
   updCon();if(HPC){hpT-=dt;if(hpT<=0){hpT=.5;if(!ptr)renderHealth()}}}
- audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);draw(now/1000);requestAnimationFrame(loop)}
+ audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);draw(now/1000);handSonar();requestAnimationFrame(loop)}
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;last=performance.now()});
 
 requestAnimationFrame(loop);
