@@ -35,6 +35,9 @@ const IT={
  harp:{n:'Гарпунное ружьё',s:'Гарпунник',d:'Оружие против тварей. Заряжается гарпунами: перетащи их на ружьё.',c:'#8a9aa0'},
  spear:{n:'Гарпуны',s:'Гарпуны',d:'Заряды для гарпунного ружья.',c:'#c0c8cc',st:12},
  baton:{n:'Шокер-дубинка',s:'Шокер',d:'Удар током оглушает тварей (мелких надолго). Заряд восстанавливается сам.',c:'#6a8aff'},
+ tourn:{n:'Жгут',s:'Жгут',d:'Останавливает кровь из культи или сильное кровотечение на руке/ноге.',c:'#d8402a',st:3},
+ hemo:{n:'Кровоостанавливающее',s:'Гемостатик',d:'Укол: уменьшает кровотечение по всему телу, немного восполняет кровь.',c:'#e06070',st:3},
+ implant:{n:'Бионический протез',s:'Протез',d:'Заменяет потерянную руку или ногу. Установить может только хирург (медик с навыком медицины ★★★) или хирург госпиталя.',c:'#9aa4aa'},
  splint:{n:'Шина',s:'Шина',d:'Фиксирует перелом руки или ноги.',c:'#d8c8a0',st:3},
  gel:{n:'Гель от ожогов',s:'Ожог-гель',d:'Лечит ожоги.',c:'#ffb070',st:3},
  anti:{n:'Антитоксин',s:'Антитоксин',d:'Выводит яд тварей из крови.',c:'#7ad870',st:3},
@@ -157,6 +160,9 @@ function drawIcon(g,k,s){
  case'ore':g.shadowColor='#7ae0c8';g.shadowBlur=10;for(const[x,y,h,a]of[[18,40,22,-.3],[26,40,28,.1],[33,40,18,.4]]){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=gr(-4,0,4,0,'#c8fff0','#2a9a88');g.beginPath();g.moveTo(-5,0);g.lineTo(0,-h);g.lineTo(5,0);g.closePath();g.fill();g.restore()}g.shadowBlur=0;g.fillStyle='#3a3430';g.beginPath();g.ellipse(25,41,15,4,0,0,7);g.fill();break;
  case'meal':g.fillStyle=gr(0,26,0,42,'#e8e4dc','#8a8478');g.beginPath();g.ellipse(24,30,17,7,0,0,Math.PI);g.lineTo(7,30);g.fill();ol();g.fillStyle='#c8803a';g.beginPath();g.ellipse(24,30,15,4,0,0,7);g.fill();g.fillStyle='#e8c060';for(const[x,y]of[[18,29],[26,31],[30,28]]){g.beginPath();g.arc(x,y,2.2,0,7);g.fill()}g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1.5;for(const x of[17,24,31]){g.beginPath();g.moveTo(x,22);g.quadraticCurveTo(x-3,16,x,10);g.stroke()}break;
  case'trophy':g.fillStyle=gr(0,10,0,40,'#e8dcc0','#8a7a5a');g.beginPath();g.moveTo(10,40);g.quadraticCurveTo(14,14,30,8);g.quadraticCurveTo(22,22,22,40);g.closePath();g.fill();ol();g.fillStyle=gr(0,20,0,42,'#8a4a6a','#3a1a2a');g.beginPath();g.ellipse(32,34,10,7,0,0,7);g.fill();ol();g.fillStyle='rgba(255,200,240,.6)';g.beginPath();g.arc(30,32,2,0,7);g.fill();break;
+ case'tourn':g.fillStyle='#d8402a';g.beginPath();g.roundRect(8,20,32,8,3);g.fill();ol();g.fillStyle='#2a2a2a';g.fillRect(20,16,8,16);g.strokeStyle='#e8e0d0';g.lineWidth=2;g.beginPath();g.moveTo(24,12);g.lineTo(24,36);g.stroke();break;
+ case'hemo':g.translate(24,24);g.rotate(-.7);g.fillStyle=gr(-5,0,5,0,'#ff8a9a','#a02030');g.beginPath();g.roundRect(-5,-14,10,24,3);g.fill();ol();g.fillStyle='#ccc';g.fillRect(-1,-22,2,8);g.fillStyle='#fff';g.fillRect(-3,-4,6,2);g.fillRect(-1,-6,2,6);break;
+ case'implant':g.strokeStyle='#5a6268';g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(12,10);g.lineTo(22,24);g.lineTo(34,36);g.stroke();g.strokeStyle='#c8d0d4';g.lineWidth=3;g.stroke();g.fillStyle='#3a8ad8';for(const[x,y]of[[12,10],[22,24]]){g.beginPath();g.arc(x,y,3.4,0,7);g.fill()}g.fillStyle='#9aa4aa';g.beginPath();g.arc(36,38,5,0,7);g.fill();ol(1.5);break;
  }
  g.restore();
 }

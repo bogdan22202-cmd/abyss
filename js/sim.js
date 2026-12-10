@@ -65,7 +65,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('o2',8,24,{box:3,tool:'e'}),
   dv('pump',13,12,{px:ROOMS[13].L+30,box:2,tool:'m',serve:[13,11,6,7]}),dv('pump',14,31,{box:3,tool:'m',serve:[14,17,8]}),
   dv('pump',5,7,{box:2,tool:'m',serve:[5],small:1,px:ROOMS[5].R-18}),dv('pump',2,17,{px:ROOMS[2].L+18,box:0,tool:'m',serve:[2,1,3],small:1}),dv('pump',15,39,{box:5,tool:'m',serve:[15,18],small:1}),
-  dv('med',9,35,{cont:{n:14,items:[mk('med',3),mk('band',6),mk('suture',3),mk('splint',3),mk('gel',2),mk('anti',2),mk('abx',2),mk('plasma',2),mk('morph',2),mk('adr',2),mk('heat',2)]}}),
+  dv('med',9,35,{cont:{n:16,items:[mk('tourn',3),mk('hemo',2),mk('med',3),mk('band',6),mk('suture',3),mk('splint',3),mk('gel',2),mk('anti',2),mk('abx',2),mk('plasma',2),mk('morph',2),mk('adr',2),mk('heat',2)]}}),
   dv('balA',10,5,{box:2,tool:'m'}),dv('balB',12,45,{box:5,tool:'m'}),
   dv('fab',15,41,{box:5,tool:'e',cont:{n:4,items:[]},job:null}),
   dv('stove',16,33,{px:ROOMS[16].L+46,box:1,tool:'e',job:null}),
@@ -199,7 +199,7 @@ function boomCheck(){ROOMS.forEach((r,i)=>{const f=S.rs[i].fire;if(f<.25)return;
   for(const e of C){if(Math.random()>f*.09*(e.it.v>10?1:.3))continue;const pw=BOOMK[e.it.k]*(.4+e.it.v/170);if(e.suit)e.suit.tank=null;else if(e.item)e.item.dead=1;else if(e.ci)e.ci.splice(e.ci.indexOf(e.it),1);else e.a[e.j]=null;explode(i,e.x,e.y,pw);invDirty=1;break}});
  S.items=S.items.filter(q=>!q.dead)}
 function explode(room,x,y,pw){sfx('boom',1);if(S.rs[room].fire<=0)S.rs[room].fx=x;shake=Math.max(shake,.5+pw*.6);burst(S.pl,x,y,'#ffb050',50,260*pw);burst(S.pl,x,y,'#fff4c0',20,160);S.rs[room].fire=Math.min(1,S.rs[room].fire+.3*pw);S.rs[room].smoke=Math.min(1,(S.rs[room].smoke||0)+.4);
- for(const c of S.crew)if(!c.dead&&!c.out){const d=hyp(c.x-x,c.y-24-y);if(d<110*pw+30)hurt(c,(55*pw)*(1-d/(110*pw+40)),{burn:30*pw,bleed:.6,kx:c.x-x,all:1})}
+ for(const c of S.crew)if(!c.dead&&!c.out){const d=hyp(c.x-x,c.y-24-y);if(d<110*pw+30)hurt(c,(55*pw)*(1-d/(110*pw+40)),{burn:30*pw,bleed:.6,kx:c.x-x,kind:'blast',sever:d<60?.15*pw:0})}
  for(const h of S.hull){const d=hyp((h.x+.5)*T-x,(h.y+.5)*T-y);if(d<70*pw+20)dmgTile(h,60*pw*(1-d/(70*pw+40)))}
  for(const d of S.dev)if(d.r===room&&hyp(d.px-x,d.py-30-y)<90*pw+20)d.cond=Math.max(0,d.cond-40*pw);
  for(const d of S.doors){const dx=(d.x+.5)*T,dy=d.v?(d.y0+d.y1+1)/2*T:(d.y0+.5)*T;if(hyp(dx-x,dy-y)<80*pw+20){d.hp=Math.max(0,d.hp-60*pw);if(d.hp<=0){d.broken=true;d.open=true}}}
@@ -498,6 +498,8 @@ function action(c,dt){
   else if(!c.bot&&!S.inside.length)toast(k==='wrench'?'Рядом нет механики для ремонта':'Рядом нет электрики для ремонта','nofx'+k);
   if(!d)melee(c,14);return}
  if(k==='ext'){if(!c.out&&it.v>0){S.rs[c.room].fire=Math.max(0,S.rs[c.room].fire-.45*dt);it.v=Math.max(0,it.v-7*dt);c.using=c.aim||[c.x+c.face*40,c.y-24];{const ax=c.using[0]-c.x,ay=c.using[1]-c.y+26,al=hyp(ax,ay)||1;S.pl.push({x:c.x+c.face*14,y:c.y-26,vx:ax/al*rnd(90,190),vy:ay/al*rnd(90,190)+rnd(-20,20),l:.5,c:'#e8f4ff',s:4})}}else if(!c.bot)toast('Огнетушитель пуст','extE');return}
+ if(k==='implant'&&lvOf(c,'m')<3){if(!c.bot)toast('Протез ставит только хирург — медик с навыком медицины ★★★ (или госпиталь на станции)','imp');c.act=false;return}
+ if(armsLost(c)>=2&&k&&!FOOD[k]){if(!c.bot)toast('Без рук инструмент не удержать','noarm');c.act=false;return}
  if(MEDK.includes(k)){let tg=null,bd=50;for(const o of S.crew)if(!o.dead&&o!==c&&o.out===c.out&&needs(o,k)){const q=hyp(o.x-c.x,o.y-c.y);if(q<bd){bd=q;tg=o}}if(!tg&&needs(c,k))tg=c;
   if(!tg){if(!c.bot)toast('Сейчас это лекарство никому рядом не нужно','medn');c.act=false;return}
   applyMed(c,tg,k);if(it.n>1)it.n--;else c.belt[c.hand]=null;c.act=false;burst(S.pl,tg.x,tg.y-26,'#ff5c7a',10,60);if(c.bot&&tg!==c)say(c,pick(['Держись, ','Сейчас подлатаю, ','Терпи, '])+tg.name);return}
@@ -596,7 +598,7 @@ function mon(m,dt){
  else if(m.t==='levi'){if(m.st==='go'){if(dd<700&&m.stT<=0){m.st='ch';m.stT=3}}
   else if(m.st==='ch'){vx=dx/dd*240;vy=dy/dd*240;if(th&&!tc){const hs=S.hull.slice().sort((a,b)=>hyp(lx-(a.x+.5)*T,ly-(a.y+.5)*T)-hyp(lx-(b.x+.5)*T,ly-(b.y+.5)*T)).slice(0,3);hs.forEach(h=>dmgTile(h,22));sub.vx+=dx/dd*30;sub.vy+=dy/dd*30;shake=.9;sfx('ram');m.st='bk';m.stT=rnd(5,8);m.bite=.5;toast('Пастырь таранит лодку!')}if(m.stT<=0){m.st='bk';m.stT=2}}
   else{vx=-dx/dd*120;vy=-dy/dd*90+Math.sin(m.ph)*40;if(m.stT<=0){m.st='go';m.stT=rnd(1,3)}}}
- if(tc&&dd<28&&m.cd<=0){m.cd=1;hurt(tc,m.t==='levi'?40:12,{kind:'bite',bleed:.8,pois:m.t==='spine'?15:0,frac:m.t==='levi'?.5:0});toast(tc.bot?tc.name+' атакован снаружи!':'На тебя напали!','atk'+tc.id);if(tc.bot)say(tc,'Ай! Тварь!')}
+ if(tc&&dd<28&&m.cd<=0){m.cd=1;hurt(tc,m.t==='levi'?40:12,{kind:'bite',bleed:.8,pois:m.t==='spine'?15:0,frac:m.t==='levi'?.5:0,sever:m.t==='levi'?.45:m.t==='lurk'?.35:m.t==='grab'?.3:.04});toast(tc.bot?tc.name+' атакован снаружи!':'На тебя напали!','atk'+tc.id);if(tc.bot)say(tc,'Ай! Тварь!')}
  m.bite=Math.max(0,(m.bite||0)-dt);
  m.vx+=(vx-m.vx)*Math.min(1,k*dt);m.vy+=(vy-m.vy)*Math.min(1,k*dt);m.x+=m.vx*dt;m.y+=m.vy*dt;
  const c0=tAt(S.ter.C,m.x)+mt.r,f0=tAt(S.ter.F,m.x)-mt.r;if(m.y<c0){m.y=c0;m.vy=Math.abs(m.vy)}if(m.y>f0){m.y=f0;m.vy=-Math.abs(m.vy)}
@@ -626,7 +628,7 @@ function monIn(m,dt){if(m.enterT>0){m.enterT-=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;if(m.
   else{const down=ROOMS[nx].y0>ROOMS[m.room].y0,hx=(e.x+.5)*T;gx=hx;if(Math.abs(m.x-hx)<14){if(e.open){climb=true;m.vy=down?110:-110;m.vx=(hx-m.x)*4}else if(m.cd<=0&&(down?m.y>ROOMS[m.room].floor-6:true)){m.cd=.35;e.hp=Math.max(0,e.hp-(big?9:6));if(e.hp<=0){e.broken=true;e.open=true;toast('Тварь выломала люк!')}}
     else if(!down&&!e.open){m.vy=Math.min(m.vy,-60)}}}}
  else if(t){gx=t.x;const dy=t.y-10-m.y;if(sw)m.vy+=(clamp(dy,-1,1)*100-m.vy)*4*dt;
-  if(Math.abs(t.x-m.x)<(big?30:26)&&Math.abs(t.y-m.y)<40&&m.cd<=0){m.cd=big?.8:.9;sfx('bite');hurt(t,big?14:10,m.kind==='zom'?{kind:'bite',bleed:.4,zom:18,kx:t.x-m.x}:{kind:'bite',bleed:.6,pois:big?12:18,kx:t.x-m.x});m.bite=.3;burst(S.pl,t.x,t.y-20,'#c33',6,60);if(t===S.P){toast('Тебя кусают!','bite');shake=Math.max(shake,.25)}else say(t,'Ай! Помогите!')}}
+  if(Math.abs(t.x-m.x)<(big?30:26)&&Math.abs(t.y-m.y)<40&&m.cd<=0){m.cd=big?.8:.9;sfx('bite');hurt(t,big?14:10,m.kind==='zom'?{kind:'bite',bleed:.4,zom:18,kx:t.x-m.x,sever:.04,lv:1}:{kind:'bite',bleed:.6,pois:big?12:18,kx:t.x-m.x,sever:big?.03:0,lv:1});m.bite=.3;burst(S.pl,t.x,t.y-20,'#c33',6,60);if(t===S.P){toast('Тебя кусают!','bite');shake=Math.max(shake,.25)}else say(t,'Ай! Помогите!')}}
  else{let dv=null,dd=1e9;for(const d of S.dev)if(d.r===m.room&&d.cond>0&&d.tool){const q=Math.abs(d.px-m.x);if(q<dd){dd=q;dv=d}}if(dv){gx=dv.px;if(dd<24&&m.cd<=0){m.cd=.6;dv.cond=Math.max(0,dv.cond-6);m.bite=.3;spark({out:false},dv.px,dv.py-20,'#ffd36b')}}}
  if(gx!==null&&!climb){const dx=gx-m.x;m.vx+=((Math.abs(dx)>4?Math.sign(dx):0)*(sw?120:sp)-m.vx)*4*dt}
  m.bite=Math.max(0,(m.bite||0)-dt);

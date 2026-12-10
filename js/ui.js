@@ -381,11 +381,11 @@ function hpMarks(L,x,y){let m='';if(L.bd>0)m+=`<path d="M${x-9} ${y-4} l18 -3 M$
  if(L.bu>10)m+=`<path d="M${x-12} ${y+4} q-3 -6 2 -10 q0 4 3 5 q1 -3 -1 -6 q6 3 4 9 q-2 4 -8 2z" fill="#ff9a3a"/>`;return m}
 function hpState(c){if(c.dead)return['Погиб','bad'];if(c.uncon)return['Без сознания','bad'];const w=Math.max(...LIMBS.map(([k])=>partSev(c.lb[k]))),bl=LIMBS.some(([k])=>c.lb[k].bl>0);
  if(c.hp<35||c.aff.blood<55)return['Тяжёлое состояние','bad'];if(bl)return['Кровотечение','warn'];if(c.hp<75||w>30)return['Ранен','warn'];return['Стабилен','ok']}
-function hpRec(c,L){const r=[];for(const k of['band','suture','splint','gel','med'])if(partNeed(L,k)>0)r.push(k);for(const k of['adr','plasma','anti','abx','heat','morph'])if(needs(c,k))r.push(k);return r}
+function hpRec(c,L){const r=[];for(const k of['tourn','band','suture','splint','gel','med','implant'])if(partNeed(L,k)>0)r.push(k);for(const k of['adr','hemo','plasma','anti','abx','heat','morph'])if(needs(c,k))r.push(k);return r}
 function renderHealth(){const c=HPC,el=$('hpb');if(!c||!el)return;const a=c.aff,L=c.lb[HPP];
  const st=hpState(c),chip=$('hpst');if(chip){chip.textContent=st[0];chip.className='cst '+st[1]}
- const svg=`<svg viewBox="0 0 140 232" class="body2"><rect x="62" y="40" width="16" height="12" fill="#3a4448"/>${LIMBS.map(([k])=>{const v=partSev(c.lb[k]),[sh,mx,my]=HPB[k];return`<g class="bp ${HPP===k?'sel':''}" data-p="${k}">${sh.replace('/>',` fill="${sevCol(v)}"/>`)}${hpMarks(c.lb[k],mx,my)}</g>`}).join('')}</svg>`;
- const det=[];if(L.w>2)det.push(['Рана',L.w]);if(L.bl>0)det.push(['Кровотечение',L.bl*33]);if(L.bu>2)det.push(['Ожог',L.bu]);if(L.fr)det.push([L.sp?'Перелом (шина)':'Перелом',L.sp?35:80]);if(L.bd>0)det.push(['Перевязано',0]);
+ const svg=`<svg viewBox="0 0 140 232" class="body2"><rect x="62" y="40" width="16" height="12" fill="#3a4448"/>${LIMBS.map(([k])=>{const Lk=c.lb[k],v=partSev(Lk),[sh,mx,my]=HPB[k];return`<g class="bp ${HPP===k?'sel':''}" data-p="${k}">${Lk.lost&&!Lk.imp?sh.replace('/>',` fill="rgba(20,20,20,.35)" stroke-dasharray="3 3"/>`):Lk.imp?sh.replace('/>',` fill="#8a949a"/>`):sh.replace('/>',` fill="${sevCol(v)}"/>`)}${hpMarks(c.lb[k],mx,my)}</g>`}).join('')}</svg>`;
+ const det=[];if(L.lost)det.push([L.imp?'Протез: '+LOSTN[HPP][L.lost]:'Потеряна: '+LOSTN[HPP][L.lost],L.imp?0:90]);if(L.tq)det.push(['Жгут',0]);if(L.w>2)det.push(['Рана',L.w]);if(L.bl>0)det.push(['Кровотечение',L.bl*33]);if(L.bu>2)det.push(['Ожог',L.bu]);if(L.fr)det.push([L.sp?'Перелом (шина)':'Перелом',L.sp?35:80]);if(L.bd>0)det.push(['Перевязано',0]);
  const glob=[['Кровь',a.blood,'#c03040'],['Яд',a.pois,'#6ab04a'],['Инфекция',a.inf,'#c8b030'],['Сотрясение',a.conc,'#a080d0'],['Холод',a.cold,'#6ab0e0'],['Заражение',a.zom||0,'#7ab83a']].filter(g=>g[0]==='Кровь'||g[1]>3);
  const inv=[...S.P.belt,...S.P.bag].filter(t=>t&&MEDK.includes(t.k));const cnt={};for(const t of inv)cnt[t.k]=(cnt[t.k]||0)+(t.n||1);
  const rec=hpRec(c,L),far=c!==S.P&&(c.out!==S.P.out||hyp(c.x-S.P.x,c.y-S.P.y)>80);
@@ -402,6 +402,7 @@ function renderHealth(){const c=HPC,el=$('hpb');if(!c||!el)return;const a=c.aff,
 $('sh').addEventListener('click',e=>{if(!HPC)return;const p=e.target.closest('[data-p]');if(p){HPP=p.dataset.p;renderHealth();return}
  const m=e.target.closest('[data-mk]');if(!m)return;const k=m.dataset.mk,c=HPC;if(c!==S.P&&(c.out!==S.P.out||hyp(c.x-S.P.x,c.y-S.P.y)>80)){toast('Подойди ближе к '+c.name);return}
  if(!needs(c,k)&&!(MEDG[k]?false:partNeed(c.lb[HPP],k)>0)){toast('Сейчас это не нужно');return}
+ if(k==='implant'&&lvOf(S.P,'m')<3){toast('Протез ставит только хирург — медик с навыком ★★★ (или госпиталь)');return}
  const it=takeOne(S.P,k);if(!it)return;applyMed(S.P,c,k,MEDG[k]?null:HPP);invDirty=1;renderHealth()});
 function closeAll(){HPC=null;$('sheet').classList.remove('wide');if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.gun)exitGun()}}
 
@@ -416,7 +417,7 @@ const TUTF={};const TUT=[
  ['rad','Нажми на члена экипажа — круговое меню приказов (за мной, чинить, тушить…)',()=>TUTF.rad],
  ['weld','Пробоины показывают синие стрелки 💧. Возьми сварку из шкафа и держи «Действие» у пробоины',()=>TUTF.weld||S&&S.t>140],
  ['end','Готово! Следи за водой, воздухом и реактором. Подробности — «Как играть» в меню. Удачи в глубине!',()=>false]];
-function tutTick(){const el=$('tut');if(!el)return;if(!SAVE||SAVE.tut===-1||!S||(SAVE.stats&&SAVE.stats.runs>1&&SAVE.tut===undefined)){el.hidden=true;return}if(SAVE.tut===undefined)SAVE.tut=0;
+function tutTick(){const el=$('tut');if(!el)return;if(!$('sheet').hidden){el.hidden=true;return}if(!SAVE||SAVE.tut===-1||!S||(SAVE.stats&&SAVE.stats.runs>1&&SAVE.tut===undefined)){el.hidden=true;return}if(SAVE.tut===undefined)SAVE.tut=0;
  if(S.P&&S.P.room!==TUTF.lr){TUTF.lr=S.P.room;TUTF.rooms=(TUTF.rooms||0)+1}
  const st=TUT[SAVE.tut];if(!st){el.hidden=true;return}if(st[2]()){SAVE.tut++;sfx('pick');if(typeof store==='function')store();TUTF.endT=S.t}
  const cur=TUT[SAVE.tut];if(!cur||(cur[0]==='end'&&S.t-(TUTF.endT||0)>12)){if(cur&&cur[0]==='end'){SAVE.tut=-1;store()}el.hidden=true;return}

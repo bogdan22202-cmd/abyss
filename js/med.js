@@ -2,7 +2,11 @@
 /* ===== медицина: части тела, травмы, препараты ===== */
 const LIMBS=[['head','Голова'],['torso','Туловище'],['la','Левая рука'],['ra','Правая рука'],['ll','Левая нога'],['rl','Правая нога']];
 const LN=Object.fromEntries(LIMBS);
-function newBody(){const b={};for(const[k]of LIMBS)b[k]={w:0,bl:0,bu:0,fr:0,sp:0,bd:0};return b}
+function newBody(){const b={};for(const[k]of LIMBS)b[k]={w:0,bl:0,bu:0,fr:0,sp:0,bd:0,lost:0,imp:0,tq:0};return b}
+// потеря конечности: 1 — кисть/стопа, 2 — до локтя/колена, 3 — вся; imp — бионический протез
+const LOSTN={la:['','кисть','предплечье','вся левая рука'],ra:['','кисть','предплечье','вся правая рука'],ll:['','стопа','голень','вся левая нога'],rl:['','стопа','голень','вся правая нога']};
+const limbLost=(c,k)=>c.lb[k]&&c.lb[k].lost&&!c.lb[k].imp?c.lb[k].lost:0;
+const armsLost=c=>(limbLost(c,'la')?1:0)+(limbLost(c,'ra')?1:0);
 function newAff(){return{pois:0,cold:0,morph:0,inf:0,blood:100,conc:0}}
 const bleedSum=c=>LIMBS.reduce((a,[k])=>a+c.lb[k].bl,0);
 const legFrac=c=>(c.lb.ll.fr&&!c.lb.ll.sp)||(c.lb.rl.fr&&!c.lb.rl.sp),legSpl=c=>(c.lb.ll.fr&&c.lb.ll.sp)||(c.lb.rl.fr&&c.lb.rl.sp);
@@ -18,6 +22,7 @@ function armorK(c,part,o){let k=1;if(o&&(o.kind==='fall'||o.all&&o.burn&&!o.kind
  if(typeof findItem==='function'){if(part==='head'){if(findItem(c,'helmet'))k*=.5}else if(findItem(c,'vest'))k*=.66}return k}
 function hurt(c,dmg,o){if(c.dead)return;o=o||{};dmg*=DF().d;const part=o.part||pickPart(o.kind);dmg*=armorK(c,part,o);c.hp-=dmg;knock(c,dmg,o.kx,o.kind);const a=c.aff,L=c.lb[part];
  L.w=Math.min(100,L.w+dmg*1.6);if(o.bleed)L.bl=Math.min(3,L.bl+o.bleed);
+ if(o.sever&&LOSTN[part]&&!L.lost&&!c.dead&&Math.random()<o.sever*(L.w>60?1.6:1)){const lv=o.lv||(Math.random()<.5?1:Math.random()<.6?2:3);L.lost=lv;L.imp=0;L.tq=0;L.fr=0;L.sp=0;L.bl=3;c.hp-=8;toast((c.bot?c.name:'Ты')+': откушена '+LOSTN[part][lv]+'!');sfx('bite');if(typeof radio==='function'&&c.bot)radio(c,'Мне оторвало '+LOSTN[part][lv]+'! Нужен жгут!','lost'+c.id,10)}
  if(o.pois)a.pois=Math.min(100,a.pois+o.pois);if(o.zom)a.zom=Math.min(100,(a.zom||0)+o.zom);
  if(o.burn){if(o.all)for(const[k]of LIMBS)c.lb[k].bu=Math.min(100,c.lb[k].bu+o.burn*.6);else L.bu=Math.min(100,L.bu+o.burn)}
  if(o.frac&&part!=='head'&&part!=='torso'&&!L.fr&&Math.random()<o.frac){L.fr=1;L.sp=0;toast((c.bot?c.name:'Ты')+': перелом — '+LN[part].toLowerCase()+'!');sfx('thud')}
@@ -41,18 +46,21 @@ function afflict(c,dt){const a=c.aff,bl=bleedSum(c);
  if(a.morph>0)a.morph-=dt;
  const wet=c.out?!c.suit:c.swim&&!c.suit;a.cold=clamp(a.cold+(wet?3:-2.5)*dt,0,100);if(a.cold>80)c.hp-=.8*dt;
  if(c===S.P){if(bl>.3)toast('Кровотечение! Перевяжи рану (бинт)','bl');if(a.blood<50)toast('Большая кровопотеря — нужна плазма','bld');if(a.pois>40)toast('Отравление — нужен антитоксин','po');if(legFrac(c))toast('Перелом ноги — нужна шина','fr');if(a.inf>40)toast('Инфекция в ране — нужен антибиотик','inf');if(a.cold>60)toast('Переохлаждение! Выбирайся из воды','cold')}}
-function slowF(c){const a=c.aff;let f=c.stimT>0?1.3:1;if(c.stimT>0)return f;if(legFrac(c))f*=a.morph>0?.85:.5;else if(legSpl(c))f*=.85;if(a.cold>50)f*=.8;if(a.blood<50)f*=.8;return f}
-function armF(c){if(armFrac(c))return c.aff.morph>0?.8:.55;if(armSpl(c))return .85;return 1}
+function slowF(c){const a=c.aff;let f=c.stimT>0?1.3:1;if(c.stimT>0)return f;{const l1=limbLost(c,'ll'),l2=limbLost(c,'rl'),k=[1,.82,.62,.48];f*=k[l1]*k[l2];if(l1&&l2)f=Math.min(f,.32);if(c.lb.ll.imp||c.lb.rl.imp)f*=.97}if(legFrac(c))f*=a.morph>0?.85:.5;else if(legSpl(c))f*=.85;if(a.cold>50)f*=.8;if(a.blood<50)f*=.8;return f}
+function armF(c){const al=armsLost(c);if(al)return al>=2?.15:.6;if(armFrac(c))return c.aff.morph>0?.8:.55;if(armSpl(c))return .85;return 1}
 /* препараты */
-const MEDK=['band','suture','splint','gel','med','anti','abx','plasma','morph','adr','heat'];
-const MEDG={anti:1,abx:1,plasma:1,morph:1,adr:1,heat:1};
-const MEDT={band:'Кровотечение (на часть тела)',suture:'Глубокие раны (на часть тела)',splint:'Переломы рук и ног',gel:'Ожоги (на часть тела)',med:'Раны и общее здоровье',anti:'Отравление ядом тварей',abx:'Инфекция в ранах',plasma:'Кровопотеря',morph:'Боль: с переломом легче двигаться',adr:'Приводит в сознание',heat:'Переохлаждение'};
-function partNeed(L,k){switch(k){case'band':return L.bl>0?50+L.bl*20:L.w>20&&L.bd<=0?20:0;case'suture':return L.w>40?L.w:0;case'splint':return L.fr&&!L.sp?80:0;case'gel':return L.bu>10?L.bu:0;case'med':return L.w>12?L.w*.6+L.bl*10:0}return 0}
+const MEDK=['band','tourn','hemo','suture','splint','gel','med','anti','abx','plasma','morph','adr','heat','implant'];
+const MEDG={anti:1,abx:1,plasma:1,morph:1,adr:1,heat:1,hemo:1};
+const MEDT={tourn:'Культя: остановить кровь',hemo:'Сильное кровотечение (всё тело)',implant:'Протез вместо потерянной конечности (нужен хирург)',band:'Кровотечение (на часть тела)',suture:'Глубокие раны (на часть тела)',splint:'Переломы рук и ног',gel:'Ожоги (на часть тела)',med:'Раны и общее здоровье',anti:'Отравление ядом тварей',abx:'Инфекция в ранах',plasma:'Кровопотеря',morph:'Боль: с переломом легче двигаться',adr:'Приводит в сознание',heat:'Переохлаждение'};
+function partNeed(L,k){switch(k){case'tourn':return L.lost&&!L.imp&&L.bl>0?95:0;case'implant':return L.lost&&!L.imp&&L.bl<=0?60:0;case'band':return L.bl>0?50+L.bl*20:L.w>20&&L.bd<=0?20:0;case'suture':return L.w>40?L.w:0;case'splint':return L.fr&&!L.sp?80:0;case'gel':return L.bu>10?L.bu:0;case'med':return L.w>12?L.w*.6+L.bl*10:0}return 0}
 function bestPart(o,k){let b=null,bs=0;for(const[p]of LIMBS){const s=partNeed(o.lb[p],k);if(s>bs){bs=s;b=p}}return b}
-function needs(o,k){const a=o.aff;if(MEDG[k])switch(k){case'anti':return a.pois>8||(a.zom||0)>4;case'abx':return a.inf>8;case'plasma':return a.blood<85;case'morph':return(legFrac(o)||armFrac(o)||o.hp<50)&&a.morph<=0;case'adr':return o.uncon;case'heat':return a.cold>25}
+function needs(o,k){const a=o.aff;if(MEDG[k])switch(k){case'anti':return a.pois>8||(a.zom||0)>4;case'abx':return a.inf>8;case'plasma':return a.blood<85;case'morph':return(legFrac(o)||armFrac(o)||o.hp<50)&&a.morph<=0;case'adr':return o.uncon;case'heat':return a.cold>25;case'hemo':return bleedSum(o)>1.4}
  if(k==='med'&&(o.hp<85||o.uncon))return true;return!!bestPart(o,k)}
 function applyMed(c,o,k,part){const a=o.aff,sk=skill0(c,'med');if(typeof gain==='function')gain(c,'m',4);part=part||bestPart(o,k)||'torso';const L=o.lb[part];let msg='';
- switch(k){case'band':L.bl=0;L.bd=70;o.hp=Math.min(100,o.hp+5);msg='перевязка: '+LN[part].toLowerCase();sfx('heal');break;
+ switch(k){case'band':if(L.lost&&!L.imp&&!L.tq){L.bl=Math.max(1,L.bl-1.4);L.bd=70;msg='культя перевязана, но кровит — нужен жгут'}else{L.bl=0;L.bd=70;msg='перевязка: '+LN[part].toLowerCase()}o.hp=Math.min(100,o.hp+5);sfx('heal');break;
+  case'tourn':if(L.lost){L.bl=0;L.tq=1;L.bd=90;msg='жгут наложен: '+LN[part].toLowerCase()}else{L.bl=Math.max(0,L.bl-2);msg='жгут: кровь остановлена'}sfx('splint');break;
+  case'hemo':for(const[kk]of LIMBS)o.lb[kk].bl=Math.max(0,o.lb[kk].bl-1.2);a.blood=Math.min(100,a.blood+8);msg='кровоостанавливающее';sfx('vial');break;
+  case'implant':if(L.lost&&!L.imp){if(c!==o&&lvOf(c,'m')<3&&!(c.station)){msg='ставить протез может только хирург (медицина ★★★)';break}L.imp=1;L.bl=0;L.w=Math.max(L.w,20);o.hp=Math.max(10,o.hp-10);msg='установлен протез: '+LN[part].toLowerCase();sfx('switch')}else msg='протез здесь не нужен';break;
   case'suture':L.w=Math.max(0,L.w-55*sk);L.bl=Math.max(0,L.bl-1.5);L.bd=Math.max(L.bd,30);msg='рана зашита: '+LN[part].toLowerCase();sfx('heal');break;
   case'splint':if(L.fr){L.sp=1;msg='шина: '+LN[part].toLowerCase()}else msg='перелома тут нет';sfx('splint');break;
   case'gel':L.bu=Math.max(0,L.bu-65);msg='ожог обработан';sfx('vial');break;
@@ -64,7 +72,7 @@ function applyMed(c,o,k,part){const a=o.aff,sk=skill0(c,'med');if(typeof gain===
   case'heat':a.cold=0;msg='согрет(а)';sfx('heal');break}
  if(c===S.P||o===S.P)toast((o===S.P?'Ты':o.name)+': '+msg)}
 function treatPlan(c){const a=c.aff,bl=bleedSum(c);
- if(c.uncon)return['adr|med',82,'Привожу в чувство '];if(bl>.2)return['band|med',55+bl*12,'Перевязываю '];if(a.blood<55)return['plasma',52,'Переливаю плазму '];
+ if(LIMBS.some(([k])=>c.lb[k].lost&&!c.lb[k].imp&&c.lb[k].bl>0))return['tourn|band',90,'Накладываю жгут ']; if(c.uncon)return['adr|med',82,'Привожу в чувство '];if(bl>.2)return['band|med',55+bl*12,'Перевязываю '];if(a.blood<55)return['plasma',52,'Переливаю плазму '];
  if((a.zom||0)>8)return['anti',78,'Колю антитоксин от заражения '];if(a.pois>35)return['anti',50,'Даю антитоксин '];if(legFrac(c)||armFrac(c))return['splint',42,'Накладываю шину '];if(a.inf>35)return['abx',40,'Даю антибиотик '];
  if(burnMax(c)>40)return['gel',38,'Обрабатываю ожоги '];if(LIMBS.some(([k])=>c.lb[k].w>55))return['suture|med',36,'Зашиваю рану '];if(a.cold>60)return['heat',30,'Согреваю '];
  if(c.hp<60)return['med|band',30+(100-c.hp)*.5,'Лечу '];return null}

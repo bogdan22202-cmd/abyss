@@ -50,7 +50,7 @@ function infTick(dt){if(!ST||!ST.dead||!ST.inf)return;const p=ST.p;
  for(const tr of ST.traps||[]){tr.cd-=dt;if(tr.f===p.f&&Math.abs(tr.x-p.x)<16&&!p.tube&&tr.cd<=0){tr.cd=1;hurt(S.P,7,{burn:10,all:1});sfx('zap');shake=Math.max(shake,.2);toast('Под током! Пол искрит — обходи','trap')}}
  for(const c of ST.inf){if(c.hp<=0){if(!c.down){c.down=1;c.dt=0;sfx('thud');toast('Заражённый упал');S.kills=(S.kills||0)+1}c.dt+=dt;continue}
   c.cd-=dt;c.sayT-=dt;c.flash=Math.max(0,(c.flash||0)-dt*3);const same=c.f===p.f&&!p.tube&&!(p.climbT>0);
-  if(same&&Math.abs(p.x-c.x)<420){const d=p.x-c.x;c.face=Math.sign(d)||c.face;if(Math.abs(d)>22){c.vx=Math.sign(d)*58}else{c.vx=0;if(c.cd<=0){c.cd=1.1;c.punch=.25;hurt(S.P,9,{kind:'bite',bleed:.5,zom:14,kx:d});sfx('bite');shake=Math.max(shake,.25);toast('Заражённый кусает!','ibite')}}}
+  if(same&&Math.abs(p.x-c.x)<420){const d=p.x-c.x;c.face=Math.sign(d)||c.face;if(Math.abs(d)>22){c.vx=Math.sign(d)*58}else{c.vx=0;if(c.cd<=0){c.cd=1.1;c.punch=.25;hurt(S.P,9,{kind:'bite',bleed:.5,zom:14,kx:d,sever:.03,lv:1});sfx('bite');shake=Math.max(shake,.25);toast('Заражённый кусает!','ibite')}}}
   else{if(Math.abs(c.tx-c.x)<6){if(Math.random()<dt*.4)c.tx=rnd(T*2,ST.w-T*2);c.vx=0}else c.vx=Math.sign(c.tx-c.x)*28;c.face=Math.sign(c.vx)||c.face;
    if(c.f!==p.f&&Math.abs(c.x-ST.lift)<20&&Math.random()<dt*.25)c.f=p.f}
   c.x=clamp(c.x+c.vx*dt,T+12,ST.w-T-12);c.anim+=Math.abs(c.vx)*dt*.11;if(c.sayT<-5&&Math.random()<dt*.15){c.sayS=pick(['Грр…','Хрр…','…ммм…']);c.sayT=2;sfx('groan',Math.abs(c.x-ST.p.x)<300?1:.4)}}}
@@ -65,7 +65,7 @@ function stAttack(){const p=ST.p,P=S.P;if(!ST.dead||!ST.inf||(P.cd||0)>0)return;
   if(best){best.hp-=dmg*(1+.1*lvOf(P,'f'));best.flash=1;best.x+=p.face*(rng>60?3:8);burst(S.pl,ST.ox+best.x,ST.oy+ST.floors[best.f]-26,'#7a2a2a',6,70);gain(P,'f',best.hp<=0?6:1)}}
  if(rng<=40&&!ST.inf.some(c=>c.hp>0&&c.f===p.f&&Math.abs(c.x-p.x)<rng))sfx(k==='pipe'||k==='baton'||k==='wrench'?'clang':'thud',.35)}
 
-const LOOTP=['med','band','fuel','rounds','ammo','valu','ration','can','wire','rod','oxy','plasma','suture','shells','tank'];
+const LOOTP=['tourn','hemo','med','band','fuel','rounds','ammo','valu','ration','can','wire','rod','oxy','plasma','suture','shells','tank'];
 function outpostTarget(){if(!ST.dead)return null;const p=ST.p;
  for(const c of ST.crates)if(!c.done&&c.f===p.f&&Math.abs(c.x-p.x)<28)return{lab:'Обыскать ящик',f:()=>{c.done=true;let got=0;const n=2+Math.floor(Math.random()*2);for(let i=0;i<n;i++){const k=pick(LOOTP),it=mk(k,IT[k].st?Math.ceil(IT[k].st/2):1);if(give(S.P,it))got++}
   if(SAVE&&Math.random()<.4){const fr=LOGS.map((_,i)=>i).filter(i=>!SAVE.logs.includes(i));if(fr.length){const li=pick(fr);SAVE.logs.push(li);toast('📖 Найден журнал: «'+LOGS[li][0]+'»')}}

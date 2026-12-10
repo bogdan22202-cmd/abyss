@@ -242,6 +242,13 @@ function cap(x,y,r,col){X.fillStyle=col;X.beginPath();X.arc(x,y,r,0,7);X.fill();
 function boot(x,y,col){X.fillStyle=col;X.beginPath();X.roundRect(x-3,y-3.5,8,4.5,2);X.fill();X.strokeStyle=OL;X.lineWidth=1.1;X.stroke()}
 function limb(x,y,a1,l1,a2,l2,w,col){const kx=x+Math.sin(a1)*l1,ky=y+Math.cos(a1)*l1,fx=kx+Math.sin(a1+a2)*l2,fy=ky+Math.cos(a1+a2)*l2;
  X.lineCap='round';X.lineJoin='round';X.strokeStyle=OL;X.lineWidth=w+2;X.beginPath();X.moveTo(x,y);X.lineTo(kx,ky);X.lineTo(fx,fy);X.stroke();X.strokeStyle=col;X.lineWidth=w;X.stroke();X.strokeStyle='rgba(235,245,240,.16)';X.lineWidth=1;X.beginPath();X.moveTo(x-1,y);X.lineTo(kx-1,ky);X.lineTo(fx-1,fy-1);X.stroke();return[fx,fy]}
+// конечность с учётом потери/протеза: 3 — культя у плеча/бедра, 2 — до локтя/колена, 1 — без кисти/стопы
+function limbX(L,x,y,a1,l1,a2,l2,w,col){if(!L||(!L.lost&&!L.imp))return limb(x,y,a1,l1,a2,l2,w,col);
+ if(L.imp){const r=limb(x,y,a1,l1,a2,l2,w*.85,'#8a949a');X.fillStyle='#3a8ad8';X.beginPath();X.arc(x+Math.sin(a1)*l1,y+Math.cos(a1)*l1,1.5,0,7);X.fill();return r}
+ const tip=(px,py)=>{X.fillStyle=L.tq?'#d8402a':'#f0ece4';X.beginPath();X.arc(px,py,w*.55,0,7);X.fill();if(L.bl>0&&Math.random()<.25){X.fillStyle='#a01010';X.fillRect(px-1,py+1,2,3)}};
+ if(L.lost>=3){X.fillStyle=col;X.beginPath();X.arc(x,y,w*.65,0,7);X.fill();tip(x+Math.sin(a1)*2,y+Math.cos(a1)*2);return[x,y]}
+ if(L.lost===2){const r=limb(x,y,a1,l1*.9,a2,.01,w,col);tip(r[0],r[1]);return r}
+ const r=limb(x,y,a1,l1,a2,l2*.8,w,col);tip(r[0],r[1]);return r}
 function shade(c,k){const n=parseInt(c.slice(1),16),f=v=>clamp(Math.round(v*k),0,255);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
 const CREW_PALETTE={cap:'#344c67',eng:'#b68a3c',mech:'#a55b36',med:'#c9d8d4',gun:'#667654',sec:'#4f606e',pris:'#bd703b'};
 function drawChar(c,t){
@@ -267,14 +274,14 @@ function drawChar(c,t){
  if(c.climb){la1=.15+.75*cp;la2=-(.15+1.5*cp);ra1=.15+.75*cn;ra2=-(.15+1.5*cn)}
  if(c.swim){la1=.2+w*.4;ra1=.2-w*.4;la2=.3;ra2=.3}
  if(low){la1=1.03+w*.06;ra1=.86+w*.06;la2=2.2;ra2=2.14}
- const[rfx,rfy]=limb(-1,-19,ra1,10,-ra2,10,suit?6:4.5,shade(pants,.8));if(!c.swim)boot(rfx,rfy,suit?'#3a3a3a':'#1e1e22');
+ const LR=c.lb&&c.lb.rl,[rfx,rfy]=limbX(LR,-1,-19,ra1,10,-ra2,10,suit?6:4.5,shade(pants,.8));if(!c.swim&&(!LR||!LR.lost||LR.imp))boot(rfx,rfy,LR&&LR.imp?'#5a6268':suit?'#3a3a3a':'#1e1e22');
  const legMark=(L,x0,a1,fx,fy)=>{if(L.fr||L.bd>0||L.bl>0){X.strokeStyle=L.fr&&L.sp?'#e8dcc0':L.bd>0?'#f4f0e8':'#b02020';X.lineWidth=L.sp?3:2.2;X.beginPath();X.moveTo(x0+Math.sin(a1)*10,-19+Math.cos(a1)*10);X.lineTo(fx,fy);X.stroke()}};legMark(lb.rl,-1,ra1,rfx,rfy);
  const act=c.act||c.punch>0;c.punch=Math.max(0,(c.punch||0)-.016);
  // задняя рука
  let ba1=c.climb?Math.PI-.2-.5*cp:-w*.45+.08,ba2=c.climb?-(.1+1.1*cp):.3+br*.05;
  if(c.swim){ba1=1.2-w*.6;ba2=.4}
  if(it&&!c.climb&&!c.swim&&(it.k==='harp'||it.k==='weld'||it.k==='ext')){ba1=.9;ba2=.7}
- {const[hx2,hy2]=limb(-2,-32,ba1,8,ba2,8,suit?5.5:4,shade(arm,.75));cap(hx2,hy2,suit?3:2.4,suit?'#555':shade(c.skin,.85))}
+ {const LA=c.lb&&c.lb.la,[hx2,hy2]=limbX(LA,-2,-32,ba1,8,ba2,8,suit?5.5:4,shade(arm,.75));if(!LA||!LA.lost||LA.imp)cap(hx2,hy2,suit?3:2.4,LA&&LA.imp?'#8a949a':suit?'#555':shade(c.skin,.85))}
  if(suit){X.fillStyle='#6a7a80';rr(-11,-36,6,18,3);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke()}
  // туловище
  X.fillStyle=lg(-8,0,8,0,shade(body,1.2),shade(body,.72));X.beginPath();X.moveTo(-5,-36);X.lineTo(5,-36);X.quadraticCurveTo(9,-34,8,-28);X.lineTo(6,-18);X.lineTo(-6,-18);X.lineTo(-8,-29);X.quadraticCurveTo(-9,-34,-5,-36);X.fill();X.strokeStyle=OL;X.lineWidth=1.4;X.stroke();
@@ -300,7 +307,7 @@ function drawChar(c,t){
  {const bm=burnMax(c);if(bm>20){X.fillStyle=`rgba(30,15,5,${Math.min(.7,bm/100)})`;X.beginPath();X.arc(-3,-30,4,0,7);X.arc(3,-22,3,0,7);X.fill()}}
  if(T_.bd>0&&!suit){X.fillStyle='#f4f0e8';X.fillRect(-6.5,-30,13,3)}
  if(!suit&&c.belt&&findItem(c,'vest')){X.fillStyle=lg(-8,0,8,0,'#5a6448','#2e3424');X.beginPath();X.moveTo(-6,-35);X.lineTo(6,-35);X.lineTo(7.5,-29);X.lineTo(6.5,-20.5);X.lineTo(-6.5,-20.5);X.lineTo(-7.5,-29);X.closePath();X.fill();X.strokeStyle=OL;X.lineWidth=1.2;X.stroke();X.fillStyle='#262c1e';X.fillRect(-5,-30,4,4);X.fillRect(1,-30,4,4);X.fillRect(-5,-25,10,2.5);X.fillStyle='rgba(255,255,255,.12)';X.fillRect(-5,-34,10,1.5)}
- {const[fx,fy]=limb(1,-19,la1,10,-la2,10,suit?6:4.5,pants);legMark(lb.ll,1,la1,fx,fy);if(!c.swim)boot(fx,fy,suit?'#444':'#26262a')}
+ {const LL=c.lb&&c.lb.ll,[fx,fy]=limbX(LL,1,-19,la1,10,-la2,10,suit?6:4.5,pants);if(!LL||!LL.lost)legMark(lb.ll,1,la1,fx,fy);if(!c.swim&&(!LL||!LL.lost||LL.imp))boot(fx,fy,LL&&LL.imp?'#5a6268':suit?'#444':'#26262a')}
  // голова
  const hb=Math.abs(w)*.8;X.translate(0,-hb*.5);X.save();if(!suit){X.translate(0,-42);X.scale(.88,.9);X.translate(0,42)}
  if(suit){const g=X.createRadialGradient(-2,-46,2,0,-43,11);g.addColorStop(0,'#f4f8f8');g.addColorStop(1,'#8a9aa0');X.fillStyle=g;X.beginPath();X.arc(0,-43,10,0,7);X.fill();X.strokeStyle=OL;X.lineWidth=1.8;X.stroke();
@@ -335,7 +342,7 @@ function drawChar(c,t){
  else if(it){a1=.45+br*.03;a2=1.0}
  else{a1=w*.5+.06;a2=.3+br*.05}
  const AF=lb.ra.fr&&!lb.ra.sp;if(AF){a1*=.6}
- const[hx,hy]=limb(2,-32,a1,8,a2,8,suit?5.5:4,arm);cap(hx,hy,suit?3:2.5,suit?'#5a5a5a':c.skin);
+ const LRA=c.lb&&c.lb.ra,[hx,hy]=limbX(LRA,2,-32,a1,8,a2,8,suit?5.5:4,arm);if(!LRA||!LRA.lost||LRA.imp)cap(hx,hy,suit?3:2.5,LRA&&LRA.imp?'#8a949a':suit?'#5a5a5a':c.skin);
  if(lb.ra.fr||lb.ra.bd>0||lb.ra.bl>0){X.strokeStyle=lb.ra.fr&&lb.ra.sp?'#e8dcc0':lb.ra.bd>0?'#f4f0e8':'#b02020';X.lineWidth=lb.ra.sp?3:2;X.beginPath();X.moveTo(2+Math.sin(a1)*8,-32+Math.cos(a1)*8);X.lineTo(hx,hy);X.stroke()}
  if(it&&!c.climb){const A=a1+a2;X.save();X.translate(hx,hy);X.rotate(Math.PI/2-A+.78);X.drawImage(ICON[it.k],-6,-12,18,18);X.restore();
   const tx=hx+Math.sin(A)*12,ty=hy+Math.cos(A)*12;
