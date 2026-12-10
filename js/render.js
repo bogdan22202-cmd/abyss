@@ -578,6 +578,7 @@ function drawTile(h,t){const x=h.x*T,y=h.y*T,f=h.hp/100,sd=h.x*13+h.y*7,cx=x+T/2
 function drawDebris(){for(const d of S.debris){X.save();X.translate(d.x,d.y);X.rotate(d.a);X.fillStyle=d.c;X.fillRect(-d.s,-d.s*.35,d.s*2,d.s*.7);X.strokeStyle='rgba(0,0,0,.5)';X.lineWidth=.6;X.strokeRect(-d.s,-d.s*.35,d.s*2,d.s*.7);X.restore()}}
 
 function drawCrawl(x,y,ang,t,fl,bite,sc,latch){// буравчик в профиль: панцирь-купол, ноги снизу, бур спереди, один глаз
+ if(typeof paintedCrawl==='function'&&paintedCrawl(x,y,ang,t,fl,bite,sc,latch))return;
  const up=Math.cos(ang)<0?-1:1;X.save();X.translate(x,y);X.rotate(ang);X.scale(sc,sc*up);X.lineCap='round';
  for(const[col,dx]of[['#1a100a',2],['#2a1a12',0]]){X.strokeStyle=col;X.lineWidth=2.2;for(let k=0;k<4;k++){const ph=MDEAD?0:Math.sin(t*(latch?4:14)+k*1.3+dx)*3;X.beginPath();X.moveTo(-9+k*5+dx,5);X.lineTo(-11+k*5+ph+dx,11);X.lineTo(-13+k*6+ph+dx,latch?13:16);X.stroke()}}
  const g=X.createLinearGradient(0,-11,0,6);g.addColorStop(0,fl?'#fff':'#9a6a42');g.addColorStop(1,fl?'#ddd':'#3a2214');X.fillStyle=g;X.beginPath();X.moveTo(-16,5);X.quadraticCurveTo(-16,-12,0,-12);X.quadraticCurveTo(14,-12,14,4);X.closePath();X.fill();X.strokeStyle='#120a06';X.lineWidth=1.4;X.stroke();

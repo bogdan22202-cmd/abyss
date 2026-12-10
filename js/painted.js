@@ -1,10 +1,56 @@
 'use strict';
 /* Оригинальные растровые материалы; до загрузки работают прежние модели Canvas. */
 const PAINTED={images:{},loaded:null};
+// Пиксельные pivots частей: локальная ось +X направлена к голове/концу сегмента.
+const CRAWL_PARTS={
+ body:{file:'body',pivot:[64,36],scale:[.25,.32]},
+ drill:{file:'drill',pivot:[4,16],scale:[.25,.35]},
+ leg:{file:'leg',pivot:[7,10],tip:[58,10]}
+};
+PAINTED.crawlLoaded=Promise.all(Object.values(CRAWL_PARTS).map(part=>new Promise(resolve=>{
+ const img=new Image();PAINTED.images['crawl_'+part.file]=img;
+ img.onload=()=>resolve();img.onerror=()=>resolve();img.src='assets/painted/creatures/crawl/'+part.file+'.webp';
+})));
 PAINTED.loaded=Promise.all(['engine','wall','battery','pump','reactor','cabinet','console','oxygen'].map(name=>new Promise(resolve=>{
  const img=new Image();PAINTED.images[name]=img;img.onload=()=>resolve();img.onerror=()=>resolve();img.src='assets/painted/'+name+'.webp';
 }))).then(()=>{if(typeof buildArt==='function'){INT=null;EXT=null}if(typeof S!=='undefined'&&S)S.wires=null});
 function paintedReady(name){const image=PAINTED.images[name];return image&&image.complete&&image.naturalWidth>0}
+function paintedCrawlPart(part){const im=PAINTED.images['crawl_'+part.file],sx=part.scale[0],sy=part.scale[1];X.drawImage(im,-part.pivot[0]*sx,-part.pivot[1]*sy,im.naturalWidth*sx,im.naturalHeight*sy)}
+function paintedCrawlLeg(ax,ay,bx,by,width){
+ const p=CRAWL_PARTS.leg,im=PAINTED.images.crawl_leg,len=Math.hypot(bx-ax,by-ay),unit=p.tip[0]-p.pivot[0];
+ X.save();X.translate(ax,ay);X.rotate(Math.atan2(by-ay,bx-ax));X.scale(len/unit,width/im.naturalHeight);
+ X.drawImage(im,-p.pivot[0],-p.pivot[1]);X.restore();
+}
+function paintedCrawl(x,y,ang,t,fl,bite,sc,latch){
+ // Только полный комплект: при загрузке/ошибке любой части остаётся старый drawCrawl.
+ if(!['body','drill','leg'].every(k=>paintedReady('crawl_'+k)))return false;
+ const dead=MDEAD,up=Math.cos(ang)<0?-1:1;
+ X.save();X.translate(x,y);X.rotate(ang);X.scale(sc,sc*up);
+ if(fl&&!dead)X.filter='brightness(2)';
+ // Те же восемь двухзвенных ног и координаты суставов, что у Canvas-модели.
+ for(const dx of [2,0]){
+  X.save();if(dx)X.globalAlpha*=.65;
+  for(let k=0;k<4;k++){
+   const ph=dead?0:Math.sin(t*(latch?4:14)+k*1.3+dx)*3;
+   const ax=-9+k*5+dx,bx=-11+k*5+ph+dx,cx=-13+k*6+ph+dx;
+   paintedCrawlLeg(ax,5,bx,11,4.3);paintedCrawlLeg(bx,11,cx,latch?13:16,3.5);
+  }X.restore();
+ }
+ paintedCrawlPart(CRAWL_PARTS.body);
+ // Вращение вокруг продольной оси: остриё всегда вперёд, не «стрелкой часов».
+ const phase=dead?0:t*(latch?60:18),roll=dead?0:(1-Math.cos(phase))*.5;
+ X.save();X.translate(13,0);paintedCrawlPart(CRAWL_PARTS.drill);
+ if(roll>0){X.save();X.globalAlpha*=roll;X.scale(1,-1);paintedCrawlPart(CRAWL_PARTS.drill);X.restore()}
+ if(!dead){
+  X.beginPath();X.moveTo(0,-5);X.lineTo(14,0);X.lineTo(0,5);X.closePath();X.clip();
+  X.strokeStyle='rgba(238,225,198,.55)';X.lineWidth=.7;X.beginPath();
+  for(let i=0;i<=28;i++){const xx=i*.5,yy=Math.sin(phase-xx*1.3)*(1-xx/14)*4.8;i?X.lineTo(xx,yy):X.moveTo(xx,yy)}X.stroke();
+ }X.restore();
+ X.fillStyle=dead?'#25232b':'#ffdf8a';X.shadowColor='#ffcd66';X.shadowBlur=dead?0:4;
+ X.beginPath();X.ellipse(10.5,-4.6,1.1,.65,-.1,0,7);X.fill();X.shadowBlur=0;
+ if(!dead&&latch&&Math.random()<.5){X.fillStyle='#ffd36b';for(let k=0;k<3;k++)X.fillRect(27+rnd(0,6),rnd(-6,6),2,2)}
+ X.restore();return true;
+}
 function paintedWall(g,r,i){if(!paintedReady('wall')||![5,6,8,13,14,15,21].includes(i))return;
  g.save();g.globalAlpha=.32;const im=PAINTED.images.wall,unit=128;
  for(let y=r.top;y<r.floor;y+=unit)for(let x=r.L;x<r.R;x+=unit)g.drawImage(im,x,y,unit,unit);g.restore();
