@@ -51,3 +51,14 @@ function seeAt(x,y,room){if(!LOS)return room===undefined||room<0||!!VIS[room];re
 function seeBody(x,y,room){return seeAt(x,y-8,room)||seeAt(x,y-26,room)||seeAt(x,y-42,room)}
 // фонарь члена экипажа: свой многоугольник (кэш на кадр)
 function torchPoly(c){if(!LOS)return null;let q=LOS.lit.get(c);if(!q){const[ex,ey]=eyeOf(c);q=polyPath(visPoly(ex,ey,c.suit?260:320,LOS.segs));LOS.lit.set(c,q)}return q}
+// «слышно через стену»: то, что за пределами поля зрения, но шумит — волны звука на месте источника.
+// Тварь внутри — красные, пробоина — синие (шипение воды), пожар — оранжевые. Чем ближе, тем ярче.
+function hearMarks(t){if(!LOS)return;const p=S.P,src=[];
+ for(const m of S.inside)if(m.hp>0&&!m.rm&&!seeBody(m.x,m.y,m.room))src.push([m.x,m.y-14,'255,70,70',1]);
+ for(const h of S.hull)if(h.hp<=0&&h.room>=0&&!ROOMS[h.room].bal&&!VIS[h.room])src.push([h.x*T+T/2,h.y*T+T/2,'90,170,255',.8]);
+ ROOMS.forEach((r,i)=>{if(!r.bal&&!VIS[i]&&S.rs[i].fire>.15)src.push([r.cx,r.floor-20,'255,150,50',.9])});
+ X.save();X.lineCap='round';
+ for(const [x,y,c,k] of src){const d=Math.hypot(x-p.x,y-p.y);if(d>620)continue;const a=k*(1-d/620);
+  for(let j=0;j<3;j++){const ph=(t*.9+j/3+x*.001)%1,rr=8+ph*26;X.strokeStyle=`rgba(${c},${(a*(1-ph)*.8).toFixed(3)})`;X.lineWidth=2.2-ph*1.4;
+   X.beginPath();X.arc(x,y,rr,-.9,.9);X.stroke();X.beginPath();X.arc(x,y,rr,Math.PI-.9,Math.PI+.9);X.stroke()}}
+ X.restore()}
