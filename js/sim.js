@@ -154,7 +154,7 @@ function mv(o,dt,sol,hw,hh){
 function doorFree(d){const x0=d.x*T,x1=x0+T,y0=d.y0*T,y1=(d.y1+1)*T;
  for(const c of S.crew)if(!c.dead&&!c.out&&c.x+7>x0&&c.x-7<x1&&c.y>y0&&c.y-38<y1)return false;
  for(const m of S.inside)if(m.x+8>x0&&m.x-8<x1&&m.y>y0&&m.y-14<y1)return false;return true}
-function setDoor(d,open){if(d.open===open)return true;if(!open&&d.broken){if(!d.bt||S.t-d.bt>3){d.bt=S.t;toast('Дверь выломана — сначала завари её')}return false}if(!open&&!doorFree(d))return false;d.open=open;if(S.P&&!S.P.out&&(S.P.room===d.a||S.P.room===d.b))sfx(open?'door':'doorc');return true}
+function setDoor(d,open){if(d.open===open)return true;if(!open&&d.broken){if(!d.bt||S.t-d.bt>3){d.bt=S.t;toast('Дверь выломана — сначала завари её')}return false}if(!open&&!doorFree(d))return false;d.open=open;if(typeof sfxAt==='function')sfxAt(open?'door':'doorc',(d.x+.5)*T,d.v?(d.y1+1)*T-30:(d.y0+.5)*T,d.a);return true}
 function canOpen(c,d){if(c&&c.bot&&!c.pris&&!d.open&&d===S.doors[1]&&c.room!==0&&(S.doors[0].open||S.rs[0].w>ROOMS[0].vol*.3))return false;return!c||!d.lock||d.open||d.broken||c.escort||(!c.pris&&(doorEmerg(d.a)||doorEmerg(d.b)))||hasKey(c,d)}
 // аварийная разблокировка: вода, пожар или тварь в одной из комнат у двери — запертая дверь открывается всем, кроме заключённых
 function doorEmerg(i){const r=S.rs[i];return!!r&&(r.w>2||r.fire>.15||S.inside.some(m=>m.room===i&&m.hp>0&&!m.rm))}
@@ -496,7 +496,7 @@ function breathe(c,dt){
  if(!air){if(tk&&tk.v>0){tk.v=Math.max(0,tk.v-1.1*dt);c.ox=Math.min(100,c.ox+20*dt)}else c.ox-=9*dt}
  else c.ox=Math.min(100,c.ox+18*dt);
  if(c.suit&&!c.bot&&(!tk||tk.v<20))toast(tk?'Баллон скафандра почти пуст':'В скафандре нет баллона!','tank');
- if(c.ox<=0){c.ox=0;if(!c.uncon){c.uncon=true;c.koWhy=airWhy(c)||'нехватка воздуха';sfx('thud');toast((c.bot?c.name:'Ты')+' без сознания');if(c.bot)say(c,'…')}c.hp-=5*dt}
+ if(c.ox<=0){c.ox=0;if(!c.uncon){c.uncon=true;c.koWhy=airWhy(c)||'нехватка воздуха';sfxC('thud',c);toast((c.bot?c.name:'Ты')+' без сознания');if(c.bot)say(c,'…')}c.hp-=5*dt}
  else if(c.uncon&&c.ox>35&&c.hp>15&&c.aff.blood>=30&&c.aff.conc<65)c.uncon=false;
  if(!c.uncon&&c.ox>60&&c.hp<100&&!c.out)c.hp=Math.min(100,c.hp+.4*dt);
 }
@@ -540,11 +540,11 @@ function action(c,dt){
   if(!tg){if(!c.bot)toast('Сейчас это лекарство никому рядом не нужно','medn');c.act=false;return}
   applyMed(c,tg,k);if(it.n>1)it.n--;else c.belt[c.hand]=null;c.act=false;burst(S.pl,tg.x,tg.y-26,'#ff5c7a',10,60);if(c.bot&&tg!==c)say(c,pick(['Держись, ','Сейчас подлатаю, ','Терпи, '])+tg.name);return}
  if(k==='baton'){melee(c,12,true);return}
- if(k==='shotgun'){if(c.cd>0)return;if(it.v<=0){if(!c.bot)toast('Дробовик пуст — перетащи на него патроны','sg0');c.act=false;return}c.cd=.9;it.v--;sfx('gun');let a0=c.face>0?0:Math.PI;if(c.aim){a0=Math.atan2(c.aim[1]-(c.y-24),c.aim[0]-c.x);c.face=Math.cos(a0)>=0?1:-1}
+ if(k==='shotgun'){if(c.cd>0)return;if(it.v<=0){if(!c.bot)toast('Дробовик пуст — перетащи на него патроны','sg0');c.act=false;return}c.cd=.9;it.v--;sfxC('gun',c);let a0=c.face>0?0:Math.PI;if(c.aim){a0=Math.atan2(c.aim[1]-(c.y-24),c.aim[0]-c.x);c.face=Math.cos(a0)>=0?1:-1}
   for(let k2=0;k2<6;k2++){const a=a0+rnd(-.22,.22),sp=rnd(500,650);S.lshots.push({x:c.x+c.face*14,y:c.y-24,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.32,dmg:13,by:c.id})}burst(S.pl,c.x+c.face*18,c.y-24,'#ffd080',8,80);shake=Math.max(shake,c===S.P?.2:0);if(!c.bot)c.act=false;return}
  if(FA[k]){const f=FA[k];if(c.out){if(!c.bot)toast('Под водой огнестрел не стреляет','faout');c.act=false;return}if(c.cd>0)return;
   if(it.v<=0){if(!c.bot)toast(IT[k].n+' пуст — перетащи на него патроны 9 мм','fa0');c.act=false;return}
-  c.cd=f.cd;it.v--;sfx('gun');let a0=c.face>0?0:Math.PI;if(c.aim){a0=Math.atan2(c.aim[1]-(c.y-24),c.aim[0]-c.x);c.face=Math.cos(a0)>=0?1:-1}
+  c.cd=f.cd;it.v--;sfxC('gun',c);let a0=c.face>0?0:Math.PI;if(c.aim){a0=Math.atan2(c.aim[1]-(c.y-24),c.aim[0]-c.x);c.face=Math.cos(a0)>=0?1:-1}
   const a=a0+rnd(-f.spr,f.spr);S.lshots.push({x:c.x+c.face*14,y:c.y-24,vx:Math.cos(a)*f.sp,vy:Math.sin(a)*f.sp,l:.6,dmg:f.dmg,by:c.id,fa:1});
   burst(S.pl,c.x+c.face*18,c.y-24,'#ffe0a0',4,60);shake=Math.max(shake,c===S.P?f.sh:0);if(c.bot)c.aim=null;if(!c.bot&&!f.auto)c.act=false;return}
  if(k==='spoil'){c.food=Math.min(100,(c.food===undefined?100:c.food)+10);c.hp-=8;if(it.n>1)it.n--;else c.belt[c.hand]=null;sfx('pick');if(!c.bot)toast('Фу… испорченная еда: тошнит (−8 здоровья)');c.act=false;return}
@@ -685,9 +685,9 @@ function clawIn(m,dt){const R=ROOMS[m.room],H=m.host;m.cd-=dt;m.ph+=dt;m.flash=M
  else{let t=null,bd=CLAW_REACH;for(const c of S.crew)if(!c.dead&&!c.out&&c.room===m.room&&!c.clawBy){const d=hyp(c.x-m.ax,c.y-22-m.ay);if(d<bd){bd=d;t=c}}
   if(t&&!(m.stun>0)){tx=t.x+Math.sin(m.ph*2+m.i)*6;ty=t.y-22+Math.cos(m.ph*1.7+m.i)*6;
    if(hyp(t.x-m.x,t.y-22-m.y)<20&&m.cd<=0){
-    if(!S.inside.some(k=>k!==m&&k.kind==='claw'&&k.hold)&&Math.random()<.35){m.hold=t;t.clawBy=m;t.climb=false;t.rag=null;m.cd=1;m.hT=1.2;sfx('bite');shake=Math.max(shake,.3);
+    if(!S.inside.some(k=>k!==m&&k.kind==='claw'&&k.hold)&&Math.random()<.35){m.hold=t;t.clawBy=m;t.climb=false;t.rag=null;m.cd=1;m.hT=1.2;sfxAt('bite',m.x,m.y-14,m.room);shake=Math.max(shake,.3);
      toast(t.bot?t.name+' в клешне! Рубите клешню, пока не вытащило!':'Тебя схватила клешня! Её надо рубить — иначе вытащит за борт!','clawg'+t.id);if(t.bot)say(t,'Помогите! Оно тащит меня к окну!')}
-    else{m.cd=1.1;m.bite=.3;sfx('bite');hurt(t,12,{kind:'bite',bleed:.5,kx:t.x-m.x,lv:1});t.vx+=Math.sign(t.x-m.x||1)*160;t.knock=.25;burst(S.pl,t.x,t.y-22,'#c33',6,60);if(t===S.P){toast('Клешня бьёт тебя!','clawh');shake=Math.max(shake,.25)}else say(t,'Ай! Клешня!')}}}
+    else{m.cd=1.1;m.bite=.3;sfxAt('bite',m.x,m.y-14,m.room);hurt(t,12,{kind:'bite',bleed:.5,kx:t.x-m.x,lv:1});t.vx+=Math.sign(t.x-m.x||1)*160;t.knock=.25;burst(S.pl,t.x,t.y-22,'#c33',6,60);if(t===S.P){toast('Клешня бьёт тебя!','clawh');shake=Math.max(shake,.25)}else say(t,'Ай! Клешня!')}}}
   else{tx=m.ax-m.h.nx*60+Math.cos(m.ph*.7+m.i*2.1)*80;ty=m.ay-m.h.ny*40+Math.sin(m.ph*.9+m.i*1.7)*45;sp=90}}
  const dx=tx-m.x,dy=ty-m.y,d=hyp(dx,dy)||1,v=Math.min(sp,d*6);m.vx+=(dx/d*v-m.vx)*Math.min(1,6*dt);m.vy+=(dy/d*v-m.vy)*Math.min(1,6*dt);m.x+=m.vx*dt;m.y+=m.vy*dt;
  const ex=m.x-m.ax,ey=m.y-m.ay,el=hyp(ex,ey);if(el>CLAW_REACH){m.x=m.ax+ex/el*CLAW_REACH;m.y=m.ay+ey/el*CLAW_REACH}
@@ -703,7 +703,7 @@ function fishIn(m,dt){const R=ROOMS[m.room],mt=MT[m.t];m.cd-=dt;m.ph+=dt;m.flash
  let t=null,bd=1e9;for(const c of S.crew)if(!c.dead&&!c.out&&c.room===m.room&&c.y-14>surf){const d=hyp(c.x-m.x,c.y-20-m.y);if(d<bd){bd=d;t=c}}
  let tx,ty;if(t){tx=t.x;ty=t.y-20}else{if(!m.wx||Math.abs(m.wx-m.x)<10){m.wx=rnd(R.L+14,R.R-14);m.wy=rnd(surf+10,R.floor-8)}tx=m.wx;ty=m.wy}
  const dx=tx-m.x,dy=ty-m.y,d=hyp(dx,dy)||1,sp=mt.sp*.45;m.vx+=(dx/d*sp-m.vx)*Math.min(1,3*dt);m.vy+=(dy/d*sp-m.vy)*Math.min(1,3*dt);m.x=clamp(m.x+m.vx*dt,R.L+8,R.R-8);m.y=clamp(m.y+m.vy*dt,surf+6,R.floor-6);m.ang=Math.atan2(m.vy,m.vx);
- if(t&&bd<22&&m.cd<=0){m.cd=m.t==='mite'?.7:1;m.bite=.3;hurt(t,m.t==='mite'?4:10,{kind:'bite',bleed:.5,pois:m.t==='spine'?12:0,kx:t.x-m.x});sfx('bite');if(t===S.P)toast('Тебя кусают в воде!','fbite')}m.bite=Math.max(0,(m.bite||0)-dt)}
+ if(t&&bd<22&&m.cd<=0){m.cd=m.t==='mite'?.7:1;m.bite=.3;hurt(t,m.t==='mite'?4:10,{kind:'bite',bleed:.5,pois:m.t==='spine'?12:0,kx:t.x-m.x});sfxAt('bite',m.x,m.y-14,m.room);if(t===S.P)toast('Тебя кусают в воде!','fbite')}m.bite=Math.max(0,(m.bite||0)-dt)}
 // Буравчик внутри: засада у шкафа на одиночку, бегство раненым через пробоину (или в дальний отсек — отлежаться)
 function crawlHideX(r,x){let best=null,bd=1e9;for(const d of S.dev)if(d.r===r&&d.px!==undefined&&!['pump','balA','balB'].includes(d.k)){const q=Math.abs(d.px-x);if(q<bd){bd=q;best=d.px+(d.px<ROOMS[r].cx?14:-14)}}return best===null?(x<ROOMS[r].cx?ROOMS[r].L+16:ROOMS[r].R-16):clamp(best,ROOMS[r].L+14,ROOMS[r].R-14)}
 function crawlMind(m,dt){
@@ -745,7 +745,7 @@ function monIn(m,dt){if(m.enterT>0){m.enterT-=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;if(m.
     else if(!down&&!e.open){m.vy=Math.min(m.vy,-60)}}}}
  else if(t&&t.fake){gx=Math.abs(t.x-m.x)>6?t.x:null;if(gx===null)m.vx*=.7}
  else if(t){gx=t.x;const dy=t.y-10-m.y;if(sw)m.vy+=(clamp(dy,-1,1)*100-m.vy)*4*dt;
-  if(Math.abs(t.x-m.x)<(big?30:26)&&Math.abs(t.y-m.y)<40&&m.cd<=0){m.cd=big?.8:.9;sfx('bite');hurt(t,big?14:10,m.kind==='zom'?{kind:'bite',bleed:.4,zom:18,kx:t.x-m.x,sever:.04,lv:1}:{kind:'bite',bleed:.6,pois:big?12:18,kx:t.x-m.x,sever:big?.03:0,lv:1});m.bite=.3;burst(S.pl,t.x,t.y-20,'#c33',6,60);if(t===S.P){toast('Тебя кусают!','bite');shake=Math.max(shake,.25)}else say(t,'Ай! Помогите!')}}
+  if(Math.abs(t.x-m.x)<(big?30:26)&&Math.abs(t.y-m.y)<40&&m.cd<=0){m.cd=big?.8:.9;sfxAt('bite',m.x,m.y-14,m.room);hurt(t,big?14:10,m.kind==='zom'?{kind:'bite',bleed:.4,zom:18,kx:t.x-m.x,sever:.04,lv:1}:{kind:'bite',bleed:.6,pois:big?12:18,kx:t.x-m.x,sever:big?.03:0,lv:1});m.bite=.3;burst(S.pl,t.x,t.y-20,'#c33',6,60);if(t===S.P){toast('Тебя кусают!','bite');shake=Math.max(shake,.25)}else say(t,'Ай! Помогите!')}}
  else{let dv=null,dd=1e9;for(const d of S.dev)if(d.r===m.room&&d.cond>0&&d.tool){const q=Math.abs(d.px-m.x);if(q<dd){dd=q;dv=d}}if(dv){gx=dv.px;if(dd<24&&m.cd<=0){m.cd=.6;dv.cond=Math.max(0,dv.cond-6);m.bite=.3;spark({out:false},dv.px,dv.py-20,'#ffd36b')}}}
  if(m.lunge>0){m.lunge-=dt;gx=null}
  if(gx!==null&&!climb){const dx=gx-m.x;m.vx+=((Math.abs(dx)>4?Math.sign(dx):0)*(sw?120:sp)-m.vx)*4*dt}

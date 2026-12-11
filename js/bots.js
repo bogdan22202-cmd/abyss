@@ -235,7 +235,7 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
   case'craft':if(!t.d.job){const r=REC.find(q=>q[0]===t.k);if(!matTake(b,t.d,r[3])){b.think=0;break}t.d.job={k:r[0],n:r[1],t:0,T:r[2]};say(b,'Запускаю фабрикатор')}b.think=0;break;
   case'ammo':{const C=t.d.cont.items;while(C.length<t.d.cont.n){const a=takeOne(b,'ammo');if(!a)break;C.push(a)}b.think=0;break}
   case'nav':if(ok(t.d)&&!S.capOff)S.sub.auto=true;if(S.t-S.sub.ping>8&&ok(t.d))doPing();if(ok(t.d)&&zapNeed()&&S.t>(S.sub.zapT||0)&&S.D.bat.charge>=20){if(hullZap()!==false){say(b,'Разряд по корпусу!');radio(b,zapWhy()+' Даю разряд по корпусу — держитесь!','zapr',15)}}break;
-  case'opendoor':{const d=t.d;b.face=Math.sign((d.x+.5)*T-b.x)||b.face;if(!d.open&&setDoor(d,true)){say(b,'Открыл!');sfx('door')}b.openReq=null;b.think=0;break}
+  case'opendoor':{const d=t.d;b.face=Math.sign((d.x+.5)*T-b.x)||b.face;if(!d.open&&setDoor(d,true)){say(b,'Открыл!')}b.openReq=null;b.think=0;break}
   case'zap':b.face=Math.sign(t.d.px-b.x)||b.face;if(ok(t.d)&&zapNeed()&&S.t>(S.sub.zapT||0)){if(hullZap()!==false){say(b,'Разряд по корпусу!');radio(b,zapWhy()+' Даю разряд по корпусу — держитесь!','zapr',15)}}b.think=0;break;
   case'junk':{const i=S.items.indexOf(t.fl);if(i>=0&&give(b,t.fl.it)){S.items.splice(i,1);sfx('pick')}b.think=0;break}
   case'trashput':{if(t.who!==b){b.think=0;break}const C=t.d.cont;b.face=Math.sign(t.d.px-b.x)||b.face;for(const a of[b.belt,b.bag])for(let i=0;i<a.length;i++){const q=a[i];if(q&&TRASH_K.includes(q.k)&&C.items.length<C.n){C.items.push(q);a[i]=null}}sfx('click');b.think=0;break}
@@ -338,6 +338,6 @@ function prisoner(b,dt){b.inp.mx=b.inp.my=0;b.act=false;b.sayT-=0;if(b.gone)retu
   if(!b.goal){const r=Math.random();b.goal=r<.45?'flee':r<.75?'sab':'bridge';radio(null,b.goal==='bridge'?'Заключённый рвётся к рубке!':b.goal==='sab'?'Заключённый на свободе — может устроить саботаж!':'Заключённый бежит к шлюзу!','pg'+b.id,20)}
   if(b.goal!=='flee'&&prisonerGoal(b,dt))return;
   let tg=null,bd=220;for(const c of S.crew)if(!c.pris&&!c.dead&&!c.out&&c.room===b.room){const d=Math.abs(c.x-b.x);if(d<bd){bd=d;tg=c}}
-  if(tg){b.face=Math.sign(tg.x-b.x)||1;if(bd>26)b.inp.mx=b.face;else if(b.cd<=0){b.cd=1;b.punch=.2;hurt(tg,7,{kind:'bite',bleed:.2});sfx('hit');if(Math.random()<.3)say(b,pick(['Прочь!','С дороги!']))}b.cd-=dt;return}
+  if(tg){b.face=Math.sign(tg.x-b.x)||1;if(bd>26)b.inp.mx=b.face;else if(b.cd<=0){b.cd=1;b.punch=.2;hurt(tg,7,{kind:'bite',bleed:.2});sfxC('hit',b);if(Math.random()<.3)say(b,pick(['Прочь!','С дороги!']))}b.cd-=dt;return}
   if(b.room===0){const OD=S.doors[0];if(b.x<3*T){setDoor(OD,true)}b.inp.mx=-1;if(b.out||b.x<40){b.gone=true;b.dead=true;b.hp=0;toast('Заключённый сбежал через шлюз!')}return}
   prisonGo(b,0,dt)}}

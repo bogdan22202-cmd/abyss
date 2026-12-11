@@ -11,8 +11,10 @@ function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
  NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=i%2?w:b*3.5}
  DLY=AC.createDelay(1);DLY.delayTime.value=.32;const fb=AC.createGain();fb.gain.value=.38;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;DLY.connect(lp);lp.connect(fb);fb.connect(DLY);const wet=AC.createGain();wet.gain.value=.5;lp.connect(wet);wet.connect(MG);
  const loop=(type,f,filt,fq)=>{const g=AC.createGain();g.gain.value=0;let src;if(type==='noise'){src=AC.createBufferSource();src.buffer=NB;src.loop=true}else{src=AC.createOscillator();src.type=type;src.frequency.value=f}
-  let n=src;if(filt){const fl=AC.createBiquadFilter();fl.type=filt;fl.frequency.value=fq;if(filt==='bandpass')fl.Q.value=1.2;src.connect(fl);n=fl}n.connect(g);g.connect(MG);src.start();return{g,src}};
+  let n=src;if(filt){const fl=AC.createBiquadFilter();fl.type=filt;fl.frequency.value=fq;if(filt==='bandpass')fl.Q.value=1.2;src.connect(fl);n=fl}n.connect(g);let pn=null;if(AC.createStereoPanner){pn=AC.createStereoPanner();g.connect(pn);pn.connect(MG)}else g.connect(MG);src.start();return{g,src,pn}};
  LOOP.hum=loop('sawtooth',55,'lowpass',180);LOOP.eng=loop('triangle',42,'lowpass',160);LOOP.leak=loop('noise',0,'bandpass',900);LOOP.fire=loop('noise',0,'lowpass',500);LOOP.water=loop('noise',0,'lowpass',300);
+ // то же из соседних отсеков — глухо, через стену
+ LOOP.leakM=loop('noise',0,'lowpass',380);LOOP.fireM=loop('noise',0,'lowpass',240);LOOP.pumpM=loop('sawtooth',72,'lowpass',120);
  // глубина: толща воды (низкий гул с медленной волной), обтекание корпуса, лопасти винта, течение, гул аномалии
  LOOP.sea=loop('noise',0,'lowpass',140);LOOP.flow=loop('noise',0,'bandpass',520);LOOP.cur=loop('noise',0,'bandpass',260);
  {const g=AC.createGain();g.gain.value=0;const n=AC.createBufferSource();n.buffer=NB;n.loop=true;n.playbackRate.value=.6;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=150;f.Q.value=2;const am=AC.createGain();am.gain.value=.5;const lfo=AC.createOscillator();lfo.frequency.value=4;const lg_=AC.createGain();lg_.gain.value=.5;lfo.connect(lg_);lg_.connect(am.gain);n.connect(f);f.connect(am);am.connect(g);g.connect(MG);n.start();lfo.start();LOOP.prop={g,src:lfo}}
@@ -21,12 +23,26 @@ function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
 function sloop(k,rate){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=BUF[k];s.loop=true;s.playbackRate.value=rate;g.gain.value=0;s.connect(g);g.connect(MG);s.start();return{g,src:s}}
 function setSnd(on){sndOn=on;try{localStorage.setItem('abyss-snd',on?'1':'0')}catch(e){}if(MG)MG.gain.value=on?.9*SET.vol:0}
 addEventListener('pointerdown',audioInit,{passive:true});addEventListener('keydown',audioInit);
-function play(k,vol,rate,pan,delay){if(!AC||!sndOn||!BUF[k])return;const t=AC.currentTime+(delay||0),s=AC.createBufferSource(),g=AC.createGain();s.buffer=BUF[k];s.playbackRate.value=rate||1;g.gain.value=vol===undefined?1:vol;s.connect(g);let n=g;
- if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);n=p}n.connect(MG);s.start(t)}
+function play(k,vol,rate,pan,delay){if(!AC||!sndOn||!BUF[k])return;const t=AC.currentTime+(delay||0),s=AC.createBufferSource(),g=AC.createGain();s.buffer=BUF[k];s.playbackRate.value=rate||1;g.gain.value=(vol===undefined?1:vol)*(POS?POS.v:1);s.connect(g);let n=g;
+ if(POS){pan=POS.pan;if(POS.m){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=POS.m;g.connect(f);n=f}}
+ if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);n.connect(p);n=p}n.connect(MG);s.start(t)}
 function env(g,t,a,peak,dec){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0008,t+a+dec)}
-function tone(type,f0,f1,dur,vol,delay,toDly,pan){if(!AC||!sndOn)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,.008,vol,dur);
- let n=g;if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);n=p}o.connect(g);n.connect(MG);if(toDly)n.connect(DLY);o.start(t);o.stop(t+dur+.1)}
+function tone(type,f0,f1,dur,vol,delay,toDly,pan){if(!AC||!sndOn)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,.008,vol*(POS?POS.v:1),dur);
+ let n=g;if(POS){pan=POS.pan;if(POS.m){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=POS.m;g.connect(f);n=f}}if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);n.connect(p);n=p}o.connect(g);n.connect(MG);if(toDly)n.connect(DLY);o.start(t);o.stop(t+dur+.1)}
 const lastS={},R=()=>rnd(.9,1.1);
+/* ===== звук в пространстве лодки =====
+   Слушатель — твой персонаж. Источник в точке (x,y) лодки: громкость падает с расстоянием,
+   стерео — по смещению влево/вправо, а если источник вне поля зрения (за стеной, закрытой дверью),
+   звук идёт глухо: низкочастотный фильтр и тише. Свои звуки (шаги, лестница, дыхание) — по центру. */
+let POS=null;const HEAR_R=760;
+function hearAt(x,y,room){if(!S||state!=='play'||S.onSt)return null;const p=S.P;if(!p)return null;
+ const d=hyp(x-p.x,y-p.y);if(d>HEAR_R)return null;
+ const clr=!p.out&&(typeof LOS!=='undefined'&&LOS?inPoly(LOS.p,x,y)||inPoly(LOS.p,x,y-22):room===undefined||room<0||!!(typeof VIS!=='undefined'&&VIS[room]));
+ const k=Math.pow(1-d/HEAR_R,1.4);return{v:clr?k:k*.55,pan:clamp((x-p.x)/360,-1,1)*.85,m:clr?0:p.out?260:520}}
+function sfxAt(k,x,y,room,a){if(!AC||!sndOn)return;const h=hearAt(x,y,room);if(!h||h.v<.01)return;POS=h;try{sfx(k,a)}finally{POS=null}}
+function playAt(k,vol,rate,x,y,room){if(!AC||!sndOn)return;const h=hearAt(x,y,room);if(!h||h.v<.01)return;POS=h;try{play(k,vol,rate)}finally{POS=null}}
+// звук от персонажа: свой — как есть, чужой — из его точки
+function sfxC(k,c,a){if(!c||c===S.P)sfx(k,a);else sfxAt(k,c.x,c.y-20,c.room,a)}
 function sfx(k,a,pan){if(!AC||!sndOn)return;const now=AC.currentTime;if(lastS[k]&&now-lastS[k]<.06)return;lastS[k]=now;a=a===undefined?1:a;
  switch(k){
   case'ping':tone('sine',1560,1480,1.4,.5,0,true);tone('sine',3120,3000,.4,.07,0,true);break;
@@ -80,11 +96,13 @@ function audioTick(dt){musicTick(dt);if(!AC||!sndOn||!S)return;const t=AC.curren
  set(LOOP.amb,play_?(p.out?.6:.35):0);
  set(LOOP.hum,inside?.02+.04*clamp(sub.out/120,0,1):0,46+sub.out*.12);
  set(LOOP.eng,play_?.08*Math.abs(sub.thr)*eff(S.D.engine):0,38+Math.abs(sub.thr)*22);
- let lk=0;if(inside)for(const h of S.hull)if(h.leak&&h.room===p.room)lk+=h.leak;set(LOOP.leak,Math.min(.3,lk*.22));
+ const near=(lp,lm,list,cap)=>{let a=0,b=0,pa=0,pb=0;for(const[x,y,room,v]of list){const h=hearAt(x,y,room);if(!h)continue;if(h.m){b+=v*h.v;pb+=v*h.v*h.pan}else{a+=v*h.v;pa+=v*h.v*h.pan}}
+  set(lp,Math.min(cap,a));set(lm,Math.min(cap*.8,b*1.3));if(lp&&lp.pn&&a>0)lp.pn.pan.setTargetAtTime(clamp(pa/a,-1,1),t,.2);if(lm&&lm.pn&&b>0)lm.pn.pan.setTargetAtTime(clamp(pb/b,-1,1),t,.2)};
+ {const L=[];if(play_)for(const h of S.hull)if(h.leak&&h.room>=0)L.push([(h.x+.5)*T,(h.y+.5)*T,h.room,h.leak*.22]);near(LOOP.leak,LOOP.leakM,L,.3)}
  const w=held(p);set(LOOP.weld,play_&&p.act&&w&&w.k==='weld'&&w.v>0&&p.using?.35:0);
- set(LOOP.fire,inside?Math.min(.35,S.rs[p.room].fire*.45):0);
+ {const L=[];if(play_)ROOMS.forEach((r,i)=>{const f=S.rs[i].fire;if(f>.02&&!r.bal)L.push([r.cx,r.floor-20,i,f*.45])});near(LOOP.fire,LOOP.fireM,L,.35)}
  if(!LOOP.pump&&AC){const g=AC.createGain();g.gain.value=0;const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=72;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=220;o.connect(f);f.connect(g);g.connect(MG);o.start();LOOP.pump={g,src:o}}
- {let pw=0;if(inside)for(const d of S.dev)if(d.k==='pump'&&d.work&&d.r===p.room&&eff(d)>0)pw=.05;set(LOOP.pump,pw)}
+ {const L=[];if(play_)for(const d of S.dev)if(d.k==='pump'&&d.work&&eff(d)>0)L.push([d.px,d.py-20,d.r,.06]);near(LOOP.pump,LOOP.pumpM,L,.06)}
  if(LOOP.weld&&play_&&p.act&&w&&w.k==='cutter'&&w.v>0)set(LOOP.weld,.45);set(LOOP.water,inside&&p.swim?.2:0);
  {const sea=play_&&!S.docked?(p.out?.16:.07):0;set(LOOP.sea,sea*(.75+.25*Math.sin(t*.23)*Math.sin(t*.071)));
   const spd=hyp(sub.vx,sub.vy);set(LOOP.flow,play_&&!S.docked?Math.min(.12,spd/900)*(p.out?1.6:.6):0);
@@ -100,9 +118,14 @@ function audioTick(dt){musicTick(dt);if(!AC||!sndOn||!S)return;const t=AC.curren
  if(!S.docked){S._klx=(S._klx||0)-dt;const ff=typeof floodFrac==='function'?floodFrac():0;if(S._klx<=0&&(ff>.18||S.inside.length||S.hijack!=null&&S.hijack!==undefined)){S._klx=ff>.35?3.5:6;sfx('klaxon')}}
  if(inside&&S.rs[p.room].o2<30){S._o2b=(S._o2b||0)-dt;if(S._o2b<=0){S._o2b=1.2;sfx('beep')}}
  if(p.climb&&Math.abs(p.vy)>20){S._rg=(S._rg||0)-dt;if(S._rg<=0){S._rg=.3;sfx('rung')}}
- if(inside){S._bs=(S._bs||0)-dt;if(S._bs<=0){S._bs=.45;for(const c of S.crew)if(c!==p&&c.bot&&!c.dead&&!c.out&&c.room===p.room&&c.ground&&Math.abs(c.vx)>40){play('step',.05,rnd(.8,1.1),clamp((c.x-p.x)/300,-1,1));break}}}
- if(S.inside.length&&Math.random()<dt*.2){const m=pick(S.inside);if(m.room===p.room||S.adj&&S.adj[p.room]&&S.adj[p.room].some(e=>e.to===m.room))sfx('screech',.4)}
- creakT-=dt;if(creakT<=0){creakT=rnd(7,18)*(1-.5*clamp((sub.depth-2600)/400,0,1));sfx('creak')}
+ for(const c of S.crew){if(c===p||c.dead||c.out)continue;c._st=(c._st||rnd(0,.4))-dt;if(c._st>0)continue;
+  if(c.climb&&Math.abs(c.vy)>20){c._st=.32;playAt('clang',.07,rnd(1.6,2),c.x,c.y-20,c.room)}
+  else if(c.ground&&!c.swim&&Math.abs(c.vx)>40){c._st=Math.abs(c.vx)>110?.3:.4;playAt('step',.14,rnd(.8,1.1),c.x,c.y,c.room)}
+  else if(c.act&&c.using){const it=held(c);if(it&&(it.k==='weld'||it.k==='cutter')&&it.v>0){c._st=rnd(.15,.35);playAt('static',.1,rnd(1.4,1.9),c.using[0],c.using[1],c.room)}}}
+ for(const m of S.inside){if(m.hp<=0||m.rm)continue;m._st=(m._st||rnd(0,.5))-dt;if(m._st>0)continue;const sp=hyp(m.vx||0,m.vy||0);
+  if(sp>30){m._st=m.big?.34:.22;playAt('step',m.big?.16:.09,m.big?rnd(.55,.7):rnd(1.5,1.9),m.x,m.y,m.room)}else m._st=.3;
+  if(Math.random()<.04){POS=hearAt(m.x,m.y-10,m.room);if(POS)play('stretch',.25,rnd(1.4,1.8));POS=null}}
+  creakT-=dt;if(creakT<=0){creakT=rnd(7,18)*(1-.5*clamp((sub.depth-2600)/400,0,1));sfx('creak')}
  if(inside&&!p.swim&&!p.climb&&p.ground&&Math.abs(p.vx)>40){stepT-=dt;if(stepT<=0){stepT=.36;play('step',.12,rnd(.8,1.1))}}
  if(p.swim||p.out){bubT-=dt;if(bubT<=0){bubT=rnd(1.5,4);sfx('bub')}}
  if(lastPw>.3&&sub.pw<=.3)sfx('pdown');if(lastPw<.5&&sub.pw>=.5&&S.t>2)sfx('pup');lastPw=sub.pw}

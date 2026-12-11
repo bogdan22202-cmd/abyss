@@ -48,7 +48,7 @@ function draw(t){
  X.setTransform(dpr,0,0,dpr,0,0);
  if(!S.docked)waterNear(t,Z,sx,sy);
  lightPass(t,Z,sx,sy);bgGlow(Z,sx,sy);screenFX(t);if(typeof anomFX==='function')anomFX(t);
- X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));for(const c of S.crew)if(!c.dead&&(c===S.P||seen(c))&&!(c===S.P&&S.onSt))labels(c);if(LOS){X.save();X.translate(sub.x+SCX,sub.y+SCY);X.rotate(sub.p);X.translate(-SCX,-SCY);hearMarks(t);X.restore()}X.setTransform(dpr,0,0,dpr,0,0);
+ X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));for(const c of S.crew)if(!c.dead&&(c===S.P||seen(c))&&!(c===S.P&&S.onSt))labels(c);X.setTransform(dpr,0,0,dpr,0,0);
 }
 function terrain(x0,x1,y0,y1){
  const step=40;for(const top of[1,0]){const A=top?S.ter.C:S.ter.F;X.beginPath();X.moveTo(x0,top?y0-2000:y1+2000);
