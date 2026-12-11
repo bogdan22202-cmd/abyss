@@ -132,8 +132,12 @@ function radioNoise(c){const P=S.P;const[ax,ay]=c.out?L2W(c.x,c.y):L2W(c.x,c.y),
 function garble(s,q){const N='▒░·—';let o='';for(const ch of s)o+=ch!==' '&&Math.random()<q?N[(Math.random()*4)|0]:ch;return o}
 const TETHER=1700;
 function radio(c,txt,key,cd){if(!S)return;if(!S.rseen)S.rseen={};if(key){if(S.rseen[key]&&S.t-S.rseen[key]<(cd||20))return;S.rseen[key]=S.t}if(!S.radio)S.radio=[];
- const q=c&&S.P&&c!==S.P?radioNoise(c):0;S.radio.push({n:c?c.name:'Тревога',col:c?ROLES[c.role].c:'#ff6b6b',txt:q>0?garble(txt,q):txt,t:S.t,q});if(S.radio.length>5)S.radio.shift();glog((c?c.name:'Тревога')+': '+txt,'РАЦИЯ');if(typeof sfx==='function')sfx('radio')}
-function toast(s,key){if(key){if(S.seen[key]&&S.t-S.seen[key]<8)return;S.seen[key]=S.t}glog(s);S.msgs.push({s,t:4});if(S.msgs.length>3)S.msgs.shift()}
+ const q=c&&S.P&&c!==S.P?radioNoise(c):0;S.radio.push({id:S.radC=(S.radC||0)+1,n:c?c.name:'Тревога',col:c?ROLES[c.role].c:'#ff6b6b',txt:q>0?garble(txt,q):txt,t:S.t,q});if(S.radio.length>40)S.radio.shift();glog((c?c.name:'Тревога')+': '+txt,'РАЦИЯ');if(typeof sfx==='function')sfx('radio')}
+// сообщения игры: все уходят в рацию строкой «система»; на экране — одна строка внизу (важное красным и дольше), одинаковые не повторяются
+const TOAST_BAD=/!|погиб|Пробоина|Перегрев|пожар|Тварь|Буравчик|затоп|Мина/i;
+function toast(s,key){if(key){if(S.seen[key]&&S.t-S.seen[key]<8)return;S.seen[key]=S.t}const bad=TOAST_BAD.test(s)&&!/уничтож|заделан|потушен/i.test(s);if(!S.radio)S.radio=[];
+ const last=S.radio[S.radio.length-1];if(last&&last.sy&&last.txt===s&&S.t-last.t<6){last.t=S.t;last.n2=(last.n2||1)+1}else{glog(s);S.radio.push({id:S.radC=(S.radC||0)+1,sy:1,bad,txt:s,t:S.t});if(S.radio.length>40)S.radio.shift()}
+ S.msgs=[{s,t:bad?3.2:2.2,bad}]}
 function L2W(lx,ly){const c=Math.cos(S.sub.p),s=Math.sin(S.sub.p),dx=lx-SCX,dy=ly-SCY;return[S.sub.x+SCX+dx*c-dy*s,S.sub.y+SCY+dx*s+dy*c]}
 function W2L(wx,wy){const c=Math.cos(S.sub.p),s=Math.sin(S.sub.p),dx=wx-S.sub.x-SCX,dy=wy-S.sub.y-SCY;return[SCX+dx*c+dy*s,SCY-dx*s+dy*c]}
 function solidIn(tx,ty){if(ty<0||ty>=GH||tx<0||tx>=GW)return false;const g=S.grid[ty][tx];if(g===1||g===2){const d=S.da[ty][tx];return!(d>=0&&S.doors[d].open)}return false}
@@ -417,7 +421,7 @@ function update(dt){
  for(const s of S.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;
   if(s.y<tAt(S.ter.C,s.x)||s.y>tAt(S.ter.F,s.x)){s.l=0;burst(S.pw,s.x,s.y,'#aab',8);if(s.heavy)heavyBoom(s)}
   for(const m of S.mons){if(s.l<=0)break;const pts=[m,...m.seg];for(let i=0;i<pts.length;i++){const r=i?Math.max(8,MT[m.t].r*(1-i/pts.length)):MT[m.t].r;
-   if(hyp(pts[i].x-s.x,pts[i].y-s.y)<r+4){m.hp-=s.dmg;m.flash=1;if(s.pierce>0&&s.hitm!==m){s.pierce--;s.hitm=m}else s.l=0;burst(S.pw,s.x,s.y,'#c86bff',10);if(s.heavy&&!s.boomed)heavyBoom(s);if(m.hp<=0){if(s.dmg>=GIB_DMG&&(m.hp<-m.mhp*.25||s.heavy))m.gib=1;if(s.by!==undefined)gain(S.crew.find(q=>q.id===s.by),'g',6);burst(S.pw,m.x,m.y,'#c86bff',40,220);toast(MN[m.t]+' уничтожен')}break}}}}
+   if(hyp(pts[i].x-s.x,pts[i].y-s.y)<r+4){m.hp-=s.dmg;m.flash=1;if(s.pierce>0&&s.hitm!==m){s.pierce--;s.hitm=m}else s.l=0;burst(S.pw,s.x,s.y,'#c86bff',10);if(s.heavy&&!s.boomed)heavyBoom(s);if(m.hp<=0){if(s.dmg>=GIB_DMG&&(m.hp<-m.mhp*.25||s.heavy))m.gib=1;if(s.by!==undefined)gain(S.crew.find(q=>q.id===s.by),'g',6);burst(S.pw,m.x,m.y,'#c86bff',40,220);toast(MN[m.t]+(m.t==='jelly'?' уничтожена':' уничтожен'))}break}}}}
  for(const s of S.shots)if(s.l>0&&s.dmg>=GIB_DMG)corpseShot(s);
  updCorpses(dt);
  S.shots=S.shots.filter(s=>s.l>0);

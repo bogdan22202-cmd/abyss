@@ -21,14 +21,14 @@ function newSos(y){const k=y>.6?pick(['infected','infected','survivor','dead']):
 
 /* --- рация: обрывки SOS в рейсе --- */
 function radioRaw(name,col,txt,q,key,cd){if(!S)return;if(!S.rseen)S.rseen={};if(key){if(S.rseen[key]&&S.t-S.rseen[key]<(cd||20))return;S.rseen[key]=S.t}if(!S.radio)S.radio=[];
- S.radio.push({n:name,col,txt:q>0?garble(txt,q):txt,t:S.t,q});if(S.radio.length>5)S.radio.shift();glog(name+': '+txt,'РАЦИЯ');sfx('radio')}
+ S.radio.push({id:S.radC=(S.radC||0)+1,n:name,col,txt:q>0?garble(txt,q):txt,t:S.t,q});if(S.radio.length>40)S.radio.shift();glog(name+': '+txt,'РАЦИЯ');sfx('radio')}
 function sosTick(dt){if(!S||S.docked||!RUN||!SAVE)return;const n=SAVE.map.nodes[RUN.dest];if(!sosNode(n))return;
  const prog=clamp((S.sub.x+SCX)/Math.max(1,S.L),0,1);if(prog<.25)return;S.sosT=(S.sosT||8)-dt;if(S.sosT>0)return;S.sosT=rnd(22,34);
  radioRaw('SOS','#ff5a5a',pick(SOSMSG[n.sos.kind]),clamp(1.05-prog,.1,.9),null)}
 
 /* --- терминал связи на пульте навигации --- */
 function commHTML(){if(!SAVE)return'';const n=RUN&&!S.docked?SAVE.map.nodes[RUN.dest]:curNode();const can=sosNode(n);
- const L=(S.radio||[]).slice(-3).map(r=>`<div class="cmm"><b style="color:${r.col}">${esc(r.n)}:</b> ${esc(r.txt)}</div>`).join('')||'<p class="note">Эфир пуст.</p>';
+ const L=(S.radio||[]).filter(r=>!r.sy).slice(-3).map(r=>`<div class="cmm"><b style="color:${r.col}">${esc(r.n)}:</b> ${esc(r.txt)}</div>`).join('')||'<p class="note">Эфир пуст.</p>';
  return`<div class="sec">📻 Связь</div>${L}<div class="mr2">${can?'<button data-a="sosr">Ответить на сигнал SOS</button>':''}${n&&n.type!=='sos'?'<button data-a="dockq">Запросить стыковку</button>':''}</div>`}
 function commAct(a){if(!SAVE)return;const n=RUN&&!S.docked?SAVE.map.nodes[RUN.dest]:curNode(),prog=S.docked?1:clamp((S.sub.x+SCX)/Math.max(1,S.L),0,1);
  if(a==='sosr'&&sosNode(n)){radioRaw(S.P.name==='Ты'?'Мы':S.P.name,'#6effb0','Слышим вас. Идём на помощь, держитесь.',0,null);setTimeout(()=>radioRaw('SOS','#ff5a5a',SOSREPLY[n.sos.kind],clamp(1-prog,.05,.8),null),1400);n.sos.asked=1}
