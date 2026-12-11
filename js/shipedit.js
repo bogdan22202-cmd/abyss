@@ -319,6 +319,9 @@ function peCatUI(){const el=$('plancat');if(!el||!PE)return;el.hidden=PE.tool!==
 
 // удлинение носа: новые столбцы — броня, в ней строятся отсеки (🧱)
 const LENMAX=16;
-function peLen(dn){const n0=PE.D.len||0,n=clamp(n0+dn,0,LENMAX);if(n===n0)return;setLen(n);const rs=shipRooms(PE.D),why=peCheckRooms(rs);
+// носовые отсеки (у носовой переборки) растут/сжимаются вместе с корпусом — лодка остаётся заполненной
+function peLenRooms(D,e,d){const rs=shipRooms(D);rs.forEach((r,i)=>{if(r.x1!==e||RFIX.has(i))return;peSetRect(D,i,r.x0,r.x1+d,r.y0,r.y1);const o=ROOMS0[i];if(o&&D.rm[i]&&D.rm[i].join()===[o.x0,o.x1,o.y0,o.y1].join())delete D.rm[i]})}
+function peLen(dn){const n0=PE.D.len||0,n=clamp(n0+dn,0,LENMAX);if(n===n0)return;const e=HR-1,D=cloneD(PE.D);peLenRooms(D,e,n-n0);setLen(n);const rs=shipRooms(D),why=peCheckRooms(rs);
  if(why){setLen(n0);peMsg('Сначала убери отсеки из носовой части: '+why,1);return}
- PE.D.len=n;PE.cache=null;peBuild();peFit();peCatUI();peMsg(dn>0?'Нос удлинён: '+GW+' блоков. Строй в новой броне отсеки (🧱)':'Нос укорочен: '+GW+' блоков')}
+ PE.pos.forEach((q,i)=>{const r=rs[q.r];if(r&&dn<0){const hw=planW(PE.devs[i])/2;if(q.px+hw>r.R)q.px=Math.max(r.L+hw,r.R-hw)}});
+ Object.assign(PE.D,{rm:D.rm,add:D.add});D.len=n;PE.D.len=n;PE.cache=null;peBuild();peFit();peCatUI();peMsg(dn>0?'Нос удлинён: '+GW+' блоков, носовые отсеки стали больше':'Нос укорочен: '+GW+' блоков')}
