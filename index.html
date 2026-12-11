@@ -444,6 +444,13 @@ body.nocrew #crew{display:none}
  #hot .slot{width:40px;height:40px;border-radius:8px}#hot .slot.hd{width:36px}#hot .slot img{width:26px;height:26px}#hot .slot sup{font-size:7px}
  #hot .hsep{margin:2px 3px}#bagb{width:40px;height:40px;font-size:8px}
 }
+#plan{position:fixed;inset:0;z-index:60;background:#050b10;display:flex;flex-direction:column}
+#plan[hidden]{display:none}
+.planbar{display:flex;align-items:center;gap:8px;padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));background:#0e1a20;border-bottom:1px solid #2a3a40;flex-wrap:wrap}
+.planbar b{color:#e0b040;font-size:15px}.planbar span{flex:1;min-width:160px;color:#9fb4ba;font-size:12px}
+.planbar button{background:#1c2a30;color:#d8e4e8;border:1px solid #3a4a50;border-radius:8px;padding:7px 12px;font:600 13px Inter,sans-serif}
+.planbar button.pri{background:#2a6a4a;border-color:#4aa87a;color:#fff}
+#planc{flex:1;width:100%;min-height:0;touch-action:none}
 </style>
 </head>
 <body>
@@ -523,6 +530,7 @@ body.nocrew #crew{display:none}
 <script src="js/vis.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/camp.js"></script>
+<script src="js/shipedit.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window)navigator.serviceWorker.register('sw.js')}catch(e){}</script>
 </body>
 </html>
