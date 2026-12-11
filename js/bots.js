@@ -269,7 +269,8 @@ function navTo(b,target){
   else{if(!e.open&&Math.abs(b.y-20-hy)<60){if(setDoor(e,true))b.dclose={d:e,from:b.room,t:S.t}}b.inp.my=down?1:-1}}
 }
 /* выход наружу */
-const RX0=-8,RX1=(GW-1)*T+22,RY0=-26,RY1=GH*T+26,RPW=RX1-RX0,RPH=RY1-RY0,RP=2*(RPW+RPH);
+const RX0=-8,RY0=-26,RY1=GH*T+26,RPH=RY1-RY0;let RX1=(GW-1)*T+22,RPW=RX1-RX0,RP=2*(RPW+RPH);
+function botsLen(){RX1=(GW-1)*T+22;RPW=RX1-RX0;RP=2*(RPW+RPH)}
 function toS(x,y){x=clamp(x,RX0,RX1);y=clamp(y,RY0,RY1);const d=[y-RY0,RX1-x,RY1-y,x-RX0],m=Math.min(...d),q=d.indexOf(m);
  return q===0?x-RX0:q===1?RPW+(y-RY0):q===2?RPW+RPH+(RX1-x):2*RPW+RPH+(RY1-y)}
 function fromS(s){s=((s%RP)+RP)%RP;if(s<RPW)return[RX0+s,RY0];s-=RPW;if(s<RPH)return[RX1,RY0+s];s-=RPH;if(s<RPW)return[RX1-s,RY1];s-=RPW;return[RX0,RY1-s]}

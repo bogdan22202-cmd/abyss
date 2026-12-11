@@ -16,7 +16,7 @@ function genTerrain(L){
 function caveFit(C,F,need,win){for(let pass=0;pass<2;pass++)for(let i=0;i<C.length;i++){let hi=-1e9,lo=1e9;const a=Math.max(0,i-win),b=Math.min(C.length-1,i+win);for(let j=a;j<=b;j++){if(C[j]>hi)hi=C[j];if(F[j]<lo)lo=F[j]}const g=lo-hi;if(g<need){const d=(need-g)/2+1;for(let j=a;j<=b;j++){if(C[j]>hi-d)C[j]=hi-d;if(F[j]<lo+d)F[j]=lo+d}}}}
 const tAt=(A,x)=>{const f=(x+2000)/100,i=clamp(Math.floor(f),0,A.length-2),t=clamp(f-i,0,1);return A[i]*(1-t)+A[i+1]*t};
 
-const WINS=[HR+',2',HR+',7','42,0','49,0','11,0','24,0','35,0','1,7','20,13','25,13','14,13','31,13',HR+',3','4,0','54,0','54,13'];
+const WINS0=['N,2','N,7','42,0','49,0','11,0','24,0','35,0','1,7','20,13','25,13','14,13','31,13','N,3','4,0','54,0','54,13'],WINS=[HR+',2',HR+',7','42,0','49,0','11,0','24,0','35,0','1,7','20,13','25,13','14,13','31,13',HR+',3','4,0','54,0','54,13'];
 const UP=k=>(S&&S.up&&S.up[k])||0;
 const TURP=[{n:'Верхнее орудие',lx:26.5*T,ly:-6,c:-Math.PI/2,hw:Math.PI/2-.06},{n:'Нижнее орудие',lx:24.5*T,ly:GH*T+6,c:Math.PI/2,hw:Math.PI/2-.06},{n:'Носовое орудие',lx:NOSE+8,ly:SCY+60,c:0,hw:1.35},{n:'Кормовое орудие',lx:-8,ly:SCY+96,c:Math.PI,hw:1.35}];
 const START={cap:[['light'],['pistol'],['rounds',12]],eng:[['screw'],['wrench'],['wire',2]],mech:[['weld'],['wrench'],['fuel']],med:[['med',2],['band',3],['splint']],gun:[['ammo'],['band']],sec:[['baton'],['smg'],['rounds',30],['band',2]]};
@@ -185,6 +185,7 @@ function floodFrac(){let w=0,v=0;ROOMS.forEach((r,i)=>{if(!r.bal){w+=S.rs[i].w;v
 const safeRoom=i=>!ROOMS[i].bal&&lvlT(i)/ROOMS[i].ht<.45&&S.rs[i].o2>30&&S.rs[i].fire<.15&&S.rs[i].smoke<.4;
 /* форма корпуса для столкновений (в координатах лодки) */
 const HB={cx:NOSE/2,hx:NOSE/2+12,cy:SCY,hy:SCY+12,r:62};
+function lenSync(){WINS.length=0;for(const w of WINS0)WINS.push(w.replace('N',HR));TURP[2].lx=NOSE+8;HB.cx=NOSE/2;HB.hx=NOSE/2+12}
 function sdSub(lx,ly){
  let qx=Math.abs(lx-HB.cx)-HB.hx+HB.r,qy=Math.abs(ly-HB.cy)-HB.hy+HB.r;
  const a=hyp(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-HB.r;

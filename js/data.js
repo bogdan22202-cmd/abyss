@@ -10,7 +10,10 @@ function glogSave(){try{localStorage.setItem('abyss-log',JSON.stringify(GLOG))}c
 addEventListener('error',e=>{glog((e.message||'?')+' @ '+(e.filename||'').split('/').pop()+':'+(e.lineno||0),'ОШИБКА');glogSave()});
 addEventListener('unhandledrejection',e=>{glog(String(e.reason&&e.reason.message||e.reason),'ОШИБКА');glogSave()});
 addEventListener('pagehide',glogSave);setInterval(glogSave,15000);
-const T=24,GW=61,GH=14,LX=19.5*T,LX2=55.5*T,LADS=[19.5*24,55.5*24],SCX=30.5*T,SCY=7*T,HR=GW-2,NOSE=(GW+1)*T;
+const T=24,GH=14,LX=19.5*T,LX2=55.5*T,LADS=[19.5*24,55.5*24],SCY=7*T;
+// длина корпуса меняется конструктором (удлинение носа): всё, что от неё зависит, пересчитывает setLen
+let GW=61,SCX=30.5*T,HR=GW-2,NOSE=(GW+1)*T;
+function setLen(n){n=Math.max(0,n|0);if(GW===61+n)return;GW=61+n;HR=GW-2;NOSE=(GW+1)*T;SCX=GW/2*T;if(typeof lenSync==='function')lenSync();if(typeof botsLen==='function')botsLen()}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a,b)=>a+Math.random()*(b-a),hyp=Math.hypot,pick=a=>a[Math.random()*a.length|0],lerp=(a,b,t)=>a+(b-a)*t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
