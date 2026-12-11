@@ -106,7 +106,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  if(typeof applyPlan==='function')applyPlan(dev);if(typeof applyWires==='function')applyWires(dev,boxes.length);
  S.lads=typeof shipLads==='function'?shipLads(doors):[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}];
  S.D={};dev.forEach(d=>{if(!S.D[d.k])S.D[d.k]=d});
- boxes.forEach(b=>{b.wires=[{d:-1,hp:100}];dev.forEach((d,k)=>{if(d.box===b.i){d.wi=b.wires.length;b.wires.push({d:k,hp:100})}})});
+ boxes.forEach(b=>{b.wires=[{d:-1,hp:100,cl:0}];dev.forEach((d,k)=>{if(d.box===b.i){d.wi=b.wires.length;b.wires.push({d:k,hp:100,cl:b.wires.length})}})});
  S.turs=TURP.map((q,i)=>Object.assign({},typeof turPos==='function'?turPos(q,i):q,{type:(typeof SAVE!=='undefined'&&SAVE&&SAVE.tt&&SAVE.tt[i])||'std',i,a:q.c,ch:1,bcd:0,man:null,aim:null,trig:false,pos:[0,0],dev:dev.find(d=>d.k==='turret'&&d.ti===i)}));S.D.lockerA=dev[0];S.D.lockerB=dev[3];
  S.adj=ROOMS.map(()=>[]);doors.forEach(d=>{if(d.outer)return;S.adj[d.a].push({d,to:d.b});S.adj[d.b].push({d,to:d.a})});
  S.seen={};S.up=(typeof SAVE!=='undefined'&&SAVE)?SAVE.up:{};
@@ -274,9 +274,9 @@ function update(dt){
    case'turret':d.need=S.turs[d.ti].ch<1?14:1;break;case'nav':d.need=6+(S.t-sub.ping<1?10:0);break;case'airlock':d.need=d.drain?8:1;break;
    case'fab':d.need=d.job?22:0;break;case'stove':d.need=d.job?10:0;break;case'purif':d.need=d.work?6:0;break;case'charger':d.need=d.cont.items.some(t=>t.v<100)?8:0;break;case'bilge':d.need=S.bilge.dump?20:.5;break;case'o2fill':d.need=d.cont.items.some(t=>t.v<100)?5:0;break;case'bat':d.need=d.charge<100?d.rate:0;break}
   if(d.box>=0)boxLoad[d.box]+=d.need}
- S.boxes.forEach((b,i)=>{b.lights=boxLive(b)&&b.wires[0].hp>0?ROOMS.filter(r=>r.box===i&&!r.bal).length*1.5*(sub.shed?.35:1):0;boxLoad[i]+=b.lights});
+ S.boxes.forEach((b,i)=>{b.lights=boxLive(b)&&wOk(b.wires[0])?ROOMS.filter(r=>r.box===i&&!r.bal).length*1.5*(sub.shed?.35:1):0;boxLoad[i]+=b.lights});
  // перегрузка щита: больше BOXCAP — греется, на пределе выбивает автомат
- S.boxes.forEach((b,i)=>{const L=boxLoad[i];b.load=L;if(!b.cap)b.cap=boxCap(i);b.heat=clamp((b.heat||0)+(L>b.cap?(L-b.cap)*.025:-.08)*dt,0,1.05);if(b.heat>.6&&Math.random()<dt*.5)wireDmg(b,2*dt);
+ if(typeof boxShorts==='function')boxShorts();S.boxes.forEach((b,i)=>{const L=boxLoad[i];b.load=L;if(!b.cap)b.cap=boxCap(i);b.heat=clamp((b.heat||0)+(L>b.cap?(L-b.cap)*.025:-.08)*dt,0,1.05);if(b.heat>.6&&Math.random()<dt*.5)wireDmg(b,2*dt);
   if(b.heat>=1&&b.main){b.main=false;b.heat=.7;b.spark=1;sfx('switch');toast(b.n+': перегрузка — выбило автомат','ovb'+i);radio(null,b.n+' перегружен, автомат выбило. Отключи лишние линии и включи рубильник','ovb'+i,20)}});
  let load=S.dev.reduce((a,d)=>a+d.need,0)+boxLoad.reduce((a,b,i)=>a+S.boxes[i].lights,0);sub.load=load;
  const R=D.reactor,rods=R.cont.items.filter(r=>r.k==='rod'),live=rods.filter(r=>r.v>0).length;

@@ -10,7 +10,7 @@ const snow=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:rnd(.3
 const OL='#0b1215';
 function lg(x0,y0,x1,y1,...st){const g=X.createLinearGradient(x0,y0,x1,y1);st.forEach((c,i)=>g.addColorStop(i/(st.length-1),c));return g}
 function rr(x,y,w,h,r){X.beginPath();X.roundRect(x,y,w,h,r)}
-function roomLit(i){const b=S.boxes[ROOMS[i].box];return boxLive(b)&&b.wires[0].hp>0&&S.sub.pw>.25}
+function roomLit(i){const b=S.boxes[ROOMS[i].box];return boxLive(b)&&wOk(b.wires[0])&&S.sub.pw>.25}
 
 function stOff(){if(S.docked&&ST)return[ST,0,0];if(S.dep&&S.dep.st)return[S.dep.st,S.dep.dx,S.dep.dy];return null}
 function camTarget(){const sub=S.sub,p=S.P;const base=clamp(Math.min(W,H*1.25)/(13*T),.8,2);

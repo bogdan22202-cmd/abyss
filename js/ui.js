@@ -152,7 +152,7 @@ $('info').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 /* ----- пульты ----- */
 let conT=0;
 function openInv(){if(!S||state!=='play')return;TUTF.inv=1;closeAll();S.con=null;$('sheet').hidden=false;$('sh').innerHTML=`<div class="ch"><h2>Инвентарь</h2><button data-a="x" aria-label="Закрыть">✕</button></div><div id="invb"></div>`;renderInv()}
-function openCon(d){TUTF.con=1;closeAll();S.con=d;const sh=$('sh');$('sheet').hidden=false;
+function openCon(d){TUTF.con=1;closeAll();S.con=d;if(S.lid&&(S.lid!==d||!held(S.P)||held(S.P).k!=='screw'))S.lid=null;const sh=$('sh');$('sheet').hidden=false;
  const name=d.k==='box'?d.n:DN[d.k];let h=`<div class="ch"><h2>${esc(name)}</h2>${d.tool?'<span class="cst" title="Состояние"><s><i id="gc"></i></s><b id="gcv"></b></span>':''}<button data-a="x" aria-label="Закрыть">✕</button></div>`;
  if(d.tool)h+=`<p class="note warn" id="rh" hidden></p>`;
  switch(d.k){
@@ -171,11 +171,12 @@ function openCon(d){TUTF.con=1;closeAll();S.con=d;const sh=$('sh');$('sheet').hi
    <label>Мощность реактора: <b id="vset"></b></label><input type="range" id="rset" min="0" max="100" step="1">
    <div class="row"><button data-a="autoR" id="bautoR">Автоматика</button><button data-a="scram">Аварийно заглушить</button></div>
    <p class="note">Держи выход чуть выше нагрузки. Большой избыток сжигает щиты (перенапряжение), недостаток — всё гаснет. Перегрев выше 115° — пожар.</p></div><div class="cgr" id="invb"></div></div>`;break;
-  case'box':h+=`<div class="cg"><div class="cgl"><div class="bxtag" style="--bc:${BOXC[d.i]||'#888'}"><b>${esc(d.n.slice(-1))}</b><span>Питает: ${ROOMS.map((r,i)=>r.box===d.i&&!r.bal?esc(r.n):'').filter(Boolean).join(', ')}</span></div>
+  case'box':if(S.lid===d){h+=boxInHTML(d);break}h+=`<div class="cg"><div class="cgl"><div class="bxtag" style="--bc:${BOXC[d.i]||'#888'}"><b>${esc(d.n.slice(-1))}</b><span>Питает: ${ROOMS.map((r,i)=>r.box===d.i&&!r.bal?esc(r.n):'').filter(Boolean).join(', ')}</span></div>
    <button class="lever" data-a="main" id="bmain"><i></i><span id="bmaint"></span></button>
    <div class="gau"><span>Нагрузка щита</span><s><i id="gbl"></i></s><span class="num" id="vbl"></span></div><p class="note" id="bxs"></p>
-   <p class="note">Сгоревший провод: провод в инвентаре + отвёртка → «Заменить». Под напряжением бьёт током — сначала выключи рубильник.</p></div>
-   <div class="cgr"><div class="sec">Линии щита</div><div id="lines">${d.wires.map((w,k)=>{const x=w.d>=0?S.dev[w.d]:null;return`<div class="ln" data-w="${k}"><i class="wc"></i><span class="lnn">${esc(WN(d,w))}<small>${x?esc(ROOMS[x.r].n):'свет в отсеках'}</small></span><s><b></b></s>${x?`<button class="sw" data-a="brk" data-d="${w.d}"><i></i><em></em></button>`:'<span class="sw0"></span>'}<button class="rw" data-a="rew" data-w="${k}">Заменить</button></div>`}).join('')}</div></div></div>`;break;
+   <button data-a="lid" class="lidb">🪛 Снять крышку — провода внутри</button>
+   <p class="note">Внутри щита провода: отвёрткой их можно отключать, переставлять и менять сгоревшие. Сгоревший провод можно заменить и отсюда: провод в инвентаре + отвёртка → «Заменить». Под напряжением бьёт током — сначала выключи рубильник.</p></div>
+   <div class="cgr"><div class="sec">Линии щита</div><div id="lines">${d.wires.map((w,k)=>{const x=w.d>=0?S.dev[w.d]:null;return`<div class="ln" data-w="${k}"><i class="wc"></i><span class="lnn">${esc(WN(d,w))}<small>${x?esc(ROOMS[x.r].n):'свет в отсеках'}</small></span><s><b></b></s><em class="lst"></em><button class="rw" data-a="rew" data-w="${k}">Заменить</button></div>`}).join('')}</div></div></div>`;break;
   case'bat':h+=`<div class="gau"><span>Заряд</span><s><i id="gch"></i></s><span class="num" id="vch"></span></div><label>Скорость зарядки: <b id="vrate"></b></label><input type="range" id="rrate" min="0" max="30" step="1"><p class="note">Аккумулятор отдаёт ток, когда реактора не хватает.</p>`;break;
   case'airlock':h+=`<div class="gau"><span>Вода в шлюзе</span><s><i id="gaw"></i></s><span class="num" id="vaw"></span></div>
    <div class="row"><button data-a="drain" id="bdrain">Откачка</button><button data-a="outer" id="bouter">Наружная дверь</button><button data-a="inner" id="binner">Внутренняя дверь</button></div><div class="row"><button data-a="reel">🪢 Вытянуть трос (всех снаружи — к шлюзу)</button></div>
@@ -237,7 +238,7 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
  if(a==='scram'){sub.set=0;sub.autoR=false;const r=$('rset');if(r)r.value=0}
  if(a==='main'){d.main=!d.main;d.offBot=null;sfx('switch');toast(d.n+': рубильник '+(d.main?'включён':'выключен'))}
  if(a==='rew'){if(d.cond<=0){toast('Сначала восстанови корпус щита');return}if(boxDist(S.P,d.px,d.py)>40){toast('Подойди к щиту');return}rewire(S.P,d,+b.dataset.w);invDirty=1}
- if(a==='brk'){const x=S.dev[+b.dataset.d];x.on=!x.on;sfx('switch')}
+ if(a==='lid'){boxLidTap(d);return}
  if(a==='drain')d.drain=!d.drain;
  if(a==='outer'){if(!ok(d)){toast('Пульт без питания');return}const o=S.doors[0];if(!o.open&&S.doors[1].open){toast('Сначала закрой внутреннюю дверь!');return}if(!setDoor(o,!o.open))toast('Проход занят')}
  if(a==='inner'){const o=S.doors[1];if(!o.open&&S.doors[0].open){toast('Сначала закрой наружную дверь!');return}if(!setDoor(o,!o.open))toast('Проход занят')}
@@ -261,11 +262,11 @@ $('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.ti
   case'reactor':{const mx=150;g('gout',sub.out/mx,Math.round(sub.out)+' / '+Math.round(sub.load));$('gload').style.left=clamp(sub.load/mx,0,1)*100+'%';
    g('gtemp',(sub.temp-30)/150,Math.round(sub.temp)+'°',sub.temp>110?'#ff4f4f':sub.temp>85?'#e0a940':'#4fd1c5');g('gpw',sub.pw,Math.round(sub.pw*100)+'%',sub.pw<.7?'#ff4f4f':'#4fd1c5');
    $('vset').textContent=Math.round(sub.set)+(sub.autoR?' (автоматика)':'');if(force)$('rset').value=sub.set;$('bautoR').classList.toggle('on',sub.autoR);break}
-  case'box':{const live=boxLive(d)&&S.sub.out>1,load=S.dev.filter(x=>x.box===d.i).reduce((a,x)=>a+x.need,0)+(d.lights||0);$('bmaint').textContent=d.main?'Рубильник ВКЛ':'Рубильник ВЫКЛ';$('bmain').classList.toggle('on',d.main);
+  case'box':{if(S.lid===d){boxInDraw(d);if(boxDist(S.P,d.px,d.py)>60){S.lid=null;closeAll();return}}const live=boxLive(d)&&S.sub.out>1,load=S.dev.filter(x=>x.box===d.i).reduce((a,x)=>a+x.need,0)+(d.lights||0);$('bmaint').textContent=d.main?'Рубильник ВКЛ':'Рубильник ВЫКЛ';$('bmain').classList.toggle('on',d.main);
    g('gbl',load/60,Math.round(load)+' ед.',load>45?'#ff9a3a':'#4fd1c5');
    $('bxs').innerHTML=d.cond<=0?'<b style="color:#ff6b6b">Корпус щита сгорел!</b> Отвёртка + провод.':d.wet?'<b style="color:#ff6b6b">Щит в воде — короткое замыкание!</b>':live?'<span style="color:#ffcf6a">⚡ Под напряжением</span>':'<span style="color:#6effb0">Обесточен — работать безопасно</span>';
    document.querySelectorAll('#lines .ln').forEach(e=>{const w=d.wires[+e.dataset.w];const st=w.hp<=0?'#5a2a2a':w.hp<35?'#ff9a3a':w.hp<100?'#e0d040':'#6effb0';e.querySelector('.wc').style.background=st;const bb=e.querySelector('s b');bb.style.width=w.hp+'%';bb.style.background=st;e.querySelector('.rw').hidden=w.hp>=100;e.classList.toggle('dead',w.hp<=0);
-    const sw=e.querySelector('.sw');if(sw){const x=S.dev[+sw.dataset.d];sw.classList.toggle('on',x.on);sw.querySelector('em').textContent=x.on?(x.need>.6?Math.round(x.need)+' ед.':'ВКЛ'):'ВЫКЛ'}});break}
+    const ls=e.querySelector('.lst'),x=w.d>=0?S.dev[w.d]:null,on=wOn(w);if(ls){ls.textContent=w.hp<=0?'сгорел':w.g?'на корпусе!':!on?'отключён':x&&x.need>.6?Math.round(x.need)+' ед.':'подключён';ls.className='lst'+(on&&w.hp>0?' on':'')}});break}
   case'bat':g('gch',d.charge/100,Math.round(d.charge)+'%');$('vrate').textContent=d.rate;break;
   case'airlock':g('gaw',S.rs[0].w/ROOMS[0].vol,Math.round(S.rs[0].w/ROOMS[0].vol*100)+'%');$('bdrain').classList.toggle('on',d.drain);$('bouter').classList.toggle('on',S.doors[0].open);$('binner').classList.toggle('on',S.doors[1].open);
    $('bouter').textContent='Наружная: '+(S.doors[0].open?'открыта':'закрыта');$('binner').textContent='Внутренняя: '+(S.doors[1].open?'открыта':'закрыта');break;

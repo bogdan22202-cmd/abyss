@@ -272,7 +272,7 @@ window.__abyss={get S(){return S},get SAVE(){return SAVE},update:dt=>update(dt),
 var RKEY='abyss-run12',runT=30;
 function snapRun(){if(!S||S.over||state!=='play'||S.docked||!RUN)return;try{const sub={};for(const k in S.sub)if(typeof S.sub[k]!=='object')sub[k]=S.sub[k];
  const o={v:1,run:RUN,role,lvl:S.lvl,L:S.L,ter:S.ter,t:S.t,sub,rs:S.rs.map(r=>({w:r.w,o2:r.o2,fire:r.fire,soot:r.soot,smoke:r.smoke})),hull:S.hull.map(h=>h.hp),doors:S.doors.map(d=>[d.open,d.hp,d.broken]),
-  dev:S.dev.map(d=>({cond:d.cond,on:d.on,charge:d.charge,rate:d.rate,drain:d.drain,vent:d.vent,job:d.job,cont:d.cont?d.cont.items:null})),boxes:S.boxes.map(b=>({cond:b.cond,main:b.main,w:b.wires.map(w=>w.hp)})),
+  dev:S.dev.map(d=>({cond:d.cond,on:d.on,charge:d.charge,rate:d.rate,drain:d.drain,vent:d.vent,job:d.job,cont:d.cont?d.cont.items:null})),boxes:S.boxes.map(b=>({cond:b.cond,main:b.main,w:b.wires.map(w=>w.hp),wo:b.wires.map(w=>w.off?1:w.g?2:0)})),
   crew:S.crew.map(c=>({id:c.id,x:c.x,y:c.y,room:c.room,hp:c.hp,ox:c.ox,belt:c.belt,bag:c.bag,lh:c.lh||null,hand:c.hand,suit:c.suit,out:c.out,dead:c.dead,uncon:c.uncon,lb:c.lb,aff:c.aff,order:c.order,holdR:c.holdR,holdX:c.holdX,face:c.face,food:c.food,drink:c.drink})),
   items:S.items.map(i=>({it:i.it,x:i.x,y:i.y})),mons:S.mons.map(m=>({t:m.t,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,boss:m.boss,life:m.life})),inside:S.inside.filter(m=>m.kind!=='claw').map(m=>({kind:m.kind,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,room:m.room})),
   spawns:S.spawns,mis:S.mis,npc:S.npc?Object.assign({},S.npc,{fol:null,st:S.npc.st==='follow'?'wait':S.npc.st}):null,relic:S.relic,bilge:S.bilge,turs:S.turs.map(t=>({a:t.a,ch:t.ch,heat:t.heat||0})),evT:S.evT,bossDead:S.bossDead};
@@ -283,7 +283,7 @@ function resumeRun(){let o;try{o=JSON.parse(localStorage.getItem(RKEY))}catch(e)
  role=o.role;lvl=o.lvl;RUN=o.run||null;newGame();S.L=o.L;S.ter=o.ter;S.t=o.t;Object.assign(S.sub,o.sub);
  o.rs.forEach((r,i)=>Object.assign(S.rs[i],r));o.hull.forEach((hp,i)=>{if(S.hull[i])S.hull[i].hp=hp});o.doors.forEach((d,i)=>{const q=S.doors[i];if(q){q.open=d[0];q.hp=d[1];q.broken=d[2]}});
  o.dev.forEach((d,i)=>{const q=S.dev[i];if(!q)return;q.cond=d.cond;q.on=d.on;if(d.charge!==undefined)q.charge=d.charge;if(d.rate!==undefined)q.rate=d.rate;q.drain=d.drain;q.vent=d.vent;q.job=d.job;if(q.cont&&d.cont)q.cont.items=d.cont});
- o.boxes.forEach((b,i)=>{const q=S.boxes[i];q.cond=b.cond;q.main=b.main;b.w.forEach((hp,k)=>{if(q.wires[k])q.wires[k].hp=hp})});
+ o.boxes.forEach((b,i)=>{const q=S.boxes[i];q.cond=b.cond;q.main=b.main;b.w.forEach((hp,k)=>{if(q.wires[k])q.wires[k].hp=hp});(b.wo||[]).forEach((o,k)=>{const w=q.wires[k];if(w){w.off=o===1;w.g=o===2}})});
  S.crew=S.crew.filter(c=>o.crew.some(q=>q.id===c.id));for(const q of o.crew){const c=S.crew.find(z=>z.id===q.id);if(c)Object.assign(c,q)}S.P=S.crew.find(c=>!c.bot);
  S.items=o.items.map(i=>({it:i.it,x:i.x,y:i.y,vx:0,vy:0}));S.mons=[];for(const m of o.mons){spawnMon(m.t,m.x,m.y);const n=S.mons[S.mons.length-1];n.hp=m.hp;n.mhp=m.mhp;n.boss=m.boss;n.life=m.life}
  S.inside=o.inside.map(m=>Object.assign({vx:0,vy:0,cd:0,flash:0,ph:0},m));S.spawns=o.spawns;S.mis=o.mis;S.npc=o.npc;S.relic=o.relic;S.bilge=o.bilge;o.turs.forEach((t,i)=>Object.assign(S.turs[i],t));S.evT=o.evT;S.bossDead=o.bossDead;
