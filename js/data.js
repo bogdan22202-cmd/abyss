@@ -10,7 +10,7 @@ function glogSave(){try{localStorage.setItem('abyss-log',JSON.stringify(GLOG))}c
 addEventListener('error',e=>{glog((e.message||'?')+' @ '+(e.filename||'').split('/').pop()+':'+(e.lineno||0),'ОШИБКА');glogSave()});
 addEventListener('unhandledrejection',e=>{glog(String(e.reason&&e.reason.message||e.reason),'ОШИБКА');glogSave()});
 addEventListener('pagehide',glogSave);setInterval(glogSave,15000);
-const T=24,GH=14,LX=19.5*T,LX2=55.5*T,LADS=[19.5*24,55.5*24],SCY=7*T;
+const T=24,GH=14,LX=19.5*T,LX2=55.5*T,LADS=[19.5*24,55.5*24],SCY=7*T,PRY=SCY+30;// PRY — ось винта: напротив двигателя в машинном
 // длина корпуса меняется конструктором (удлинение носа): всё, что от неё зависит, пересчитывает setLen
 let GW=61,SCX=30.5*T,HR=GW-2,NOSE=(GW+1)*T;
 function setLen(n){n=Math.max(0,n|0);if(GW===61+n)return;GW=61+n;HR=GW-2;NOSE=(GW+1)*T;SCX=GW/2*T;if(typeof lenSync==='function')lenSync();if(typeof botsLen==='function')botsLen()}
@@ -21,7 +21,7 @@ const $=id=>document.getElementById(id);
 const ROOMS=[
  ['Шлюз',2,6,1,4,0],['Кубрик',8,15,1,4,0],['Коридор',17,21,1,4,0],['Орудийная',23,29,1,4,1],['Рубка',40,45,1,4,4],
  ['Машинное',2,7,6,9,2],['Реактор',9,16,6,9,2],['Шахта',18,21,6,9,2],['Жизнеобесп.',23,29,6,9,3],['Медотсек',31,36,6,9,3],
- ['Балласт (корма)',2,9,11,12,2,1],['Трюм',18,21,11,12,2],['Балласт (нос)',40,50,11,12,5,1],['Насосная (корма)',11,16,11,12,2],['Насосная (нос)',29,38,11,12,3],
+ ['Балласт 1',2,9,11,12,2,1],['Трюм',18,21,11,12,2],['Балласт 2',40,50,11,12,5,1],['Насосная 1',11,16,11,12,2],['Насосная 2',29,38,11,12,3],
  ['Мастерская',38,43,6,9,5],['Столовая',31,38,1,4,1],['Кладовая',23,27,11,12,3],['Караульная',45,50,6,9,5],['Каюта капитана',47,50,1,4,4],['Склад боеприпасов',52,58,1,4,4],['Арсенал',52,58,6,9,5],['Тюрьма',52,58,11,12,5]
 ].map(a=>{const r={n:a[0],x0:a[1],x1:a[2],y0:a[3],y1:a[4],box:a[5],bal:!!a[6]};r.wd=r.x1-r.x0+1;r.ht=r.y1-r.y0+1;r.vol=r.wd*r.ht;r.floor=(r.y1+1)*T;r.top=r.y0*T;r.cx=(r.x0+r.x1+1)/2*T;r.L=r.x0*T;r.R=(r.x1+1)*T;r.nc=r.wd*4;return r});
 

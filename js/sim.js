@@ -47,7 +47,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++)if(grid[y][x]===1&&da[y][x]<0){
   let room=-1;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=ra[y+dy]&&ra[y+dy][x+dx];if(q>=0){room=q;break}}
   const hb=typeof shipHull==='function'?shipHull(x,y):null;
-  hull.push({x,y,hp:100,room,win:hb?hb==='w':WINS.includes(x+','+y),hv:hb==='h',nx:x===1?-1:x===HR?1:0,ny:y===0?-1:y===GH-1?1:0,id:'h'+x+'_'+y});
+  hull.push({x,y,hp:100,room,win:hb?hb==='w'||hb==='q':WINS.includes(x+','+y),sq:hb==='q',hv:hb==='h',nx:x===1?-1:x===HR?1:0,ny:y===0?-1:y===GH-1?1:0,id:'h'+x+'_'+y});
  }
  const dv=(k,r,x,o)=>Object.assign({k,r,x,cond:100,on:true,px:(x+.5)*T,py:ROOMS[r].floor,need:0,pw:0},o||{});
  const rodA=mk('rod'),rodB=mk('rod');rodA.v=70;rodB.v=70;
@@ -103,11 +103,11 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   gi:-1,bilge:{w:0,cap:36,dump:false,val:ROOMS.map(()=>false)},
   mons:[],corpses:[],gibs:[],inside:[],debris:[],shots:[],lshots:[],pw:[],pl:[],items:[],msgs:[],spawns:[],con:null,view:false,gun:false,t:0,over:false,capOff:false,tasks:[]};
  if(dock){S.evT=1e9;S.vents=[];S.wrecks=[];S.mines=[];S.rocks=[];S.falls=[];S.currents=[];S.pod=null;S.samples=[];S.presT=1e9}else genSpawns();
- if(typeof applyPlan==='function')applyPlan(dev);
+ if(typeof applyPlan==='function')applyPlan(dev);if(typeof applyWires==='function')applyWires(dev,boxes.length);
  S.lads=typeof shipLads==='function'?shipLads(doors):[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}];
  S.D={};dev.forEach(d=>{if(!S.D[d.k])S.D[d.k]=d});
  boxes.forEach(b=>{b.wires=[{d:-1,hp:100}];dev.forEach((d,k)=>{if(d.box===b.i){d.wi=b.wires.length;b.wires.push({d:k,hp:100})}})});
- S.turs=TURP.map((q,i)=>Object.assign({},q,{type:(typeof SAVE!=='undefined'&&SAVE&&SAVE.tt&&SAVE.tt[i])||'std',i,a:q.c,ch:1,bcd:0,man:null,aim:null,trig:false,pos:[0,0],dev:dev.find(d=>d.k==='turret'&&d.ti===i)}));S.D.lockerA=dev[0];S.D.lockerB=dev[3];
+ S.turs=TURP.map((q,i)=>Object.assign({},typeof turPos==='function'?turPos(q,i):q,{type:(typeof SAVE!=='undefined'&&SAVE&&SAVE.tt&&SAVE.tt[i])||'std',i,a:q.c,ch:1,bcd:0,man:null,aim:null,trig:false,pos:[0,0],dev:dev.find(d=>d.k==='turret'&&d.ti===i)}));S.D.lockerA=dev[0];S.D.lockerB=dev[3];
  S.adj=ROOMS.map(()=>[]);doors.forEach(d=>{if(d.outer)return;S.adj[d.a].push({d,to:d.b});S.adj[d.b].push({d,to:d.a})});
  S.seen={};S.up=(typeof SAVE!=='undefined'&&SAVE)?SAVE.up:{};
  if(typeof SAVE!=='undefined'&&SAVE){S.crew=S.crew.filter(c=>!c.bot||(SAVE.crew[c.slot]&&SAVE.crew[c.slot].alive));S.crew.forEach(c=>{if(c.bot&&SAVE.crew[c.slot])c.name=SAVE.crew[c.slot].n})}

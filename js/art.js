@@ -104,7 +104,7 @@ function buildArt(){INT=document.createElement('canvas');INT.width=NOSE*ASC;INT.
  EXT=document.createElement('canvas');EXT.width=(NOSE+EXM*2)*ASC;EXT.height=(GH*T+EXM*2)*ASC;const e=EXT.getContext('2d');e.scale(ASC,ASC);e.translate(EXM,EXM);paintHull(e)}
 function paintHull(g){const x0=HB.cx-HB.hx,y0=HB.cy-HB.hy,w=HB.hx*2,h=HB.hy*2;
  // плавники и рули
- g.fillStyle=G(g,-30,SCY-42,0,SCY+42,'#727367','#454b43','#272f2c');for(const s of[-1,1]){g.beginPath();g.moveTo(5,SCY+s*12);g.quadraticCurveTo(-4,SCY+s*23,-20,SCY+s*38);g.lineTo(-30,SCY+s*36);g.quadraticCurveTo(-21,SCY+s*16,-13,SCY+s*9);g.closePath();g.fill();g.strokeStyle='#171f1d';g.lineWidth=1.5;g.stroke();g.strokeStyle='rgba(189,179,143,.35)';g.lineWidth=.8;g.beginPath();g.moveTo(-17,SCY+s*16);g.lineTo(-25,SCY+s*33);g.stroke()}
+ g.fillStyle=G(g,-30,PRY-42,0,PRY+42,'#727367','#454b43','#272f2c');for(const s of[-1,1]){g.beginPath();g.moveTo(5,PRY+s*12);g.quadraticCurveTo(-4,PRY+s*23,-20,PRY+s*38);g.lineTo(-30,PRY+s*36);g.quadraticCurveTo(-21,PRY+s*16,-13,PRY+s*9);g.closePath();g.fill();g.strokeStyle='#171f1d';g.lineWidth=1.5;g.stroke();g.strokeStyle='rgba(189,179,143,.35)';g.lineWidth=.8;g.beginPath();g.moveTo(-17,PRY+s*16);g.lineTo(-25,PRY+s*33);g.stroke()}
  g.fillStyle='#3a464c';g.beginPath();g.moveTo(NOSE-3*T,SCY+60);g.lineTo(NOSE-.5*T,SCY+96);g.lineTo(NOSE-5*T,SCY+70);g.closePath();g.fill();g.stroke();
  // корпус
  g.save();g.beginPath();g.roundRect(x0,y0,w,h,HB.r);g.fillStyle=G(g,0,y0,0,y0+h,'#6a7a82','#4a5a62','#2e3a40','#1c262a');g.fill();g.clip();
@@ -125,6 +125,6 @@ function paintHull(g){const x0=HB.cx-HB.hx,y0=HB.cy-HB.hy,w=HB.hx*2,h=HB.hy*2;
  g.strokeStyle='#9aa8ae';g.lineWidth=1;g.beginPath();g.moveTo(18.2*T,-40);g.lineTo(22.6*T,-40);for(let x=18.2*T;x<=22.6*T;x+=10){g.moveTo(x,-40);g.lineTo(x,-34)}g.stroke();
  g.font='700 16px Oswald,Inter';g.fillStyle='rgba(230,230,220,.28)';g.fillText('БЕЗДНА-7',5*T,y0+h-34);g.font='700 22px Oswald,Inter';g.fillText('07',20*T,-8);
  // кожух винта
- g.strokeStyle='#303d37';g.lineWidth=4;g.beginPath();g.ellipse(-39,SCY,8,29,0,0,7);g.stroke();g.strokeStyle='#777b62';g.lineWidth=1;g.stroke()}
+ g.strokeStyle='#303d37';g.lineWidth=4;g.beginPath();g.ellipse(-39,PRY,8,29,0,0,7);g.stroke();g.strokeStyle='#777b62';g.lineWidth=1;g.stroke()}
 function drawExt(){if(!EXT)buildArt();X.drawImage(EXT,-EXM,-EXM,NOSE+EXM*2,GH*T+EXM*2)}
 function drawInt(){if(!INT)buildArt();X.drawImage(INT,0,0,NOSE,GH*T)}
