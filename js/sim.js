@@ -28,6 +28,7 @@ function genSpawns(){const L=S.L,dg=RUN.dg*DF().m;S.spawns=[];for(let x=1500;x<L
  S.evT=rnd(30,45);if(dg>1.45||Math.random()<.35+(RUN.deep||0)*.4)S.spawns.push({x:L*rnd(.45,.65),g:['levi']});if((RUN.deep||0)>.8&&Math.random()<.6)S.spawns.push({x:L*rnd(.7,.85),g:['levi']});if((RUN.deep||0)>.7&&Math.random()<.5)S.spawns.push({x:L*rnd(.4,.8),g:['grab']});{const nl=(RUN.deep||0)>.35?Math.round((RUN.deep||0)*3):0;for(let k=0;k<nl;k++)S.lurkers=(S.lurkers||[]).concat([rnd(L*.15,L*.9)])}
  worldFeatures();S.spawns.sort((a,b)=>a.x-b.x)}
 function newGame(opt){const dock=!!(opt&&opt.dock);
+ if(typeof shipApply==='function')shipApply();
  const grid=[],ra=[],da=[];
  for(let y=0;y<GH;y++){grid.push(new Array(GW).fill(0));ra.push(new Array(GW).fill(-1));da.push(new Array(GW).fill(-1))}
  for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++)grid[y][x]=(y===0||y===GH-1||x===1||x===HR)?1:2;
@@ -40,6 +41,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  doors.forEach(d=>{if(d.v&&d.x===46&&d.y0===2)d.lock='cap';if(d.v&&d.x===51&&d.y0===7)d.lock='gun';if(!d.v&&d.x===55)d.lock=d.y0===5?'gun':'sec'});
  // двери с окном: сквозь стекло видно (только верхнюю часть соседнего отсека)
  doors.forEach(d=>{if(d.v&&!d.outer&&!d.lock&&[16,30,8,37,44].includes(d.x))d.win=1});
+ if(typeof shipDoors==='function')shipDoors(doors);
  doors.forEach((d,i)=>{d.i=i;d.hp=100;d.broken=false;for(let y=d.y0;y<=d.y1;y++)da[y][d.x]=i});
  const hull=[];
  for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++)if(grid[y][x]===1&&da[y][x]<0){
@@ -48,7 +50,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  }
  const dv=(k,r,x,o)=>Object.assign({k,r,x,cond:100,on:true,px:(x+.5)*T,py:ROOMS[r].floor,need:0,pw:0},o||{});
  const rodA=mk('rod'),rodB=mk('rod');rodA.v=70;rodB.v=70;
- const dev=[
+ const devList=()=>[
   dv('rack',0,2,{px:ROOMS[0].L+19,cont:{n:5,acc:['suit'],items:[mk('suit'),mk('suit'),mk('suit'),mk('suit'),mk('suit')]}}),
   dv('o2fill',0,4,{box:0,tool:'e',cont:{n:2,acc:['tank'],items:[mk('tank'),mk('tank')]}}),
   dv('airlock',0,6,{px:ROOMS[0].R-17,box:0,tool:'e',drain:false}),
@@ -84,8 +86,9 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('locker',20,53,{cont:{n:14,items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo'),mk('shells',12),mk('shells',12),mk('rounds',30),mk('rounds',30),mk('spear',12),mk('spear',12)]}}),
   dv('locker',20,57,{cont:{n:10,items:[mk('ammo'),mk('ammo'),mk('shotgun'),mk('smg'),mk('pistol'),mk('harp'),mk('baton')]}}),
   dv('locker',17,27,{px:ROOMS[17].R-24,cont:{n:12,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw'),mk('cutter'),mk('oxy'),mk('pipe')]}})];
+ if(typeof shipStock==='function')shipStock(devList);const dev=devList();
  const boxes=[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29],['Щит Д',4,45],['Щит Е',18,45]].map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:ROOMS[b[1]].top+30,cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
- boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;boxes[4].px=ROOMS[4].R-16;boxes[5].px=ROOMS[18].L+16;
+ boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;boxes[4].px=ROOMS[4].R-16;boxes[5].px=ROOMS[18].L+16;boxes.forEach(b=>{const r=ROOMS[b.r];b.px=clamp(b.px,r.L+14,r.R-14)});
  if(!RUN&&!dock)RUN={b:['shelf','shelf'],len:19000+lvl*2500,dg:1+lvl*.12,dest:-1};
  const L=dock?4000:RUN.len,ter=dock?flatTer(L):routeCave(L,RUN),cy0=dock?SCY:(tAt(ter.C,0)+tAt(ter.F,0))/2;
  const start=START;
@@ -100,6 +103,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   mons:[],corpses:[],gibs:[],inside:[],debris:[],shots:[],lshots:[],pw:[],pl:[],items:[],msgs:[],spawns:[],con:null,view:false,gun:false,t:0,over:false,capOff:false,tasks:[]};
  if(dock){S.evT=1e9;S.vents=[];S.wrecks=[];S.mines=[];S.rocks=[];S.falls=[];S.currents=[];S.pod=null;S.samples=[];S.presT=1e9}else genSpawns();
  if(typeof applyPlan==='function')applyPlan(dev);
+ S.lads=typeof shipLads==='function'?shipLads(doors):[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}];
  S.D={};dev.forEach(d=>{if(!S.D[d.k])S.D[d.k]=d});
  boxes.forEach(b=>{b.wires=[{d:-1,hp:100}];dev.forEach((d,k)=>{if(d.box===b.i){d.wi=b.wires.length;b.wires.push({d:k,hp:100})}})});
  S.turs=TURP.map((q,i)=>Object.assign({},q,{type:(typeof SAVE!=='undefined'&&SAVE&&SAVE.tt&&SAVE.tt[i])||'std',i,a:q.c,ch:1,bcd:0,man:null,aim:null,trig:false,pos:[0,0],dev:dev.find(d=>d.k==='turret'&&d.ti===i)}));S.D.lockerA=dev[0];S.D.lockerB=dev[3];
@@ -468,7 +472,7 @@ function phys(c,dt){
   if(!c.wasWet&&s<c.y-4&&c.vy>120){disturb(c.room,c.x,c.vy*.25);if(c===S.P)sfx('splash')}c.wasWet=s<c.y-4;
   if(wade&&Math.abs(c.vx)>20&&Math.random()<dt*6)disturb(c.room,c.x,(Math.random()-.5)*20)}else c.under=true;
  c.swim=swim;
- const lx=Math.abs(c.x-LX)<Math.abs(c.x-LX2)?LX:LX2,onL=inside&&Math.abs(c.x-lx)<12&&c.y>T+2&&c.y-20<(GH-1)*T;
+ let lx=LX,onL=false;if(inside)for(const l of S.lads||[]){if(Math.abs(c.x-l.x)<12&&c.y>l.y0+2&&c.y-20<l.y1){lx=l.x;onL=true;break}}
  if(!onL)c.climb=false;
  if(swim){c.climb=false;const sp=c.suit?95:110;c.vx+=(i.mx*sp-c.vx)*Math.min(1,5*dt);c.vy+=(i.my*sp-c.vy)*Math.min(1,5*dt);c.vy+=(c.suit?25:8)*dt}
  else if(onL&&!(c.knock>0)&&(c.climb||Math.abs(i.my)>.35)){c.climb=true;c.vx=i.mx*55;c.vy=i.my*95;if(Math.abs(i.mx)<.3)c.x+=(lx-c.x)*Math.min(1,10*dt);else{const ft=Math.round(c.y/T)*T;if(c.y>ft&&c.y-ft<10&&!hitBox(c.x-7,ft-38,c.x+7,ft-.01,sol)){c.y=ft;c.vy=0}}}

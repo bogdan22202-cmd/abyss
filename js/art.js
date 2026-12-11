@@ -38,7 +38,7 @@ function paintRoom0(g,i,r){const x0=r.L,y0=r.top,w=r.wd*T,h=r.ht*T,th=({5:['#7c8
  for(const d of S.doors){if(!d.v||d.outer)continue;const dx=d.x*T;if(d.a!==i&&d.b!==i)continue;const sx=dx<r.cx?x0:x0+w-10;for(let s=0;s<3;s++){g.fillStyle=s%2?'#1a1a1a':'#c9a227';g.beginPath();g.moveTo(sx+s*4,fl-8);g.lineTo(sx+s*4+4,fl-8);g.lineTo(sx+s*4+1,fl-4);g.lineTo(sx+s*4-3,fl-4);g.fill()}}
  // светильник
  g.fillStyle='#22282b';g.fillRect(r.cx-16,y0+11,32,5);g.fillStyle='#ece4c8';g.fillRect(r.cx-13,y0+15,26,2.5);
- props(g,i,r)}
+ g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();props(g,i,r);g.restore()}
 function bunk(g,x,y,w,col){g.fillStyle='#3a3430';g.fillRect(x,y,3,-50);g.fillRect(x+w-3,y,3,-50);g.fillStyle='#5a4a3a';g.fillRect(x,y-20,w,4);g.fillRect(x,y-46,w,4);
  for(const yy of[y-20,y-46]){g.fillStyle=col;g.beginPath();g.roundRect(x+3,yy-6,w-6,6,2);g.fill();g.fillStyle='rgba(0,0,0,.2)';for(let s=0;s<3;s++)g.fillRect(x+12+s*12,yy-6,1,6);g.fillStyle='#e8e4d8';g.beginPath();g.roundRect(x+4,yy-9,12,5,2);g.fill()}}
 function crate(g,x,y,w,h,col){g.fillStyle=G(g,x,y-h,x+w,y,shadeA(col,1.2),shadeA(col,.75));g.fillRect(x,y-h,w,h);g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=1;g.strokeRect(x+.5,y-h+.5,w-1,h-1);g.beginPath();g.moveTo(x,y-h);g.lineTo(x+w,y);g.moveTo(x+w,y-h);g.lineTo(x,y);g.stroke();g.fillStyle='rgba(255,255,255,.15)';g.fillRect(x+2,y-h+2,w-4,1)}
@@ -97,8 +97,8 @@ function paintWalls(g){for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){const q=S.gri
   if(S.grid[y][x-1]===3||S.grid[y][x+1]===3){rivet(g,X0+5,Y0+6);rivet(g,X0+T-5,Y0+T-6)}else{rivet(g,X0+6,Y0+12)}
   if(S.grid[y-1]&&S.grid[y-1][x]===3){g.fillStyle='rgba(255,255,255,.1)';g.fillRect(X0,Y0,T,2)}}
  // лестница
- for(const L of[LX,LX2]){g.strokeStyle='#8a6a32';g.lineWidth=3;g.beginPath();g.moveTo(L-8,T);g.lineTo(L-8,(GH-1)*T);g.moveTo(L+8,T);g.lineTo(L+8,(GH-1)*T);g.stroke();g.strokeStyle='#c8a050';g.lineWidth=1;g.stroke();
- g.strokeStyle='#a8884a';g.lineWidth=2.2;g.beginPath();for(let y=T+6;y<(GH-1)*T;y+=10){g.moveTo(L-8,y);g.lineTo(L+8,y)}g.stroke()}}
+ for(const l of S.lads||[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}]){const L=l.x;g.strokeStyle='#8a6a32';g.lineWidth=3;g.beginPath();g.moveTo(L-8,l.y0);g.lineTo(L-8,l.y1);g.moveTo(L+8,l.y0);g.lineTo(L+8,l.y1);g.stroke();g.strokeStyle='#c8a050';g.lineWidth=1;g.stroke();
+ g.strokeStyle='#a8884a';g.lineWidth=2.2;g.beginPath();for(let y=l.y0+6;y<l.y1;y+=10){g.moveTo(L-8,y);g.lineTo(L+8,y)}g.stroke()}}
 function buildArt(){INT=document.createElement('canvas');INT.width=NOSE*ASC;INT.height=GH*T*ASC;const g=INT.getContext('2d');g.scale(ASC,ASC);
  ROOMS.forEach((r,i)=>paintRoom(g,i,r));paintWalls(g);
  EXT=document.createElement('canvas');EXT.width=(NOSE+EXM*2)*ASC;EXT.height=(GH*T+EXM*2)*ASC;const e=EXT.getContext('2d');e.scale(ASC,ASC);e.translate(EXM,EXM);paintHull(e)}
