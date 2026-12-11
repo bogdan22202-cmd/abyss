@@ -82,6 +82,7 @@ function sfx(k,a,pan){if(!AC||!sndOn)return;const now=AC.currentTime;if(lastS[k]
   case'groan':tone('sawtooth',rnd(70,95),rnd(50,60),.9,.07*a);play('stretch',.12,.4);break;
   case'breach':play('breach',.7,R(),pan);play('splash',.5,.8,pan);break;
   case'klaxon':tone('sawtooth',420,420,.35,.06);tone('sawtooth',320,320,.35,.06,.4);break;
+  case'tst':tone('square',1900,1900,.045,.05);break;
   case'beep':tone('sine',990,990,.12,.06);break;
   case'rung':play('clang',.07,rnd(1.6,2),pan);break;
   default:if(BUF[k])play(k,.45*a+.1,R(),pan)}}

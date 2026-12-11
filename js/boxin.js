@@ -171,6 +171,22 @@ function cabDraw(t){const c=S.P;if(!c||!c.cab||!c.cabP)return;const p=c.cabP,col
  path();X.strokeStyle='#1e1c17';X.lineWidth=4.2;X.stroke();X.strokeStyle=col;X.lineWidth=2.6;X.stroke();
  X.setLineDash([3,14]);X.lineDashOffset=-t*30;X.strokeStyle='rgba(255,240,190,.75)';X.lineWidth=1.2;path();X.stroke();X.setLineDash([]);
  const e=p[p.length-1];X.fillStyle='#d8c8a0';X.beginPath();X.arc(e[0],e[1],2.6,0,7);X.fill();X.strokeStyle='#1a1a1a';X.lineWidth=.8;X.stroke()}
+// ---- прозвонка (v68): клипса на линии, писк у трассы провода под током ----
+let TSB=0;
+function tstClip(b,k){const w=b.wires[k],c=S.P;if(!w||w.d<0)return;if(!has(c,'tst')){toast('Нужна прозвонка (магазин, фабрикатор, у инженера в поясе)');return}
+ if(c.clip&&c.clip.d===w.d){c.clip=null;toast('Клипса снята');sfx('click');return}c.clip={d:w.d};sfx('click');
+ toast('Клипса на линии «'+cabName(w.d)+'». Возьми прозвонку в руку и веди рукой вдоль кабеля — пищит у провода под током')}
+function tstPt(c){const f=c.face||1,a=c.look;if(a==null)return[c.x+f*12,c.y-25];return[c.x-2*f+f*Math.abs(Math.cos(a))*16,c.y-32+Math.sin(a)*16]}
+function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,u=L?clamp(((px-ax)*dx+(py-ay)*dy)/L,0,1):0;return hyp(px-ax-u*dx,py-ay-u*dy)}
+function tstStep(dt){const c=S.P,el=$('tstb');if(!c||!c.clip||c.out||c.dead){if(el&&!el.hidden)el.hidden=true;if(c)c.tsig=0;return}
+ const d=S.dev[c.clip.d],hold=!!inHands(c,'tst');let sig=0,why='';
+ if(!hold)why=' — возьми в руку';else if(!d||d.wi<0)why=' — провод снят';else if(!powered(d))why=' — нет тока';
+ else{const W=wires().find(w=>w.d===d);if(W){const[px,py]=tstPt(c);let m=1e9;for(let i=1;i<W.p.length;i++)m=Math.min(m,segD(px,py,W.p[i-1][0],W.p[i-1][1],W.p[i][0],W.p[i][1]));sig=clamp(1-(m-4)/56,0,1)}}
+ c.tsig=sig;if(sig>0){TSB-=dt;if(TSB<=0){TSB=.95-.82*sig;sfx('tst');c.tbl=.08}}else TSB=0;c.tbl=Math.max(0,(c.tbl||0)-dt);
+ if(el){el.hidden=false;const n=Math.round(sig*5),h='📟 '+esc(cabName(c.clip.d))+(why?why:' '+[0,1,2,3,4].map(i=>'<b'+(i<n?' class="on"':'')+'></b>').join(''))+' ✕';if(el.innerHTML!==h)el.innerHTML=h}}
+function tstDraw(t){const c=S.P;if(!c||!c.clip||!inHands(c,'tst')||c.out)return;const[x,y]=tstPt(c),s=c.tsig||0;
+ X.fillStyle='rgba(110,255,176,'+(c.tbl>0?.9:.18+.3*s).toFixed(2)+')';X.beginPath();X.arc(x,y,c.tbl>0?3.2:2,0,7);X.fill();
+ if(s>0){X.strokeStyle='rgba(110,255,176,'+(.12+.3*s).toFixed(2)+')';X.lineWidth=1;X.beginPath();X.arc(x,y,6+10*(1-s),0,7);X.stroke()}}
 // ---- мини-руководство (кнопка «i» в шапке щитка) ----
 let BGI=false;
 function boxGuide(){return`<div class="bguide" id="bguide"${BGI?'':' hidden'}>
@@ -179,6 +195,7 @@ function boxGuide(){return`<div class="bguide" id="bguide"${BGI?'':' hidden'}>
 <h3>Крышка</h3><p>Возьми <b>отвёртку</b> в руку → «Снять крышку». Без отвёртки внутрь не попасть.</p>
 <h3>Гайки и провода</h3><p>Каждый провод прижат <b>гайкой</b> к клемме шины. Тап по гайке — открутить / закрутить. Открученный провод тяни пальцем: на свободную клемму (потом закрути гайку), в сторону — снять, на ⏚ — замыкание. Линия работает, только когда гайка закручена. Откручивать провод под нагрузкой — искра и риск удара.</p>
 <h3>Перенести прибор на другой щит</h3><p>Открути гайку и стяни провод в сторону — он повиснет. Тап по висящему концу — провод <b>в руке</b> (без автомата в слоте). Иди к другому щиту, сними крышку, тап по <b>свободной клемме</b> шины — провод встанет туда, закрути гайку. Провод тянется по потолку и имеет длину: слишком далеко — выпадет и повиснет обратно. Кнопка вверху экрана «🔌 … бросить» — вернуть провод висеть в прежний щит. Так можно спасти важный прибор, если его щит сгорел или затоплен.</p>
+<h3>Прозвонка</h3><p>В обычном виде щита у каждой линии прибора есть кнопка <b>📎</b> — повесить клипсу прозвонки. Возьми прозвонку в руку (лучше в левую — в правой отвёртка) и веди рукой: на телефоне тяни кнопку действия, на ПК — мышью. Чем ближе рука к кабелю этой линии, тем чаще писк и больше полосок вверху справа. Пищит только провод <b>под током</b>. Так видно, где идёт кабель и от какого он прибора. ✕ на табличке — снять клипсу.</p>
 <h3>Слоты: автомат и тумблер</h3><p>Над каждой линией есть слот. Пустой слот подписан «нет защиты»: провод идёт напрямую, и при перегрузе он греется и горит. До слота провод толстый, после автомата — тонкий: это уже защищённая линия к прибору. Поставь в него предмет из инвентаря (магазин, фабрикатор, находки). <b>Тумблер</b> — просто включает и выключает линию. <b>Автомат</b> сам выбивает при перегрузе и замыкании, спасая провод от пожара. Верх модуля — рычажок, низ — снять (только выключенный). Выбитый автомат мигает красным — взведи рычажком. Инженеры-боты взводят сами.</p>
 <h3>⏚ Корпус и заземление</h3><p>⏚ — металлический корпус щита. Жёлто-зелёный провод внизу соединяет его с корпусом лодки — это <b>заземление</b>. Если фазный провод коснётся ⏚: с заземлением — короткое замыкание, пожар, провод сгорает (с автоматом — только выбьет). Без заземления пожара нет, но сам щит под током и бьёт всех рядом, а в воде — сильнее.</p>
 <h3>Перегруз</h3><p>Если приборы берут больше, чем выдерживает щит, провода греются: мигают красным, искрят и горят. Отключи лишнее или поставь автоматы.</p>
@@ -191,4 +208,4 @@ document.addEventListener('pointerdown',e=>{if(e.target&&e.target.id==='bxc')bxD
 document.addEventListener('pointermove',e=>{if(BXI)bxMove(e)});
 document.addEventListener('pointerup',e=>{if(BXI)bxUp(e)});
 document.addEventListener('pointercancel',()=>{BXI=null});
-document.addEventListener('click',e=>{if(e.target&&e.target.id==='cabb')cabDrop()});
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#cabb,#tstb');if(!t)return;if(t.id==='cabb')cabDrop();else if(S&&S.P){S.P.clip=null;toast('Клипса снята');sfx('click')}});

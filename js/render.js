@@ -165,7 +165,7 @@ function drawSub(t){
   const cx=(fa+fb)/2,g=X.createRadialGradient(cx,r.floor,5,cx,r.floor,r.wd*T);g.addColorStop(0,`rgba(255,120,30,${rs.fire*.35})`);g.addColorStop(1,'rgba(255,120,30,0)');X.fillStyle=g;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)});
  if(S.inC){MDEAD=true;for(const c of S.inC)if(seeBody(c.x,c.y,c.room)){if(c.kind==='zom'){X.save();X.translate(c.x,c.y);X.scale(c.f,1);X.fillStyle='rgba(60,80,40,.55)';X.beginPath();X.ellipse(0,-1,20,3,0,0,7);X.fill();X.fillStyle='#4a5a3a';X.beginPath();X.roundRect(-16,-8,24,7,3);X.fill();X.fillStyle='#9ab48a';X.beginPath();X.arc(12,-5,5,0,7);X.fill();X.restore();continue}X.save();drawIn({kind:c.kind,x:c.x,y:c.y,vx:c.f,flash:0,stun:0,bite:0,hp:1,mhp:1},0);X.restore();X.fillStyle='rgba(90,20,30,.55)';X.beginPath();X.ellipse(c.x,c.y-1,16,2.5,0,0,7);X.fill()}MDEAD=false}
  for(const m of S.inside)if(seeBody(m.x,m.y,m.room))drawIn(m,t);
- for(const c of S.crew)if(!c.out&&(c===S.P||seeBody(c.x,c.y,c.room))&&!(c===S.P&&S.onSt))drawChar(c,t);if(typeof cabDraw==='function')cabDraw(t);
+ for(const c of S.crew)if(!c.out&&(c===S.P||seeBody(c.x,c.y,c.room))&&!(c===S.P&&S.onSt))drawChar(c,t);if(typeof cabDraw==='function'){cabDraw(t);tstDraw(t)}
  // своё судно известно: без «?», неувиденное просто в темноте (поле зрения — js/vis.js)
  aimMark(t);
  ROOMS.forEach((r,i)=>{const sm=S.rs[i].smoke;if(r.bal||sm<.03)return;const h=r.ht*T,g=X.createLinearGradient(0,r.top,0,r.floor);g.addColorStop(0,`rgba(40,40,42,${Math.min(.92,sm*1.1)})`);g.addColorStop(Math.min(.95,.25+sm*.7),`rgba(50,50,52,${sm*.6})`);g.addColorStop(1,`rgba(60,60,60,${sm*.15})`);X.fillStyle=g;X.fillRect(r.L,r.top,r.wd*T,h)});
