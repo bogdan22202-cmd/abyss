@@ -53,7 +53,8 @@ $('bagb').addEventListener('click',()=>{$('sheet').hidden?openInv():closeAll()})
 
 /* ----- цели взаимодействия ----- */
 function targets(){const p=S.P,L=[];if(p.dead||p.uncon)return L;
- if(p.out){const d=S.doors[0];if(p.x<64&&p.y>T&&p.y<5*T+8)L.push({d:hyp(p.x-1.5*T,p.y-4*T)*.5,lab:d.open?'Закрыть шлюз':'Открыть шлюз',f:()=>{if(!setDoor(d,!d.open))toast('Проход занят')}});return L}
+ if(p.out){const d=S.doors[0];if(p.x<64&&p.y>T&&p.y<5*T+8)L.push({d:hyp(p.x-1.5*T,p.y-4*T)*.5,lab:d.open?'Закрыть шлюз':'Открыть шлюз',f:()=>{if(!setDoor(d,!d.open))toast('Проход занят')}});
+  for(let k=1;k<(S.locks||[]).length;k++){const o=S.locks[k].od,q=hyp(p.x-(o.x+.5)*T,p.y-(o.y1+.5)*T);if(q<70)L.push({d:q*.5,lab:o.open?'Закрыть шлюз':'Открыть шлюз',f:()=>{if(!setDoor(o,!o.open))toast('Проход занят')}})}return L}
  for(const d of S.doors){let q=1e9;
   if(d.v){const dx=Math.abs(p.x-(d.x+.5)*T);if(p.y>d.y0*T&&p.y-38<(d.y1+1)*T)q=dx-6}
   else{const dx=Math.abs(p.x-(d.x+.5)*T),top=d.y0*T,bot=(d.y0+1)*T;if(dx<24){if(Math.abs(p.y-top)<8)q=dx+4;else if(p.y-38<bot+12&&p.y-38>bot-8)q=dx+4;else if(p.climb&&Math.abs(p.y-38-bot)<30)q=dx+6}}
@@ -242,8 +243,8 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
  if(a==='lid'){boxLidTap(d);return}
  if(a==='binfo'){BGI=!BGI;$('bguide').hidden=!BGI;const ib=document.querySelector('#sh .ib');if(ib)ib.classList.toggle('on',BGI);return}
  if(a==='drain')d.drain=!d.drain;
- if(a==='outer'){if(!ok(d)){toast('Пульт без питания');return}const o=S.doors[0];if(!o.open&&S.doors[1].open){toast('Сначала закрой внутреннюю дверь!');return}if(!setDoor(o,!o.open))toast('Проход занят')}
- if(a==='inner'){const o=S.doors[1];if(!o.open&&S.doors[0].open){toast('Сначала закрой наружную дверь!');return}if(!setDoor(o,!o.open))toast('Проход занят')}
+ if(a==='outer'){if(!ok(d)){toast('Пульт без питания');return}const L=lockOf(d),o=L.od;if(!o.open&&S.docked&&o!==S.doors[0]){toast('У причала выходи через главный шлюз');return}if(!o.open&&L.id&&L.id.open){toast('Сначала закрой внутреннюю дверь!');return}if(!setDoor(o,!o.open))toast('Проход занят')}
+ if(a==='inner'){const L=lockOf(d),o=L.id;if(!o){toast('В шлюз не ведёт дверь');return}if(!o.open&&L.od.open){toast('Сначала закрой наружную дверь!');return}if(!setDoor(o,!o.open))toast('Проход занят')}
  if(a==='vent')d.vent=d.vent===false;
  if(a==='pump')d.on=!d.on;if(a==='o2')d.on=!d.on;
  if(a==='gun')enterGun();
@@ -270,8 +271,8 @@ $('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.ti
    document.querySelectorAll('#lines .ln').forEach(e=>{const w=d.wires[+e.dataset.w];if(!w)return;const st=w.hp<=0?'#5a2a2a':w.hp<35?'#ff9a3a':w.hp<100?'#e0d040':'#6effb0';e.querySelector('.wc').style.background=st;const bb=e.querySelector('s b');bb.style.width=w.hp+'%';bb.style.background=st;e.querySelector('.rw').hidden=w.hp>=100;e.classList.toggle('dead',w.hp<=0);
     const ls=e.querySelector('.lst'),x=w.d>=0?S.dev[w.d]:null,on=wOn(w);if(ls){ls.textContent=!on||w.hp<=0?wState(w):x&&x.need>.6?Math.round(x.need)+' ед.':'подключён';ls.className='lst'+(on&&w.hp>0?' on':'')}});break}
   case'bat':g('gch',d.charge/100,Math.round(d.charge)+'%');$('vrate').textContent=d.rate;break;
-  case'airlock':g('gaw',S.rs[0].w/ROOMS[0].vol,Math.round(S.rs[0].w/ROOMS[0].vol*100)+'%');$('bdrain').classList.toggle('on',d.drain);$('bouter').classList.toggle('on',S.doors[0].open);$('binner').classList.toggle('on',S.doors[1].open);
-   $('bouter').textContent='Наружная: '+(S.doors[0].open?'открыта':'закрыта');$('binner').textContent='Внутренняя: '+(S.doors[1].open?'открыта':'закрыта');break;
+  case'airlock':{const L=lockOf(d),fr=S.rs[L.r].w/ROOMS[L.r].vol,io=!!(L.id&&L.id.open);g('gaw',fr,Math.round(fr*100)+'%');$('bdrain').classList.toggle('on',d.drain);$('bouter').classList.toggle('on',L.od.open);$('binner').classList.toggle('on',io);
+   $('bouter').textContent='Наружная: '+(L.od.open?'открыта':'закрыта');$('binner').textContent='Внутренняя: '+(io?'открыта':'закрыта');break}
   case'pump':case'o2':if(d.k==='o2'){$('bvent').classList.toggle('on',d.vent!==false);$('bvent').textContent='Вытяжка: '+(d.vent!==false?'ВКЛ':'ВЫКЛ')}$(d.k==='pump'?'bpump':'bo2').classList.toggle('on',d.on);$(d.k==='pump'?'bpump':'bo2').textContent=(d.k==='pump'?'Насосы: ':'Генератор: ')+(d.on?'ВКЛ':'ВЫКЛ');
    $('rlev').innerHTML=ROOMS.map((r,i)=>r.bal||(d.k==='pump'&&!d.serve.includes(i))?'':`<div class="gau"><span>${esc(r.n)}</span><s><i style="width:${d.k==='pump'?lvlT(i)/r.ht*100:S.rs[i].o2}%;background:${d.k==='pump'?'#4a9cff':S.rs[i].o2<30?'#ff4f4f':'#4fd1c5'}"></i></s><span class="num">${d.k==='pump'?Math.round(lvlT(i)/r.ht*100)+'% воды':Math.round(S.rs[i].o2)+'% O₂'}</span></div>`).join('');break;
   case'engine':g('gthr',Math.abs(sub.thr),Math.round(sub.thr*100)+'%');$('vthr2').textContent=Math.round(sub.thr*100)+'%';break;
@@ -488,7 +489,7 @@ cv.addEventListener('pointerup',aimEnd);cv.addEventListener('pointercancel',aimE
 function worldTap(lx,ly){const p=S.P;if(p.dead||p.uncon)return;const far=()=>toast('Подойди ближе','far');
  const reach=(x,y)=>p.out?hyp(L2W(p.x,p.y-20)[0]-L2W(x,y)[0],L2W(p.x,p.y-20)[1]-L2W(x,y)[1])<110:boxDist(p,x,y)<70;
  for(const d of S.doors){const x0=d.x*T-(d.v?10:4),x1=(d.x+1)*T+(d.v?10:4),y0=d.y0*T-(d.v?4:12),y1=(d.y1+1)*T+(d.v?4:12);
-  if(lx>x0&&lx<x1&&ly>y0&&ly<y1){if(p.out&&!d.outer)return;if(!p.out&&d.outer&&p.room!==0)return far();if(!reach((d.x+.5)*T,(d.y0+d.y1+1)/2*T))return far();
+  if(lx>x0&&lx<x1&&ly>y0&&ly<y1){if(p.out&&!d.outer)return;if(!p.out&&d.outer&&p.room!==d.a)return far();if(!d.open&&d.outer&&S.docked&&d!==S.doors[0]){toast('У причала выходи через главный шлюз');return}if(!reach((d.x+.5)*T,(d.y0+d.y1+1)/2*T))return far();
    if(!d.open&&!canOpen(p,d)){askOpen(d);return}if(!setDoor(d,!d.open))toast('Проход занят — закрыть нельзя');return}}
  if(p.out)return;
  for(let i=0;i<ROOMS.length;i++){const r=ROOMS[i];if(r.bal)continue;if(Math.abs(lx-(r.R-14))<14&&Math.abs(ly-(r.floor-6))<14){if(p.room!==i||!reach(r.R-14,r.floor-6))return far();S.bilge.val[i]=!S.bilge.val[i];sfx('click');toast('Сливной клапан: '+(S.bilge.val[i]?'открыт':'закрыт'));return}}

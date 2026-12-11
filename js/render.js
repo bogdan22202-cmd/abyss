@@ -127,7 +127,7 @@ function drawSub(t){
  // потоки через двери и люки
  for(const d of S.doors){if(!d.open||Math.abs(d.flow)<.12)continue;const a=Math.min(1,Math.abs(d.flow)/3);
   if(d.v&&!d.outer){const x=(d.x+.5)*T,src=d.flow>0?d.a:d.b,y=surfAt(src,x);X.fillStyle=`rgba(120,200,240,${.35+a*.4})`;X.fillRect(x-T/2,y,T,(d.y1+1)*T-y);X.strokeStyle='rgba(230,250,255,.5)';X.setLineDash([4,6]);X.lineDashOffset=-t*60*Math.sign(d.flow);X.beginPath();for(let k=0;k<3;k++){X.moveTo(x-T/2,y+6+k*10);X.lineTo(x+T/2,y+6+k*10)}X.stroke();X.setLineDash([])}
-  else if(d.outer){X.fillStyle=`rgba(80,170,220,${.5})`;X.fillRect(T,T,T,4*T)}
+  else if(d.outer){X.fillStyle=`rgba(80,170,220,${.5})`;X.fillRect(d.x*T,(d.y0-1)*T,T,(d.y1-d.y0+2)*T)}
   else{const hx=(d.x+.5)*T,y0=d.y0*T,y1=surfAt(d.b,hx);X.fillStyle=`rgba(120,200,240,${.3+a*.5})`;X.fillRect(hx-8-a*4,y0,16+a*8,y1-y0);X.strokeStyle='rgba(230,250,255,.6)';X.setLineDash([6,8]);X.lineDashOffset=-t*120;X.beginPath();X.moveTo(hx-4,y0);X.lineTo(hx-4,y1);X.moveTo(hx+4,y0);X.lineTo(hx+4,y1);X.stroke();X.setLineDash([]);
    if(Math.random()<.5)S.pl.push({x:hx+rnd(-8,8),y:y1,vx:rnd(-60,60),vy:-rnd(30,90),l:.4,c:'#d8f4ff',s:2,g:1})}}
  // струи из пробоин
@@ -174,7 +174,7 @@ function drawSub(t){
  // орудия
  for(const tu of S.turs){X.save();X.translate(tu.lx,tu.ly);X.fillStyle=lg(0,-14,0,14,'#6a7a82','#3a4a52');X.beginPath();X.arc(0,0,15,tu.c-Math.PI/2,tu.c+Math.PI/2);X.closePath();X.fill();X.strokeStyle=OL;X.lineWidth=2;X.stroke();
   X.rotate(tu.a);if(tu.type==='rail'){X.fillStyle=lg(0,-4,0,4,'#c8d8e0','#5a6a78');X.fillRect(0,-3,46,6);X.strokeRect(0,-3,46,6);X.fillStyle='#5ac8ff';for(let k=0;k<4;k++)X.fillRect(8+k*9,-5,3,10);X.fillStyle=`rgba(120,220,255,${.4+.4*tu.ch})`;X.fillRect(42,-2,4,4)}else if(tu.type==='flak'){X.fillStyle=lg(0,-6,0,6,'#b8b0a0','#6a6458');X.fillRect(0,-7,26,5);X.fillRect(0,2,26,5);X.strokeRect(0,-7,26,5);X.strokeRect(0,2,26,5);X.fillStyle='#e0a940';X.fillRect(4,-3,10,6)}else{X.fillStyle=lg(0,-5,0,5,'#b8c4c8','#6a7a80');X.fillRect(0,-5,34,10);X.strokeRect(0,-5,34,10);X.fillStyle='#e0a940';X.fillRect(30,-6,6,12)}X.fillStyle=tu.man?'#6effb0':'#334';X.fillRect(4,-2,5,4);X.restore()}
- for(const c of S.crew)if(c.out&&!c.dead){const ax=-6,ay=3*T+10,ex=c.x,ey=c.y-22,d=hyp(ex-ax,ey-ay),sag=Math.max(0,TETHER-d)*.35+10;X.strokeStyle='rgba(20,16,8,.8)';X.lineWidth=3.5;X.beginPath();X.moveTo(ax,ay);X.quadraticCurveTo((ax+ex)/2,Math.max(ay,ey)+sag,ex,ey);X.stroke();X.strokeStyle=d>TETHER*.93?'#ff6b4a':'#e0b030';X.lineWidth=1.8;X.stroke()}
+ for(const c of S.crew)if(c.out&&!c.dead){const[ax,ay]=lockAnc(c),ex=c.x,ey=c.y-22,d=hyp(ex-ax,ey-ay),sag=Math.max(0,TETHER-d)*.35+10;X.strokeStyle='rgba(20,16,8,.8)';X.lineWidth=3.5;X.beginPath();X.moveTo(ax,ay);X.quadraticCurveTo((ax+ex)/2,Math.max(ay,ey)+sag,ex,ey);X.stroke();X.strokeStyle=d>TETHER*.93?'#ff6b4a':'#e0b030';X.lineWidth=1.8;X.stroke()}
  for(const c of S.crew)if(c.out&&!c.eaten)drawChar(c,t);if(typeof rescueDraw==='function')rescueDraw(t);
  // дыхание наружу и пузыри
  for(const c of S.crew)if(c.out&&!c.dead&&Math.random()<.05){const[wx,wy]=L2W(c.x,c.y-42);S.pw.push({x:wx,y:wy,vx:rnd(-5,5),vy:-rnd(20,40),l:2,c:'rgba(200,240,255,.7)',s:2,bub:1})}
@@ -200,7 +200,7 @@ function drawDev(d,t){const x=d.px,y=d.py,on=ok(d),e=eff(d);X.save();X.translate
  if(!devArt(d,t,on,e))switch(d.k){
   case'locker':X.fillStyle=lg(-13,0,13,0,'#6e7f86','#45545a');rr(-13,-60,26,60,2);X.fill();X.stroke();X.beginPath();X.moveTo(0,-60);X.lineTo(0,0);X.stroke();X.fillStyle='rgba(0,0,0,.4)';for(let k=0;k<3;k++){X.fillRect(-10,-54+k*4,8,2);X.fillRect(2,-54+k*4,8,2)}X.fillStyle='#e0a940';X.fillRect(-4,-30,2,8);X.fillRect(2,-30,2,8);break;
   case'o2fill':X.fillStyle=lg(0,-56,0,0,'#5a6e78','#36454c');rr(-14,-56,28,46,3);X.fill();X.stroke();d.cont.items.forEach((it,k)=>{X.fillStyle='#2a5ab8';rr(-10+k*11,-50,8,30,3);X.fill();X.fillStyle='#7ab8ff';X.fillRect(-9+k*11,-21-27*it.v/100,6,27*it.v/100)});X.fillStyle=e>0?'#6effb0':'#433';X.fillRect(-3,-16,6,3);break;
-  case'airlock':screen(-10,-54,20,24,on,'#4fd1c5');X.fillStyle=d.drain?'#4fd1c5':'#334';X.fillRect(-7,-51,5,4);X.fillStyle=S.doors[0].open?'#ff6b6b':'#334';X.fillRect(2,-51,5,4);X.fillStyle='#4fd1c5';X.fillRect(-7,-38,14*(S.rs[0].w/ROOMS[0].vol),3);break;
+  case'airlock':screen(-10,-54,20,24,on,'#4fd1c5');X.fillStyle=d.drain?'#4fd1c5':'#334';X.fillRect(-7,-51,5,4);X.fillStyle=lockOf(d).od.open?'#ff6b6b':'#334';X.fillRect(2,-51,5,4);X.fillStyle='#4fd1c5';X.fillRect(-7,-38,14*(S.rs[lockOf(d).r].w/ROOMS[lockOf(d).r].vol),3);break;
   case'loader':X.fillStyle='#3a464c';X.fillRect(-16,-46,32,46);X.strokeRect(-16,-46,32,46);d.cont.items.forEach((it,k)=>X.drawImage(ICON.ammo,-14,-44+k*14,28,14));X.fillStyle='#4a5a62';X.fillRect(-4,-72,8,26);break;
   case'turret':case'nav':X.fillStyle=lg(0,-30,0,0,'#4e6068','#2c3a40');rr(-18,-30,36,30,3);X.fill();X.stroke();
    if(d.k==='nav'){X.fillStyle='#0b1418';X.beginPath();X.arc(0,-46,15,0,7);X.fill();if(on){X.strokeStyle='#6effb0';X.lineWidth=1;X.beginPath();X.arc(0,-46,12,0,7);X.stroke();const a=t*2;X.beginPath();X.moveTo(0,-46);X.lineTo(Math.cos(a)*12,-46+Math.sin(a)*12);X.stroke();X.fillStyle='#6effb0';for(const m of S.mons){const q=hyp(m.x-S.sub.x-SCX,m.y-S.sub.y-SCY);if(q<2400)X.fillRect((m.x-S.sub.x-SCX)/200-1,-46+(m.y-S.sub.y-SCY)/200-1,2,2)}}X.fillStyle='#222';X.fillRect(8,-36,3,8)}
@@ -512,7 +512,7 @@ let VIS=[];
 let DRN=[];
 function calcVis(){DRN=ROOMS.map(()=>false);S.dev.forEach(d=>{if(d.k==='pump')d.serve.forEach(i=>DRN[i]=true)});const p=S.P;VIS=ROOMS.map(()=>false);
  if(S.view||S.gun||S.helm||p.dead){VIS=ROOMS.map(()=>true);return}
- if(p.out){if(S.doors[0].open)VIS[0]=true;return}
+ if(p.out){for(const L of S.locks||[{r:0,od:S.doors[0]}])if(L.od.open)VIS[L.r]=true;return}
  VIS[p.room]=true;for(const e of S.adj[p.room])if(e.d.open){VIS[e.to]=true;
   if(!ROOMS[e.to].bal)for(const e2 of S.adj[e.to])if(e2.d.open&&e2.d.v===e.d.v&&e2.d!==e.d&&(e2.d.v?Math.sign(e2.d.x-e.d.x)===Math.sign(e.d.x*T-p.x):true))VIS[e2.to]=true}}
 const seen=c=>c.out?true:seeBody(c.x,c.y,c.room);
@@ -822,8 +822,8 @@ function devArt(d,t,on,e){if(typeof paintedFurniture==='function'&&paintedFurnit
   for(let i=0;i<Math.min(6,d.cont.items.length);i++)X.drawImage(ICON[d.cont.items[i].k],-11+(i%3)*8,-54+(i/3|0)*13,9,9);X.fillStyle='#e03a4a';X.fillRect(-2,-22,4,7);X.fillRect(-5,-20,10,3);return true}
  if(k==='bat'){X.fillStyle='#2a3036';rr(-15,-52,30,52,3);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke();for(let i=0;i<5;i++){const lit=d.charge>(4-i)*20;X.fillStyle=lit?'#4aa83a':'#1a2a20';X.fillRect(-11,-47+i*9,22,6);if(lit){X.fillStyle='rgba(180,255,150,.4)';X.fillRect(-11,-47+i*9,22,1.5)}}
   X.fillStyle='#c33';X.fillRect(-9,-56,5,4);X.fillStyle='#333';X.fillRect(4,-56,5,4);return true}
- if(k==='airlock'){panel(-14,-60,28,34,'#56666e','#2c3a40');crt(-10,-56,20,16,on,'#03241a',()=>{X.fillStyle='#4fd1c5';X.fillRect(-8,-44,16*(S.rs[0].w/ROOMS[0].vol),3);X.fillStyle=S.doors[0].open?'#ff6b6b':'#6effb0';X.font='5px Inter';X.fillText(S.doors[0].open?'ОТКР':'ЗАКР',-8,-48)});
-  X.fillStyle=d.drain?'#4fd1c5':'#334';X.beginPath();X.arc(-6,-34,3,0,7);X.fill();X.fillStyle=S.doors[0].open?'#ff3030':'#334';X.beginPath();X.arc(6,-34,3,0,7);X.fill();return true}
+ if(k==='airlock'){panel(-14,-60,28,34,'#56666e','#2c3a40');crt(-10,-56,20,16,on,'#03241a',()=>{X.fillStyle='#4fd1c5';X.fillRect(-8,-44,16*(S.rs[lockOf(d).r].w/ROOMS[lockOf(d).r].vol),3);X.fillStyle=lockOf(d).od.open?'#ff6b6b':'#6effb0';X.font='5px Inter';X.fillText(lockOf(d).od.open?'ОТКР':'ЗАКР',-8,-48)});
+  X.fillStyle=d.drain?'#4fd1c5':'#334';X.beginPath();X.arc(-6,-34,3,0,7);X.fill();X.fillStyle=lockOf(d).od.open?'#ff3030':'#334';X.beginPath();X.arc(6,-34,3,0,7);X.fill();return true}
  if(k==='charger'){X.fillStyle=lg(-15,0,15,0,'#4a565c','#2a3236');rr(-15,-40,30,40,3);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke();
   for(let i=0;i<4;i++){const it=d.cont.items[i],bx=-12+i*6.2;X.fillStyle='#14191c';X.fillRect(bx,-34,5,20);if(it){X.fillStyle='#3a4448';X.fillRect(bx+.5,-33,4,18);X.fillStyle=it.v>=99?'#6effb0':on?`rgba(255,220,90,${.6+.4*Math.sin(t*4+i)})`:'#5a5a2a';X.fillRect(bx+.5,-15-17*it.v/100,4,17*it.v/100)}}
   X.fillStyle=on?'#6effb0':'#433';X.fillRect(-3,-9,6,3);X.fillStyle='#e0a940';X.font='700 5px Inter';X.textAlign='center';X.fillText('ЗАРЯД',0,-36);X.textAlign='start';return true}
@@ -877,7 +877,7 @@ function bioLights(g,x0,x1){evLights(g);for(let x=Math.floor(x0/110)*110;x<x1;x+
 
 /* ----- эффекты состояния игрока на экране ----- */
 let fxHp=100,fxFlash=0,fxBeat=0;
-function screenFX(t){const p=S.P;if(!p)return;X.setTransform(dpr,0,0,dpr,0,0);if(p.out&&!p.dead){const tv=p.suit&&p.suit.tank?p.suit.tank.v:0,[ax,ay]=L2W(-6,3*T+10),[px,py]=L2W(p.x,p.y-22),dist=Math.round(hyp(px-ax,py-ay)/16),txt=`🤿 Баллон ${Math.round(tv)}% · до шлюза ${dist} м · трос ${Math.round(hyp(px-ax,py-ay)/TETHER*100)}%`;
+function screenFX(t){const p=S.P;if(!p)return;X.setTransform(dpr,0,0,dpr,0,0);if(p.out&&!p.dead){const tv=p.suit&&p.suit.tank?p.suit.tank.v:0,[ax,ay]=L2W(...lockAnc(p).slice(0,2)),[px,py]=L2W(p.x,p.y-22),dist=Math.round(hyp(px-ax,py-ay)/16),txt=`🤿 Баллон ${Math.round(tv)}% · до шлюза ${dist} м · трос ${Math.round(hyp(px-ax,py-ay)/TETHER*100)}%`;
   X.font='700 13px Inter';X.textAlign='center';const w=X.measureText(txt).width+24;X.fillStyle=tv<25?`rgba(120,20,20,${.75+.2*Math.sin(t*6)})`:'rgba(0,20,26,.78)';rr(W/2-w/2,H-236,w,24,10);X.fill();X.fillStyle=tv<25?'#ffd0d0':'#bff4ff';X.fillText(txt,W/2,H-219);X.textAlign='start';
   const sx=(ax-cam.x)*cam.z+W/2,sy=(ay-cam.y)*cam.z+H/2;if(sx<30||sx>W-30||sy<90||sy>H-150){const a=Math.atan2(sy-H/2,sx-W/2),k=Math.min((W/2-40)/Math.abs(Math.cos(a)||1e-6),(H/2-90)/Math.abs(Math.sin(a)||1e-6)),ex=W/2+Math.cos(a)*k,ey=H/2+Math.sin(a)*k;X.save();X.translate(ex,ey);X.fillStyle='rgba(0,0,0,.6)';X.beginPath();X.arc(0,0,16,0,7);X.fill();X.strokeStyle='#e0b030';X.lineWidth=2;X.stroke();X.rotate(a);X.fillStyle='#e0b030';X.beginPath();X.moveTo(25,0);X.lineTo(16,-6);X.lineTo(16,6);X.fill();X.rotate(-a);X.font='12px sans-serif';X.textAlign='center';X.fillText('⚓',0,4);X.restore()}
   if(tv<25&&tv>0){S._tb=(S._tb||0)-.016;if(S._tb<=0){S._tb=tv<10?.5:1;if(typeof tone==='function')tone('square',880,860,.08,.12)}}}

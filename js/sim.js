@@ -109,7 +109,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  if(dock){S.evT=1e9;S.vents=[];S.wrecks=[];S.mines=[];S.rocks=[];S.falls=[];S.currents=[];S.pod=null;S.samples=[];S.presT=1e9}else genSpawns();
  if(typeof applyPlan==='function')applyPlan(dev);if(typeof applyWires==='function')applyWires(dev,boxes.length);
  S.lads=typeof shipLads==='function'?shipLads(doors):[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}];
- S.D={};dev.forEach(d=>{if(!S.D[d.k])S.D[d.k]=d});
+ S.D={};dev.forEach(d=>{if(!S.D[d.k])S.D[d.k]=d});S.locks=typeof shipLocks==='function'?shipLocks():[{r:0,od:S.doors[0],id:S.doors[1],dev:S.D.airlock}];
  boxes.forEach(b=>{b.wires=[{d:-1,hp:100,cl:0}];dev.forEach((d,k)=>{if(d.box===b.i){d.wi=b.wires.length;b.wires.push({d:k,hp:100,cl:b.wires.length})}})});
  S.turs=(typeof turList==='function'?turList(dev):TURP.map((q,i)=>({q,oi:i}))).map((e,i)=>Object.assign({},e.q,{type:(e.oi<4&&typeof SAVE!=='undefined'&&SAVE&&SAVE.tt&&SAVE.tt[e.oi])||'std',i,oi:e.oi,a:e.q.c,ch:1,bcd:0,man:null,aim:null,trig:false,pos:[0,0],dev:dev.find(d=>d.k==='turret'&&d.ti===i)}));S.D.lockerA=dev[0];S.D.lockerB=dev[3];
  S.adj=ROOMS.map(()=>[]);doors.forEach(d=>{if(d.outer)return;S.adj[d.a].push({d,to:d.b});S.adj[d.b].push({d,to:d.a})});
@@ -164,7 +164,10 @@ function doorFree(d){const x0=d.x*T,x1=x0+T,y0=d.y0*T,y1=(d.y1+1)*T;
  for(const c of S.crew)if(!c.dead&&!c.out&&c.x+7>x0&&c.x-7<x1&&c.y>y0&&c.y-38<y1)return false;
  for(const m of S.inside)if(m.x+8>x0&&m.x-8<x1&&m.y>y0&&m.y-14<y1)return false;return true}
 function setDoor(d,open){if(d.open===open)return true;if(!open&&d.broken){if(!d.bt||S.t-d.bt>3){d.bt=S.t;toast('Дверь выломана — сначала завари её')}return false}if(!open&&!doorFree(d))return false;d.open=open;if(typeof sfxAt==='function')sfxAt(open?'door':'doorc',(d.x+.5)*T,d.v?(d.y1+1)*T-30:(d.y0+.5)*T,d.a);return true}
-function canOpen(c,d){if(c&&c.bot&&!c.pris&&!d.open&&d===S.doors[1]&&c.room!==0&&(S.doors[0].open||S.rs[0].w>ROOMS[0].vol*.3))return false;return!c||!d.lock||d.open||d.broken||c.escort||(!c.pris&&(doorEmerg(d.a)||doorEmerg(d.b)))||hasKey(c,d)}
+// точка крепления троса — у наружной двери шлюза, через который вышел
+function lockAnc(c){const L=(S.locks||[])[c.lk||0]||{od:S.doors[0],r:0},d=L.od,lf=d.x<ROOMS[L.r].x0;return[lf?d.x*T-30:(d.x+1)*T+30,(d.y0+1)*T+10,L,lf]}
+function lockOf(d){return(S.locks&&S.locks.find(L=>L.dev===d))||{r:0,od:S.doors[0],id:S.doors[1],dev:d}}
+function canOpen(c,d){if(c&&c.bot&&!c.pris&&!d.open&&S.locks&&S.locks.some(L=>d===L.id&&c.room!==L.r&&(L.od.open||S.rs[L.r].w>ROOMS[L.r].vol*.3)))return false;return!c||!d.lock||d.open||d.broken||c.escort||(!c.pris&&(doorEmerg(d.a)||doorEmerg(d.b)))||hasKey(c,d)}
 // аварийная разблокировка: вода, пожар или тварь в одной из комнат у двери — запертая дверь открывается всем, кроме заключённых
 function doorEmerg(i){const r=S.rs[i];return!!r&&(r.w>2||r.fire>.15||S.inside.some(m=>m.room===i&&m.hp>0&&!m.rm))}
 const hasKey=(c,d)=>!d.lock||allInv(c).some(t=>t&&LOCKS[d.lock].includes(t.k));
@@ -339,8 +342,8 @@ function update(dt){
  if(sub.x+SCX<-500){sub.x=-500-SCX;sub.vx=Math.max(0,sub.vx)}
  for(const c of S.crew)if(c.out){c.x-=sub.vx*dt*.3;c.y-=sub.vy*dt*.3}
  // трос водолаза: от шлюза, длина TETHER; «Вытянуть трос» (c.reel) подтягивает к шлюзу
- for(const c of S.crew){if(!c.out||c.dead)continue;const ax=-6,ay=3*T+10,dx=c.x-ax,dy=c.y-20-ay,d=hyp(dx,dy)||1;
-  if(c.reel>0){c.reel-=dt;c.x-=dx/d*130*dt;c.y-=dy/d*130*dt;c.vx*=.9;c.vy*=.9;if(d<40&&S.doors[0].open){c.out=false;c.room=0;c.x=40;c.y=5*T;c.reel=0}}
+ for(const c of S.crew){if(!c.out||c.dead)continue;const[ax,ay,LK,lf]=lockAnc(c),dx=c.x-ax,dy=c.y-20-ay,d=hyp(dx,dy)||1;
+  if(c.reel>0){c.reel-=dt;c.x-=dx/d*130*dt;c.y-=dy/d*130*dt;c.vx*=.9;c.vy*=.9;if(d<40&&LK.od.open){const o=LK.od;c.out=false;c.room=LK.r;c.x=lf?o.x*T+16:(o.x+1)*T-16;c.y=(o.y1+1)*T;c.reel=0}}
   else if(d>TETHER){const k=(d-TETHER);c.x-=dx/d*k;c.y-=dy/d*k;const vr=(c.vx*dx+c.vy*dy)/d;if(vr>0){c.vx-=dx/d*vr;c.vy-=dy/d*vr}if(!c.bot)toast('Трос натянут — дальше не уплыть','teth')}
   if(c.suit&&c.suit.tank&&c.suit.tank.v<25&&c.bot)radio(c,'Воздух на исходе, возвращаюсь!','air'+c.id,40);
   if(S.gibs){const[wx,wy]=L2W(c.x,c.y-20);for(const g of S.gibs)if(g.loot&&hyp(g.x-wx,g.y-wy)<55){if(give(c,mk('trophy',1))){g.loot=0;g.taken=1;sfx('pick');if(!c.bot)toast('Подобраны части твари');invDirty=1}break}S.gibs=S.gibs.filter(g=>!g.taken)}
@@ -363,7 +366,7 @@ function update(dt){
   if(Math.random()<dt*14*q){S.pl.push({x:ix,y:iy,vx:-h.nx*rnd(80,180)+rnd(-30,30),vy:-h.ny*rnd(80,180)+rnd(-30,10),l:.6,c:'#9ad8ff',s:2.5,g:1,drop:1})}
   if(!r.bal){const sx=h.nx?ix-h.nx*60:ix;disturb(h.room,sx,-q*30*dt*20)}}
  for(const d of S.doors){d.flow=0;if(d.deny>0)d.deny-=dt;if(!d.open)continue;
-  if(d.outer){if(S.docked){d.flow=0;continue}const r=ROOMS[0],rs=S.rs[0];const m=(r.vol-rs.w)*1.2*dt+.5*dt;rs.w=Math.min(r.vol,rs.w+m);d.flow=-m/dt;disturb(0,r.L+4,-m*20);continue}
+  if(d.outer){if(S.docked){d.flow=0;continue}const r=ROOMS[d.a],rs=S.rs[d.a];const m=(r.vol-rs.w)*1.2*dt+.5*dt;rs.w=Math.min(r.vol,rs.w+m);d.flow=-m/dt;disturb(d.a,d.x<r.x0?r.L+4:r.R-4,-m*20);continue}
   const A=S.rs[d.a],Bq=S.rs[d.b],ra=ROOMS[d.a],rb=ROOMS[d.b];
   if(d.v){const dx=(d.x+.5)*T,df=(surfAt(d.b,dx)-surfAt(d.a,dx))/T;let m=df*3*dt*Math.min(ra.wd,rb.wd)/2;m=clamp(m,-Bq.w,A.w);if(m>0)m=Math.min(m,rb.vol-Bq.w);else m=Math.max(m,-(ra.vol-A.w));A.w-=m;Bq.w+=m;d.flow=m/dt;
    if(Math.abs(d.flow)>.1){disturb(d.a,ra.R-4,-d.flow*.6);disturb(d.b,rb.L+4,d.flow*.6);if(m<0){disturb(d.a,ra.L+4,d.flow*.6);disturb(d.b,rb.R-4,-d.flow*.6)}}}
@@ -373,7 +376,7 @@ function update(dt){
  for(const pm of S.dev)if(pm.k==='pump'&&pm.on){const e=eff(pm)*pm.cond/100*(1+.25*UP('pump'));pm.work=0;if(e>0)for(const i of pm.serve)if(S.rs[i].w>0){S.rs[i].w=Math.max(0,S.rs[i].w-(pm.small?.7:1)*e*dt);pm.work=1}}
  waterTick(dt);
  {const f=D.fab;if(f&&f.job&&eff(f)>0){f.job.t+=eff(f)*dt;if(f.job.t>=f.job.T&&f.cont.items.length<f.cont.n){if(f.job.out){for(const[k,n]of f.job.out){const st=IT[k].st&&f.cont.items.find(q=>q.k===k&&q.n+n<=IT[k].st);if(st)st.n+=n;else if(f.cont.items.length<f.cont.n)f.cont.items.push(mk(k,n));else S.items.push({it:mk(k,n),x:f.px,y:f.py-10,vx:0,vy:0})}toast('Фабрикатор: разобрано — '+f.job.out.map(([k,n])=>IT[k].s+' ×'+n).join(', '))}else{f.cont.items.push(mk(f.job.k,f.job.n));toast('Фабрикатор: готово — '+IT[f.job.k].s)}f.job=null}}}
- if((D.airlock.drain||S.rs[0].w>.3)&&!S.doors[0].open)S.rs[0].w=Math.max(0,S.rs[0].w-3*eff(D.airlock)*dt);
+ for(const L of S.locks){const dv=L.dev;if(dv&&(dv.drain||S.rs[L.r].w>.3)&&!L.od.open)S.rs[L.r].w=Math.max(0,S.rs[L.r].w-3*eff(dv)*dt)}
  ROOMS.forEach((r,i)=>{const rs=S.rs[i];rs.w=clamp(rs.w,0,r.vol);
   const o=rs.off,v=rs.vel,n=r.nc;for(let c=0;c<n;c++){v[c]+=(-30*o[c]-2.2*v[c])*dt}
   for(let p=0;p<2;p++)for(let c=0;c<n;c++){if(c>0){const q=.18*(o[c]-o[c-1]);v[c-1]+=q;v[c]-=q}}
@@ -495,8 +498,10 @@ function phys(c,dt){
    if(ST.dm==='top'&&c.room===RI.dockT&&c.y<T+48&&i.my<-.5)enterSt();
    else if(ST.dm==='bottom'&&c.room===RI.dockB&&c.y>=13*T-3&&i.my>.5)enterSt()}
   if(c.x<30&&S.doors[0].open&&S.docked){c.x=31;c.vx=0;if(!c.bot&&typeof enterSt==='function')enterSt()}
-  else if(c.x<30&&S.doors[0].open){c.out=true;c.climb=false;if(!c.bot)toast('Ты снаружи. Следи за баллоном!')}}
+  else if(c.x<30&&S.doors[0].open){c.out=true;c.lk=0;c.climb=false;if(!c.bot)toast('Ты снаружи. Следи за баллоном!')}
+  else for(let k=1;k<S.locks.length;k++){const L=S.locks[k],d=L.od;if(!d.open||c.room!==L.r)continue;const lf=d.x<ROOMS[L.r].x0;if(lf?c.x<d.x*T+6:c.x>(d.x+1)*T-6){if(S.docked){c.x=lf?d.x*T+8:(d.x+1)*T-8;c.vx=0;continue}c.out=true;c.lk=k;c.climb=false;if(!c.bot)toast('Ты снаружи. Следи за баллоном!')}}}
  else{if(c.x>34&&c.x<50&&S.doors[0].open&&c.y>T&&c.y<5*T+4){c.out=false;c.room=0}
+  else for(let k=1;k<S.locks.length;k++){const L=S.locks[k],d=L.od;if(!d.open||c.y<=(d.y0-1)*T||c.y>=(d.y1+1)*T+4)continue;const lf=d.x<ROOMS[L.r].x0,a=lf?d.x*T+10:(d.x+1)*T-26;if(c.x>a&&c.x<a+16){c.out=false;c.room=L.r}}
   const[wx,wy]=L2W(c.x,c.y),ce=tAt(S.ter.C,wx)+40,fl=tAt(S.ter.F,wx);if(wy<ce){c.y+=ce-wy;c.vy=0}if(wy>fl){c.y-=wy-fl;c.vy=0}}
 }
 function breathe(c,dt){
