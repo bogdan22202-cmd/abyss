@@ -630,13 +630,14 @@ function aimMark(t){const p=S.P;if(!p.aimHold||!p.aim)return;const[x,y]=p.aim,it
 function srnd(n){const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)}
 function jag(cx,cy,rad,seed,n){X.beginPath();for(let k=0;k<n;k++){const a=k/n*6.283,q=rad*(.55+srnd(seed+k)*.7);k?X.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q):X.moveTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}X.closePath()}
 // целые плитки корпуса одинаковы — рисуем их один раз в маленькую картинку и потом только копируем (сотни вызовов за кадр меньше)
-const TILESPR=[null,null];
-function tileSpr(win){if(TILESPR[win])return TILESPR[win];const k=4,c=document.createElement('canvas');c.width=c.height=T*k;const g=c.getContext('2d'),X0=X;g.scale(k,k);X=g;try{drawTile({x:0,y:0,hp:100,win:win===1||win===3,sq:win===3,hv:win===2},0,true)}finally{X=X0}return TILESPR[win]=c}
-function drawTile(h,t,raw){if(!raw&&h.hp>=100){X.drawImage(tileSpr(h.sq?3:h.win?1:h.hv?2:0),h.x*T,h.y*T,T,T);return}
+const TILESPR={};
+function tileSpr(win,sm){const key=win*16+(sm||0);if(TILESPR[key])return TILESPR[key];const k=4,c=document.createElement('canvas');c.width=c.height=T*k;const g=c.getContext('2d'),X0=X;g.scale(k,k);X=g;try{drawTile({x:0,y:0,hp:100,win:win===1||win===3,sq:win===3,hv:win===2,sm:sm||0},0,true)}finally{X=X0}return TILESPR[key]=c}
+function drawTile(h,t,raw){if(!raw&&h.hp>=100){X.drawImage(tileSpr(h.sq?3:h.win?1:h.hv?2:0,h.sq?h.sm:0),h.x*T,h.y*T,T,T);return}
  const x=h.x*T,y=h.y*T,f=h.hp/100,sd=h.x*13+h.y*7,cx=x+T/2,cy=y+T/2;
  X.fillStyle=lg(x,y,x+T,y+T,`rgb(${120+(1-f)*50|0},${136-(1-f)*50|0},${142-(1-f)*60|0})`,`rgb(${78+(1-f)*30|0},${92-(1-f)*40|0},${98-(1-f)*50|0})`);X.fillRect(x,y,T,T);
  X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x+T-1,y,1,T);X.fillRect(x,y+T-1,T,1);X.fillStyle='rgba(255,255,255,.18)';X.fillRect(x,y,T,1);
  const riv=[[4,4],[T-6,4],[4,T-6],[T-6,T-6]];riv.forEach((q,k)=>{if(f<.6&&srnd(sd+k*3)>f+.2)return;X.fillStyle='rgba(255,255,255,.4)';X.fillRect(x+q[0],y+q[1],2,2);X.fillStyle='rgba(0,0,0,.4)';X.fillRect(x+q[0]+1,y+q[1]+1,2,1)});
+ if(h.sq&&h.hp>0){qPanel(X,x,y,h.sm||0);if(f<1){X.strokeStyle='rgba(230,250,255,.75)';X.lineWidth=.8;X.beginPath();const n=3+((1-f)*8|0);for(let k=0;k<n;k++){const a=srnd(sd+k)*6.28,l=8*(.4+srnd(sd+k+9)*.6);X.moveTo(cx+Math.cos(a)*1.5,cy+Math.sin(a)*1.5);X.lineTo(cx+Math.cos(a)*l,cy+Math.sin(a)*l)}X.stroke()}return}
  if(h.win){const wr=h.sq?9:8.5,P=r=>{X.beginPath();if(h.sq)X.rect(cx-r,cy-r,r*2,r*2);else X.arc(cx,cy,r,0,7)};X.fillStyle='#2a3438';P(wr+2.5);X.fill();X.strokeStyle='#c39a3a';X.lineWidth=2;X.stroke();
   if(h.hp>0){const g=X.createRadialGradient(cx-3,cy-3,1,cx,cy,wr);g.addColorStop(0,'#3d7a88');g.addColorStop(1,'#0a2028');X.fillStyle=g;P(wr);X.fill();if(h.sq){X.strokeStyle='rgba(195,154,58,.7)';X.lineWidth=1;X.beginPath();X.moveTo(cx,cy-wr);X.lineTo(cx,cy+wr);X.stroke()}X.fillStyle='rgba(255,255,255,.35)';X.beginPath();X.ellipse(cx-3,cy-3,2,3.5,.6,0,7);X.fill();
    if(f<1){X.strokeStyle='rgba(230,250,255,.75)';X.lineWidth=.8;X.beginPath();const n=3+((1-f)*8|0);for(let k=0;k<n;k++){const a=srnd(sd+k)*6.28,l=wr*(.4+srnd(sd+k+9)*.6);X.moveTo(cx+Math.cos(a)*1.5,cy+Math.sin(a)*1.5);X.lineTo(cx+Math.cos(a)*l,cy+Math.sin(a)*l)}X.stroke()}}

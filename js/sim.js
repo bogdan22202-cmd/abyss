@@ -49,6 +49,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   const hb=typeof shipHull==='function'?shipHull(x,y):null;
   hull.push({x,y,hp:100,room,win:hb?hb==='w'||hb==='q':WINS.includes(x+','+y),sq:hb==='q',hv:hb==='h',nx:x===1?-1:x===HR?1:0,ny:y===0?-1:y===GH-1?1:0,id:'h'+x+'_'+y});
  }
+ {const sq=new Set(hull.filter(h=>h.sq).map(h=>h.x+','+h.y)),q=(a,b)=>sq.has(a+','+b);for(const h of hull)if(h.sq)h.sm=(q(h.x-1,h.y)?1:0)|(q(h.x+1,h.y)?2:0)|(q(h.x,h.y-1)?4:0)|(q(h.x,h.y+1)?8:0)}
  const dv=(k,r,x,o)=>Object.assign({k,r,x,cond:100,on:true,px:(x+.5)*T,py:ROOMS[r].floor,need:0,pw:0},o||{});
  const rodA=mk('rod'),rodB=mk('rod');rodA.v=70;rodB.v=70;
  const devList=()=>[
