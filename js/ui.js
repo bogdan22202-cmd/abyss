@@ -294,66 +294,108 @@ function navInit(){
   tr.addEventListener('pointerdown',e=>{tr.setPointerCapture(e.pointerId);set(e)});tr.addEventListener('pointermove',e=>{if(tr.hasPointerCapture(e.pointerId))set(e)})});
  const c=$('son');const st=e=>{const r=c.getBoundingClientRect(),dx=(e.clientX-r.left)/r.width*2-1,dy=(e.clientY-r.top)/r.height*2-1;S.sub.auto=false;S.sub.thr=clamp(dx*1.4,-1,1);S.sub.dvy=clamp(dy*1.4,-1,1);if(Math.abs(S.sub.dvy)<.08)S.sub.dvy=0;updCon()};
  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);st(e)});c.addEventListener('pointermove',e=>{if(c.hasPointerCapture(e.pointerId))st(e)})}
-// сонар на лучах: развёртка пускает лучи, отражения от скал — точки, от тварей — яркие пятна (гаснут со временем)
-function sonarRay(a,rng,str){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,ca=Math.cos(a),sa=Math.sin(a);
- for(let d=SCX*.4;d<rng;d+=38){const x=cx+ca*d,y=cy+sa*d;
-  for(const m of S.mons){const r=MT[m.t].r;if(hyp(m.x-x,m.y-y)<r+22){S.sonP.push(sonHit(m,x,y));return}}
-  if(y<tAt(S.ter.C,x)||y>tAt(S.ter.F,x)){S.sonP.push({x,y,t:S.t,k:'rock'});return}}}
-// эхо от твари: у каждого вида своя «подпись». Засадник в покое отвечает как камень.
+// ===== сонар волнами: из центра расходится фронт звука; где он касается поверхности (скала, тварь, корпус) — вспыхивает эхо
+// и медленно гаснет на «люминофоре». Тихие импульсы идут сами; пинг — громкая волна дальше и ярче (её слышат твари).
 function sonHit(m,x,y){if(m.t==='lurk'&&hyp(m.vx||0,m.vy||0)<25)return{x,y,t:S.t,k:'rock'};return{x:m.x,y:m.y,t:S.t,k:m.t,r:MT[m.t].r,id:m.id||0}}
 const SONC={levi:'255,80,80',jelly:'196,140,255',grab:'255,110,150',lurk:'150,230,170',mite:'255,214,120',in:'255,240,120'};
 function sonBlip(g,q,px,py,sc,al){const k=q.k,col=SONC[k]||'255,184,74',r=(q.r||10)*sc*1.3+3;
  if(k==='mite'){g.fillStyle=`rgba(${col},${al})`;for(let i=0;i<7;i++){const a=i*2.4+q.t*3,d=(i%3+1)*r*.55;g.fillRect(px+Math.cos(a)*d-1.2,py+Math.sin(a)*d-1.2,2.4,2.4)}return}
- if(k==='jelly')al*=.55+.45*Math.sin(S.t*9+q.x*.01);
- g.fillStyle=`rgba(${col},${al})`;g.beginPath();g.arc(px,py,k==='lurk'?r*.7:r,0,7);g.fill();
+ const gr=g.createRadialGradient(px,py,0,px,py,r*1.6);gr.addColorStop(0,`rgba(${col},${al})`);gr.addColorStop(.55,`rgba(${col},${al*.55})`);gr.addColorStop(1,`rgba(${col},0)`);
+ g.fillStyle=gr;g.beginPath();g.arc(px,py,r*1.6,0,7);g.fill();
  if(k==='grab'){g.strokeStyle=`rgba(${col},${al*.8})`;g.lineWidth=1.5;g.beginPath();for(let i=0;i<5;i++){const a=i*1.26+.3;g.moveTo(px+Math.cos(a)*r,py+Math.sin(a)*r);g.lineTo(px+Math.cos(a+.3)*r*1.9,py+Math.sin(a+.3)*r*1.9)}g.stroke()}
- if(k==='levi'){g.strokeStyle=`rgba(${col},${al*.6})`;g.lineWidth=2;g.beginPath();g.arc(px,py,r*1.5,0,7);g.stroke()}
- g.fillStyle=`rgba(255,255,255,${al*.6})`;g.beginPath();g.arc(px,py,2,0,7);g.fill()}
-function sonarCast(rng){if(!S.sonP)S.sonP=[];if(S.sonT===S.t)return;const dt=Math.min(.1,S.t-(S.sonT||S.t));S.sonT=S.t;const a0=S.sonA||0,a1=a0+dt*2.2;
- for(let a=a0;a<a1;a+=.012)sonarRay(a,rng);S.sonA=a1%(Math.PI*2);
- if(S.sub.ping&&S.sub.ping!==S.sonPing&&S.t-S.sub.ping<.2){S.sonPing=S.sub.ping;for(let a=0;a<Math.PI*2;a+=.01)sonarRay(a,rng*1.35)}
- if(S.sonP.length>2400)S.sonP.splice(0,S.sonP.length-2400)}
-function drawSonar(cc){const c=cc||$('son');if(!c)return;const g=c.getContext('2d'),w=c.width,R=w/2,sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,rng=2600*(1+.3*UP('sonar'))*(.4+.6*extParts().sonar.hp/100),sc=R/rng,on=ok(S.D.nav);
- g.setTransform(1,0,0,1,0,0);g.fillStyle='#021c14';g.fillRect(0,0,w,w);g.save();g.beginPath();g.arc(R,R,R-2,0,7);g.clip();
- if(!on){g.fillStyle='#3a1010';g.font='700 28px Oswald';g.textAlign='center';g.fillText('НЕТ ПИТАНИЯ',R,R);g.restore();return}
- g.strokeStyle='rgba(110,255,176,.15)';g.lineWidth=1;for(let k=1;k<=4;k++){g.beginPath();g.arc(R,R,R*k/4,0,7);g.stroke()}g.beginPath();g.moveTo(0,R);g.lineTo(w,R);g.moveTo(R,0);g.lineTo(R,w);g.stroke();
- sonarCast(rng);const pa=S.t-sub.ping;
- for(const q of S.sonP){const age=S.t-q.t,life=q.k==='rock'?5:3.2;if(age>life)continue;const al=(1-age/life)*(q.k==='rock'?.85:1),px=R+(q.x-cx)*sc,py=R+(q.y-cy)*sc;
-  if(q.k==='rock'){g.fillStyle=`rgba(110,255,176,${al*.9})`;g.fillRect(px-1.6,py-1.6,3.2,3.2)}
-  else sonBlip(g,q,px,py,sc,al)}
- mineSonar(g,R,cx,cy,sc,1.4);anomSonar(g,R,cx,cy,sc);
- if(pa<1.4){g.strokeStyle=`rgba(110,255,176,${1-pa/1.4})`;g.lineWidth=3;g.beginPath();g.arc(R,R,pa/1.4*R,0,7);g.stroke()}
- const a=S.sonA||0;const gr=g.createConicGradient?g.createConicGradient(a-.6,R,R):null;if(gr){gr.addColorStop(0,'rgba(110,255,176,0)');gr.addColorStop(.095,'rgba(110,255,176,.22)');gr.addColorStop(.096,'rgba(110,255,176,0)');g.fillStyle=gr;g.beginPath();g.arc(R,R,R,0,7);g.fill()}
- g.strokeStyle='rgba(110,255,176,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R);g.lineTo(R+Math.cos(a)*R,R+Math.sin(a)*R);g.stroke();
- g.save();g.translate(R,R);g.rotate(sub.p);g.strokeStyle='rgba(200,255,230,.8)';g.lineWidth=1.5;g.beginPath();g.roundRect(-SCX*sc,-SCY*sc,NOSE*sc,GH*T*sc,GH*T*sc/2);g.stroke();g.restore();
- for(const mk_ of[...campMarkers(),...worldMarkers()]){const dx=mk_.x-cx,dy=mk_.y-cy,d=hyp(dx,dy),q=Math.min(1,(R-14)/(d*sc||1)),px=R+dx*sc*q,py=R+dy*sc*q;g.fillStyle=mk_.c;g.globalAlpha=.6+.4*Math.sin(S.t*5);g.beginPath();g.arc(px,py,9,0,7);g.fill();g.globalAlpha=1;g.font='700 18px Inter';g.textAlign='center';g.fillText(mk_.lab+(d>rng?' '+Math.round(d/16)+'м':''),px,py-14)}
- if(S.L-cx<rng){g.fillStyle='#ffe9a8';g.fillRect(R+(S.L+200-cx)*sc-6,R-6,12,12)}else{g.fillStyle='#ffe9a8';g.font='700 20px Inter';g.textAlign='right';g.fillText('станция →',w-R*.32,w-R*.3)}
- g.save();g.translate(R,R);g.rotate(sub.p);g.fillStyle='#e6f4f1';g.beginPath();g.roundRect(-NOSE*sc/2,-GH*T*sc/2,NOSE*sc,GH*T*sc,4);g.fill();g.restore();
- g.strokeStyle='#e0a940';g.lineWidth=3;g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.thr*R*.6,R+sub.dvy*R*.6);g.stroke();g.fillStyle='#e0a940';g.beginPath();g.arc(R+sub.thr*R*.6,R+sub.dvy*R*.6,8,0,7);g.fill();
- g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.vx*2*sc*6,R+sub.vy*2*sc*6);g.stroke();
- g.restore()}
+ if(k==='levi'){g.strokeStyle=`rgba(${col},${al*.6})`;g.lineWidth=2;g.beginPath();g.arc(px,py,r*1.9,0,7);g.stroke()}
+ g.fillStyle=`rgba(255,255,255,${al*.8})`;g.beginPath();g.arc(px,py,2,0,7);g.fill()}
+// мягкая точка эха (рисуется один раз и штампуется)
+let SDOT=null;function sonDot(){if(SDOT)return SDOT;const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d'),gr=g.createRadialGradient(12,12,0,12,12,12);
+ gr.addColorStop(0,'rgba(235,255,225,1)');gr.addColorStop(.25,'rgba(150,255,190,.85)');gr.addColorStop(.6,'rgba(60,220,150,.25)');gr.addColorStop(1,'rgba(40,200,140,0)');g.fillStyle=gr;g.fillRect(0,0,24,24);return SDOT=c}
+// источник сонара: {P:[] свежие эхо, W:[] волны, seq, lp:время последнего тихого импульса}
+function sonSrc(k){S.son=S.son||{};return S.son[k]||(S.son[k]={P:[],W:[],seq:0,lp:-9,pd:0})}
+function sonWave(src,ox,oy,rng,big){const N=big?640:480,d=new Float32Array(N).fill(40);src.W.push({ox,oy,t0:S.t,rng,spd:rng/(big?1.7:1.25),N,d,big,hit:new Set()})}
+// продвинуть волны: каждый луч шагает до текущего радиуса фронта; первая поверхность даёт эхо и гасит луч
+function sonMarch(src,step,own){for(let wi=src.W.length-1;wi>=0;wi--){const w=src.W[wi],rad=Math.min(w.rng,(S.t-w.t0)*w.spd);
+  for(let i=0;i<w.N;i++){let dd=w.d[i];if(dd<0||dd>=rad)continue;const a=i/w.N*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
+   for(;dd<rad;dd+=step){const x=w.ox+ca*dd,y=w.oy+sa*dd;let hit=null;
+    for(const m of S.mons){if(hyp(m.x-x,m.y-y)<MT[m.t].r+18){const calm=m.t==='lurk'&&hyp(m.vx||0,m.vy||0)<25;if(calm){hit='rock';break}hit='mon';if(!w.hit.has(m)){w.hit.add(m);const h=sonHit(m,x,y);h.big=w.big;h.s=++src.seq;src.P.push(h);if(own)own(m,dd,ca)}break}}
+    if(hit==='mon'){dd=-1;break}
+    if(!hit&&src===S.son.h){const[lx,ly]=W2L(x,y);if(sdSub(lx,ly)<0)hit='sub'}
+    if(!hit&&(y<tAt(S.ter.C,x)||y>tAt(S.ter.F,x)))hit='rock';
+    if(hit){src.P.push({x,y,t:S.t,k:hit,a,f:1-dd/w.rng*.55,big:w.big,s:++src.seq});dd=-1;break}}
+   w.d[i]=dd}
+  if(rad>=w.rng)src.W.splice(wi,1)}
+ const lim=S.t-6;let c=0;while(c<src.P.length&&src.P[c].t<lim)c++;if(c)src.P.splice(0,c)}
+// экран: люминофор (буфер эха) сдвигается вместе с лодкой и гаснет; поверх — фронт волны, сетка, метки
+function sonScreen(c,src,ox,oy,rng,opt){const g=c.getContext('2d'),w=c.width,R=w/2,sc=R/rng;
+ let ph=c._ph;if(!ph||ph.width!==w){ph=c._ph=document.createElement('canvas');ph.width=ph.height=w;c._seq=src.seq;c._ox=ox;c._oy=oy;c._fx=0;c._fy=0}
+ const pg=ph.getContext('2d'),dt=Math.min(.25,S.t-(c._t??S.t));if(S.t-(c._t??-9)>1.5||c._src!==src){pg.clearRect(0,0,w,w);c._seq=src.seq-src.P.filter(q=>S.t-q.t<.3).length;c._ox=ox;c._oy=oy;c._fx=c._fy=0}c._t=S.t;c._src=src;
+ // сдвиг люминофора за лодкой (целыми пикселями, остаток копится — без размытия)
+ c._fx+=(c._ox-ox)*sc;c._fy+=(c._oy-oy)*sc;c._ox=ox;c._oy=oy;const ix=Math.trunc(c._fx),iy=Math.trunc(c._fy);
+ if(ix||iy){c._fx-=ix;c._fy-=iy;pg.globalCompositeOperation='copy';pg.drawImage(ph,ix,iy);pg.globalCompositeOperation='source-over'}
+ if(dt>0){pg.globalCompositeOperation='destination-out';pg.fillStyle=`rgba(0,0,0,${1-Math.exp(-dt/1.9)})`;pg.fillRect(0,0,w,w);pg.globalCompositeOperation='source-over'}
+ // новые эхо
+ const dot=sonDot(),ds=Math.max(2.5,w/120);pg.globalCompositeOperation='lighter';
+ for(const q of src.P){if(q.s<=c._seq)continue;const px=R+(q.x-ox)*sc,py=R+(q.y-oy)*sc;
+  if(q.k==='rock'||q.k==='sub'){const al=q.f*(q.big?.9:.6)*(.45+Math.random()*.55),L=ds*(.8+Math.random()*.8),jx=(Math.random()-.5)*ds,jy=(Math.random()-.5)*ds*.8;pg.globalAlpha=al;pg.save();pg.translate(px+jx,py+jy);pg.rotate(q.a+Math.PI/2);
+   if(q.k==='sub')pg.filter='hue-rotate(60deg)';pg.drawImage(dot,-L,-ds*.5,L*2,ds);
+   if(Math.random()<.6){pg.globalAlpha=al*.4;pg.drawImage(dot,-ds*.6+(Math.random()-.5)*ds*2,ds*(.6+Math.random()*1.4),ds*1.2,ds*1.2)}pg.restore();pg.filter='none'}
+  else{pg.globalAlpha=1;sonBlip(pg,q,px,py,sc,q.big?1:.85)}}
+ pg.globalAlpha=1;pg.globalCompositeOperation='source-over';c._seq=src.seq;
+ // фон, сетка
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,w);g.save();g.beginPath();g.arc(R,R,R-1,0,7);g.clip();
+ const bg=g.createRadialGradient(R,R,0,R,R,R);bg.addColorStop(0,'#03241a');bg.addColorStop(1,'#010c08');g.fillStyle=bg;g.fillRect(0,0,w,w);
+ g.strokeStyle='rgba(110,255,176,.10)';g.lineWidth=1;for(let k=1;k<=4;k++){g.beginPath();g.arc(R,R,R*k/4,0,7);g.stroke()}
+ g.beginPath();g.moveTo(R*.12,R);g.lineTo(w-R*.12,R);g.moveTo(R,R*.12);g.lineTo(R,w-R*.12);g.stroke();
+ g.fillStyle='rgba(110,255,176,.35)';g.font=`600 ${Math.round(w/34)}px Inter`;g.textAlign='left';for(let k=1;k<=3;k++)g.fillText(Math.round(rng*k/4/16)+'м',R+3,R-R*k/4-3);
+ g.strokeStyle='rgba(110,255,176,.28)';for(let k=0;k<72;k++){const a=k*Math.PI/36,l=k%6?5:11;g.beginPath();g.moveTo(R+Math.cos(a)*(R-2),R+Math.sin(a)*(R-2));g.lineTo(R+Math.cos(a)*(R-2-l),R+Math.sin(a)*(R-2-l));g.stroke()}
+ // люминофор
+ g.globalCompositeOperation='lighter';g.drawImage(ph,0,0);g.globalCompositeOperation='source-over';
+ // фронты волн
+ for(const wv of src.W){const rr=Math.min(wv.rng,(S.t-wv.t0)*wv.spd)*sc,px=R+(wv.ox-ox)*sc,py=R+(wv.oy-oy)*sc,fa=1-rr/(wv.rng*sc),bw=wv.big?R*.16:R*.09;
+  if(rr>bw){const gr=g.createRadialGradient(px,py,rr-bw,px,py,rr);gr.addColorStop(0,'rgba(110,255,176,0)');gr.addColorStop(1,`rgba(110,255,176,${(wv.big?.22:.09)*fa})`);g.fillStyle=gr;g.beginPath();g.arc(px,py,rr,0,7);g.arc(px,py,rr-bw,0,7,true);g.fill()}
+  g.strokeStyle=`rgba(190,255,215,${(wv.big?.9:.4)*fa})`;g.lineWidth=wv.big?2.5:1.2;g.beginPath();g.arc(px,py,rr,0,7);g.stroke()}
+ g._lb=[];if(opt&&opt.over)opt.over(g,R,sc);
+ // зерно и стекло
+ if(!SNOISE){SNOISE=document.createElement('canvas');SNOISE.width=SNOISE.height=128;const ng=SNOISE.getContext('2d'),id=ng.createImageData(128,128);for(let i=0;i<id.data.length;i+=4){const v=Math.random()*255;id.data[i]=v*.5;id.data[i+1]=v;id.data[i+2]=v*.7;id.data[i+3]=Math.random()<.5?40:0}ng.putImageData(id,0,0)}
+ g.globalAlpha=.35;g.fillStyle=g.createPattern(SNOISE,'repeat');g.save();g.translate(Math.random()*128,Math.random()*128);g.fillRect(-128,-128,w+256,w+256);g.restore();g.globalAlpha=1;
+ const vg=g.createRadialGradient(R,R,R*.6,R,R,R);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,10,6,.75)');g.fillStyle=vg;g.fillRect(0,0,w,w);
+ g.restore();g.strokeStyle='rgba(110,255,176,.35)';g.lineWidth=2;g.beginPath();g.arc(R,R,R-1.5,0,7);g.stroke()}
+let SNOISE=null;
+// метка за краем: стрелка на ободе и подпись с расстоянием
+function sonMark(g,R,sc,dx,dy,col,lab,rng){const d=hyp(dx,dy),inR=d*sc<R-16,q=inR?1:(R-16)/(d*sc),px=R+dx*sc*q,py=R+dy*sc*q,fs=Math.round(R/13);
+ g.fillStyle=col;g.strokeStyle=col;g.globalAlpha=.7+.3*Math.sin(S.t*5);
+ if(inR){g.beginPath();g.arc(px,py,R/40+3,0,7);g.fill()}else{const a=Math.atan2(dy,dx);g.save();g.translate(px,py);g.rotate(a);g.beginPath();g.moveTo(10,0);g.lineTo(-6,-8);g.lineTo(-6,8);g.closePath();g.fill();g.restore()}
+ g.globalAlpha=1;g.font=`700 ${fs}px Inter`;const t=lab+(d>rng*.95?' '+Math.round(d/16)+'м':''),tw=g.measureText(t).width;let tx=clamp(px,tw/2+R*.18,2*R-tw/2-R*.18),ty=py+(py<R?fs+12:-12);
+ const LB=g._lb||(g._lb=[]),dir=py<R?1:-1;for(let n=0;n<6&&LB.some(b=>Math.abs(b[0]-tx)<(b[2]+tw)/2+4&&Math.abs(b[1]-ty)<fs+4);n++)ty+=dir*(fs+5);LB.push([tx,ty,tw]);
+ g.fillStyle='rgba(0,16,10,.7)';g.fillRect(tx-tw/2-4,ty-fs+1,tw+8,fs+5);g.fillStyle=col;g.textAlign='center';g.fillText(t,tx,ty)}
+function sonRange(){return 2600*(1+.3*UP('sonar'))*(.4+.6*extParts().sonar.hp/100)}
+function sonarCast(rng){const src=sonSrc('n'),sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;if(src.lt===S.t)return src;src.lt=S.t;
+ if(S.t-src.lp>2.4){src.lp=S.t;sonWave(src,cx,cy,rng,false)}
+ if(sub.ping&&sub.ping!==src.pd&&S.t-sub.ping<.3){src.pd=sub.ping;src.lp=S.t;sonWave(src,cx,cy,rng*1.35,true)}
+ sonMarch(src,36);S.sonP=src.P;return src}
+function drawSonar(cc){const c=cc||$('son');if(!c)return;const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,rng=sonRange(),on=ok(S.D.nav);
+ if(!on){const g=c.getContext('2d'),w=c.width,R=w/2;g.setTransform(1,0,0,1,0,0);g.fillStyle='#021c14';g.fillRect(0,0,w,w);g.fillStyle='#5a1a1a';g.font='700 28px Oswald';g.textAlign='center';g.fillText('НЕТ ПИТАНИЯ',R,R);c._t=-9;return}
+ const src=sonarCast(rng);
+ sonScreen(c,src,cx,cy,rng,{over:(g,R,sc)=>{const w=R*2;
+  mineSonar(g,R,cx,cy,sc,1.4);anomSonar(g,R,cx,cy,sc);
+  // своя лодка — контур
+  g.save();g.translate(R,R);g.rotate(sub.p);g.strokeStyle='rgba(200,255,230,.9)';g.fillStyle='rgba(200,255,230,.18)';g.lineWidth=1.5;g.beginPath();g.roundRect(-SCX*sc,-SCY*sc,NOSE*sc,GH*T*sc,GH*T*sc/2);g.fill();g.stroke();g.restore();
+  for(const m of[...campMarkers(),...worldMarkers()])sonMark(g,R,sc,m.x-cx,m.y-cy,m.c,m.lab,rng);
+  sonMark(g,R,sc,S.L+200-cx,0,'#ffe9a8','станция',rng);
+  g.strokeStyle='#e0a940';g.lineWidth=3;g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.thr*R*.6,R+sub.dvy*R*.6);g.stroke();g.fillStyle='#e0a940';g.beginPath();g.arc(R+sub.thr*R*.6,R+sub.dvy*R*.6,8,0,7);g.fill();
+  g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.vx*2*sc*6,R+sub.vy*2*sc*6);g.stroke()}})}
 
-/* ----- ручной сонар водолаза ----- */
+/* ----- ручной сонар водолаза: те же волны, ближе; видит и корпус своей лодки ----- */
 const HSR=950;
-function hsonRay(ox,oy,a,rng){const ca=Math.cos(a),sa=Math.sin(a);
- for(let d=24;d<rng;d+=26){const x=ox+ca*d,y=oy+sa*d;
-  for(const m of S.mons){if(hyp(m.x-x,m.y-y)<MT[m.t].r+16){const h=sonHit(m,x,y);S.hsP.push(h);if(h.k!=='rock'&&S.t-(S.hsB||0)>.22){S.hsB=S.t;const big={levi:3,grab:1.8,jelly:1.6,lurk:1.4,spine:1,crawl:.9,dart:.8,mite:.4}[m.t]||1;tone('sine',2300/Math.sqrt(big),2200/Math.sqrt(big),.07+big*.03,.035,.02+d/2400,false,ca*.6)}return}}
-  const[lx,ly]=W2L(x,y);if(sdSub(lx,ly)<0){S.hsP.push({x,y,t:S.t,k:'sub'});return}
-  if(y<tAt(S.ter.C,x)||y>tAt(S.ter.F,x)){S.hsP.push({x,y,t:S.t,k:'rock'});return}}}
+function hsBeep(m,d,ca){if(S.t-(S.hsB||0)<.22)return;S.hsB=S.t;const big={levi:3,grab:1.8,jelly:1.6,lurk:1.4,spine:1,crawl:.9,dart:.8,mite:.4}[m.t]||1;tone('sine',2300/Math.sqrt(big),2200/Math.sqrt(big),.07+big*.03,.035,.02+d/2400,false,ca*.6)}
 function handSonar(){const c=$('hsn'),p=S&&S.P;const on=p&&state==='play'&&!p.dead&&!S.onSt&&!S.view&&!S.helm&&!S.gun&&inHands(p,'hsonar');if(!c)return;c.hidden=!on;if(!on)return;
- const g=c.getContext('2d'),w=c.width,R=w/2;g.setTransform(1,0,0,1,0,0);g.fillStyle='#021c14';g.fillRect(0,0,w,w);g.save();g.beginPath();g.arc(R,R,R-2,0,7);g.clip();
- if(!p.out){g.fillStyle='#6effb088';g.font='700 20px Oswald';g.textAlign='center';g.fillText('КОРПУС ГЛУШИТ',R,R-6);g.font='16px Inter';g.fillText('работает снаружи',R,R+18);g.restore();return}
- const[ox,oy]=L2W(p.x,p.y-30),sc=R/HSR;if(!S.hsP)S.hsP=[];const dt=Math.min(.1,S.t-(S.hsT||S.t));S.hsT=S.t;const a0=S.hsA||0,a1=a0+dt*3.2;for(let a=a0;a<a1;a+=.02)hsonRay(ox,oy,a,HSR);S.hsA=a1%(Math.PI*2);
- if(S.hsPing&&S.hsPing!==S.hsPd){S.hsPd=S.hsPing;for(let a=0;a<Math.PI*2;a+=.012)hsonRay(ox,oy,a,HSR*1.3)}
- if(S.hsP.length>1400)S.hsP.splice(0,S.hsP.length-1400);
- g.strokeStyle='rgba(110,255,176,.15)';g.lineWidth=1;for(let k=1;k<=3;k++){g.beginPath();g.arc(R,R,R*k/3,0,7);g.stroke()}
- for(const q of S.hsP){const age=S.t-q.t,life=q.k==='rock'||q.k==='sub'?3.5:2.4;if(age>life)continue;const al=1-age/life,px=R+(q.x-ox)*sc,py=R+(q.y-oy)*sc;
-  if(q.k==='rock'){g.fillStyle=`rgba(110,255,176,${al*.85})`;g.fillRect(px-1.8,py-1.8,3.6,3.6)}else if(q.k==='sub'){g.fillStyle=`rgba(190,230,255,${al})`;g.fillRect(px-2,py-2,4,4)}else sonBlip(g,q,px,py,sc,al)}
- for(const m of S.mines||[])if(!m.dead&&hyp(m.x-ox,m.y-oy)<HSR){m.kt=S.t;m.known=1}mineSonar(g,R,ox,oy,sc,1.2);anomSonar(g,R,ox,oy,sc);
- const pa=S.t-(S.hsPing||-9);if(pa<1){g.strokeStyle=`rgba(110,255,176,${1-pa})`;g.lineWidth=3;g.beginPath();g.arc(R,R,pa*R,0,7);g.stroke()}
- const a=S.hsA;g.strokeStyle='rgba(110,255,176,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R);g.lineTo(R+Math.cos(a)*R,R+Math.sin(a)*R);g.stroke();
- {const[sx,sy]=[S.sub.x+SCX,S.sub.y+SCY],dx=sx-ox,dy=sy-oy,d=hyp(dx,dy);if(d*sc>R-10){const q=(R-12)/(d*sc);g.fillStyle='#bfe6ff';g.beginPath();g.arc(R+dx*sc*q,R+dy*sc*q,5,0,7);g.fill();g.font='700 14px Inter';g.textAlign='center';g.fillText('лодка '+Math.round(d/16)+'м',R+dx*sc*q,R+dy*sc*q-9)}}
- g.fillStyle='#e6f4f1';g.beginPath();g.arc(R,R,3.5,0,7);g.fill();g.restore()}
+ if(!p.out){const g=c.getContext('2d'),w=c.width,R=w/2;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,w);g.fillStyle='#021c14';g.beginPath();g.arc(R,R,R-1,0,7);g.fill();g.fillStyle='#6effb088';g.font='700 20px Oswald';g.textAlign='center';g.fillText('КОРПУС ГЛУШИТ',R,R-6);g.font='16px Inter';g.fillText('работает снаружи',R,R+18);c._t=-9;return}
+ const[ox,oy]=L2W(p.x,p.y-30),src=sonSrc('h');
+ if(S.t-src.lp>1.6){src.lp=S.t;sonWave(src,ox,oy,HSR,false)}
+ if(S.hsPing&&S.hsPing!==src.pd){src.pd=S.hsPing;src.lp=S.t;sonWave(src,ox,oy,HSR*1.3,true)}
+ sonMarch(src,24,hsBeep);
+ for(const m of S.mines||[])if(!m.dead&&hyp(m.x-ox,m.y-oy)<HSR){m.kt=S.t;m.known=1}
+ sonScreen(c,src,ox,oy,HSR,{over:(g,R,sc)=>{mineSonar(g,R,ox,oy,sc,1.2);anomSonar(g,R,ox,oy,sc);
+  const dx=S.sub.x+SCX-ox,dy=S.sub.y+SCY-oy;if(hyp(dx,dy)*sc>R-10)sonMark(g,R,sc,dx,dy,'#bfe6ff','лодка',0);
+  g.fillStyle='#e6f4f1';g.beginPath();g.arc(R,R,3.5,0,7);g.fill()}})}
 
 /* ----- орудия ----- */
 function enterHelm(){const d=S.con;if(!ok(d))toast('Пульт не работает — нет питания');closeAll();S.helm=true;$('helm').hidden=false;document.body.classList.add('hm');S.sub.holdY=S.sub.y}
