@@ -180,6 +180,7 @@ function curAt(x){let vx=0,vy=0;for(const c of S.currents||[]){const f=clamp(Mat
 function anomNear(x){let k=0;for(const a of S.anoms||[]){const d=x<a.x0?a.x0-x:x>a.x1?x-a.x1:0;k=Math.max(k,clamp(1-d/900,0,1)*(a.pw||1))}return Math.min(1,k)}
 const WSN=[0,1,2].map(L=>Array.from({length:[110,60,55][L]},()=>({x:Math.random(),y:Math.random(),s:rnd(.6,1.2),ph:rnd(0,6)})));
 let WDR=[[0,0],[0,0],[0,0]],WT=0,MURK=null;
+let MURKP=null;
 function murkTex(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
  for(let i=0;i<70;i++){const x=Math.random()*512,y=Math.random()*512,r=rnd(40,130),a=rnd(.05,.16);for(const ox of[-512,0,512])for(const oy of[-512,0,512]){const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r);gr.addColorStop(0,`rgba(150,215,225,${a})`);gr.addColorStop(1,'rgba(150,215,225,0)');g.fillStyle=gr;g.fillRect(x+ox-r,y+oy-r,r*2,r*2)}}
  return c}
@@ -187,7 +188,7 @@ function murkTex(){const c=document.createElement('canvas');c.width=c.height=512
 function waterBack(t,Z){if(!MURK)MURK=murkTex();const dt=Math.min(.1,Math.max(0,t-(WT||t)));WT=t;
  const[cvx,cvy]=curAt(cam.x),an=anomNear(cam.x);
  for(let L=0;L<3;L++){const k=[.35,.6,1][L];WDR[L][0]+=(cvx*k+Math.sin(t*.13+L)*3)*dt;WDR[L][1]+=(cvy*k+[5,8,11][L])*dt}
- X.save();X.globalAlpha=.55;for(const[f,a]of[[.15,1],[.32,.7]]){const p=X.createPattern(MURK,'repeat'),ox=-(cam.x*f*Z)+WDR[0][0]*f*2+Math.sin(t*.07)*40*a,oy=-(cam.y*f*Z)+WDR[0][1]*f*2;X.globalAlpha=.5*a;X.save();X.translate(((ox%512)+512)%512-512,((oy%512)+512)%512-512);X.fillStyle=p;X.fillRect(0,0,W+1024,H+1024);X.restore()}X.restore();
+ if(!MURKP)MURKP=X.createPattern(MURK,'repeat');X.save();for(const[f,a]of(qCap()<=1?[[.15,1]]:[[.15,1],[.32,.7]])){const ox=-(cam.x*f*Z)+WDR[0][0]*f*2+Math.sin(t*.07)*40*a,oy=-(cam.y*f*Z)+WDR[0][1]*f*2,mx=((ox%512)+512)%512,my=((oy%512)+512)%512;X.globalAlpha=.5*a;X.save();X.translate(mx,my);X.fillStyle=MURKP;X.fillRect(-mx,-my,W,H);X.restore()}X.restore();
  const vio=an>0?`rgba(200,140,255,`:`rgba(180,230,235,`;
  for(let L=0;L<2;L++){const ps=[.25,.45][L],al=[.22,.32][L];X.fillStyle=vio+al+')';
   for(const s of WSN[L]){const px=((s.x*W-cam.x*Z*ps+WDR[L][0]*Z*ps)%W+W)%W,py=((s.y*H-cam.y*Z*ps+WDR[L][1]*Z*ps)%H+H)%H,r=s.s*(1+L*.6);

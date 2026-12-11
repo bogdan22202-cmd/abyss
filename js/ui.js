@@ -6,9 +6,10 @@ const P=()=>S.P;
 
 /* ----- джойстик и клавиатура ----- */
 const joy=$('joy'),knob=$('knob');
-joy.addEventListener('pointerdown',e=>{jo.id=e.pointerId;const b=joy.querySelector('.base').getBoundingClientRect();jo.x=b.left+b.width/2;jo.y=b.top+b.height/2;joy.setPointerCapture(e.pointerId);jmove(e)});
+// плавающий стик (настройка): круг встаёт туда, куда коснулся палец в левой зоне; отпустил — вернулся на место
+joy.addEventListener('pointerdown',e=>{jo.id=e.pointerId;const bs=joy.querySelector('.base');if(SET.stick==='dyn'){const jr=joy.getBoundingClientRect(),w=bs.offsetWidth;bs.style.left=clamp(e.clientX-jr.left-w/2,0,jr.width-w)+'px';bs.style.top=clamp(e.clientY-jr.top-w/2,0,jr.height-w)+'px';bs.style.bottom='auto'}const b=bs.getBoundingClientRect();jo.x=b.left+b.width/2;jo.y=b.top+b.height/2;joy.setPointerCapture(e.pointerId);jmove(e)});
 joy.addEventListener('pointermove',e=>{if(e.pointerId===jo.id)jmove(e)});
-const jend=e=>{if(e.pointerId!==jo.id)return;jo.id=null;jo.mx=jo.my=0;knob.style.transform=''};
+const jend=e=>{if(e.pointerId!==jo.id)return;jo.id=null;jo.mx=jo.my=0;knob.style.transform='';const bs=joy.querySelector('.base');bs.style.left=bs.style.top=bs.style.bottom=''};
 joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
 function jmove(e){let dx=e.clientX-jo.x,dy=e.clientY-jo.y;const d=hyp(dx,dy),m=48;if(d>m){dx*=m/d;dy*=m/d}knob.style.transform=`translate(${dx}px,${dy}px)`;
  jo.mx=Math.abs(dx/m)<.18?0:dx/m;jo.my=Math.abs(dy/m)<.25?0:dy/m}
@@ -446,6 +447,13 @@ function alert_(m){$('md').textContent=m}
 $('fs').addEventListener('click',goFS);
 // пауза: меню во время рейса — продолжить или выйти в главное меню (рейс сохраняется)
 // пауза: полупрозрачное меню поверх игры, мир стоит
+// настройки в меню паузы
+function setUI(){for(const sg of document.querySelectorAll('#pzset .seg'))for(const b of sg.children)b.classList.toggle('on',SET[sg.dataset.k]===b.dataset.v);
+ for(const r of document.querySelectorAll('#pzset input[type=range]'))r.value=Math.round(SET[r.dataset.k]*100);document.querySelector('#pzset input[data-k=fps]').checked=!!SET.fps}
+$('pzs').addEventListener('click',()=>{const p=$('pzset');p.hidden=!p.hidden;document.querySelector('.pzb').classList.toggle('wide',!p.hidden);if(!p.hidden)setUI()});
+for(const sg of document.querySelectorAll('#pzset .seg'))sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET[sg.dataset.k]=b.dataset.v;if(sg.dataset.k==='q'){if(b.dataset.v==='auto')QCAP=2;fit()}setSave();setUI()});
+for(const r of document.querySelectorAll('#pzset input[type=range]'))r.addEventListener('input',()=>{SET[r.dataset.k]=r.value/100;setVol();setSave()});
+document.querySelector('#pzset input[data-k=fps]').addEventListener('change',e=>{SET.fps=e.target.checked;if(!SET.fps)$('fpsc').hidden=true;setSave()});
 function openPause(){if(!S||state!=='play')return;closeAll();paused=true;$('pzn').textContent=S.docked?'Ты на станции — всё сохранено. Из главного меню можно вернуться сюда.':'Рейс сохранится — его можно продолжить из главного меню.';$('pause').hidden=false}
 function resumeGame(){$('pause').hidden=true;paused=false;last=performance.now()}
 $('pz').addEventListener('click',openPause);
@@ -532,7 +540,13 @@ function hudFast(){if(S&&S.onSt&&ST)return;const t=state==='play'&&!S.gun?target
 
 /* ----- цикл ----- */
 let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+// «Авто»-качество: окно 2 с; два плохих окна подряд (<48 к/с) — снижаем плотность пикселей ступенью. Счётчик кадров по желанию
+const QA={n:0,s:0,bad:0,hold:3,fps:0,ft:0};
+function qAuto(raw){if(raw>100||raw<=0)return;QA.ft+=raw;QA.fps++;if(QA.ft>=500){if(SET.fps){const e=$('fpsc');e.hidden=false;e.textContent=Math.round(QA.fps*1000/QA.ft)+' к/с · '+dpr.toFixed(2)+'×'}QA.ft=0;QA.fps=0}
+ if(SET.q!=='auto'||state!=='play'||paused||!S){QA.n=0;QA.s=0;return}if(QA.hold>0){QA.hold-=raw/1000;return}
+ QA.n++;QA.s+=raw;if(QA.s<2000)return;const avg=QA.s/QA.n;QA.n=0;QA.s=0;
+ if(avg>20.8){if(++QA.bad>=2&&QCAP>1){QCAP=QCAP>1.5?1.5:QCAP>1.25?1.25:1;fit();QA.bad=0;QA.hold=2;glog('Качество авто: плотность '+QCAP,'fps')}}else QA.bad=0}
+function loop(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;qAuto(raw);
  if(S&&state==='play'&&!paused&&!S.pick){readInput();if(S.onSt&&ST){if(S.P.act&&ST.dead&&typeof stAttack==='function')stAttack();S.P.inp.mx=0;S.P.inp.my=0;S.P.act=false;let mx=jo.mx;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;let my=jo.my;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;const fr=$('station').hidden&&$('wmap').hidden;J.mx=fr?mx:0;J.my=fr?my:0;updateStation(dt);if(S.onSt&&ST){const tg=stationTarget(),lab=tg?tg.lab:'—';if(useB.textContent!==lab)useB.textContent=lab;useB.disabled=!tg}}const n=dt>.025?2:1;for(let i=0;i<n&&state==='play';i++)update(dt/n);shake=Math.max(0,shake-dt*1.5);
   if(S.gun&&(S.P.uncon||S.P.dead))exitGun();
   if(S.helm){if(S.P.uncon||S.P.dead||S.P.room!==S.D.nav.r||Math.abs(S.P.x-S.D.nav.px)>60)exitHelm();else{S._hh=(S._hh||0)-dt;if(S._hh<=0){S._hh=.12;helmHud()}}}

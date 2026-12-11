@@ -1,11 +1,13 @@
 'use strict';
 /* ===== звук: записи CC0 (SFX Kit by Wyzowl) + синтез сонара ===== */
 let AC=null,MG=null,NB=null,DLY=null,LOOP={},BUF={},sndOn=true,creakT=10,stepT=0,lastPw=1,bubT=3;
+let MUSG=null;
+function setVol(){if(MG)MG.gain.value=sndOn?.9*SET.vol:0;if(MUSG)MUSG.gain.value=SET.mus}
 try{sndOn=localStorage.getItem('abyss-snd')!=='0'}catch(e){}
 const SNDS=['battle','hullhit','clang','ram','rock','breach','door','lock','switch','latch','click','gun','harp','zap','static','pdown','pup','splash','drip','fill','empty','bub1','bub2','bub3','rumble','rumbleL','subdrop','riser','death','fabric','glass','clip','pick','step','thud','stretch','deflate','bite','slam','thunder','zipin'];
 function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
  try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
- MG=AC.createGain();MG.gain.value=sndOn?.9:0;const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;MG.connect(comp);comp.connect(AC.destination);
+ MG=AC.createGain();MG.gain.value=sndOn?.9*SET.vol:0;MUSG=AC.createGain();MUSG.gain.value=SET.mus;MUSG.connect(MG);const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;MG.connect(comp);comp.connect(AC.destination);
  NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=i%2?w:b*3.5}
  DLY=AC.createDelay(1);DLY.delayTime.value=.32;const fb=AC.createGain();fb.gain.value=.38;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;DLY.connect(lp);lp.connect(fb);fb.connect(DLY);const wet=AC.createGain();wet.gain.value=.5;lp.connect(wet);wet.connect(MG);
  const loop=(type,f,filt,fq)=>{const g=AC.createGain();g.gain.value=0;let src;if(type==='noise'){src=AC.createBufferSource();src.buffer=NB;src.loop=true}else{src=AC.createOscillator();src.type=type;src.frequency.value=f}
@@ -15,9 +17,9 @@ function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
  LOOP.sea=loop('noise',0,'lowpass',140);LOOP.flow=loop('noise',0,'bandpass',520);LOOP.cur=loop('noise',0,'bandpass',260);
  {const g=AC.createGain();g.gain.value=0;const n=AC.createBufferSource();n.buffer=NB;n.loop=true;n.playbackRate.value=.6;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=150;f.Q.value=2;const am=AC.createGain();am.gain.value=.5;const lfo=AC.createOscillator();lfo.frequency.value=4;const lg_=AC.createGain();lg_.gain.value=.5;lfo.connect(lg_);lg_.connect(am.gain);n.connect(f);f.connect(am);am.connect(g);g.connect(MG);n.start();lfo.start();LOOP.prop={g,src:lfo}}
  {const g=AC.createGain();g.gain.value=0;const o=AC.createOscillator();o.type='sine';o.frequency.value=310;const fm=AC.createOscillator();fm.frequency.value=5.3;const fg=AC.createGain();fg.gain.value=60;fm.connect(fg);fg.connect(o.frequency);const o2=AC.createOscillator();o2.type='triangle';o2.frequency.value=93;o.connect(g);o2.connect(g);g.connect(DLY);g.connect(MG);o.start();o2.start();fm.start();LOOP.anom={g,src:o}}
- for(const k of SNDS)fetch('snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).then(bf=>{BUF[k]=bf;if(k==='rumbleL')LOOP.amb=sloop('rumbleL',.55);if(k==='static')LOOP.weld=sloop('static',1.6);if(k==='battle')LOOP.bat=sloop('battle',1)}).catch(()=>{})}
+ for(const k of SNDS)fetch('snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).then(bf=>{BUF[k]=bf;if(k==='rumbleL')LOOP.amb=sloop('rumbleL',.55);if(k==='static')LOOP.weld=sloop('static',1.6);if(k==='battle'){LOOP.bat=sloop('battle',1);LOOP.bat.g.disconnect();LOOP.bat.g.connect(MUSG)}}).catch(()=>{})}
 function sloop(k,rate){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=BUF[k];s.loop=true;s.playbackRate.value=rate;g.gain.value=0;s.connect(g);g.connect(MG);s.start();return{g,src:s}}
-function setSnd(on){sndOn=on;try{localStorage.setItem('abyss-snd',on?'1':'0')}catch(e){}if(MG)MG.gain.value=on?.9:0}
+function setSnd(on){sndOn=on;try{localStorage.setItem('abyss-snd',on?'1':'0')}catch(e){}if(MG)MG.gain.value=on?.9*SET.vol:0}
 addEventListener('pointerdown',audioInit,{passive:true});addEventListener('keydown',audioInit);
 function play(k,vol,rate,pan,delay){if(!AC||!sndOn||!BUF[k])return;const t=AC.currentTime+(delay||0),s=AC.createBufferSource(),g=AC.createGain();s.buffer=BUF[k];s.playbackRate.value=rate||1;g.gain.value=vol===undefined?1:vol;s.connect(g);let n=g;
  if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);n=p}n.connect(MG);s.start(t)}
@@ -108,7 +110,7 @@ function audioTick(dt){musicTick(dt);if(!AC||!sndOn||!S)return;const t=AC.curren
 /* ===== музыка: спокойная генеративная тема + боевой трек (Battle Theme A, cynicmusic, CC0) ===== */
 let musT=2,musI=0,threatS=0;const CHORDS=[[110,130.8,164.8],[87.3,110,130.8],[73.4,87.3,110],[82.4,98,123.5],[110,130.8,164.8],[98,123.5,146.8]],PENTA=[440,523.3,587.3,659.3,784,880,1046.5];
 function pad(f,t,vol){if(!AC)return;const o1=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();o1.type='triangle';o2.type='sine';o1.frequency.value=f;o2.frequency.value=f*1.004;lp.type='lowpass';lp.frequency.value=650;
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+2.6);g.gain.setValueAtTime(vol,t+4);g.gain.exponentialRampToValueAtTime(.0005,t+9.5);o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(MG);g.connect(DLY);o1.start(t);o2.start(t);o1.stop(t+10);o2.stop(t+10)}
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+2.6);g.gain.setValueAtTime(vol,t+4);g.gain.exponentialRampToValueAtTime(.0005,t+9.5);o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(MUSG);g.connect(DLY);o1.start(t);o2.start(t);o1.stop(t+10);o2.stop(t+10)}
 function musicTick(dt){if(!AC||!sndOn)return;const play_=state==='play'&&S;let th=0;
  if(play_){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;if(S.inside.length)th=1;for(const m of S.mons)if(m.st!=='leave'&&hyp(m.x-cx,m.y-cy)<1000){th=1;break}}
  threatS+=((th?1:0)-threatS)*Math.min(1,dt*(th?.8:.25));if(LOOP.bat)LOOP.bat.g.gain.setTargetAtTime(play_?threatS*.3:0,AC.currentTime,.4);

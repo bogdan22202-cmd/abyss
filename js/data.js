@@ -1,6 +1,9 @@
 'use strict';
 /* ===== константы и данные ===== */
 // журнал событий и ошибок: хранится в браузере, скачивается из меню паузы (для отчёта о багах)
+// настройки игрока (меню паузы): стик, громкость, качество графики, счётчик кадров
+const SET=Object.assign({stick:'dyn',vol:1,mus:.8,q:'auto',fps:false},(()=>{try{return JSON.parse(localStorage.getItem('abyss-set')||'{}')}catch(e){return{}}})());
+function setSave(){try{localStorage.setItem('abyss-set',JSON.stringify(SET))}catch(e){}}
 const GLOG=(()=>{try{return JSON.parse(localStorage.getItem('abyss-log')||'[]')}catch(e){return[]}})();
 function glog(s,kind){const d=new Date(),ts=d.toISOString().slice(5,19).replace('T',' ');GLOG.push(ts+(kind?' ['+kind+'] ':' ')+s);if(GLOG.length>600)GLOG.splice(0,GLOG.length-600)}
 function glogSave(){try{localStorage.setItem('abyss-log',JSON.stringify(GLOG))}catch(e){}}

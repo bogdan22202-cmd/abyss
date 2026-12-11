@@ -1,8 +1,10 @@
 'use strict';
 /* ===== рисование ===== */
-const cv=$('c'),X=cv.getContext('2d');
+const cv=$('c');let X=cv.getContext('2d');
 let W=0,H=0,dpr=1,cam={x:0,y:0,z:1};
-function fit(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr}
+// качество графики: предел плотности пикселей (на телефоне это главный расход кадра). «Авто» снижает сам, если кадры тормозят
+let QCAP=2;const qCap=()=>SET.q==='hi'?2:SET.q==='mid'?1.5:SET.q==='lo'?1:QCAP;
+function fit(){dpr=Math.min(devicePixelRatio||1,qCap());W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr}
 addEventListener('resize',fit);fit();
 const snow=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:rnd(.3,1)}));
 const OL='#0b1215';
@@ -617,7 +619,11 @@ function aimMark(t){const p=S.P;if(!p.aimHold||!p.aim)return;const[x,y]=p.aim,it
 /* ----- повреждения корпуса ----- */
 function srnd(n){const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)}
 function jag(cx,cy,rad,seed,n){X.beginPath();for(let k=0;k<n;k++){const a=k/n*6.283,q=rad*(.55+srnd(seed+k)*.7);k?X.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q):X.moveTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}X.closePath()}
-function drawTile(h,t){const x=h.x*T,y=h.y*T,f=h.hp/100,sd=h.x*13+h.y*7,cx=x+T/2,cy=y+T/2;
+// целые плитки корпуса одинаковы — рисуем их один раз в маленькую картинку и потом только копируем (сотни вызовов за кадр меньше)
+const TILESPR=[null,null];
+function tileSpr(win){if(TILESPR[win])return TILESPR[win];const k=4,c=document.createElement('canvas');c.width=c.height=T*k;const g=c.getContext('2d'),X0=X;g.scale(k,k);X=g;try{drawTile({x:0,y:0,hp:100,win:!!win},0,true)}finally{X=X0}return TILESPR[win]=c}
+function drawTile(h,t,raw){if(!raw&&h.hp>=100){X.drawImage(tileSpr(h.win?1:0),h.x*T,h.y*T,T,T);return}
+ const x=h.x*T,y=h.y*T,f=h.hp/100,sd=h.x*13+h.y*7,cx=x+T/2,cy=y+T/2;
  X.fillStyle=lg(x,y,x+T,y+T,`rgb(${120+(1-f)*50|0},${136-(1-f)*50|0},${142-(1-f)*60|0})`,`rgb(${78+(1-f)*30|0},${92-(1-f)*40|0},${98-(1-f)*50|0})`);X.fillRect(x,y,T,T);
  X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x+T-1,y,1,T);X.fillRect(x,y+T-1,T,1);X.fillStyle='rgba(255,255,255,.18)';X.fillRect(x,y,T,1);
  const riv=[[4,4],[T-6,4],[4,T-6],[T-6,T-6]];riv.forEach((q,k)=>{if(f<.6&&srnd(sd+k*3)>f+.2)return;X.fillStyle='rgba(255,255,255,.4)';X.fillRect(x+q[0],y+q[1],2,2);X.fillStyle='rgba(0,0,0,.4)';X.fillRect(x+q[0]+1,y+q[1]+1,2,1)});
