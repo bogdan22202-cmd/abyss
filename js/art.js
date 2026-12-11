@@ -10,7 +10,24 @@ function pipe(g,x0,y0,x1,y1,w,col){g.lineCap='butt';g.strokeStyle='rgba(0,0,0,.5
 function shadeA(c,k){const n=parseInt(c.slice(1),16),f=v=>clamp(Math.round(v*k),0,255);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
 const THEME=r=>({0:['#4a5a60','#33424a'],1:['#5a5048','#433a34'],2:['#4c5a60','#36444a'],3:['#4a5444','#363e32'],4:['#3e4c5e','#2c3848'],5:['#4e5048','#383a34'],6:['#485248','#323a32'],7:['#3e484c','#2c3438'],8:['#465a5c','#324244'],9:['#c8d4d8','#9aa8ae'],11:['#4c4a44','#36342f'],13:['#46525a','#323c42'],14:['#46525a','#323c42'],15:['#544c40','#3c362e'],16:['#4e4a42','#38352f'],17:['#4e4a42','#38352f'],18:['#3e4450','#2c3039'],19:['#5a4a3e','#42362c'],20:['#4a4a3c','#33332a'],21:['#3e4450','#2a2e36'],22:['#5a5450','#3a3632']}[r]||['#4a5a60','#33424a']);
 function stencil(g,txt,x,y,sz,col){g.save();g.font=`700 ${sz}px Oswald,Inter,sans-serif`;g.fillStyle=col||'rgba(255,255,255,.07)';g.fillText(txt,x,y);g.restore()}
-function paintRoom(g,i,r){g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();paintRoom0(g,i,r);g.restore()}
+function paintRoom(g,i,r){g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();PROPI=i;paintRoom0(g,typeof roomSi==='function'?roomSi(i):i,r);g.restore()}
+let PROPI=-1;
+// фоновый декор, который игрок ставит сам (D.dc [ключ, отсек, x]). Рисуется кодом в боковой проекции; x — середина, fl — пол
+const DECO={
+ bunk:{n:'Койка',i:'🛏',w:48,f:(g,x,fl,wy)=>bunk(g,x-24,fl,48,'#5a6a8a')},
+ crates:{n:'Ящики',i:'📦',w:26,f:(g,x,fl)=>{crate(g,x-12,fl,24,20,'#7a6a4a');crate(g,x-9,fl-20,18,14,'#6a5a3a')}},
+ barrel:{n:'Бочка',i:'🛢',w:16,f:(g,x,fl)=>barrel(g,x,fl,'#4a6a9a')},
+ table:{n:'Стол',i:'🪑',w:44,f:(g,x,fl)=>{g.fillStyle='#4a3a2c';g.fillRect(x-22,fl-20,44,4);g.fillStyle='#2e241a';g.fillRect(x-19,fl-16,3,16);g.fillRect(x+16,fl-16,3,16);g.fillStyle='#e8e0c8';g.fillRect(x-14,fl-24,14,4);g.fillStyle='#7a8a90';g.fillRect(x+6,fl-27,4,7)}},
+ shelf:{n:'Полка с книгами',i:'📚',w:40,f:(g,x,fl,wy)=>{g.fillStyle='#3a2a1e';g.fillRect(x-20,wy,40,28);for(let k=0;k<2;k++)for(let s=0;s<7;s++){g.fillStyle=['#8a3a2a','#2a4a6a','#4a6a3a','#6a5a2a'][(k+s)%4];g.fillRect(x-18+s*5.5,wy+3+k*13,4,10)}}},
+ tanks:{n:'Баллоны',i:'🧯',w:44,f:(g,x,fl)=>{for(let k=0;k<3;k++){const sx=x-16+k*16;g.fillStyle=G(g,sx-6,0,sx+6,0,'#3a6a9a','#6aa0d0','#2a5a8a');g.beginPath();g.roundRect(sx-6,fl-44,12,44,5);g.fill();g.fillStyle='#ddd';g.fillRect(sx-3,fl-49,6,5)}}},
+ pipes:{n:'Трубы',i:'〰',w:30,f:(g,x,fl,wy,top)=>{pipe(g,x-10,top+2,x-10,fl,8,'#7a6a4a');pipe(g,x+10,top+2,x+10,fl,6,'#5a7480')}},
+ gauges:{n:'Манометры',i:'⏲',w:52,f:(g,x,fl,wy)=>{for(let k=0;k<3;k++){const cx=x-18+k*18,cy=wy+12;g.fillStyle='#ddd';g.beginPath();g.arc(cx,cy,6,0,7);g.fill();g.strokeStyle='#333';g.lineWidth=1;g.stroke();g.strokeStyle='#c33';g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+4*Math.cos(k*1.3-2),cy+4*Math.sin(k*1.3-2));g.stroke()}}},
+ board:{n:'Доска со схемой',i:'🗒',w:32,f:(g,x,fl,wy)=>{g.fillStyle='#1e2a24';g.fillRect(x-15,wy,30,22);g.strokeStyle='#6a5a3a';g.lineWidth=2;g.strokeRect(x-15,wy,30,22);g.strokeStyle='rgba(230,230,210,.6)';g.lineWidth=1;for(let k=0;k<4;k++){g.beginPath();g.moveTo(x-11,wy+5+k*4.5);g.lineTo(x-3+(k*7)%12,wy+5+k*4.5);g.stroke()}}},
+ vent:{n:'Вентиляция',i:'▤',w:30,f:(g,x,fl,wy)=>{g.fillStyle='#2a3034';g.fillRect(x-14,wy,28,16);g.strokeStyle='#6a767c';g.lineWidth=1.5;for(let k=0;k<4;k++){g.beginPath();g.moveTo(x-11,wy+3+k*3.5);g.lineTo(x+11,wy+3+k*3.5);g.stroke()}}},
+ sign:{n:'Знак «Опасно»',i:'⚠',w:56,f:(g,x,fl,wy)=>{stencil(g,'⚠ ОПАСНО',x-28,wy+10,9,'rgba(255,200,60,.55)');g.fillStyle='#c9a227';for(let k=0;k<4;k++)g.fillRect(x-28+k*14,wy+14,7,3)}},
+ lamp:{n:'Лампа',i:'💡',w:22,f:(g,x,fl,wy,top)=>{g.strokeStyle='#3a4448';g.lineWidth=1.5;g.beginPath();g.moveTo(x,top);g.lineTo(x,top+14);g.stroke();g.fillStyle='#4a5a60';g.beginPath();g.moveTo(x-10,top+22);g.lineTo(x-4,top+14);g.lineTo(x+4,top+14);g.lineTo(x+10,top+22);g.closePath();g.fill();g.fillStyle='rgba(255,236,180,.9)';g.fillRect(x-6,top+21,12,2)}}};
+function decoDraw(g,k,x,r){const q=DECO[k];if(!q)return;const fl=r.floor-8,wy=Math.max(r.top+6,Math.min(r.top+30,fl-40));g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();try{q.f(g,x,fl,wy,r.top)}finally{g.restore()}}
+function decoPaint(g){const D=typeof shipD==='function'&&shipD();((D&&D.dc)||[]).forEach(q=>{const r=ROOMS[q[1]];if(r&&!r.bal&&DECO[q[0]])decoDraw(g,q[0],q[2],r)})}
 function paintRoom0(g,i,r){const x0=r.L,y0=r.top,w=r.wd*T,h=r.ht*T,th=({5:['#7c8078','#5e655e'],6:['#a0aa9a','#71836e'],8:['#9aa8a3','#687f79'],13:['#8b9790','#61746d'],14:['#8b9790','#61746d'],15:['#a19986','#78715f'],21:['#919785','#687461']}[i]||THEME(i)),fl=r.floor;
  if(r.bal){g.fillStyle=G(g,0,y0,0,fl,'#1a2a2e','#0e171a');g.fillRect(x0,y0,w,h);for(let x=x0+12;x<x0+w;x+=T*1.5){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,y0,5,h);g.fillStyle='rgba(255,255,255,.05)';g.fillRect(x,y0,1.5,h)}
   for(let k=0;k<w/14;k++){const x=x0+sr(i*50+k)*w;g.fillStyle=`rgba(120,70,30,${.08+sr(k+i)*.15})`;g.fillRect(x,y0+sr(k*3+i)*h*.6,2,10+sr(k)*h*.4)}stencil(g,'БАЛЛАСТ',x0+8,fl-8,16,'rgba(255,200,80,.12)');return}
@@ -38,7 +55,7 @@ function paintRoom0(g,i,r){const x0=r.L,y0=r.top,w=r.wd*T,h=r.ht*T,th=({5:['#7c8
  for(const d of S.doors){if(!d.v||d.outer)continue;const dx=d.x*T;if(d.a!==i&&d.b!==i)continue;const sx=dx<r.cx?x0:x0+w-10;for(let s=0;s<3;s++){g.fillStyle=s%2?'#1a1a1a':'#c9a227';g.beginPath();g.moveTo(sx+s*4,fl-8);g.lineTo(sx+s*4+4,fl-8);g.lineTo(sx+s*4+1,fl-4);g.lineTo(sx+s*4-3,fl-4);g.fill()}}
  // светильник
  g.fillStyle='#22282b';g.fillRect(r.cx-16,y0+11,32,5);g.fillStyle='#ece4c8';g.fillRect(r.cx-13,y0+15,26,2.5);
- g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();props(g,i,r);g.restore()}
+ if(!(typeof propsOff==='function'&&propsOff(PROPI))){g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();props(g,i,r);g.restore()}}
 function bunk(g,x,y,w,col){g.fillStyle='#3a3430';g.fillRect(x,y,3,-50);g.fillRect(x+w-3,y,3,-50);g.fillStyle='#5a4a3a';g.fillRect(x,y-20,w,4);g.fillRect(x,y-46,w,4);
  for(const yy of[y-20,y-46]){g.fillStyle=col;g.beginPath();g.roundRect(x+3,yy-6,w-6,6,2);g.fill();g.fillStyle='rgba(0,0,0,.2)';for(let s=0;s<3;s++)g.fillRect(x+12+s*12,yy-6,1,6);g.fillStyle='#e8e4d8';g.beginPath();g.roundRect(x+4,yy-9,12,5,2);g.fill()}}
 function crate(g,x,y,w,h,col){g.fillStyle=G(g,x,y-h,x+w,y,shadeA(col,1.2),shadeA(col,.75));g.fillRect(x,y-h,w,h);g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=1;g.strokeRect(x+.5,y-h+.5,w-1,h-1);g.beginPath();g.moveTo(x,y-h);g.lineTo(x+w,y);g.moveTo(x+w,y-h);g.lineTo(x,y);g.stroke();g.fillStyle='rgba(255,255,255,.15)';g.fillRect(x+2,y-h+2,w-4,1)}
@@ -100,7 +117,7 @@ function paintWalls(g){for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){const q=S.gri
  for(const l of S.lads||[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}]){const L=l.x;g.strokeStyle='#8a6a32';g.lineWidth=3;g.beginPath();g.moveTo(L-8,l.y0);g.lineTo(L-8,l.y1);g.moveTo(L+8,l.y0);g.lineTo(L+8,l.y1);g.stroke();g.strokeStyle='#c8a050';g.lineWidth=1;g.stroke();
  g.strokeStyle='#a8884a';g.lineWidth=2.2;g.beginPath();for(let y=l.y0+6;y<l.y1;y+=10){g.moveTo(L-8,y);g.lineTo(L+8,y)}g.stroke()}}
 function buildArt(){INT=document.createElement('canvas');INT.width=NOSE*ASC;INT.height=GH*T*ASC;const g=INT.getContext('2d');g.scale(ASC,ASC);
- ROOMS.forEach((r,i)=>paintRoom(g,i,r));paintWalls(g);
+ ROOMS.forEach((r,i)=>paintRoom(g,i,r));decoPaint(g);paintWalls(g);
  EXT=document.createElement('canvas');EXT.width=(NOSE+EXM*2)*ASC;EXT.height=(GH*T+EXM*2)*ASC;const e=EXT.getContext('2d');e.scale(ASC,ASC);e.translate(EXM,EXM);paintHull(e)}
 function paintHull(g){const x0=HB.cx-HB.hx,y0=HB.cy-HB.hy,w=HB.hx*2,h=HB.hy*2;
  // плавники и рули
