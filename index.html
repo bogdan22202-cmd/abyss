@@ -33,6 +33,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .cm i{display:block;height:3px;background:#2a3a40;border-radius:3px;margin-top:3px;overflow:hidden}.cm i u{display:block;height:100%;background:var(--teal)}
 .cm em{font-style:normal;font-weight:400;opacity:.7;font-size:10px;display:block}
 .cm.dead{opacity:.45}
+#cabb{position:fixed;right:8px;top:calc(104px + env(safe-area-inset-top));z-index:30;background:rgba(18,26,30,.92);color:#ffe0a0;border:1px solid #c8a060;border-radius:14px;padding:5px 10px;font:600 12px Inter,sans-serif;white-space:nowrap}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;max-width:60vw}
 #toast div.bad{background:rgba(110,15,15,.85);border:1px solid rgba(255,120,120,.5)}
 #toast div{background:rgba(10,10,10,.75);padding:4px 10px;border-radius:8px;font-size:12px;text-align:center}
@@ -474,6 +475,7 @@ body.nocrew #crew{display:none}
 <div id="me"></div><div id="tut" hidden></div><div id="radio"></div><button id="hpbtn" aria-label="Здоровье">❤ Здоровье</button>
 <button id="crewt" aria-label="Экипаж">Экипаж ▾</button><div id="crew"></div>
 <div id="toast"></div>
+<button id="cabb" hidden></button>
 <div id="joy"><div class="base"><div class="knob" id="knob"></div></div></div>
 <div id="hot"><div class="hs"></div><button id="bagb" aria-label="Инвентарь"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V4h8v2M7 7h10l2 4v10H5V11zM5 12h14M9 12v3h6v-3M8 17h8"/></svg>СУМКА</button></div>
 <div id="btns"><button class="rb" id="use" disabled>—</button><button class="rb" id="fire2">Огонь</button><button class="rb" id="act">Удар</button><button class="rb" id="ov">Обзор</button></div>

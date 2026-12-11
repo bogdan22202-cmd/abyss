@@ -276,7 +276,7 @@ function update(dt){
   if(d.box>=0)boxLoad[d.box]+=d.need}
  S.boxes.forEach((b,i)=>{b.lights=boxLive(b)&&wOk(b.wires[0])?ROOMS.filter(r=>r.box===i&&!r.bal).length*1.5*(sub.shed?.35:1):0;boxLoad[i]+=b.lights});
  // перегрузка щита: больше BOXCAP — греется, на пределе выбивает автомат
- if(typeof boxShorts==='function')boxShorts(dt);S.boxes.forEach((b,i)=>{const L=boxLoad[i];b.load=L;if(!b.cap)b.cap=boxCap(i);b.heat=clamp((b.heat||0)+(L>b.cap?(L-b.cap)*.025:-.08)*dt,0,1.05);if(b.heat>.6&&Math.random()<dt*.5&&!(typeof boxTripLoad==='function'&&boxTripLoad(b)))wireDmg(b,2*dt);
+ if(typeof boxShorts==='function')boxShorts(dt);if(typeof cabStep==='function')cabStep();S.boxes.forEach((b,i)=>{const L=boxLoad[i];b.load=L;if(!b.cap)b.cap=boxCap(i);b.heat=clamp((b.heat||0)+(L>b.cap?(L-b.cap)*.025:-.08)*dt,0,1.05);if(b.heat>.6&&Math.random()<dt*.5&&!(typeof boxTripLoad==='function'&&boxTripLoad(b)))wireDmg(b,2*dt);
   if(b.heat>=1&&b.main){b.main=false;b.heat=.7;b.spark=1;sfx('switch');toast(b.n+': перегрузка — выбило автомат','ovb'+i);radio(null,b.n+' перегружен, автомат выбило. Отключи лишние линии и включи рубильник','ovb'+i,20)}});
  let load=S.dev.reduce((a,d)=>a+d.need,0)+boxLoad.reduce((a,b,i)=>a+S.boxes[i].lights,0);sub.load=load;
  const R=D.reactor,rods=R.cont.items.filter(r=>r.k==='rod'),live=rods.filter(r=>r.v>0).length;

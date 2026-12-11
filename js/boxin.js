@@ -4,7 +4,7 @@
    w.off — снят и висит, w.g — лежит на корпусе ⏚, w.m — модуль линии {k:'brk'|'tgl', on, tr(выбит)}.
    Заземление щита b.npe — жёлто-зелёный провод откручен: замыкание на корпус уже не пожар, а корпус щита под током (b.hv) — бьёт всех рядом. */
 const wOn=w=>!w.off&&!w.lz&&!w.g&&(!w.m||w.m.on);
-const wOk=w=>w.hp>0&&wOn(w);
+const wOk=w=>!!w&&w.hp>0&&wOn(w);
 const wPh=w=>w.g&&w.hp>0&&(!w.m||w.m.on);// фаза на корпусе
 function wSet(w,on){w.off=!on;w.lz=false;w.g=false}
 function boxLiveNow(b){return boxLive(b)&&S.sub.out>1}
@@ -105,7 +105,7 @@ function boxInDraw(b){const c=$('bxc');if(!c)return;boxDefaults(b);const port=in
  scr();g.textAlign='start';g.lineCap='butt';
  if(b.spark>0){g.fillStyle='rgba(255,230,140,'+Math.min(.5,b.spark*.4).toFixed(2)+')';g.fillRect(0,0,W,H)}}
 function bxFit(g,s,w){if(g.measureText(s).width<=w)return s;while(s.length>2&&g.measureText(s+'…').width>w)s=s.slice(0,-1);return s.trim()+'…'}
-function wState(w){return w.hp<=0?'сгорел':w.g?'на корпусе!':w.off?'снят':w.lz?'гайка откручена':w.m&&!w.m.on?(w.m.tr?'автомат выбит':'выключен'):'подключён'}
+function wState(w){return w.hp<=0?'сгорел':w.g?'на корпусе!':w.off?(w.d>=0?'снят · тап по концу — в руку':'снят'):w.lz?'гайка откручена':w.m&&!w.m.on?(w.m.tr?'автомат выбит':'выключен'):'подключён'}
 function bxPt(e){const c=$('bxc'),r=c.getBoundingClientRect(),W=bxDim()[0],X=(e.clientX-r.left)*W/r.width,Y=(e.clientY-r.top)*W/r.width;return BXP?[Y-50,X]:[X,Y]}
 function bxDown(e){const b=S.con;if(!b||S.lid!==b)return;const[x,y]=bxPt(e),G=bxGeo(b);let best=-1,bd=22;
  b.wires.forEach((w,k)=>{if(w.hp<=0)return;const[tx,ty]=bxTop(b,w,k,G),q=hyp(tx-x,ty-y);if(q<bd){bd=q;best=k}});
@@ -124,9 +124,11 @@ function bxDrop(b,k,x,y){const w=b.wires[k],G=bxGeo(b);if(!w)return;
 function bxTap(b,x,y){const G=bxGeo(b);
  // рубильник на схеме
  if(Math.abs(G.sw[0]-x)<22&&Math.abs(G.sw[1]-y)<32){b.main=!b.main;b.offBot=null;sfx('switch');toast(b.n+': рубильник '+(b.main?'включён':'выключен'));return}
+ // висящий провод прибора — в руку
+ {const k=b.wires.findIndex((w,j)=>w.off&&w.hp>0&&w.d>=0&&hyp(bxTop(b,w,j,G)[0]-x,bxTop(b,w,j,G)[1]-y)<18);if(k>=0){cabTake(b,k);return}}
  // гайка клеммы шины
  let ci=-1,cd=15;G.cl.forEach(([cx,cy],i)=>{const q=hyp(cx-x,cy-y);if(q<cd){cd=q;ci=i}});
- if(ci>=0){const k=b.wires.findIndex((q,j)=>!q.off&&!q.g&&q.hp>0&&(q.cl!=null?q.cl:j)===ci);if(k<0){toast('Пустая клемма — на неё можно перекинуть провод');return}const w=b.wires[k];
+ if(ci>=0){const k=b.wires.findIndex((q,j)=>!q.off&&!q.g&&q.hp>0&&(q.cl!=null?q.cl:j)===ci);if(k<0){if(S.P.cab){cabPut(b,ci);return}toast('Пустая клемма — на неё можно перекинуть провод');return}const w=b.wires[k];
   if(!w.lz){const load=boxLiveNow(b)&&wOk(w)&&(w.d<0?b.lights>0:S.dev[w.d].need>.3);if(load){b.spark=Math.max(b.spark,.8);burst(S.pl,b.px,b.py-10,'#ffe08a',10,140);sfx('zap')}
    if(boxRisk(S.P,b,load?1:.6))return;w.lz=true;sfx('click');toast(WN(b,w)+': гайка откручена'+(load?' — искра! Под нагрузкой опасно':''))}
   else{if(boxRisk(S.P,b))return;w.lz=false;sfx('switch');toast(WN(b,w)+': гайка закручена')}return}
@@ -142,6 +144,33 @@ function bxSlot(b,k,lever){const w=b.wires[k],m=w.m;
  if(m.on){toast('Сначала выключи '+(m.k==='brk'?'автомат':'тумблер'));return}if(boxRisk(S.P,b))return;if(!give(S.P,mk(m.k))){toast('Некуда положить');return}toast(IT[m.k].s+' снят');w.m=null;sfx('pick')}
 function boxLidTap(d){if(S.lid===d){S.lid=null;openCon(d);return}const h=held(S.P);if(!h||h.k!=='screw'){toast('Возьми отвёртку в руку');return}if(boxDist(S.P,d.px,d.py)>40){toast('Подойди к щиту');return}if(d.cond<=0){toast('Корпус щита сгорел — сначала почини его');return}
  S.lid=d;openCon(d);sfx('switch')}
+// ---- провод в руке (v67): снятый провод прибора уносится к другому щиту ----
+const CABMAX=56*T;
+function boxReidx(b){b.cap=0;b.wires.forEach((w,k)=>{if(w.d>=0)S.dev[w.d].wi=k})}
+function bxWL(b){const q=S.P&&S.P.cab;return q&&q.from===b.i?b.wires.concat([{d:q.d,hp:q.hp,cl:null,off:true}]):b.wires}// для сохранения: провод в руке — висит в прежнем щите
+function cabName(k){const x=S.dev[k];return x.k==='turret'?'Пульт '+((x.ti|0)+1):DN[x.k]}
+function cabTake(b,k){const w=b.wires[k],c=S.P;if(c.cab){toast('В руке уже провод — сначала подключи его');return}
+ if(w.m){toast('Сначала сними '+(w.m.k==='brk'?'автомат':'тумблер')+' с этой линии');return}
+ b.wires.splice(k,1);S.dev[w.d].wi=-1;boxReidx(b);c.cab={d:w.d,from:b.i,hp:w.hp,warn:0};S.wires=null;sfx('pick');
+ toast(cabName(w.d)+': провод в руке. Неси к другому щиту и прикрути на свободную клемму')}
+function cabPut(b,ci){const c=S.P,q=c.cab;if(!q)return;if(b.wires.length>=9){toast('В этом щите нет свободной линии');return}if(boxRisk(c,b))return;
+ const d=S.dev[q.d],old=S.boxes[q.from];b.wires.push({d:q.d,hp:q.hp,cl:ci,lz:true,off:false,g:false,m:null});d.box=b.i;boxReidx(b);if(old)old.cap=0;
+ c.cab=null;S.wires=null;sfx('click');toast(cabName(q.d)+' теперь от '+b.n+' — закрути гайку')}
+function cabDrop(why){const c=S.P,q=c&&c.cab;if(!q)return;const b=S.boxes[q.from];b.wires.push({d:q.d,hp:q.hp,cl:null,off:true});boxReidx(b);
+ c.cab=null;c.cabP=null;S.wires=null;sfx('click');toast(cabName(q.d)+': '+(why||'провод брошен')+' — висит в '+b.n)}
+function cabPath(c){const q=c.cab,d=S.dev[q.d];if(c.room==null||c.room<0||!ROOMS[c.room])return c.cabP;const[tx,ty]=wireTerminal(d),hx=c.x+(c.face||1)*7,hy=c.y-27;
+ const sh=Math.abs(hx-LX)<Math.abs(hx-LX2)?LX:LX2;return wirePath(tx,ty,d.r,hx,hy,c.room,22,()=>sh+10)}
+function cabLen(p){let L=0;for(let i=1;i<p.length;i++)L+=hyp(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return L}
+function cabStep(){const c=S.P,el=$('cabb');if(!c||!c.cab){if(el&&!el.hidden)el.hidden=true;return}
+ if(c.dead||c.uncon||c.out){cabDrop('провод выпал из рук');return}
+ c.cabP=cabPath(c);const L=c.cabP?cabLen(c.cabP):0;if(L>CABMAX){cabDrop('провод не достаёт');return}
+ if(L>CABMAX*.85&&!c.cab.warn){c.cab.warn=1;toast('Провод натянут — дальше не достанет')}else if(L<CABMAX*.7)c.cab.warn=0;
+ if(el){el.hidden=false;const s='🔌 '+cabName(c.cab.d)+' '+Math.round(L/CABMAX*100)+'% ✕';if(el.textContent!==s)el.textContent=s}}
+function cabDraw(t){const c=S.P;if(!c||!c.cab||!c.cabP)return;const p=c.cabP,col=BOXC[c.cab.from]||'#c8b080';X.lineJoin='round';X.lineCap='round';
+ const path=()=>{X.beginPath();p.forEach((q,i)=>i?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]))};
+ path();X.strokeStyle='#1e1c17';X.lineWidth=4.2;X.stroke();X.strokeStyle=col;X.lineWidth=2.6;X.stroke();
+ X.setLineDash([3,14]);X.lineDashOffset=-t*30;X.strokeStyle='rgba(255,240,190,.75)';X.lineWidth=1.2;path();X.stroke();X.setLineDash([]);
+ const e=p[p.length-1];X.fillStyle='#d8c8a0';X.beginPath();X.arc(e[0],e[1],2.6,0,7);X.fill();X.strokeStyle='#1a1a1a';X.lineWidth=.8;X.stroke()}
 // ---- мини-руководство (кнопка «i» в шапке щитка) ----
 let BGI=false;
 function boxGuide(){return`<div class="bguide" id="bguide"${BGI?'':' hidden'}>
@@ -149,6 +178,7 @@ function boxGuide(){return`<div class="bguide" id="bguide"${BGI?'':' hidden'}>
 <h3>Рубильник</h3><p>Нарисован сразу после <b>ввода</b> (его можно щёлкнуть прямо на схеме) и продублирован большой кнопкой. Выключает весь щит. Пока он включён, шина под током: любое касание проводов может ударить. Работай с выключенным — и не забудь включить обратно.</p>
 <h3>Крышка</h3><p>Возьми <b>отвёртку</b> в руку → «Снять крышку». Без отвёртки внутрь не попасть.</p>
 <h3>Гайки и провода</h3><p>Каждый провод прижат <b>гайкой</b> к клемме шины. Тап по гайке — открутить / закрутить. Открученный провод тяни пальцем: на свободную клемму (потом закрути гайку), в сторону — снять, на ⏚ — замыкание. Линия работает, только когда гайка закручена. Откручивать провод под нагрузкой — искра и риск удара.</p>
+<h3>Перенести прибор на другой щит</h3><p>Открути гайку и стяни провод в сторону — он повиснет. Тап по висящему концу — провод <b>в руке</b> (без автомата в слоте). Иди к другому щиту, сними крышку, тап по <b>свободной клемме</b> шины — провод встанет туда, закрути гайку. Провод тянется по потолку и имеет длину: слишком далеко — выпадет и повиснет обратно. Кнопка вверху экрана «🔌 … бросить» — вернуть провод висеть в прежний щит. Так можно спасти важный прибор, если его щит сгорел или затоплен.</p>
 <h3>Слоты: автомат и тумблер</h3><p>Над каждой линией есть слот. Пустой слот подписан «нет защиты»: провод идёт напрямую, и при перегрузе он греется и горит. До слота провод толстый, после автомата — тонкий: это уже защищённая линия к прибору. Поставь в него предмет из инвентаря (магазин, фабрикатор, находки). <b>Тумблер</b> — просто включает и выключает линию. <b>Автомат</b> сам выбивает при перегрузе и замыкании, спасая провод от пожара. Верх модуля — рычажок, низ — снять (только выключенный). Выбитый автомат мигает красным — взведи рычажком. Инженеры-боты взводят сами.</p>
 <h3>⏚ Корпус и заземление</h3><p>⏚ — металлический корпус щита. Жёлто-зелёный провод внизу соединяет его с корпусом лодки — это <b>заземление</b>. Если фазный провод коснётся ⏚: с заземлением — короткое замыкание, пожар, провод сгорает (с автоматом — только выбьет). Без заземления пожара нет, но сам щит под током и бьёт всех рядом, а в воде — сильнее.</p>
 <h3>Перегруз</h3><p>Если приборы берут больше, чем выдерживает щит, провода греются: мигают красным, искрят и горят. Отключи лишнее или поставь автоматы.</p>
@@ -161,3 +191,4 @@ document.addEventListener('pointerdown',e=>{if(e.target&&e.target.id==='bxc')bxD
 document.addEventListener('pointermove',e=>{if(BXI)bxMove(e)});
 document.addEventListener('pointerup',e=>{if(BXI)bxUp(e)});
 document.addEventListener('pointercancel',()=>{BXI=null});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='cabb')cabDrop()});
