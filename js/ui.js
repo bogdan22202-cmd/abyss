@@ -157,15 +157,13 @@ function openCon(d){TUTF.con=1;closeAll();S.con=d;const sh=$('sh');$('sheet').hi
  if(d.tool)h+=`<p class="note warn" id="rh" hidden></p>`;
  switch(d.k){
   case'nav':if(S.docked)h+=`<button class="big" data-a="undock">⚓ Отстыковаться и отплыть</button><p class="note">${RUN&&SAVE?'Курс: <b>'+esc(SAVE.map.nodes[RUN.dest].name)+'</b> · '+BIO[RUN.b[1]].n:'Курс не проложен — открой карту маршрутов: в диспетчерской или у шлюза станции.'}</p>`;h+=`<div class="cg"><div class="cgl"><div class="navp"><div class="lev" id="lthr" data-k="thr"><span>Тяга</span><div class="tr"><b class="kn"></b></div><em id="vthr"></em></div>
-   <canvas id="son" width="460" height="460"></canvas>
+   <div class="sonw"><canvas id="son" width="520" height="520"></canvas><div class="sonz"><button data-a="zin" aria-label="Приблизить">＋</button><b id="sonzv"></b><button data-a="zout" aria-label="Отдалить">−</button></div><button class="sonp" data-a="ping">Пинг</button></div>
    <div class="lev" id="ldvy" data-k="dvy"><span>Глубина</span><div class="tr"><b class="kn"></b><i class="mk">▲ всплыть</i><i class="mk b">▼ погрузиться</i></div><em id="vdvy"></em></div></div></div><div class="cgr">
    <button class="big" data-a="helm">🕹 Встать за штурвал</button>
-   <p class="note">Веди пальцем по сонару: вправо — вперёд, вверх/вниз — глубина. Или двигай рычаги.</p>
-   <div class="row"><button data-a="auto" id="bauto">Автопилот</button><button data-a="ping">Пинг сонара</button><button data-a="zap" title="Электроразряд по корпусу — сбивает присосавшихся тварей">⚡ Разряд</button><button data-a="stop">Стоп</button></div>
-   <div class="row trim"><span>Дифферент:</span><button data-a="tr" data-v="1" id="tr1">Нос ▲</button><button data-a="tr" data-v="0" id="tr0">Авто</button><button data-a="tr" data-v="-1" id="tr-1">Нос ▼</button></div>
+   <p class="note nhint">Палец на сонаре — руль: вправо — вперёд, вверх/вниз — глубина.</p>
+   <div class="row"><button data-a="auto" id="bauto">Автопилот</button><button data-a="zap" title="Электроразряд по корпусу — сбивает присосавшихся тварей">⚡ Разряд</button><button data-a="stop">Стоп</button></div>
+   <div class="row trim"><span>Дифферент <b id="vpitch"></b></span><button data-a="tr" data-v="1" id="tr1">Нос ▲</button><button data-a="tr" data-v="0" id="tr0">Авто</button><button data-a="tr" data-v="-1" id="tr-1">Нос ▼</button></div>
    <div id="misl" class="note"></div>
-   <div class="gau"><span>До станции</span><s><i id="gdist"></i></s><span class="num" id="vdist"></span></div>
-   <div class="gau"><span>Дифферент</span><s><i id="gpitch"></i></s><span class="num" id="vpitch"></span></div>
    <div class="gau"><span>Балласт</span><s><i id="gbal"></i></s><span class="num" id="vbal"></span></div><div class="gau"><span>Винт</span><s><i id="gprop"></i></s><span class="num" id="vprop"></span></div><div class="gau"><span>Купол сонара</span><s><i id="gsdome"></i></s><span class="num" id="vsdome"></span></div><div id="comm">${typeof commHTML==='function'?commHTML():''}</div></div></div>`;break;
   case'reactor':h+=`<div class="cg"><div class="cgl"><div class="gau"><span>Выход / нагрузка</span><s><i id="gout"></i><u id="gload"></u></s><span class="num" id="vout"></span></div>
    <div class="gau"><span>Температура</span><s><i id="gtemp"></i></s><span class="num" id="vtemp"></span></div>
@@ -204,7 +202,7 @@ function openCon(d){TUTF.con=1;closeAll();S.con=d;const sh=$('sh');$('sheet').hi
   case'trash':h+=`<p class="note">Сюда выбрасывают хлам: забитые фильтры, испорченные аккумуляторы и еду, обрезки труб, лом. Хлам можно разобрать в фабрикаторе рядом — на соль, металлолом и провод.</p><div id="invb"></div>`;break;
   case'rack':h+=`<div class="row"><button class="big" data-a="rackwear">🤿 Надеть скафандр со стенда</button><button data-a="rackhang">Повесить свой</button></div><p class="note">На стенде до 5 скафандров. У каждого свой фонарь на шлеме. Баллон — в заправщике рядом.</p><div id="invb"></div>`;break;
   default:if(d.cont)h+=`<div id="invb"></div>`}
- sh.innerHTML=h;conT=0;$('sheet').classList.toggle('wide',['nav','reactor','box','balA','balB','bilge','fab'].includes(d.k));
+ sh.innerHTML=h;conT=0;$('sheet').classList.toggle('navw',d.k==='nav');$('sheet').classList.toggle('wide',['nav','reactor','box','balA','balB','bilge','fab'].includes(d.k));
  // длинные подсказки — свёрнуты под «Как пользоваться»
  sh.querySelectorAll('p.note').forEach(n=>{if(n.id||n.textContent.length<90)return;const dt=document.createElement('details');dt.className='hlp';dt.innerHTML='<summary>Как пользоваться</summary>';n.replaceWith(dt);dt.appendChild(n)});
  const rs=$('rset');if(rs){rs.value=S.sub.set;rs.oninput=()=>{S.sub.set=+rs.value;S.sub.autoR=false}}
@@ -224,6 +222,7 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
  if(a==='rackwear'||a==='rackhang'){const p=S.P,c=d.cont;if(a==='rackwear'){if(p.suit){toast('Скафандр уже надет');return}if(!c.items.length){toast('Стенд пуст');return}let bi=0;c.items.forEach((q,i)=>{if((q.tank?q.tank.v:-1)>(c.items[bi].tank?c.items[bi].tank.v:-1))bi=i});p.suit=c.items.splice(bi,1)[0];sfx('pick');toast('Скафандр надет'+(p.suit.tank?' · баллон '+Math.round(p.suit.tank.v)+'%':' — без баллона!'))}
   else{if(!p.suit){toast('На тебе нет скафандра');return}if(p.suit.arm){toast('Боевой скафандр — в караульную');return}if(c.items.length>=c.n){toast('Стенд заполнен');return}c.items.push(p.suit);p.suit=null;sfx('pick');toast('Скафандр повешен на стенд')}invDirty=1;renderInv();return}
  if(a==='ping'){if(ok(d)){doPing()}else toast('Нет питания')}
+ if(a==='zin'||a==='zout'){S.sonZ=clamp((S.sonZ??2)+(a==='zin'?-1:1),0,SONZ.length-1);return}
  if(a==='zap'){if(ok(d))hullZap();else toast('Нет питания')}
  if(a==='stop'){sub.thr=0;sub.dvy=0;sub.auto=false}
  if(a==='autoR')sub.autoR=!sub.autoR;
@@ -256,7 +255,7 @@ function updCon(force){const d=S.con;if(!d||$('sheet').hidden)return;const sub=S
   {const rh=$('rh');if(rh)rh.hidden=rh.textContent==='Исправен.'}
  switch(d.k){
   case'nav':{const E=extParts();g('gprop',E.prop.hp/100,Math.round(E.prop.hp)+'%',E.prop.hp<50?'#ff4f4f':null);g('gsdome',E.sonar.hp/100,Math.round(E.sonar.hp)+'%',E.sonar.hp<50?'#ff4f4f':null)}
-$('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.title)+(m.st==='ok'?' ✔':'')).join(' · '):'';g('gdist',(sub.x+SCX)/S.L,Math.round(Math.max(0,S.L-sub.x-SCX)/16)+' м');g('gpitch',.5+sub.p*2.5,(sub.p*57.3).toFixed(1)+'°',Math.abs(sub.p)>.1?'#ff4f4f':'#4fd1c5');
+$('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.title)+(m.st==='ok'?' ✔':'')).join(' · '):'';{const v=$('vpitch');if(v){v.textContent=(sub.p*57.3).toFixed(1)+'°';v.style.color=Math.abs(sub.p)>.1?'#ff4f4f':''}}{const z=$('sonzv');if(z)z.textContent='×'+SONZ[S.sonZ??2].toFixed(2).replace(/0$/,'').replace(/\.0?$/,'')}
    const bf=(S.rs[10].w+S.rs[12].w)/(ROOMS[10].vol+ROOMS[12].vol);g('gbal',bf,Math.round(bf*100)+'%');
    $('bauto').classList.toggle('on',sub.auto);[-1,0,1].forEach(v=>$('tr'+v).classList.toggle('on',(sub.trimSet||0)===v));levSet('lthr',-sub.thr);levSet('ldvy',sub.dvy);$('vthr').textContent=Math.round(sub.thr*100)+'%';$('vdvy').textContent=sub.dvy<-.05?'вверх':sub.dvy>.05?'вниз':'держать';break;
   case'reactor':{const mx=150;g('gout',sub.out/mx,Math.round(sub.out)+' / '+Math.round(sub.load));$('gload').style.left=clamp(sub.load/mx,0,1)*100+'%';
@@ -324,7 +323,7 @@ function sonMarch(src,step,own){for(let wi=src.W.length-1;wi>=0;wi--){const w=sr
   if(rad>=w.rng)src.W.splice(wi,1)}
  const lim=S.t-6;let c=0;while(c<src.P.length&&src.P[c].t<lim)c++;if(c)src.P.splice(0,c)}
 // экран: люминофор (буфер эха) сдвигается вместе с лодкой и гаснет; поверх — фронт волны, сетка, метки
-function sonScreen(c,src,ox,oy,rng,opt){const g=c.getContext('2d'),w=c.width,R=w/2,sc=R/rng;
+function sonScreen(c,src,ox,oy,rng,opt){const g=c.getContext('2d'),w=c.width,R=w/2,sc=R/rng;if(c._sc!==sc){c._sc=sc;c._t=-9}
  let ph=c._ph;if(!ph||ph.width!==w){ph=c._ph=document.createElement('canvas');ph.width=ph.height=w;c._seq=src.seq;c._ox=ox;c._oy=oy;c._fx=0;c._fy=0}
  const pg=ph.getContext('2d'),dt=Math.min(.25,S.t-(c._t??S.t));if(S.t-(c._t??-9)>1.5||c._src!==src){pg.clearRect(0,0,w,w);c._seq=src.seq-src.P.filter(q=>S.t-q.t<.3).length;c._ox=ox;c._oy=oy;c._fx=c._fy=0}c._t=S.t;c._src=src;
  // сдвиг люминофора за лодкой (целыми пикселями, остаток копится — без размытия)
@@ -371,17 +370,31 @@ function sonarCast(rng){const src=sonSrc('n'),sub=S.sub,cx=sub.x+SCX,cy=sub.y+SC
  if(S.t-src.lp>2.4){src.lp=S.t;sonWave(src,cx,cy,rng,false)}
  if(sub.ping&&sub.ping!==src.pd&&S.t-sub.ping<.3){src.pd=sub.ping;src.lp=S.t;sonWave(src,cx,cy,rng*1.35,true)}
  sonMarch(src,36);S.sonP=src.P;return src}
-function drawSonar(cc){const c=cc||$('son');if(!c)return;const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,rng=sonRange(),on=ok(S.D.nav);
+const SONZ=[.5,.75,1,1.35];
+// силуэт лодки для сонара — по сетке корпуса (любая форма, когда появится редактор), кэш по сетке
+let SUBSIL=null;function subSil(){if(SUBSIL&&SUBSIL.g===S.grid)return SUBSIL.c;const k=4,top=2,c=document.createElement('canvas');c.width=(GW+2)*k;c.height=(GH+top)*k;const g=c.getContext('2d'),G=S.grid;
+ const on=(x,y)=>y>=0&&y<GH&&x>=0&&x<GW&&G[y][x]!==0;
+ g.fillStyle='rgba(200,255,230,.22)';for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(on(x,y))g.fillRect(x*k,(y+top)*k,k,k);
+ g.fillStyle='rgba(215,255,235,.95)';for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(on(x,y)&&(!on(x-1,y)||!on(x+1,y)||!on(x,y-1)||!on(x,y+1)))g.fillRect(x*k,(y+top)*k,k,k);
+ // рубка (та же, что в форме столкновений)
+ g.fillRect(18*k,0,5*k,top*k);
+ SUBSIL={g:S.grid,c,k,top};return c}
+function drawSubSil(g,R,sc){const sub=S.sub,c=subSil(),q=SUBSIL,s=T/q.k*sc;g.save();g.translate(R,R);g.rotate(sub.p);g.imageSmoothingEnabled=true;g.drawImage(c,-SCX*sc,(-SCY-q.top*T)*sc,c.width*s,c.height*s);
+ // орудия: где стоят и куда смотрят сейчас; занятое — ярче, стреляющее — вспыхивает
+ for(const tu of S.turs||[]){const x=(tu.lx-SCX)*sc,y=(tu.ly-SCY)*sc,L=Math.max(10,R*.09),on=!!tu.man,fire=tu.trig&&tu.bcd>-.1;
+  g.strokeStyle=fire?'#fff2b0':on?'#ffc65a':'rgba(255,198,90,.55)';g.lineWidth=on?2.5:1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(tu.a)*L,y+Math.sin(tu.a)*L);g.stroke();
+  g.fillStyle=g.strokeStyle;g.beginPath();g.arc(x,y,on?3.5:2.5,0,7);g.fill()}
+ g.restore()}
+function drawSonar(cc){const c=cc||$('son');if(!c)return;const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,rng=sonRange(),on=ok(S.D.nav),vr=rng*SONZ[S.sonZ??2];
  if(!on){const g=c.getContext('2d'),w=c.width,R=w/2;g.setTransform(1,0,0,1,0,0);g.fillStyle='#021c14';g.fillRect(0,0,w,w);g.fillStyle='#5a1a1a';g.font='700 28px Oswald';g.textAlign='center';g.fillText('НЕТ ПИТАНИЯ',R,R);c._t=-9;return}
  const src=sonarCast(rng);
- sonScreen(c,src,cx,cy,rng,{over:(g,R,sc)=>{const w=R*2;
+ sonScreen(c,src,cx,cy,vr,{over:(g,R,sc)=>{
   mineSonar(g,R,cx,cy,sc,1.4);anomSonar(g,R,cx,cy,sc);
-  // своя лодка — контур
-  g.save();g.translate(R,R);g.rotate(sub.p);g.strokeStyle='rgba(200,255,230,.9)';g.fillStyle='rgba(200,255,230,.18)';g.lineWidth=1.5;g.beginPath();g.roundRect(-SCX*sc,-SCY*sc,NOSE*sc,GH*T*sc,GH*T*sc/2);g.fill();g.stroke();g.restore();
-  for(const m of[...campMarkers(),...worldMarkers()])sonMark(g,R,sc,m.x-cx,m.y-cy,m.c,m.lab,rng);
-  sonMark(g,R,sc,S.L+200-cx,0,'#ffe9a8','станция',rng);
-  g.strokeStyle='#e0a940';g.lineWidth=3;g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.thr*R*.6,R+sub.dvy*R*.6);g.stroke();g.fillStyle='#e0a940';g.beginPath();g.arc(R+sub.thr*R*.6,R+sub.dvy*R*.6,8,0,7);g.fill();
-  g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.5;g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.vx*2*sc*6,R+sub.vy*2*sc*6);g.stroke()}})}
+  drawSubSil(g,R,sc);
+  for(const m of[...campMarkers(),...worldMarkers()])sonMark(g,R,sc,m.x-cx,m.y-cy,m.c,m.lab,vr);
+  sonMark(g,R,sc,S.L+200-cx,0,'#ffe9a8','станция',vr);
+  // курс: куда сейчас идёт лодка
+  const sp=hyp(sub.vx,sub.vy);if(sp>8){const L=Math.min(R*.5,sp*sc*6);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.vx/sp*L,R+sub.vy/sp*L);g.stroke();g.setLineDash([])}}})}
 
 /* ----- ручной сонар водолаза: те же волны, ближе; видит и корпус своей лодки ----- */
 const HSR=950;
@@ -546,7 +559,7 @@ $('sh').addEventListener('click',e=>{if(!HPC)return;const p=e.target.closest('[d
  if(!needs(c,k)&&!(MEDG[k]?false:partNeed(c.lb[HPP],k)>0)){toast('Сейчас это не нужно');return}
  if(k==='implant'&&lvOf(S.P,'m')<3){toast('Протез ставит только хирург — медик с навыком ★★★ (или госпиталь)');return}
  const it=takeOne(S.P,k);if(!it)return;applyMed(S.P,c,k,MEDG[k]?null:HPP);invDirty=1;renderHealth()});
-function closeAll(){HPC=null;$('sheet').classList.remove('wide');if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.gun)exitGun()}}
+function closeAll(){HPC=null;$('sheet').classList.remove('wide','navw');if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.gun)exitGun()}}
 
 /* ----- HUD ----- */
 let hudT=0;
