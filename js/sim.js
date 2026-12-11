@@ -108,7 +108,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  S.lads=typeof shipLads==='function'?shipLads(doors):[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}];
  S.D={};dev.forEach(d=>{if(!S.D[d.k])S.D[d.k]=d});
  boxes.forEach(b=>{b.wires=[{d:-1,hp:100,cl:0}];dev.forEach((d,k)=>{if(d.box===b.i){d.wi=b.wires.length;b.wires.push({d:k,hp:100,cl:b.wires.length})}})});
- S.turs=TURP.map((q,i)=>Object.assign({},typeof turPos==='function'?turPos(q,i):q,{type:(typeof SAVE!=='undefined'&&SAVE&&SAVE.tt&&SAVE.tt[i])||'std',i,a:q.c,ch:1,bcd:0,man:null,aim:null,trig:false,pos:[0,0],dev:dev.find(d=>d.k==='turret'&&d.ti===i)}));S.D.lockerA=dev[0];S.D.lockerB=dev[3];
+ S.turs=(typeof turList==='function'?turList(dev):TURP.map((q,i)=>({q,oi:i}))).map((e,i)=>Object.assign({},e.q,{type:(e.oi<4&&typeof SAVE!=='undefined'&&SAVE&&SAVE.tt&&SAVE.tt[e.oi])||'std',i,oi:e.oi,a:e.q.c,ch:1,bcd:0,man:null,aim:null,trig:false,pos:[0,0],dev:dev.find(d=>d.k==='turret'&&d.ti===i)}));S.D.lockerA=dev[0];S.D.lockerB=dev[3];
  S.adj=ROOMS.map(()=>[]);doors.forEach(d=>{if(d.outer)return;S.adj[d.a].push({d,to:d.b});S.adj[d.b].push({d,to:d.a})});
  S.seen={};S.up=(typeof SAVE!=='undefined'&&SAVE)?SAVE.up:{};
  if(typeof SAVE!=='undefined'&&SAVE){S.crew=S.crew.filter(c=>!c.bot||(SAVE.crew[c.slot]&&SAVE.crew[c.slot].alive));S.crew.forEach(c=>{if(c.bot&&SAVE.crew[c.slot])c.name=SAVE.crew[c.slot].n})}
