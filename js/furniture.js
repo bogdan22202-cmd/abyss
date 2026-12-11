@@ -5,7 +5,7 @@ FURNITURE.loaded=Promise.all(['locker-frame-v1','locker-door-v1','weapon-frame-v
  const im=new Image();FURNITURE.images[k]=im;im.onload=im.onerror=()=>resolve();im.src='assets/painted/furniture/'+k+'.webp';
 })));
 function furnitureReady(k){const im=FURNITURE.images[k];return !!(im&&im.complete&&im.naturalWidth)}
-function furnitureWeaponLocker(d){return d.k==='locker'&&/Арсенал|Орудийная|Склад боеприпасов/.test(ROOMS[d.r].n)}
+function furnitureWeaponLocker(d){return d.k==='locker'&&(d.wpn!==undefined?!!d.wpn:/Арсенал|Орудийная|Склад боеприпасов/.test(ROOMS[d.r].n))}
 function furnitureOpening(d,t){
  const target=S.con===d?1:0,old=FURNITURE.doors.get(d)||{v:0,t:t-.016};
  const dt=Math.max(0,Math.min(.05,t-old.t));old.v+=(target-old.v)*Math.min(1,dt*14);old.t=t;FURNITURE.doors.set(d,old);return old.v;

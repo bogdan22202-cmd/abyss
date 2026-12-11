@@ -750,6 +750,16 @@ function devArt(d,t,on,e){if(typeof paintedFurniture==='function'&&paintedFurnit
   for(let i=0;i<Math.min(4,nw);i++){const bx=-15+i*8;X.drawImage(ICON.water,bx-1,-50,10,14)}
   X.fillStyle=on?'#5ab0e0':'#333';X.font='700 4px Inter';X.textAlign='center';X.fillText('H₂O',-6.5,-86.2+30);X.textAlign='start';
   machineLamp(12,-86,on,0,t);return true}
+ if(k==='chest'){// ящик: металлический короб с крышкой и ремнями
+  const n=d.cont.items.length,op=S.con===d;X.fillStyle='rgba(0,0,0,.3)';X.fillRect(-15,-1,30,2);
+  X.fillStyle=lg(0,-20,0,0,'#7a6a4e','#4a3e2c');rr(-14,-19,28,19,2);X.fill();X.strokeStyle=OL;X.lineWidth=1.2;X.stroke();
+  X.fillStyle='rgba(0,0,0,.3)';X.fillRect(-14,-11,28,1.5);X.fillStyle='#2e2a22';X.fillRect(-8,-19,3,19);X.fillRect(5,-19,3,19);X.fillStyle='#c8a050';X.fillRect(-1.5,-15,3,4);
+  X.save();X.translate(-14,-19);X.rotate(op?-.5:0);X.fillStyle=lg(0,-4,0,0,'#8a7a5c','#5a4c36');X.fillRect(0,-4,28,4);X.strokeStyle=OL;X.lineWidth=1;X.strokeRect(0,-4,28,4);X.restore();
+  if(op)for(let i=0;i<Math.min(3,n);i++)X.drawImage(ICON[d.cont.items[i].k],-10+i*7,-26,8,8);return true}
+ if(k==='medkit'){// аптечка: белая коробка на стене с красным крестом
+  X.fillStyle='#3a4a52';X.fillRect(-9,-58,2,4);X.fillRect(7,-58,2,4);X.fillStyle=lg(0,-56,0,-36,'#f4f8f8','#c4cfd2');rr(-11,-56,22,20,3);X.fill();X.strokeStyle=OL;X.lineWidth=1.2;X.stroke();
+  X.fillStyle='#d8343e';X.fillRect(-2,-52,4,12);X.fillRect(-6,-48,12,4);X.fillStyle='rgba(0,0,0,.25)';X.fillRect(-11,-39,22,1);
+  const n=d.cont.items.length;X.fillStyle=n?'#6effb0':'#ff6a4a';X.fillRect(7,-54,2,2);return true}
  if(k==='trash'){// мусорка: металлический бак с откидной крышкой, через край торчит хлам
   const C=d.cont.items,n=C.length;X.fillStyle='rgba(0,0,0,.35)';X.beginPath();X.ellipse(0,-1,15,2.5,0,0,7);X.fill();
   X.fillStyle=lg(-13,0,13,0,'#5a6a58','#2e3a2e');X.beginPath();X.moveTo(-12,-30);X.lineTo(12,-30);X.lineTo(10,0);X.lineTo(-10,0);X.closePath();X.fill();X.strokeStyle=OL;X.lineWidth=1.2;X.stroke();
