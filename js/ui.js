@@ -255,7 +255,7 @@ function updCon(force){const d=S.con;if(!d||$('sheet').hidden)return;const sub=S
   {const rh=$('rh');if(rh)rh.hidden=rh.textContent==='Исправен.'}
  switch(d.k){
   case'nav':{const E=extParts();g('gprop',E.prop.hp/100,Math.round(E.prop.hp)+'%',E.prop.hp<50?'#ff4f4f':null);g('gsdome',E.sonar.hp/100,Math.round(E.sonar.hp)+'%',E.sonar.hp<50?'#ff4f4f':null)}
-$('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.title)+(m.st==='ok'?' ✔':'')).join(' · '):'';{const v=$('vpitch');if(v){v.textContent=(sub.p*57.3).toFixed(1)+'°';v.style.color=Math.abs(sub.p)>.1?'#ff4f4f':''}}{const z=$('sonzv');if(z)z.textContent='×'+SONZ[S.sonZ??2].toFixed(2).replace(/0$/,'').replace(/\.0?$/,'')}
+$('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.title)+(m.st==='ok'?' ✔':'')).join(' · '):'';{const v=$('vpitch');if(v){v.textContent=(sub.p*57.3).toFixed(1)+'°';v.style.color=Math.abs(sub.p)>.1?'#ff4f4f':''}}{const z=$('sonzv');if(z)z.textContent=sonZTxt()}
    const bf=(S.rs[10].w+S.rs[12].w)/(ROOMS[10].vol+ROOMS[12].vol);g('gbal',bf,Math.round(bf*100)+'%');
    $('bauto').classList.toggle('on',sub.auto);[-1,0,1].forEach(v=>$('tr'+v).classList.toggle('on',(sub.trimSet||0)===v));levSet('lthr',-sub.thr);levSet('ldvy',sub.dvy);$('vthr').textContent=Math.round(sub.thr*100)+'%';$('vdvy').textContent=sub.dvy<-.05?'вверх':sub.dvy>.05?'вниз':'держать';break;
   case'reactor':{const mx=150;g('gout',sub.out/mx,Math.round(sub.out)+' / '+Math.round(sub.load));$('gload').style.left=clamp(sub.load/mx,0,1)*100+'%';
@@ -323,7 +323,7 @@ function sonMarch(src,step,own){for(let wi=src.W.length-1;wi>=0;wi--){const w=sr
   if(rad>=w.rng)src.W.splice(wi,1)}
  const lim=S.t-6;let c=0;while(c<src.P.length&&src.P[c].t<lim)c++;if(c)src.P.splice(0,c)}
 // экран: люминофор (буфер эха) сдвигается вместе с лодкой и гаснет; поверх — фронт волны, сетка, метки
-function sonScreen(c,src,ox,oy,rng,opt){const g=c.getContext('2d'),w=c.width,R=w/2,sc=R/rng;if(c._sc!==sc){c._sc=sc;c._t=-9}
+function sonScreen(c,src,ox,oy,rng,opt){const g=c.getContext('2d'),w=c.width,R=w/2,sc=R/rng;if(c._sc!==sc){c._sc=sc;c._t=-9}g._k=Math.max(1,w/(c.clientWidth||w));
  let ph=c._ph;if(!ph||ph.width!==w){ph=c._ph=document.createElement('canvas');ph.width=ph.height=w;c._seq=src.seq;c._ox=ox;c._oy=oy;c._fx=0;c._fy=0}
  const pg=ph.getContext('2d'),dt=Math.min(.25,S.t-(c._t??S.t));if(S.t-(c._t??-9)>1.5||c._src!==src){pg.clearRect(0,0,w,w);c._seq=src.seq-src.P.filter(q=>S.t-q.t<.3).length;c._ox=ox;c._oy=oy;c._fx=c._fy=0}c._t=S.t;c._src=src;
  // сдвиг люминофора за лодкой (целыми пикселями, остаток копится — без размытия)
@@ -343,7 +343,7 @@ function sonScreen(c,src,ox,oy,rng,opt){const g=c.getContext('2d'),w=c.width,R=w
  const bg=g.createRadialGradient(R,R,0,R,R,R);bg.addColorStop(0,'#03241a');bg.addColorStop(1,'#010c08');g.fillStyle=bg;g.fillRect(0,0,w,w);
  g.strokeStyle='rgba(110,255,176,.10)';g.lineWidth=1;for(let k=1;k<=4;k++){g.beginPath();g.arc(R,R,R*k/4,0,7);g.stroke()}
  g.beginPath();g.moveTo(R*.12,R);g.lineTo(w-R*.12,R);g.moveTo(R,R*.12);g.lineTo(R,w-R*.12);g.stroke();
- g.fillStyle='rgba(110,255,176,.35)';g.font=`600 ${Math.round(w/34)}px Inter`;g.textAlign='left';for(let k=1;k<=3;k++)g.fillText(Math.round(rng*k/4/16)+'м',R+3,R-R*k/4-3);
+ g.fillStyle='rgba(110,255,176,.35)';g.font=`600 ${Math.round(Math.max(w/34,9*g._k))}px Inter`;g.textAlign='left';for(let k=1;k<=3;k++)g.fillText(Math.round(rng*k/4/16)+'м',R+3,R-R*k/4-3);
  g.strokeStyle='rgba(110,255,176,.28)';for(let k=0;k<72;k++){const a=k*Math.PI/36,l=k%6?5:11;g.beginPath();g.moveTo(R+Math.cos(a)*(R-2),R+Math.sin(a)*(R-2));g.lineTo(R+Math.cos(a)*(R-2-l),R+Math.sin(a)*(R-2-l));g.stroke()}
  // люминофор
  g.globalCompositeOperation='lighter';g.drawImage(ph,0,0);g.globalCompositeOperation='source-over';
@@ -359,7 +359,7 @@ function sonScreen(c,src,ox,oy,rng,opt){const g=c.getContext('2d'),w=c.width,R=w
  g.restore();g.strokeStyle='rgba(110,255,176,.35)';g.lineWidth=2;g.beginPath();g.arc(R,R,R-1.5,0,7);g.stroke()}
 let SNOISE=null;
 // метка за краем: стрелка на ободе и подпись с расстоянием
-function sonMark(g,R,sc,dx,dy,col,lab,rng){const d=hyp(dx,dy),inR=d*sc<R-16,q=inR?1:(R-16)/(d*sc),px=R+dx*sc*q,py=R+dy*sc*q,fs=Math.round(R/13);
+function sonMark(g,R,sc,dx,dy,col,lab,rng){const d=hyp(dx,dy),inR=d*sc<R-16,q=inR?1:(R-16)/(d*sc),px=R+dx*sc*q,py=R+dy*sc*q,fs=Math.round(Math.max(R/13,10*(g._k||1)));
  g.fillStyle=col;g.strokeStyle=col;g.globalAlpha=.7+.3*Math.sin(S.t*5);
  if(inR){g.beginPath();g.arc(px,py,R/40+3,0,7);g.fill()}else{const a=Math.atan2(dy,dx);g.save();g.translate(px,py);g.rotate(a);g.beginPath();g.moveTo(10,0);g.lineTo(-6,-8);g.lineTo(-6,8);g.closePath();g.fill();g.restore()}
  g.globalAlpha=1;g.font=`700 ${fs}px Inter`;const t=lab+(d>rng*.95?' '+Math.round(d/16)+'м':''),tw=g.measureText(t).width;let tx=clamp(px,tw/2+R*.18,2*R-tw/2-R*.18),ty=py+(py<R?fs+12:-12);
@@ -380,6 +380,13 @@ let SUBSIL=null;function subSil(){if(SUBSIL&&SUBSIL.g===S.grid)return SUBSIL.c;c
  g.fillRect(18*k,0,5*k,top*k);
  SUBSIL={g:S.grid,c,k,top};return c}
 function drawSubSil(g,R,sc){const sub=S.sub,c=subSil(),q=SUBSIL,s=T/q.k*sc;g.save();g.translate(R,R);g.rotate(sub.p);g.imageSmoothingEnabled=true;g.drawImage(c,-SCX*sc,(-SCY-q.top*T)*sc,c.width*s,c.height*s);
+ // повреждения: вода в отсеках, пожар, твари внутри, пробоины и помятая обшивка
+ {const P=(x,y)=>[(x-SCX)*sc,(y-SCY)*sc],bl=Math.sin(S.t*7)>0;
+  ROOMS.forEach((r,i)=>{const rs=S.rs[i];if(!rs)return;const lv=Math.min(1,lvlT(i)/r.ht);
+   if(lv>.03){const[a,b]=P(r.L,r.floor-lv*r.ht*T),[c,d]=P(r.R,r.floor);g.fillStyle=r.bal?'rgba(70,140,255,.35)':'rgba(70,150,255,.6)';g.fillRect(a,b,c-a,d-b)}
+   if(rs.fire>.05){const[a,b]=P(r.L,r.top),[c,d]=P(r.R,r.floor);g.fillStyle=`rgba(255,${120+60*Math.sin(S.t*9+i)|0},40,${.35+.35*rs.fire})`;g.fillRect(a,b,c-a,d-b)}});
+  for(const m of S.inside||[])if(m.hp>0&&!m.rm&&m.x!==undefined){const[a,b]=P(m.x,m.y);g.fillStyle=bl?'#ff4040':'#ff9090';g.beginPath();g.arc(a,b,Math.max(2,R*.018),0,7);g.fill()}
+  for(const h of S.hull||[]){if(h.hp>=60)continue;const[a,b]=P((h.x+.5)*T,(h.y+.5)*T),br=h.hp<=0;if(br&&!bl)continue;g.fillStyle=br?'#ff3030':'rgba(255,190,60,.8)';const z=Math.max(br?3:2,T*sc*(br?1:.6));g.fillRect(a-z/2,b-z/2,z,z)}}
  // орудия: где стоят и куда смотрят сейчас; занятое — ярче, стреляющее — вспыхивает
  for(const tu of S.turs||[]){const x=(tu.lx-SCX)*sc,y=(tu.ly-SCY)*sc,L=Math.max(10,R*.09),on=!!tu.man,fire=tu.trig&&tu.bcd>-.1;
   g.strokeStyle=fire?'#fff2b0':on?'#ffc65a':'rgba(255,198,90,.55)';g.lineWidth=on?2.5:1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(tu.a)*L,y+Math.sin(tu.a)*L);g.stroke();
@@ -417,9 +424,11 @@ $('hx').addEventListener('click',exitHelm);
 $('hauto').addEventListener('click',()=>{S.sub.auto=!S.sub.auto;if(S.sub.auto)S.sub.hold=false});
 $('hhold').addEventListener('click',()=>{S.sub.hold=!S.sub.hold;S.sub.holdY=S.sub.y;if(S.sub.hold)S.sub.auto=false});
 $('hping').addEventListener('click',()=>{if(ok(S.D.nav))doPing();else toast('Нет питания')});$('hzap').addEventListener('click',()=>{hullZap()});
+for(const[id,dz]of[['hzin',-1],['hzout',1]])$(id).addEventListener('click',()=>{S.sonZ=clamp((S.sonZ??2)+dz,0,SONZ.length-1)});
+const sonZTxt=()=>'×'+String(SONZ[S.sonZ??2]).replace('.',',');
 function helmHud(){const sub=S.sub;$('hinfo').innerHTML=`<span>Глубина ${Math.round(sub.depth)} м</span><span>Ход ${Math.round(sub.vx/16*3.6)}</span><span>Тяга ${Math.round(sub.thr*100)}%</span><span>Крен ${(sub.p*57.3).toFixed(0)}°</span><span>До станции ${Math.round(Math.max(0,S.L-sub.x-SCX)/16)} м</span>`;
  $('hwarn').textContent=sub.warn||'';$('hauto').classList.toggle('on',sub.auto);$('hhold').classList.toggle('on',!!sub.hold);
- drawSonar($('son2'))}
+ drawSonar($('son2'));$('hzv').textContent=sonZTxt()}
 function enterGun(){const d=S.con;if(!ok(d))toast('Пульт орудия не работает');closeAll();S.gi=d.ti;S.gun=true;$('gun').hidden=false;S.turs[S.gi].aim=null;document.body.classList.add('gm')}
 function exitGun(){if(S.gi>=0)S.turs[S.gi].trig=false;S.gun=false;$('gun').hidden=true;document.body.classList.remove('gm')}
 const fireB=$('fire');

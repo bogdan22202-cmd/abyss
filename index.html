@@ -435,6 +435,15 @@ body.nocrew #crew{display:none}
  #sheet.navw .row button{min-height:36px;padding:4px 6px;font-size:13px}
  #sheet.navw .gau{margin:2px 0;font-size:11px}
 }
+#hz{position:absolute;right:calc(166px + env(safe-area-inset-right));top:calc(max(6px,env(safe-area-inset-top)) + 70px);display:flex;flex-direction:column;align-items:center;gap:3px}
+#hz button{min-height:0;width:36px;height:36px;padding:0;border-radius:50%;font:700 18px Inter,sans-serif;background:rgba(2,28,20,.85);border:1.5px solid rgba(110,255,176,.5);color:#bfffdc}
+#hz b{font:600 10px Inter,sans-serif;color:#9fe8c0}
+@media(orientation:landscape) and (max-height:560px){#hz{right:calc(124px + env(safe-area-inset-right));top:calc(40px + env(safe-area-inset-top));gap:2px}#hz button{width:30px;height:30px;font-size:15px}}
+@media(orientation:portrait) and (max-width:420px){
+ #hot{left:calc(6px + env(safe-area-inset-left));transform:none;gap:3px}#hot .hs{gap:3px}
+ #hot .slot{width:40px;height:40px;border-radius:8px}#hot .slot.hd{width:36px}#hot .slot img{width:26px;height:26px}#hot .slot sup{font-size:7px}
+ #hot .hsep{margin:2px 3px}#bagb{width:40px;height:40px;font-size:8px}
+}
 </style>
 </head>
 <body>
@@ -449,7 +458,7 @@ body.nocrew #crew{display:none}
 <div id="sheet" hidden><div id="sh"></div></div>
 <div id="info" hidden></div>
 <img id="ghost" hidden alt="">
-<canvas id="hsn" width="260" height="260" hidden></canvas><div id="helm" hidden><div id="hinfo"></div><div id="hwarn"></div><canvas id="son2" width="300" height="300"></canvas><div class="hbtns"><button id="hauto">Автопилот</button><button id="hhold">Держать глубину</button><button id="hping">Пинг</button><button id="hzap">⚡ Разряд</button><button id="hx">← Отойти</button></div><div id="hhelp">Джойстик слева — штурвал: вправо/влево — тяга, вверх/вниз — глубина. Отпустишь — лодка держит ход.</div></div>
+<canvas id="hsn" width="260" height="260" hidden></canvas><div id="helm" hidden><div id="hinfo"></div><div id="hwarn"></div><canvas id="son2" width="300" height="300"></canvas><div id="hz"><button id="hzin" aria-label="Приблизить">＋</button><b id="hzv"></b><button id="hzout" aria-label="Отдалить">−</button></div><div class="hbtns"><button id="hauto">Автопилот</button><button id="hhold">Держать глубину</button><button id="hping">Пинг</button><button id="hzap">⚡ Разряд</button><button id="hx">← Отойти</button></div><div id="hhelp">Джойстик слева — штурвал: вправо/влево — тяга, вверх/вниз — глубина. Отпустишь — лодка держит ход.</div></div>
 <div id="gun" hidden><canvas id="gmap" width="360" height="220"></canvas><div id="ginfo"></div><div id="gstk"><i></i><b>ПРИЦЕЛ</b></div><div id="gsw"><button id="gprev">◀</button><button id="gnext">▶</button></div><div id="ghelp">Прицел — джойстиком справа (до упора — огонь) или пальцем по экрану. «Огонь» — слева.</div><button id="gx">← Отойти</button><button id="fire">ОГОНЬ</button></div>
 <div id="ord" hidden></div>
 <div id="radial" hidden></div>
