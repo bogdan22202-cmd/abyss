@@ -153,7 +153,7 @@ $('info').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 let conT=0;
 function openInv(){if(!S||state!=='play')return;TUTF.inv=1;closeAll();S.con=null;$('sheet').hidden=false;$('sh').innerHTML=`<div class="ch"><h2>Инвентарь</h2><button data-a="x" aria-label="Закрыть">✕</button></div><div id="invb"></div>`;renderInv()}
 function openCon(d){TUTF.con=1;closeAll();S.con=d;if(S.lid&&(S.lid!==d||!held(S.P)||held(S.P).k!=='screw'))S.lid=null;const sh=$('sh');$('sheet').hidden=false;
- const name=d.k==='box'?d.n:DN[d.k];let h=`<div class="ch"><h2>${esc(name)}</h2>${d.tool?'<span class="cst" title="Состояние"><s><i id="gc"></i></s><b id="gcv"></b></span>':''}<button data-a="x" aria-label="Закрыть">✕</button></div>`;
+ const name=d.k==='box'?d.n:DN[d.k];let h=`<div class="ch"><h2>${esc(name)}</h2>${d.tool?'<span class="cst" title="Состояние"><s><i id="gc"></i></s><b id="gcv"></b></span>':''}${d.k==='box'?'<button data-a="binfo" class="ib'+(BGI?' on':'')+'" aria-label="Как устроен щиток">i</button>':''}<button data-a="x" aria-label="Закрыть">✕</button></div>`;if(d.k==='box')h+=boxGuide();
  if(d.tool)h+=`<p class="note warn" id="rh" hidden></p>`;
  switch(d.k){
   case'nav':if(S.docked)h+=`<button class="big" data-a="undock">⚓ Отстыковаться и отплыть</button><p class="note">${RUN&&SAVE?'Курс: <b>'+esc(SAVE.map.nodes[RUN.dest].name)+'</b> · '+BIO[RUN.b[1]].n:'Курс не проложен — открой карту маршрутов: в диспетчерской или у шлюза станции.'}</p>`;h+=`<div class="cg"><div class="cgl"><div class="navp"><div class="lev" id="lthr" data-k="thr"><span>Тяга</span><div class="tr"><b class="kn"></b></div><em id="vthr"></em></div>
@@ -239,6 +239,7 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
  if(a==='main'){d.main=!d.main;d.offBot=null;sfx('switch');toast(d.n+': рубильник '+(d.main?'включён':'выключен'))}
  if(a==='rew'){if(d.cond<=0){toast('Сначала восстанови корпус щита');return}if(boxDist(S.P,d.px,d.py)>40){toast('Подойди к щиту');return}rewire(S.P,d,+b.dataset.w);invDirty=1}
  if(a==='lid'){boxLidTap(d);return}
+ if(a==='binfo'){BGI=!BGI;$('bguide').hidden=!BGI;const ib=document.querySelector('#sh .ib');if(ib)ib.classList.toggle('on',BGI);return}
  if(a==='drain')d.drain=!d.drain;
  if(a==='outer'){if(!ok(d)){toast('Пульт без питания');return}const o=S.doors[0];if(!o.open&&S.doors[1].open){toast('Сначала закрой внутреннюю дверь!');return}if(!setDoor(o,!o.open))toast('Проход занят')}
  if(a==='inner'){const o=S.doors[1];if(!o.open&&S.doors[0].open){toast('Сначала закрой наружную дверь!');return}if(!setDoor(o,!o.open))toast('Проход занят')}
