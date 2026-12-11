@@ -70,6 +70,7 @@ function claimed(id,me){let n=0;for(const c of S.crew)if(c!==me&&!c.dead&&c.task
 function personal(b){
  const r=b.room,R=ROOMS[r];
  if(b.out)return null;
+ if(b.openReq){const q=b.openReq,d=q.d;if(d.open||S.t-q.t>45||d.broken)b.openReq=null;else if(!b.uncon){const dx=(d.x+.5)*T,x=d.v?dx+(ROOMS[q.r].cx>dx?22:-22):dx;return{t:'opendoor',id:'od'+b.id,r:q.r,x,d,txt:'Открываю дверь по просьбе'}}}
  const deep=lvlT(r)/R.ht>.45||S.rs[r].smoke>.55&&!hasMask(b)||S.rs[r].o2<22||S.rs[r].fire>.35&&!hasUsable(b,'ext');
  if(!armed(b)&&b.order!=='fight'&&b.order!=='hold'&&(pryRoom(r)||S.inside.some(m=>m.kind==='claw'&&m.room===r&&m.hp>0))){const s=nearestRoom(r,i=>i!==r&&safeRoom(i)&&!pryRoom(i)&&!monRoom(i));if(s>=0){if(pryRoom(r))radio(b,'Взломщик лезет в окно «'+ROOMS[r].n+'»! Кто без оружия — уходите оттуда, охрана — сюда!','pryfl'+r,30);else radio(b,'Клешня шарит в «'+ROOMS[r].n+'»! Нужна охрана!','clawr'+r,25)}if(s>=0)return{t:'flee',id:'flee'+b.id,r:s,x:ROOMS[s].cx+rnd(-20,20),txt:'Отхожу от окна!',say:pick(['Он лезет в окно! Отхожу!','Клешня! Назад!','Без оружия тут делать нечего — ухожу'])}}
  if(deep&&!b.suit){const s=nearestRoom(r,safeRoom);if(s>=0&&s!==r)return{t:'flee',id:'flee'+b.id,r:s,x:ROOMS[s].cx+rnd(-20,20),txt:'Ухожу отсюда!',say:'Тону! Ухожу!'}}
@@ -234,6 +235,7 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
   case'craft':if(!t.d.job){const r=REC.find(q=>q[0]===t.k);if(!matTake(b,t.d,r[3])){b.think=0;break}t.d.job={k:r[0],n:r[1],t:0,T:r[2]};say(b,'Запускаю фабрикатор')}b.think=0;break;
   case'ammo':{const C=t.d.cont.items;while(C.length<t.d.cont.n){const a=takeOne(b,'ammo');if(!a)break;C.push(a)}b.think=0;break}
   case'nav':if(ok(t.d)&&!S.capOff)S.sub.auto=true;if(S.t-S.sub.ping>8&&ok(t.d))doPing();if(ok(t.d)&&zapNeed()&&S.t>(S.sub.zapT||0)&&S.D.bat.charge>=20){if(hullZap()!==false){say(b,'Разряд по корпусу!');radio(b,zapWhy()+' Даю разряд по корпусу — держитесь!','zapr',15)}}break;
+  case'opendoor':{const d=t.d;b.face=Math.sign((d.x+.5)*T-b.x)||b.face;if(!d.open&&setDoor(d,true)){say(b,'Открыл!');sfx('door')}b.openReq=null;b.think=0;break}
   case'zap':b.face=Math.sign(t.d.px-b.x)||b.face;if(ok(t.d)&&zapNeed()&&S.t>(S.sub.zapT||0)){if(hullZap()!==false){say(b,'Разряд по корпусу!');radio(b,zapWhy()+' Даю разряд по корпусу — держитесь!','zapr',15)}}b.think=0;break;
   case'junk':{const i=S.items.indexOf(t.fl);if(i>=0&&give(b,t.fl.it)){S.items.splice(i,1);sfx('pick')}b.think=0;break}
   case'trashput':{if(t.who!==b){b.think=0;break}const C=t.d.cont;b.face=Math.sign(t.d.px-b.x)||b.face;for(const a of[b.belt,b.bag])for(let i=0;i<a.length;i++){const q=a[i];if(q&&TRASH_K.includes(q.k)&&C.items.length<C.n){C.items.push(q);a[i]=null}}sfx('click');b.think=0;break}

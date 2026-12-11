@@ -154,7 +154,17 @@ function doorFree(d){const x0=d.x*T,x1=x0+T,y0=d.y0*T,y1=(d.y1+1)*T;
  for(const c of S.crew)if(!c.dead&&!c.out&&c.x+7>x0&&c.x-7<x1&&c.y>y0&&c.y-38<y1)return false;
  for(const m of S.inside)if(m.x+8>x0&&m.x-8<x1&&m.y>y0&&m.y-14<y1)return false;return true}
 function setDoor(d,open){if(d.open===open)return true;if(!open&&d.broken){if(!d.bt||S.t-d.bt>3){d.bt=S.t;toast('Дверь выломана — сначала завари её')}return false}if(!open&&!doorFree(d))return false;d.open=open;if(S.P&&!S.P.out&&(S.P.room===d.a||S.P.room===d.b))sfx(open?'door':'doorc');return true}
-function canOpen(c,d){if(c&&c.bot&&!c.pris&&!d.open&&d===S.doors[1]&&c.room!==0&&(S.doors[0].open||S.rs[0].w>ROOMS[0].vol*.3))return false;return!c||!d.lock||d.open||d.broken||c.escort||(!c.pris&&((S.rs[d.a]&&S.rs[d.a].w>2)||(S.rs[d.b]&&S.rs[d.b].w>2)))||allInv(c).some(t=>t&&LOCKS[d.lock].includes(t.k))}
+function canOpen(c,d){if(c&&c.bot&&!c.pris&&!d.open&&d===S.doors[1]&&c.room!==0&&(S.doors[0].open||S.rs[0].w>ROOMS[0].vol*.3))return false;return!c||!d.lock||d.open||d.broken||c.escort||(!c.pris&&(doorEmerg(d.a)||doorEmerg(d.b)))||hasKey(c,d)}
+// аварийная разблокировка: вода, пожар или тварь в одной из комнат у двери — запертая дверь открывается всем, кроме заключённых
+function doorEmerg(i){const r=S.rs[i];return!!r&&(r.w>2||r.fire>.15||S.inside.some(m=>m.room===i&&m.hp>0&&!m.rm))}
+const hasKey=(c,d)=>!d.lock||allInv(c).some(t=>t&&LOCKS[d.lock].includes(t.k));
+// «Попросить открыть»: ближайший член экипажа с нужной ключ-картой идёт к двери и открывает
+function askOpen(d){const P=S.P;if(S.reqOpen&&S.reqOpen.d===d&&S.t-S.reqOpen.t<25&&S.reqOpen.b&&!S.reqOpen.b.dead){toast('Уже попросил — '+S.reqOpen.b.name+' идёт открывать','ask');return}
+ const L=S.crew.filter(c=>c.bot&&!c.dead&&!c.uncon&&!c.pris&&!c.out&&c.order!=='fight'&&hasKey(c,d));
+ if(!L.length){toast('Ни у кого на борту нет ключ-карты '+LOCKN[d.lock],'askn');sfx('deny');d.deny=1.2;return}
+ const dx=(d.x+.5)*T,b=L.sort((a,q)=>Math.abs(a.x-dx)+(a.room===P.room?0:200)-Math.abs(q.x-dx)-(q.room===P.room?0:200))[0];
+ const R=d.a===P.room||d.b===P.room?P.room:d.a;b.openReq={d,t:S.t,r:R};S.reqOpen={d,t:S.t,b};
+ radio(P,b.name+', открой '+(d.v?'дверь':'люк')+' в «'+ROOMS[d.a===R?d.b:d.a].n+'»');radio(b,'Понял, иду открывать.');sfx('click')}
 function bfs(a,b,c){if(a===b)return[];const prev=new Array(ROOMS.length).fill(null),q=[a],vis={[a]:1};
  while(q.length){const r=q.shift();if(r===b)break;for(const e of S.adj[r])if(!vis[e.to]&&canOpen(c,e.d)){vis[e.to]=1;prev[e.to]={from:r,e};q.push(e.to)}}
  if(!prev[b])return null;const p=[];let r=b;while(r!==a){p.unshift(prev[r].e);r=prev[r].from}return p}

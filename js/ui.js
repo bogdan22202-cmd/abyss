@@ -57,7 +57,7 @@ function targets(){const p=S.P,L=[];if(p.dead||p.uncon)return L;
  for(const d of S.doors){let q=1e9;
   if(d.v){const dx=Math.abs(p.x-(d.x+.5)*T);if(p.y>d.y0*T&&p.y-38<(d.y1+1)*T)q=dx-6}
   else{const dx=Math.abs(p.x-(d.x+.5)*T),top=d.y0*T,bot=(d.y0+1)*T;if(dx<24){if(Math.abs(p.y-top)<8)q=dx+4;else if(p.y-38<bot+12&&p.y-38>bot-8)q=dx+4;else if(p.climb&&Math.abs(p.y-38-bot)<30)q=dx+6}}
-  if(q<46)L.push({d:q-8,lab:(!d.open&&!canOpen(p,d)?'🔒 ':'')+(d.open?'Закрыть ':'Открыть ')+(d.v?(d.outer?'шлюз':'дверь'):'люк'),f:()=>{if(!d.open&&!canOpen(p,d)){toast('Доступ запрещён: нужна ключ-карта '+LOCKN[d.lock]);sfx('deny');d.deny=1.2;return}if(!setDoor(d,!d.open))toast('Проход занят — закрыть нельзя')}})}
+  if(q<46){const lk=!d.open&&!canOpen(p,d),em=!d.open&&d.lock&&!d.broken&&!hasKey(p,d)&&!lk;L.push({d:q-8,lab:lk?'🔒 Попросить открыть':(em?'⚠ Аварийно открыть ':d.open?'Закрыть ':'Открыть ')+(d.v?(d.outer?'шлюз':'дверь'):'люк'),f:()=>{if(!d.open&&!canOpen(p,d)){askOpen(d);return}if(em)toast('Аварийная разблокировка','emu');if(!setDoor(d,!d.open))toast('Проход занят — закрыть нельзя')}})}}
  for(const d of S.dev){const q=boxDist(p,d.px,d.py-24);if(q<26&&d.r===p.room)L.push({d:q+2,lab:DN[d.k],f:()=>openCon(d)})}
  for(const b of S.boxes){const q=boxDist(p,b.px,b.py);if(q<26&&b.r===p.room)L.push({d:q+1,lab:b.n,f:()=>openCon(b)})}
  for(const it of S.items){const q=hyp(it.x-p.x,it.y-p.y);if(q<34)L.push({d:q-6,lab:'Взять: '+IT[it.it.k].s,f:()=>{if(give(p,it.it)){S.items.splice(S.items.indexOf(it),1);invDirty=1;sfx('pick')}else toast('Инвентарь полон')}})}
@@ -422,7 +422,7 @@ function worldTap(lx,ly){const p=S.P;if(p.dead||p.uncon)return;const far=()=>toa
  const reach=(x,y)=>p.out?hyp(L2W(p.x,p.y-20)[0]-L2W(x,y)[0],L2W(p.x,p.y-20)[1]-L2W(x,y)[1])<110:boxDist(p,x,y)<70;
  for(const d of S.doors){const x0=d.x*T-(d.v?10:4),x1=(d.x+1)*T+(d.v?10:4),y0=d.y0*T-(d.v?4:12),y1=(d.y1+1)*T+(d.v?4:12);
   if(lx>x0&&lx<x1&&ly>y0&&ly<y1){if(p.out&&!d.outer)return;if(!p.out&&d.outer&&p.room!==0)return far();if(!reach((d.x+.5)*T,(d.y0+d.y1+1)/2*T))return far();
-   if(!d.open&&!canOpen(p,d)){toast('Доступ запрещён: нужна ключ-карта '+LOCKN[d.lock]);sfx('deny');d.deny=1.2;return}if(!setDoor(d,!d.open))toast('Проход занят — закрыть нельзя');return}}
+   if(!d.open&&!canOpen(p,d)){askOpen(d);return}if(!setDoor(d,!d.open))toast('Проход занят — закрыть нельзя');return}}
  if(p.out)return;
  for(let i=0;i<ROOMS.length;i++){const r=ROOMS[i];if(r.bal)continue;if(Math.abs(lx-(r.R-14))<14&&Math.abs(ly-(r.floor-6))<14){if(p.room!==i||!reach(r.R-14,r.floor-6))return far();S.bilge.val[i]=!S.bilge.val[i];sfx('click');toast('Сливной клапан: '+(S.bilge.val[i]?'открыт':'закрыт'));return}}
  for(const d of S.dev)if(Math.abs(lx-d.px)<22&&ly<d.py+4&&ly>d.py-64){if(d.r!==p.room||!reach(d.px,d.py-24))return far();return openCon(d)}
