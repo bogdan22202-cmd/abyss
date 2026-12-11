@@ -28,6 +28,9 @@ function blankDevs(dv){return[dv('airlock',0,6,{px:ROOMS[0].R-17,box:ROOMS[0].bo
 const BXN='АБВГДЕЖЗИКЛМНОПРСТУФ';
 function shipBoxes(boxes){const D=shipD();if(!D)return;if(D.blank)boxes.length=0;(D.bx||[]).forEach(q=>{const r=ROOMS[q[0]];if(!r||r.bal)return;const i=boxes.length;
  boxes.push({k:'box',i,n:'Щит '+(BXN[i]||i+1),r:q[0],x:Math.floor(q[1]/T),px:clamp(q[1],r.L+14,r.R-14),py:r.top+30,cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[],user:1})})}
+// цепь питания: D.bf {щит: откуда питается} — -1 реактор, иначе другой щит. Без записи — от реактора
+function feedOk(bf,n){const f=i=>{const v=bf&&bf[i];return v>=0&&v<n&&v!=i?+v:-1};for(let i=0;i<n;i++){let j=i,k=0;while(j>=0&&k<=n){j=f(j);k++}if(k>n)return false}return true}
+function shipFeeds(boxes){const D=shipD(),bf=D&&D.bf,ok=feedOk(bf,boxes.length);boxes.forEach((b,i)=>{const v=ok&&bf?bf[i]:undefined;b.feed=v>=0&&v<boxes.length&&v!=i?+v:-1})}
 // роли отсеков пустой лодки: по поставленным приборам
 function shipRI(dev,doors){const D=shipD();if(!D||!D.blank){RI={bal:[10,12],cargo:11,cell:22,bridge:4,sec:18,med:9,air:1,dockT:2,dockB:11};return}
  const ent=doors[1]&&doors[1].b>0?doors[1].b:0,rm=(...ks)=>{for(const k of ks){const d=dev.find(q=>q.k===k);if(d)return d.r}return ent};
@@ -111,13 +114,13 @@ const TOOLS=[['wall','👆','Выбрать','Нажми отсек — появ
  ['gun','✋','Двигать','Нажми пушку, потом наружный корпус — пушка переедет туда (верх, низ, нос или корма). Пушки не ставятся вплотную друг к другу и на шлюз.'],
  ['gadd','＋','Добавить','Нажми на наружный корпус (светящиеся точки) — там встанет новая пушка. Ей нужен свой пульт: Оборудование → Приборы и пульты → Пульт орудия.'],
  ['gdel','✖','Убрать','Нажми пушку — уберёшь. Её купленный пульт тоже уберётся, заводской пульт перейдёт на другую пушку.'],
- ['wire','⚡','Питание','Зажми кружок на приборе и тяни провод на щиток — отпусти, и прибор питается от него. Можно и по нажатию: прибор, потом щиток. Галочки ниже прячут линии щитков.'],
+ ['wire','⚡','Питание','Зажми кружок на приборе и тяни провод на щиток — отпусти, и прибор питается от него. Можно и по нажатию: прибор, потом щиток. Щиток тяни на другой щиток или на реактор (жёлтый ⚡) — так строится цепь питания. Галочки ниже прячут линии щитков.'],
  ['bx','🔲','Щиток','Нажми на стену в отсеке — встанет щиток. Нажми свой щиток — уберёшь. Приборы без своего провода питаются от ближайшего щитка.'],
  ['ctl','🎛','Управление','Зажми кружок на пульте орудия и тяни на пушку — пульт будет управлять ею. Можно и по нажатию: пульт, потом пушка.'],
  ['del','✖','Убрать','Нажми свой отсек, дверь, люк, лестницу или поставленную мебель — уберёшь. Заводские отсеки не сносятся, у них двигаются переборки.']];
 const GROUPS=[['rooms','🧱','Отсеки',['wall','room','del']],['furn','🗄','Оборудование',['dev','buym','buy','buyc','del']],['pass','🚪','Проходы',['door','lad','del']],['hull','🛡','Корпус',['arm']],['guns','🎯','Пушки',['gun','gadd','gdel']],['wires','⚡','Проводка',['wire','bx','ctl']]];
 const HB_MAT=[['n','▫','Обычный'],['h','▣','Усиленный'],['w','◉','Иллюминатор'],['q','▢','Панель']];
-function cloneD(D){D=D||{};const c=v=>JSON.parse(JSON.stringify(v));return{rm:c(D.rm||{}),add:c(D.add||[]),dr:c(D.dr||[]),lad:c(D.lad||[]),sd:c(D.sd||{}),hb:c(D.hb||{}),ex:c(D.ex||[]),len:D.len||0,nm:c(D.nm||{}),tp:c(D.tp||{}),wr:c(D.wr||{}),tl:c(D.tl||{}),xd:c(D.xd||[]),tg:c(D.tg||[]),tx:c(D.tx||[]),bx:c(D.bx||[]),blank:D.blank?1:0}}
+function cloneD(D){D=D||{};const c=v=>JSON.parse(JSON.stringify(v));return{rm:c(D.rm||{}),add:c(D.add||[]),dr:c(D.dr||[]),lad:c(D.lad||[]),sd:c(D.sd||{}),hb:c(D.hb||{}),ex:c(D.ex||[]),len:D.len||0,nm:c(D.nm||{}),tp:c(D.tp||{}),wr:c(D.wr||{}),tl:c(D.tl||{}),xd:c(D.xd||[]),tg:c(D.tg||[]),tx:c(D.tx||[]),bx:c(D.bx||[]),bf:c(D.bf||{}),blank:D.blank?1:0}}
 function stockAB(D,i){const d=DOORS0[i];return(D.sd&&D.sd[i])||[d.a,d.b]}
 // заводскую дверь можно убрать, кроме шлюза, цистерн, тюремного люка и люков в шахтах
 function doorFixed(i){const d=DOORS0[i];return i<2||d.outer||d.tank||(!d.v&&(d.x===19||d.x===55))}
@@ -266,7 +269,7 @@ function planDown(e){if(!PE)return;const c=$('planc');try{c.setPointerCapture(e.
  if(PE.ptr.size>2)return;PE.down={sx,sy,x,y,moved:false};const tool=PE.tool;
  if(e.button===1||e.button===2){PE.down.rb=1;PE.drag={t:'pan',cx:PE.vw.cx,cy:PE.vw.cy};return}
  if(tool==='arm'){PE.drag={t:'paint',last:'',n:0};pePaint(x,y);return}
- if(tool==='wire'||tool==='ctl'){const i=peSockAt(x,y,peWMode());if(i>=0){PE.wsel=i;PE.drag={t:'wire',i,x,y};return}}
+ if(tool==='wire'||tool==='ctl'){if(peWMode()==='pow'){const bi=peBoxAt(x,y);if(bi>=0){PE.drag={t:'feed',b:bi,x,y};return}}const i=peSockAt(x,y,peWMode());if(i>=0){PE.wsel=i;PE.drag={t:'wire',i,x,y};return}}
  if(tool==='wall'&&PE.sel!=null){const rr=12*PE.k/PE.vw.z+4;for(const h of peHandles(PE.sel))if(hyp(h.x-x,h.y-y)<Math.max(12,rr)){PE.drag={t:'wall',h:h.s,x0:x,y0:y,D0:JSON.stringify(PE.D),last:0};return}}
  if(tool==='room'){const[tx,ty]=peTile(x,y),A=roomAt(x,y);if(A<0){PE.drag={t:'new',a:[tx,ty],q:{x0:tx,x1:tx,y0:ty,y1:ty},ok:false};return}
   if(!PE.rooms[A].bal&&!rfix(A)){PE.drag={t:'split',A,ca:tx,q:null,ok:false,c:null};return}}
@@ -283,7 +286,7 @@ function planMove(e){if(!PE||!PE.ptr.has(e.pointerId))return;const[x,y,sx,sy]=pl
   PE.vw.cx-=(mx-P.mx)/PE.vw.z;PE.vw.cy-=(my-P.my)/PE.vw.z;if(P.d>10)peZoom(d/P.d,mx,my);P.d=d;P.mx=mx;P.my=my}return}
  const D=PE.drag;if(!D)return;if(PE.down&&hyp(sx-PE.down.sx,sy-PE.down.sy)>8*PE.k)PE.down.moved=true;
  if(D.t==='paint'){pePaint(x,y);return}
- if(D.t==='wire'){D.x=x;D.y=y;if(PE.down.moved)D.mv=1;return}
+ if(D.t==='wire'||D.t==='feed'){D.x=x;D.y=y;if(PE.down.moved)D.mv=1;return}
  if(D.t==='pan'){if(PE.down.moved||PE.down.rb){PE.vw.cx=D.cx-(sx-PE.down.sx)/PE.vw.z;PE.vw.cy=D.cy-(sy-PE.down.sy)/PE.vw.z}return}
  if(D.t==='new'){const[tx,ty]=peTile(x,y);peNewQ(tx,ty);return}
  if(D.t==='split'){if(!PE.down.moved)return;const c=peSplitCand(D.A,D.ca,Math.floor(x/T));D.c=c;D.q=c.q;D.ok=!c.why;peMsg(c.why||'Отделить '+(c.q.x1-c.q.x0+1)+'×'+(c.q.y1-c.q.y0+1)+' от «'+PE.rooms[D.A].n+'» — отпусти',!!c.why);return}
@@ -302,6 +305,7 @@ function planUp(e){if(!PE)return;PE.ptr.delete(e.pointerId);if(PE.pinch){if(!PE.
  if(D.t==='split'){if(D.ok){const c=D.c;PE.D=c.D;PE.pos=c.pos;peBuild();peTool('wall');PE.sel=c.N;peMsg('Отделён «'+PE.rooms[c.N].n+'». Двери на этой стороне теперь ведут в него; поставь дверь (🚪) в новую переборку')}else if(!dn.moved)peTap(dn.x,dn.y);return}
  if(D.t==='dev'){const p=PE.pos[D.i];if(peHit(D.i,p.r,p.px)){p.r=D.from.r;p.px=D.from.px;peMsg('Там уже стоит другой прибор — вернул на место',1)}else peMsg((DN[PE.devs[D.i].k]||PE.devs[D.i].k)+' → '+PE.rooms[p.r].n);return}
  if(D.t==='wall')return;
+ if(D.t==='feed'){if(!D.mv){peWireTap(dn.x,dn.y);return}PE.wsel=null;const tg=peBoxAt(D.x,D.y),R=peReac();if(tg>=0&&tg!==D.b)peSetFeed(D.b,tg);else if(R&&hyp(R[0]-D.x,R[1]-D.y)<40||peDevAt(D.x,D.y)>=0&&PE.devs[peDevAt(D.x,D.y)].k==='reactor')peSetFeed(D.b,-1);else peMsg('Отпусти кабель на другом щитке или на реакторе',1);return}
  if(D.t==='wire'){if(D.mv){const tg=peWMode()==='pow'?peBoxAt(D.x,D.y):peGunAt(D.x,D.y);if(tg>=0)peLink(D.i,tg);else peMsg(peWMode()==='pow'?'Отпусти провод на щитке':'Отпусти на пушке',1)}else peWireTap(dn.x,dn.y);return}
  if(D.t==='pan'&&!dn.moved&&!dn.rb&&!D.nt)peTap(dn.x,dn.y)}
 // короткое нажатие
@@ -502,9 +506,16 @@ function applyWires(dev,nb){dev.forEach(d=>{d.box0=d.box;d.ti0=d.ti});const D=sh
 // щитки в редакторе: заводские (кроме пустой лодки) + поставленные игроком PE.D.bx
 function peBoxes(){const st=PE.D.blank?[]:S.boxes.filter(b=>!b.user),n=st.length;return st.concat(PE.D.bx.map((q,j)=>({i:n+j,n:'Щит '+(BXN[n+j]||n+j+1),r:q[0],px:q[1],user:1})))}
 function peBxTap(x,y){const L=peBoxes(),bi=peBoxAt(x,y);if(bi>=0){const b=L[bi];if(!b.user){peMsg('Заводской щиток не убирается',1);return}const j=bi-(L.length-PE.D.bx.length);
-  PE.D.bx.splice(j,1);peBuild();PE.devs.forEach(d=>{const c=peBox(d);if(c===undefined||c<0)return;if(c===bi)PE.wb.set(d,d.ex?(PE.rooms[PE.pos[PE.devs.indexOf(d)].r]||{}).box:d.box0);else if(c>bi)PE.wb.set(d,c-1)});peBuild();peWires();peMsg(b.n+' убран — его приборы перешли на ближайший щиток');return}
+  PE.D.bx.splice(j,1);{const nb={};for(const k in PE.D.bf){const a=+k,v=+PE.D.bf[k];if(a===bi)continue;const v2=v===bi?-1:v>bi?v-1:v;if(v2>=0)nb[a>bi?a-1:a]=v2}PE.D.bf=nb}peBuild();PE.devs.forEach(d=>{const c=peBox(d);if(c===undefined||c<0)return;if(c===bi)PE.wb.set(d,d.ex?(PE.rooms[PE.pos[PE.devs.indexOf(d)].r]||{}).box:d.box0);else if(c>bi)PE.wb.set(d,c-1)});peBuild();peWires();peMsg(b.n+' убран — его приборы перешли на ближайший щиток');return}
  const r=roomAt(x,y);if(r<0){peMsg('Щиток ставится на стену внутри отсека',1);return}const R=PE.rooms[r];if(R.bal){peMsg('В цистерну щиток не поставить',1);return}
  const px=clamp(Math.round(x/12)*12,R.L+14,R.R-14);if(L.some(b=>b.r===r&&Math.abs(b.px-px)<30)){peMsg('Здесь уже есть щиток',1);return}PE.D.bx.push([r,px]);peBuild();peWires();peMsg('Щиток поставлен в «'+R.n+'». Приборы этого и ближних отсеков без своего провода питаются от ближайшего щитка')}
+function peFeed(i){const v=PE.D.bf[i];return v>=0?+v:-1}
+function peReac(){const i=PE.devs.findIndex(d=>d.k==='reactor');return i<0?null:peSock(i)}
+function peFeedXY(i){const f=peFeed(i);if(f>=0){const q=peBoxXY(peBoxes()[f]||{});return q}return peReac()}
+// щит i питать от f (-1 — реактор). Кольцо не даём
+function peSetFeed(i,f){const L=peBoxes();if(f===i){peMsg('Щиток не может питать сам себя',1);return}const bf=Object.assign({},PE.D.bf);if(f<0)delete bf[i];else bf[i]=f;
+ if(!feedOk(bf,L.length)){peMsg('Так получится кольцо: щитки будут питать друг друга без реактора',1);return}PE.D.bf=bf;peCostUI();
+ peMsg('«'+L[i].n+'» питается '+(f<0?'прямо от реактора':'от «'+L[f].n+'». Выключишь или зальёшь «'+L[f].n+'» — погаснет и этот'))}
 function peBox(d){return PE.wb.has(d)?PE.wb.get(d):d.box}
 function peTi(d){return PE.wt.has(d)?PE.wt.get(d):d.ti}
 function peWires(){const K=wireKeys(PE.devs),wr={},tl={};PE.devs.forEach((d,i)=>{const b=peBox(d),q=peTi(d);if(b!==undefined&&b>=0&&(d.ex?b!==(PE.rooms[PE.pos[i].r]||{}).box:b!==d.box0))wr[K[i]]=b;if(d.k==='turret'&&q!==d.ti0)tl[K[i]]=q});PE.D.wr=wr;PE.D.tl=tl;peCostUI()}
@@ -528,6 +539,12 @@ function peWireDraw(g,t){const BC=PEBC(),mode=peWMode(),hid=PE.wf||new Set();
   else{if(d.k!=='turret')return;if(!(D&&D.i===i)){const[tx,ty]=peTurXY(peTurAt(peTi(d)));g.strokeStyle='#ffd36b';g.lineWidth=1.6;g.setLineDash([5,4]);g.lineDashOffset=-t*20;g.beginPath();g.moveTo(s[0],s[1]);g.lineTo(tx,ty);g.stroke();g.setLineDash([])}}
   const sel=PE.wsel===i;g.fillStyle=sel?'#6effb0':mode==='ctl'?'#ffd36b':b>=0?BC[b%BC.length]:'#8a9aa0';g.strokeStyle='#0a1418';g.lineWidth=1.5;g.beginPath();g.arc(s[0],s[1],sel?6.5:5,0,7);g.fill();g.stroke();
   if(mode==='ctl'){g.fillStyle='#ffd36b';g.font='800 9px Inter, sans-serif';g.textAlign='center';g.fillText('→'+(peTi(d)+1),s[0],s[1]-9);g.textAlign='start'}});
+ if(mode==='pow'){const R=peReac(),FD=PE.drag&&PE.drag.t==='feed'?PE.drag:null;peBoxes().forEach((b,i)=>{const q=bxy[i];if(!q||FD&&FD.b===i&&FD.mv)return;const s=peFeedXY(i);if(!s)return;
+  g.strokeStyle='#1a1d1f';g.lineWidth=5;g.beginPath();g.moveTo(s[0],s[1]);const ly=Math.min(s[1],q[1])-18-i*3;g.lineTo(s[0],ly);g.lineTo(q[0],ly);g.lineTo(q[0],q[1]-12);g.stroke();
+  g.strokeStyle=peFeed(i)<0?'#e8c060':BC[peFeed(i)%BC.length];g.lineWidth=2.6;g.setLineDash([7,4]);g.lineDashOffset=-t*14;g.stroke();g.setLineDash([])});
+  if(R){g.fillStyle='#e8c060';g.strokeStyle='#0a1418';g.lineWidth=2;g.beginPath();g.arc(R[0],R[1],8,0,7);g.fill();g.stroke();g.fillStyle='#0a1418';g.font='900 10px Inter, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('⚡',R[0],R[1]+.5);g.textAlign='start';g.textBaseline='alphabetic'}
+  if(FD&&FD.mv){const q=bxy[FD.b];if(q){const tg=peBoxAt(FD.x,FD.y),onR=R&&hyp(R[0]-FD.x,R[1]-FD.y)<40,e=tg>=0&&tg!==FD.b?bxy[tg]:onR?R:null,ex=e?e[0]:FD.x,ey=e?e[1]:FD.y;
+   g.strokeStyle=e?'#6effb0':'#e8c060';g.lineWidth=3;g.beginPath();g.moveTo(q[0],q[1]-12);g.lineTo(q[0],Math.min(ey,q[1])-26);g.lineTo(ex,Math.min(ey,q[1])-26);g.lineTo(ex,ey);g.stroke();if(e){g.lineWidth=2;g.beginPath();g.arc(e[0],e[1],15,0,7);g.stroke()}}}}
  if(mode==='pow')peBoxes().forEach((b,i)=>{const q=bxy[i];if(!q)return;const[x,y]=q,dim=hid.has(i);g.globalAlpha=dim?.3:1;g.fillStyle='#2a343a';g.strokeStyle=BC[i%BC.length];g.lineWidth=2;g.fillRect(x-9,y-12,18,24);g.strokeRect(x-9,y-12,18,24);
   g.fillStyle=BC[i%BC.length];g.font='800 10px Inter, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('⚡',x,y-3);g.font='700 8px Inter, sans-serif';g.fillText(b.n.replace('Щит ',''),x,y+7);g.textAlign='start';g.textBaseline='alphabetic';g.globalAlpha=1});
  // провод тянется за курсором; цель под курсором подсвечена
@@ -535,7 +552,7 @@ function peWireDraw(g,t){const BC=PEBC(),mode=peWMode(),hid=PE.wf||new Set();
   g.strokeStyle=q?'#6effb0':mode==='pow'?'#e8f0f2':'#ffd36b';g.lineWidth=2.2;if(mode==='ctl')g.setLineDash([5,4]);g.beginPath();g.moveTo(s[0],s[1]);if(mode==='pow')g.bezierCurveTo(s[0],s[1]-30,ex,ey-30,ex,ey);else g.lineTo(ex,ey);g.stroke();g.setLineDash([]);
   if(q){g.strokeStyle='#6effb0';g.lineWidth=2;g.beginPath();g.arc(q[0],q[1],15,0,7);g.stroke()}}}}
 function peWireTap(x,y){const mode=peWMode(),sel=PE.wsel!=null?PE.devs[PE.wsel]:null;
- if(mode==='pow'){const bi=peBoxAt(x,y);if(bi>=0){if(sel){peLink(PE.wsel,bi);return}const n=PE.devs.filter(d=>peBox(d)===bi).length;peMsg('«'+peBoxes()[bi].n+'»: '+n+' приборов. Тяни провод от кружка прибора на щиток');return}}
+ if(mode==='pow'){const bi=peBoxAt(x,y);if(bi>=0){if(sel){peLink(PE.wsel,bi);return}const n=PE.devs.filter(d=>peBox(d)===bi).length,f=peFeed(bi);peMsg('«'+peBoxes()[bi].n+'»: '+n+' приборов, питание '+(f<0?'от реактора':'от «'+peBoxes()[f].n+'»')+'. Тяни от щитка на другой щиток или реактор — сменишь ввод');return}}
  else{const gi=peGunAt(x,y);if(gi>=0){if(sel){peLink(PE.wsel,gi);return}const o=PE.devs.find(d=>d.k==='turret'&&peTi(d)===gi);peMsg('Пушка '+(gi+1)+(o?' — пульт в «'+PE.rooms[PE.pos[PE.devs.indexOf(o)].r].n+'»':'')+'. Тяни от кружка пульта на пушку');return}}
  const best=peSockAt(x,y,mode);if(best<0){PE.wsel=null;peMsg(TOOLS.find(q=>q[0]===PE.tool)[3]);return}
  const d=PE.devs[best],b=peBox(d);PE.wsel=best;peMsg(mode==='ctl'?'Пульт → пушка '+(peTi(d)+1)+'. Тяни на другую пушку или нажми её':(DN[d.k]||d.k)+(b>=0?' ← «'+peBoxes()[b].n+'». Тяни на другой щиток или нажми его':' — питание прямо от реактора'))}
