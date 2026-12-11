@@ -327,10 +327,11 @@ function update(dt){
  {let w='';const dir=sub.vx>=0?1:-1;for(const la of[150,350,650]){const x=cx+dir*(HB.hx+la)*.9;const top=cy-HB.hy-34-tAt(S.ter.C,x),bot=tAt(S.ter.F,x)-(cy+HB.hy);if(top<50&&!w)w='⚠ СКАЛА СВЕРХУ ВПЕРЕДИ — опустись';if(bot<50&&!w)w='⚠ СКАЛА СНИЗУ ВПЕРЕДИ — поднимись'}sub.warn=Math.abs(sub.vx)>8?w:''}
  const E=D.engine,ef=eff(E)*(.35+.65*E.cond/100);
  if(ok(E))E.cond=Math.max(0,E.cond-Math.abs(sub.thr)*.04*dt);
- const ax=sub.thr*55*ef*(1+.15*UP('eng'))*(.7+.3*extParts().prop.hp/100);sub.vx+=ax*dt;sub.vx-=sub.vx*.7*dt;
+ const CT=S.ctl||(S.ctl=typeof shipCtl==='function'?shipCtl():{engine:true,balA:true,balB:true});
+ const ax=(CT.engine?sub.thr:0)*55*ef*(1+.15*UP('eng'))*(.7+.3*extParts().prop.hp/100);sub.vx+=ax*dt;sub.vx-=sub.vx*.7*dt;
  const ff=floodFrac(),dvp=sub.dvy*40,bt=clamp(.5+(dvp-sub.vy)*.025+dvp*.004-ff*1.6,0,1),trim=clamp(sub.p*2.5+trimFF()+(sub.trimSet||0)*.3,-.5,.5);
  for(const[k,ri,sg]of[['balA',RI.bal[0],1],['balB',RI.bal[1],-1]]){const d=D[k],r=ROOMS[ri],rs=S.rs[ri];d.mv=0;const e=eff(d);
-  if(e>.1){const df=(sub.balMan?sub.balSet[k==='balA'?0:1]:balTarget(bt,trim,sg))*r.vol-rs.w;d.dir=Math.sign(df);if(Math.abs(df)>.2){d.mv=1;rs.w+=clamp(df,-4*e*dt,4*e*dt)}}}
+  if(e>.1&&CT[k]){const df=(sub.balMan?sub.balSet[k==='balA'?0:1]:balTarget(bt,trim,sg))*r.vol-rs.w;d.dir=Math.sign(df);if(Math.abs(df)>.2){d.mv=1;rs.w+=clamp(df,-4*e*dt,4*e*dt)}}}
  const bf=(S.rs[RI.bal[0]].w+S.rs[RI.bal[1]].w)/(ROOMS[RI.bal[0]].vol+ROOMS[RI.bal[1]].vol);
  const ay=70*(bf-.5)+110*ff;sub.vy+=ay*dt;sub.vy-=sub.vy*.8*dt;
  let mom=S.bilge.w*(16.5*T-SCX)/T;ROOMS.forEach((r,i)=>mom+=S.rs[i].w*(r.cx-SCX)/T);const tp=clamp(mom*.0005,-.2,.2);if(!sub.onFloor)sub.p+=(tp-sub.p)*.5*dt;
