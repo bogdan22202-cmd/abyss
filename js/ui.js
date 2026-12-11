@@ -228,7 +228,7 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
  if(a==='stop'){sub.thr=0;sub.dvy=0;sub.auto=false}
  if(a==='autoR')sub.autoR=!sub.autoR;
  if(a==='tr')sub.trimSet=+b.dataset.v;
- if(a==='bm0')sub.balMan=false;if(a==='bm1'){sub.balMan=true;sub.balSet=[S.rs[10].w/ROOMS[10].vol,S.rs[12].w/ROOMS[12].vol];for(const k of[0,1])$('bs'+k).value=sub.balSet[k]*100}
+ if(a==='bm0')sub.balMan=false;if(a==='bm1'){sub.balMan=true;sub.balSet=[S.rs[RI.bal[0]].w/ROOMS[RI.bal[0]].vol,S.rs[RI.bal[1]].w/ROOMS[RI.bal[1]].vol];for(const k of[0,1])$('bs'+k).value=sub.balSet[k]*100}
  if(a==='undock'){closeAll();undock();return}
  if(a==='dump'){S.bilge.dump=!S.bilge.dump;if(S.bilge.dump&&S.bilge.w<=0){S.bilge.dump=false;toast('Цистерна пуста')}}
  if(a==='val'){const i=+b.dataset.i;S.bilge.val[i]=!S.bilge.val[i]}
@@ -259,7 +259,7 @@ function updCon(force){const d=S.con;if(!d||$('sheet').hidden)return;const sub=S
  switch(d.k){
   case'nav':{const E=extParts();g('gprop',E.prop.hp/100,Math.round(E.prop.hp)+'%',E.prop.hp<50?'#ff4f4f':null);g('gsdome',E.sonar.hp/100,Math.round(E.sonar.hp)+'%',E.sonar.hp<50?'#ff4f4f':null)}
 $('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.title)+(m.st==='ok'?' ✔':'')).join(' · '):'';{const v=$('vpitch');if(v){v.textContent=(sub.p*57.3).toFixed(1)+'°';v.style.color=Math.abs(sub.p)>.1?'#ff4f4f':''}}{const z=$('sonzv');if(z)z.textContent=sonZTxt()}
-   const bf=(S.rs[10].w+S.rs[12].w)/(ROOMS[10].vol+ROOMS[12].vol);g('gbal',bf,Math.round(bf*100)+'%');
+   const bf=(S.rs[RI.bal[0]].w+S.rs[RI.bal[1]].w)/(ROOMS[RI.bal[0]].vol+ROOMS[RI.bal[1]].vol);g('gbal',bf,Math.round(bf*100)+'%');
    $('bauto').classList.toggle('on',sub.auto);[-1,0,1].forEach(v=>$('tr'+v).classList.toggle('on',(sub.trimSet||0)===v));levSet('lthr',-sub.thr);levSet('ldvy',sub.dvy);$('vthr').textContent=Math.round(sub.thr*100)+'%';$('vdvy').textContent=sub.dvy<-.05?'вверх':sub.dvy>.05?'вниз':'держать';break;
   case'reactor':{const mx=150;g('gout',sub.out/mx,Math.round(sub.out)+' / '+Math.round(sub.load));$('gload').style.left=clamp(sub.load/mx,0,1)*100+'%';
    g('gtemp',(sub.temp-30)/150,Math.round(sub.temp)+'°',sub.temp>110?'#ff4f4f':sub.temp>85?'#e0a940':'#4fd1c5');g('gpw',sub.pw,Math.round(sub.pw*100)+'%',sub.pw<.7?'#ff4f4f':'#4fd1c5');

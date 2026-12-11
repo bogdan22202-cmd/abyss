@@ -114,7 +114,7 @@ function paintHull(g){const x0=HB.cx-HB.hx,y0=HB.cy-HB.hy,w=HB.hx*2,h=HB.hy*2;
  for(let k=0;k<70;k++){const x=x0+sr(k*3.1)*w,y=y0+sr(k*7.3)*h,l=8+sr(k)*30;g.fillStyle=`rgba(120,60,20,${.06+sr(k*5)*.12})`;g.fillRect(x,y,1.5+sr(k*2)*2,l)}
  g.fillStyle='rgba(40,80,50,.25)';g.fillRect(x0,y0+h-26,w,26);for(let k=0;k<40;k++){g.fillStyle=`rgba(60,110,70,${.1+sr(k)*.2})`;g.beginPath();g.arc(x0+sr(k*9)*w,y0+h-sr(k*4)*20,3+sr(k*2)*6,0,7);g.fill()}
  g.fillStyle='rgba(255,255,255,.12)';g.fillRect(x0,y0+3,w,3);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x0,y0+h/2-2,w,3);
- for(const bx of[ROOMS[10].L,ROOMS[12].L]){for(let k=0;k<6;k++){g.fillStyle='#14191b';g.fillRect(bx+20+k*16,y0+h-10,10,4)}}
+ for(const bx of[ROOMS[RI.bal[0]].L,ROOMS[RI.bal[1]].L]){for(let k=0;k<6;k++){g.fillStyle='#14191b';g.fillRect(bx+20+k*16,y0+h-10,10,4)}}
  g.restore();g.strokeStyle='#0b1215';g.lineWidth=3;g.beginPath();g.roundRect(x0,y0,w,h,HB.r);g.stroke();
  // гидролокатор
  g.fillStyle=G(g,NOSE-60,0,NOSE+16,0,'#3a4a52','#6a7a82');g.beginPath();g.ellipse(NOSE-14,SCY+30,30,34,0,-1.2,1.7);g.fill();g.stroke();

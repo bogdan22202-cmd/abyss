@@ -34,7 +34,7 @@ function buildTasks(){
    if(F&&!F.job&&F.cond>0&&F.cont.items.length<F.cont.n&&TR.cont.items.some(q=>DIS[q.k]))add({t:'dis',id:'dis',d:F,tr:TR,r:F.r,x:F.px,pr:20,max:1,txt:'Разбираю хлам'})}}}
  for(const P of S.dev)if(P.k==='pump'&&!P.on&&P.serve.some(i=>S.rs[i].w>.6))add({t:'pumpon',id:'pump'+P.r,d:P,r:P.r,x:P.px,pr:72,max:1,txt:'Включаю насосы'});
  {const F=S.D.fab,stock=k=>S.dev.reduce((a,d)=>a+(d.cont&&d.k!=='reactor'?d.cont.items.filter(t=>t.k===k&&usable(t)).length:0),0)+S.crew.reduce((a,c)=>a+(c.dead?0:allInv(c).filter(t=>t&&t.k===k).length),0)+S.items.filter(i=>i.it.k===k).length;
-  if(!F.job&&F.cond>0&&F.cont.items.length<F.cont.n){let k=null;if(stock('rod')<1)k='rod';else if(stock('ammo')<1&&allRounds()<15)k='ammo';else if(stock('fuel')<1)k='fuel';else if(stock('wire')<1)k='wire';else if(stock('tank')<2)k='tank';
+  if(F&&!F.job&&F.cond>0&&F.cont.items.length<F.cont.n){let k=null;if(stock('rod')<1)k='rod';else if(stock('ammo')<1&&allRounds()<15)k='ammo';else if(stock('fuel')<1)k='fuel';else if(stock('wire')<1)k='wire';else if(stock('tank')<2)k='tank';
    if(k)add({t:'craft',id:'craft',d:F,k,r:F.r,x:F.px,pr:34,max:1,txt:'Фабрикатор: '+IT[k].s})}}
  for(const d of S.doors){if(!d.open||d.outer)continue;const wa=S.rs[d.a].w/ROOMS[d.a].vol,wb=S.rs[d.b].w/ROOMS[d.b].vol;
   if(d.keep>S.t)continue;
@@ -53,11 +53,11 @@ function buildTasks(){
  if(!S.sub.autoR&&S.P.role!=='eng')add({t:'reactor',id:'reac0',d:R,r:R.r,x:R.px,pr:55,max:1,txt:'Включаю автоматику'});
  for(const tu of S.turs){const am=turRounds(tu);if(am<10)add({t:'ammo',ti:tu.i,id:'ammo'+tu.i,d:tu.dev,r:tu.dev.r,x:tu.dev.px,pr:am===0?(tu.i===0?62:44):24,max:1,need:'ammo',txt:'Несу снаряды: '+tu.n.split(' ')[0].toLowerCase()})}
  const near=S.mons.some(m=>m.st!=='leave'&&hyp(m.x-S.sub.x-SCX,m.y-S.sub.y-SCY)<1100);
- if(S.P.role!=='cap')add({t:'nav',id:'nav',d:S.D.nav,r:4,x:S.D.nav.px,pr:30,max:1,txt:'Веду лодку'});
+ if(S.P.role!=='cap')add({t:'nav',id:'nav',d:S.D.nav,r:S.D.nav.r,x:S.D.nav.px,pr:30,max:1,txt:'Веду лодку'});
  for(const tu of S.turs){if(S.gun&&S.gi===tu.i)continue;const nt=S.mons.some(m=>m.st!=='leave'&&hyp(m.x-tu.pos[0],m.y-tu.pos[1])<1000&&inArc(tu,m.x,m.y));add({t:'tur',id:'tur'+tu.i,ti:tu.i,d:tu.dev,r:tu.dev.r,x:tu.dev.px,pr:nt?75:12,max:1,txt:nt?tu.n+': огонь!':'Дежурю: '+tu.n.toLowerCase()})}
  add({t:'reac',id:'reac',d:R,r:R.r,x:R.px+28,pr:14,max:1,txt:'Слежу за реактором'});
- add({t:'secpost',id:'sp',r:18,x:ROOMS[18].cx+rnd(-30,30),pr:14,max:1,txt:'Охраняю лодку'});
- add({t:'medpost',id:'mp',r:9,x:ROOMS[9].cx+20,pr:14,max:2,txt:'В медотсеке'});
+ add({t:'secpost',id:'sp',r:RI.sec,x:ROOMS[RI.sec].cx+rnd(-30,30),pr:14,max:1,txt:'Охраняю лодку'});
+ add({t:'medpost',id:'mp',r:RI.med,x:ROOMS[RI.med].cx+20,pr:14,max:2,txt:'В медотсеке'});
  return L;
 }
 function fetchPlan(b,k){
@@ -108,7 +108,7 @@ function botTail(b){const f=findItem(b,'hsonar');if(!f)return;const it=f.a[f.i];
  if(b.out){if(f.i!=='lh'&&!b.lh){f.a[f.i]=null;b.lh=it}
   const[wx,wy]=L2W(b.x,b.y-20);const m=S.mons.find(m=>m.st!=='leave'&&m.hp>0&&hyp(m.x-wx,m.y-wy)<950);
   if(m&&b.task&&b.task.t==='exweld'){radio(b,'Сонар: тварь рядом, ухожу внутрь!','hs'+b.id,20);b.task={t:'goin',id:'in'+b.id,txt:'Возвращаюсь'};b.think=2}return}
- if(b.room===1&&!(b.task&&b.task.t==='exweld')){const dv=S.dev.find(d=>d.k==='dive');if(dv&&dv.cont.items.length<dv.cont.n){f.a[f.i]=null;dv.cont.items.push(it)}}}
+ {const dv=S.dev.find(d=>d.k==='dive');if(dv&&b.room===dv.r&&!(b.task&&b.task.t==='exweld')&&dv.cont.items.length<dv.cont.n){f.a[f.i]=null;dv.cont.items.push(it)}}}
 // еда: голодный ест свой паёк или идёт к холодильнику столовой, потом сидит за столом
 const MESS=16;
 function meal(b){if(b.pris||b.food===undefined)return null;
@@ -320,23 +320,23 @@ function prisonerGoal(b,dt){
    if(g.uncon||g.dead){if(b.room!==g.room){prisonGo(b,g.room,dt);return true}if(Math.abs(b.x-g.x)>18){b.inp.mx=Math.sign(g.x-b.x);return true}
     for(const a of[g.belt,g.bag]){const i=a.findIndex(t=>t&&(t.k==='card_sec'||t.k==='card_cap'));if(i>=0){const k=a[i];a[i]=null;give(b,k);say(b,'Карта моя!');radio(null,'Заключённый забрал ключ-карту у '+g.name+'!','pcard',30);break}}return true}
    if(b.room!==g.room){prisonGo(b,g.room,dt);return true}return false}
-  if(b.room!==4){prisonGo(b,4,dt);return true}
-  if(!S.hijack){S.hijack=b.id;for(const d of S.doors)if(d.a===4||d.b===4){d.open=false;d.lock='pris';d.hp=Math.max(d.hp,100)}toast('Заключённый захватил рубку и заперся! Резак или карта капитана');radio(null,'Рубка захвачена! Управление потеряно','hij',60);sfx('slam')}
+  if(b.room!==RI.bridge){prisonGo(b,RI.bridge,dt);return true}
+  if(!S.hijack){S.hijack=b.id;for(const d of S.doors)if(d.a===RI.bridge||d.b===RI.bridge){d.open=false;d.lock='pris';d.hp=Math.max(d.hp,100)}toast('Заключённый захватил рубку и заперся! Резак или карта капитана');radio(null,'Рубка захвачена! Управление потеряно','hij',60);sfx('slam')}
   if(Math.random()<dt*.05)say(b,pick(['Теперь я капитан!','Не подходите!','Курс — на поверхность!']));
-  if(S.crew.some(c=>!c.pris&&!c.dead&&!c.out&&c.room===4&&Math.abs(c.x-b.x)<220))return false;const nv=S.D.nav;if(Math.abs(b.x-nv.px)>20)b.inp.mx=Math.sign(nv.px-b.x);return true}
+  if(S.crew.some(c=>!c.pris&&!c.dead&&!c.out&&c.room===RI.bridge&&Math.abs(c.x-b.x)<220))return false;const nv=S.D.nav;if(Math.abs(b.x-nv.px)>20)b.inp.mx=Math.sign(nv.px-b.x);return true}
  return false}
 function prisoner(b,dt){b.inp.mx=b.inp.my=0;b.act=false;b.sayT-=0;if(b.gone)return;
- if(b.pst==='cell'){if(b.room!==22){b.escort=true;go(b,22,ROOMS[22].cx,30);return}b.escort=false;
+ if(b.pst==='cell'){if(b.room!==RI.cell){b.escort=true;go(b,RI.cell,ROOMS[RI.cell].cx,30);return}b.escort=false;
   {const H=S.doors.find(d=>!d.v&&d.x===55&&d.y0===10);if((H.open||H.broken)&&Math.random()<dt*.4){b.pst='esc';b.goal=null;say(b,'Люк открыт! Бежим!');radio(null,'Люк тюрьмы открыт — заключённые выходят!','pesc',15);return}
-   const dmg=floodFrac()>.12||S.hull.some(h=>h.room===22&&h.hp<60);if(dmg)S.riotT-=dt*1.5;
+   const dmg=floodFrac()>.12||S.hull.some(h=>h.room===RI.cell&&h.hp<60);if(dmg)S.riotT-=dt*1.5;
    if(b.bang>0){b.bang-=dt;b.inp.mx=Math.sign((H.x+.5)*T-b.x)*(Math.abs((H.x+.5)*T-b.x)>10?1:0);b.face=1;if(Math.abs((H.x+.5)*T-b.x)<14&&b.cd<=0){b.cd=.55;b.punch=.2;sfx('clang',.35);H.knock=S.t}b.cd-=dt;return}
    if(Math.random()<dt*(dmg?.06:.015)){b.bang=rnd(3,6);say(b,pick(['Откройте!','Выпустите нас!','Тонем же!']));radio(null,'Заключённые стучат в люк тюрьмы','pbang',40)}}
-  if(!b.tx||Math.abs(b.x-b.tx)<6){if(Math.random()<dt*.3)b.tx=rnd(ROOMS[22].L+14,ROOMS[22].R-14)}else b.inp.mx=Math.sign(b.tx-b.x)*.5;
+  if(!b.tx||Math.abs(b.x-b.tx)<6){if(Math.random()<dt*.3)b.tx=rnd(ROOMS[RI.cell].L+14,ROOMS[RI.cell].R-14)}else b.inp.mx=Math.sign(b.tx-b.x)*.5;
   S.riotT-=dt/Math.max(1,S.crew.filter(q=>q.pris&&!q.dead).length);if(S.riotT<=0){S.riotT=rnd(80,150);if(Math.random()<.55){b.pst='riot';say(b,pick(['Хватит! Мы уходим!','Ломаем люк!','Свободу!']));toast('Бунт в тюрьме! Заключённый ломает люк','riot');sfx('alarm')}}
   if(Math.random()<dt*.03)say(b,pick(['Выпустите меня!','Я невиновен…','Скоро вы все пожалеете.','Есть закурить?']));return}
  if(b.pst==='riot'){const h=S.doors.find(d=>!d.v&&d.x===55&&d.y0===10);if(h.open||h.broken){b.pst='esc';return}const hx=(h.x+.5)*T;if(Math.abs(b.x-hx)>8){b.inp.mx=Math.sign(hx-b.x)}else{b.inp.my=-1;if(b.cd<=0){b.cd=.5;h.hp=Math.max(0,h.hp-4);burst(S.pl,hx,(h.y0+1)*T+4,'#ffd36b',4,70);if(h.hp<=0){h.broken=true;h.open=true;b.pst='esc';toast('Заключённый выломал люк тюрьмы!');sfx('boom')}}}b.cd-=dt;
   if(b.will<=60){b.pst='cell'}return}
- if(b.pst==='sur'){b.escort=true;if(b.room===22){b.pst='cell';b.will=100;b.escort=false;say(b,'Ладно, ладно…');return}go(b,22,ROOMS[22].cx,30);return}
+ if(b.pst==='sur'){b.escort=true;if(b.room===RI.cell){b.pst='cell';b.will=100;b.escort=false;say(b,'Ладно, ладно…');return}go(b,RI.cell,ROOMS[RI.cell].cx,30);return}
  if(b.pst==='esc'){if((b.will||100)<=0){b.pst='sur';say(b,'Сдаюсь! Не бейте!');toast('Беглец сдался и возвращается в камеру');return}
   if(!b.goal){const r=Math.random();b.goal=r<.45?'flee':r<.75?'sab':'bridge';radio(null,b.goal==='bridge'?'Заключённый рвётся к рубке!':b.goal==='sab'?'Заключённый на свободе — может устроить саботаж!':'Заключённый бежит к шлюзу!','pg'+b.id,20)}
   if(b.goal!=='flee'&&prisonerGoal(b,dt))return;

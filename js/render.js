@@ -72,7 +72,7 @@ function parts(A){for(const p of A){X.globalAlpha=clamp(p.l*1.6,0,1);X.fillStyle
 /* ----- лодка ----- */
 function hullPath(){X.beginPath();X.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r)}
 // Провода: у каждого щита свой цвет и своя полоса под потолком, подъём между ярусами — по шахте со своим шагом.
-const BOXC=['#c8553d','#3f86c8','#d4a62a','#4fa35a','#9a62c4','#d27a2e'];
+const BOXC=['#c8553d','#3f86c8','#d4a62a','#4fa35a','#9a62c4','#d27a2e','#3fb8b0','#c84f8a','#8aa83a','#5a6ad0','#d0c040','#a0582a','#40a0e0','#b070b0'];
 function wirePath(fx,fy,fr,tx,ty,tr,yo,riser){const a=ROOMS[fr].top+yo,b=ROOMS[tr].top+yo,p=[[fx,fy],[fx,a]];if(ROOMS[fr].y0!==ROOMS[tr].y0){const sx=riser();p.push([sx,a],[sx,b])}p.push([tx,b],[tx,ty]);return p}
 function wireTerminal(d){if(d.k==='pump'){if(typeof paintedReady!=='function'||!paintedReady('pump'))return[d.px,d.py-(d.small?48:25)];const w=d.small?34:40,h=w*PAINTED.images.pump.naturalHeight/PAINTED.images.pump.naturalWidth;return[d.px-w*.27,d.py-8-h*.45]}if(d.k==='engine')return[d.px-30,d.py-38];return[d.px,d.py-(d.k==='balA'||d.k==='balB'?24:d.k==='bilge'?30:50)]}
 function wires(){if(S.wires)return S.wires;const W_=[];const R=S.D.reactor,rc={};

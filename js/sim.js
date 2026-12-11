@@ -27,6 +27,7 @@ function genSpawns(){const L=S.L,dg=RUN.dg*DF().m;S.spawns=[];for(let x=1500;x<L
   if(dp>.45&&Math.random()<(dp-.45)*.9){const sw=pick(['dart','spine','jelly']),m=3+Math.round(dp*4*Math.random());for(let k=0;k<m;k++)g.push(sw)}S.spawns.push({x,g})}
  S.evT=rnd(30,45);if(dg>1.45||Math.random()<.35+(RUN.deep||0)*.4)S.spawns.push({x:L*rnd(.45,.65),g:['levi']});if((RUN.deep||0)>.8&&Math.random()<.6)S.spawns.push({x:L*rnd(.7,.85),g:['levi']});if((RUN.deep||0)>.7&&Math.random()<.5)S.spawns.push({x:L*rnd(.4,.8),g:['grab']});{const nl=(RUN.deep||0)>.35?Math.round((RUN.deep||0)*3):0;for(let k=0;k<nl;k++)S.lurkers=(S.lurkers||[]).concat([rnd(L*.15,L*.9)])}
  worldFeatures();S.spawns.sort((a,b)=>a.x-b.x)}
+function shipBlankG(){return typeof shipBlank==='function'&&shipBlank()}
 function newGame(opt){const dock=!!(opt&&opt.dock);
  if(typeof shipApply==='function')shipApply();
  const grid=[],ra=[],da=[];
@@ -88,15 +89,17 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('locker',20,53,{cont:{n:14,items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo'),mk('shells',12),mk('shells',12),mk('rounds',30),mk('rounds',30),mk('spear',12),mk('spear',12)]}}),
   dv('locker',20,57,{cont:{n:10,items:[mk('ammo'),mk('ammo'),mk('shotgun'),mk('smg'),mk('pistol'),mk('harp'),mk('baton')]}}),
   dv('locker',17,27,{px:ROOMS[17].R-24,cont:{n:12,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw'),mk('cutter'),mk('oxy'),mk('pipe')]}})];
- if(typeof shipStock==='function')shipStock(devList);const dev=devList();if(typeof shipExtra==='function')shipExtra(dev,dv);
- const boxes=[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29],['Щит Д',4,45],['Щит Е',18,45]].map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:ROOMS[b[1]].top+30,cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
- boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;boxes[4].px=ROOMS[4].R-16;boxes[5].px=ROOMS[18].L+16;boxes.forEach(b=>{const r=ROOMS[b.r];b.px=clamp(b.px,r.L+14,r.R-14)});
+ if(typeof shipStock==='function')shipStock(devList);const dev=typeof shipBlank==='function'&&shipBlank()?blankDevs(dv):devList();if(typeof shipExtra==='function')shipExtra(dev,dv);
+ if(typeof shipRI==='function')shipRI(dev,doors);
+ const boxes=(typeof shipBlank==='function'&&shipBlank()?[]:[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29],['Щит Д',4,45],['Щит Е',18,45]]).map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:ROOMS[b[1]].top+30,cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
+ if(boxes.length){boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;boxes[4].px=ROOMS[4].R-16;boxes[5].px=ROOMS[18].L+16}boxes.forEach(b=>{const r=ROOMS[b.r];b.px=clamp(b.px,r.L+14,r.R-14)});if(typeof shipBoxes==='function')shipBoxes(boxes);
  if(!RUN&&!dock)RUN={b:['shelf','shelf'],len:19000+lvl*2500,dg:1+lvl*.12,dest:-1};
  const L=dock?4000:RUN.len,ter=dock?flatTer(L):routeCave(L,RUN),cy0=dock?SCY:(tAt(ter.C,0)+tAt(ter.F,0))/2;
  const start=START;
  const skins=['#e8c39e','#c99a6e','#f1d2b4','#8d5a3b','#e0b48c','#d8a880','#f0c8a8','#a06a48','#e2bc94'],hairs=['#2a1a10','#6a3a1a','#d8b060','#111','#8a2a1a','#3a2a1a','#c0a070','#222','#5a3018'];
  const me=(typeof SAVE!=='undefined'&&SAVE&&SAVE.slot&&SAVE.crew[SAVE.slot]&&SAVE.crew[SAVE.slot].alive!==0)?SAVE.slot:(role==='gun'?'g0':role);
- const crew=SLOTS.map(([sl,ro,pr,ti],i)=>{const r=ROOMS[pr],group=SLOTS.filter(q=>q[2]===pr),gi=group.findIndex(q=>q[0]===sl),spawnX=group.length>1?r.L+40+gi*(r.wd*T-80)/Math.max(1,group.length-1):r.cx+rnd(-12,12),belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));if(ro==='cap')bag[0]=mk('card_cap');if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12);bag[3]=mk('vest');bag[4]=mk('helmet')}if(ro==='gun')bag[0]=mk('card_gun');
+ const sp=(ro,pr,ti)=>typeof slotPost==='function'?slotPost(ro,pr,ti,dev):pr;
+ const crew=SLOTS.map(([sl,ro,pr0,ti],i)=>{const pr=sp(ro,pr0,ti),r=ROOMS[pr],group=SLOTS.filter(q=>sp(q[1],q[2],q[3])===pr),gi=group.findIndex(q=>q[0]===sl),spawnX=group.length>1?r.L+40+gi*(r.wd*T-80)/Math.max(1,group.length-1):r.cx+rnd(-12,12),belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));if(ro==='cap')bag[0]=mk('card_cap');if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12);bag[3]=mk('vest');bag[4]=mk('helmet')}if(ro==='gun')bag[0]=mk('card_gun');
   return{id:i,slot:sl,role:ro,ti:ti===undefined?-1:ti,post:pr,name:sl===me?'Ты':DEFN[i],bot:sl!==me,x:spawnX,y:r.floor,vx:0,vy:0,hp:100,ox:100,belt,bag,hand:0,suit:null,out:false,room:pr,inp:{mx:0,my:0},act:false,face:1,anim:0,order:null,think:Math.random(),task:null,dclose:null,climb:false,cd:0,dead:false,uncon:false,skin:skins[i%skins.length],hair:hairs[(i*5)%hairs.length],sayT:0,sayS:'',st:'',drag:null,dragBy:null,swim:false,under:false,ground:true,lb:newBody(),aff:newAff()}});
  S={lvl,L,ter,grid,ra,da,doors,hull,dev,boxes,crew,P:crew.find(c=>!c.bot),
   rs:ROOMS.map(r=>({w:r.bal?r.vol*.5:0,o2:100,fire:0,soot:0,smoke:0,off:new Float32Array(r.nc),vel:new Float32Array(r.nc)})),
@@ -292,10 +295,10 @@ function update(dt){
  if(B.need>0&&pw>.95)B.charge=Math.min(100,B.charge+B.rate*.12*dt);
  const ovl=18+load*.15;sub.over=sub.out-load;
  if(sub.over>ovl){S.boxes.forEach(b=>{if(boxLive(b)){b.cond=Math.max(0,b.cond-(sub.over-ovl)*.02*dt);wireDmg(b,(sub.over-ovl)*.25*dt)}});toast('Перенапряжение! Щиты горят — снизь мощность реактора','ovv')}
- const eq=Math.max(32,45+(sub.out-load)*3.5+S.rs[6].fire*40);sub.temp+=(eq-sub.temp)*.25*dt;
+ const eq=Math.max(32,45+(sub.out-load)*3.5+S.rs[R.r].fire*40);sub.temp+=(eq-sub.temp)*.25*dt;
  if(live){const burn=sub.out*.0028*dt/live;rods.forEach(r=>{if(r.v>0)r.v=Math.max(0,r.v-burn)})}
  if(live===0)toast('Реактор без топлива! Нужны стержни','fuel');
- if(sub.temp>115){S.rs[6].fire=Math.min(1,S.rs[6].fire+.07*dt);R.cond=Math.max(0,R.cond-1.5*dt);toast('Перегрев реактора!','heat')}
+ if(sub.temp>115){S.rs[R.r].fire=Math.min(1,S.rs[R.r].fire+.07*dt);R.cond=Math.max(0,R.cond-1.5*dt);toast('Перегрев реактора!','heat')}
  if(sub.temp>175)return end(false,'Реактор взорвался');
  // щиты: вода и искры
  S.boxes.forEach(b=>{const s=surfAt(b.r,b.px)+waveAt(b.r,b.px);b.wet=s<b.py+6;b.spark=Math.max(0,b.spark-dt);
@@ -326,9 +329,9 @@ function update(dt){
  if(ok(E))E.cond=Math.max(0,E.cond-Math.abs(sub.thr)*.04*dt);
  const ax=sub.thr*55*ef*(1+.15*UP('eng'))*(.7+.3*extParts().prop.hp/100);sub.vx+=ax*dt;sub.vx-=sub.vx*.7*dt;
  const ff=floodFrac(),dvp=sub.dvy*40,bt=clamp(.5+(dvp-sub.vy)*.025+dvp*.004-ff*1.6,0,1),trim=clamp(sub.p*2.5+trimFF()+(sub.trimSet||0)*.3,-.5,.5);
- for(const[k,ri,sg]of[['balA',10,1],['balB',12,-1]]){const d=D[k],r=ROOMS[ri],rs=S.rs[ri];d.mv=0;const e=eff(d);
+ for(const[k,ri,sg]of[['balA',RI.bal[0],1],['balB',RI.bal[1],-1]]){const d=D[k],r=ROOMS[ri],rs=S.rs[ri];d.mv=0;const e=eff(d);
   if(e>.1){const df=(sub.balMan?sub.balSet[k==='balA'?0:1]:balTarget(bt,trim,sg))*r.vol-rs.w;d.dir=Math.sign(df);if(Math.abs(df)>.2){d.mv=1;rs.w+=clamp(df,-4*e*dt,4*e*dt)}}}
- const bf=(S.rs[10].w+S.rs[12].w)/(ROOMS[10].vol+ROOMS[12].vol);
+ const bf=(S.rs[RI.bal[0]].w+S.rs[RI.bal[1]].w)/(ROOMS[RI.bal[0]].vol+ROOMS[RI.bal[1]].vol);
  const ay=70*(bf-.5)+110*ff;sub.vy+=ay*dt;sub.vy-=sub.vy*.8*dt;
  let mom=S.bilge.w*(16.5*T-SCX)/T;ROOMS.forEach((r,i)=>mom+=S.rs[i].w*(r.cx-SCX)/T);const tp=clamp(mom*.0005,-.2,.2);if(!sub.onFloor)sub.p+=(tp-sub.p)*.5*dt;
  if(S.docked){sub.vx=0;sub.vy=0}else{sub.x+=sub.vx*dt;sub.y+=sub.vy*dt}
@@ -368,7 +371,7 @@ function update(dt){
   if(B.dump){const e=eff(bd)*bd.cond/100;B.w=Math.max(0,B.w-6*e*dt);if(B.w<=0)B.dump=false}}
  for(const pm of S.dev)if(pm.k==='pump'&&pm.on){const e=eff(pm)*pm.cond/100*(1+.25*UP('pump'));pm.work=0;if(e>0)for(const i of pm.serve)if(S.rs[i].w>0){S.rs[i].w=Math.max(0,S.rs[i].w-(pm.small?.7:1)*e*dt);pm.work=1}}
  waterTick(dt);
- {const f=D.fab;if(f.job&&eff(f)>0){f.job.t+=eff(f)*dt;if(f.job.t>=f.job.T&&f.cont.items.length<f.cont.n){if(f.job.out){for(const[k,n]of f.job.out){const st=IT[k].st&&f.cont.items.find(q=>q.k===k&&q.n+n<=IT[k].st);if(st)st.n+=n;else if(f.cont.items.length<f.cont.n)f.cont.items.push(mk(k,n));else S.items.push({it:mk(k,n),x:f.px,y:f.py-10,vx:0,vy:0})}toast('Фабрикатор: разобрано — '+f.job.out.map(([k,n])=>IT[k].s+' ×'+n).join(', '))}else{f.cont.items.push(mk(f.job.k,f.job.n));toast('Фабрикатор: готово — '+IT[f.job.k].s)}f.job=null}}}
+ {const f=D.fab;if(f&&f.job&&eff(f)>0){f.job.t+=eff(f)*dt;if(f.job.t>=f.job.T&&f.cont.items.length<f.cont.n){if(f.job.out){for(const[k,n]of f.job.out){const st=IT[k].st&&f.cont.items.find(q=>q.k===k&&q.n+n<=IT[k].st);if(st)st.n+=n;else if(f.cont.items.length<f.cont.n)f.cont.items.push(mk(k,n));else S.items.push({it:mk(k,n),x:f.px,y:f.py-10,vx:0,vy:0})}toast('Фабрикатор: разобрано — '+f.job.out.map(([k,n])=>IT[k].s+' ×'+n).join(', '))}else{f.cont.items.push(mk(f.job.k,f.job.n));toast('Фабрикатор: готово — '+IT[f.job.k].s)}f.job=null}}}
  if((D.airlock.drain||S.rs[0].w>.3)&&!S.doors[0].open)S.rs[0].w=Math.max(0,S.rs[0].w-3*eff(D.airlock)*dt);
  ROOMS.forEach((r,i)=>{const rs=S.rs[i];rs.w=clamp(rs.w,0,r.vol);
   const o=rs.off,v=rs.vel,n=r.nc;for(let c=0;c<n;c++){v[c]+=(-30*o[c]-2.2*v[c])*dt}
@@ -392,7 +395,7 @@ function update(dt){
   if(d.tool==='e'&&d.box>=0&&d.cond<20&&powered(d)&&Math.random()<dt*.006){ignite(d.r,d.px,.15);toast('Замыкание в приборе — пожар: '+DN[d.k],'df'+d.k)}
   if(!d.on&&d.offBot!=null){const o=S.crew.find(q=>q.id===d.offBot);if(!o||o.dead||o.uncon||!o.task||o.task.d!==d){d.on=true;d.offBot=null}}}
  // заправщик O2
- {const f=D.o2fill,e=eff(f);if(e>0)f.cont.items.forEach(t=>{if(t.k==='tank')t.v=Math.min(100,t.v+5*e*dt)})}
+ {const f=D.o2fill,e=f?eff(f):0;if(e>0)f.cont.items.forEach(t=>{if(t.k==='tank')t.v=Math.min(100,t.v+5*e*dt)})}
  // --- экипаж
  S.tasks=buildTasks();chatter(dt);
  for(const c of S.crew){if(c.dead)continue;
@@ -415,7 +418,7 @@ function update(dt){
   for(const d of S.dev)if(d.k==='charger'){const e=eff(d);if(e>0)for(const q of d.cont.items)q.v=Math.min(100,q.v+4*e*dt)}
  for(const c of S.crew){if(c.dead)continue;for(const it of[held(c),c.lh])if(it&&it.k==='light'&&it.v>0)it.v=Math.max(0,it.v-.3*dt);if(!c.suit&&!inHands(c,'light')){const h=findItem(c,'hlamp');if(h){const q=h.a[h.i];if(q.v>0)q.v=Math.max(0,q.v-.15*dt)}}}
  S.boomT=(S.boomT||0)-dt;if(S.boomT<=0){S.boomT=.5;boomCheck()}
- if(S.hijack!==undefined&&S.hijack!==null){const h=S.crew.find(c=>c.id===S.hijack);if(!h||h.dead||h.uncon||h.pst!=='esc'||h.room!==4){S.hijack=null;for(const d of S.doors)if(d.lock==='pris')d.lock=null;radio(null,'Рубка снова наша!','hij2',10)}else{S.sub.thr=0;S.sub.auto=false;S.sub.dvy=0}}
+ if(S.hijack!==undefined&&S.hijack!==null){const h=S.crew.find(c=>c.id===S.hijack);if(!h||h.dead||h.uncon||h.pst!=='esc'||h.room!==RI.bridge){S.hijack=null;for(const d of S.doors)if(d.lock==='pris')d.lock=null;radio(null,'Рубка снова наша!','hij2',10)}else{S.sub.thr=0;S.sub.auto=false;S.sub.dvy=0}}
  if(typeof sosTick==='function')sosTick(dt);
  if(!S.seenR)S.seenR=ROOMS.map(()=>false);if(typeof VIS!=='undefined'&&VIS.length)VIS.forEach((v,i)=>{if(v&&!S.view&&!S.helm&&!S.gun)S.seenR[i]=true});{const P=S.P;if(P&&!P.out&&P.room>=0)S.seenR[P.room]=true}
  {const SV=S.dev.find(d=>d.k==='stove');if(SV&&SV.job){const e=eff(SV);SV.job.t-=dt*e;if(e>0&&Math.random()<dt*3)S.pl.push({x:SV.px+rnd(-6,6),y:SV.py-40,vx:rnd(-4,4),vy:-rnd(14,26),l:1.4,c:'rgba(230,230,230,.35)',s:4,smoke:1});
@@ -488,8 +491,8 @@ function phys(c,dt){
  c.anim+=(Math.abs(c.vx)+(c.climb||swim?Math.abs(c.vy):0))*dt*.11;
  if(inside){const tx=Math.floor(c.x/T),ty=Math.floor((c.y-20)/T),r=S.ra[ty]&&S.ra[ty][tx];if(r>=0)c.room=r;
   if(!c.bot&&S.docked&&typeof ST!=='undefined'&&ST&&ST.dm!=='side'&&Math.abs(c.x-LX)<12&&typeof enterSt==='function'){
-   if(ST.dm==='top'&&c.room===2&&c.y<T+48&&i.my<-.5)enterSt();
-   else if(ST.dm==='bottom'&&c.room===11&&c.y>=13*T-3&&i.my>.5)enterSt()}
+   if(ST.dm==='top'&&c.room===RI.dockT&&c.y<T+48&&i.my<-.5)enterSt();
+   else if(ST.dm==='bottom'&&c.room===RI.dockB&&c.y>=13*T-3&&i.my>.5)enterSt()}
   if(c.x<30&&S.doors[0].open&&S.docked){c.x=31;c.vx=0;if(!c.bot&&typeof enterSt==='function')enterSt()}
   else if(c.x<30&&S.doors[0].open){c.out=true;c.climb=false;if(!c.bot)toast('Ты снаружи. Следи за баллоном!')}}
  else{if(c.x>34&&c.x<50&&S.doors[0].open&&c.y>T&&c.y<5*T+4){c.out=false;c.room=0}
