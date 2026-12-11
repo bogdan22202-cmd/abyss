@@ -721,7 +721,7 @@ function gunTerm(d,t,on){const tu=S.turs[d.ti],im=PAINTED.images.cabinet,ratio=i
  // табличка: какое орудие
  X.fillStyle='#1a1e1c';X.fillRect(-w*.2,top+h*.575,w*.4,h*.05);X.fillStyle=on?'#ffb84a':'#665';X.font='700 3.6px Inter';X.textAlign='center';X.fillText(['ВЕРХ','НИЗ','НОС','КОРМА'][d.ti]||'',0,top+h*.618);X.textAlign='start';
  ammoTray(d.cont.n,d.cont.items,-20,0,40)}
-function devArt(d,t,on,e){const k=d.k;if((typeof paintedMachine==='function'&&paintedMachine(d,t,on,e))||machineryArt(d,t,on,e))return true;
+function devArt(d,t,on,e){if(typeof paintedFurniture==='function'&&paintedFurniture(d,t,on))return true;const k=d.k;if((typeof paintedMachine==='function'&&paintedMachine(d,t,on,e))||machineryArt(d,t,on,e))return true;
  if(k==='purif'){const C=d.cont.items,f=C.find(q=>q.k==='filter'||q.k==='filtd'),nw=C.reduce((a,q)=>a+(q.k==='water'?q.n:0),0),wk=d.work&&e>0;
   // трубы к потолку и к борту
   X.strokeStyle='#5f7c86';X.lineWidth=3;X.beginPath();X.moveTo(-6,-88);X.lineTo(-6,-96);X.moveTo(8,-80);X.lineTo(8,-96);X.stroke();
