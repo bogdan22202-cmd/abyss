@@ -53,7 +53,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('o2fill',0,4,{box:0,tool:'e',cont:{n:2,acc:['tank'],items:[mk('tank'),mk('tank')]}}),
   dv('airlock',0,6,{px:ROOMS[0].R-17,box:0,tool:'e',drain:false}),
   dv('dive',1,8,{px:ROOMS[1].L+13,cont:{n:8,items:[mk('hsonar'),mk('tank'),mk('tank'),mk('light'),mk('hlamp'),mk('hlamp')]}}),
-  dv('locker',1,9,{px:ROOMS[1].L+47,cont:{n:20,items:[mk('mask'),mk('mask'),mk('weld'),mk('wrench'),mk('screw'),mk('ext'),mk('ext'),mk('fuel'),mk('fuel'),mk('wire',4),mk('med',2),mk('band',6),mk('rod'),mk('rod'),mk('ammo'),mk('ammo'),mk('harp'),mk('spear',12),mk('tank')]}}),
+  dv('locker',1,9,{px:ROOMS[1].L+52,cont:{n:20,items:[mk('mask'),mk('mask'),mk('weld'),mk('wrench'),mk('screw'),mk('ext'),mk('ext'),mk('fuel'),mk('fuel'),mk('wire',4),mk('med',2),mk('band',6),mk('rod'),mk('rod'),mk('ammo'),mk('ammo'),mk('harp'),mk('spear',12),mk('tank')]}}),
   dv('turret',3,26,{box:1,tool:'e',ti:0,cont:{n:3,acc:['ammo'],items:[mk('ammo'),mk('ammo')]}}),
   dv('turret',17,24,{box:3,tool:'e',ti:1,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
   dv('turret',4,44,{box:4,tool:'e',ti:2,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
@@ -75,15 +75,15 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('fridge',16,31,{px:ROOMS[16].L+18,cont:{n:16,acc:['ration','can','meal','water'],items:[mk('ration',5),mk('ration',5),mk('ration',5),mk('can',5),mk('can',3),mk('water',4),mk('water',4)]}}),
   dv('purif',16,34,{px:ROOMS[16].L+72,box:1,tool:'m',pt:0,cont:{n:5,acc:['filter','filtd','water'],items:[mk('filter'),mk('filter'),mk('water',2)]}}),
   dv('trash',15,43,{px:ROOMS[15].R-14,cont:{n:10,acc:JUNK,items:[]}}),
-  dv('locker',16,38,{px:ROOMS[16].R-15,cont:{n:14,items:[mk('ext'),mk('wire',4),mk('fuel'),mk('fuel'),mk('tank'),mk('tank'),mk('spear',12),mk('ammo'),mk('band',6),mk('light'),mk('jug'),mk('jug'),mk('mask'),mk('mask'),mk('mask')]}}),
+  dv('locker',16,38,{px:ROOMS[16].R-24,cont:{n:14,items:[mk('ext'),mk('wire',4),mk('fuel'),mk('fuel'),mk('tank'),mk('tank'),mk('spear',12),mk('ammo'),mk('band',6),mk('light'),mk('jug'),mk('jug'),mk('mask'),mk('mask'),mk('mask')]}}),
   dv('locker',18,46,{cont:{n:16,items:[Object.assign(mk('suit'),{arm:1}),mk('vest'),mk('helmet'),mk('mask'),mk('baton'),mk('baton'),mk('harp'),mk('harp'),mk('spear',12),mk('spear',12),mk('band',6),mk('morph',2),mk('splint',2),mk('light')]}}),
-  dv('locker',19,50,{px:ROOMS[19].R-15,cont:{n:8,items:[mk('adr'),mk('med',2),mk('light'),mk('anti'),mk('gel')]}}),
+  dv('locker',19,50,{px:ROOMS[19].R-24,cont:{n:8,items:[mk('adr'),mk('med',2),mk('light'),mk('anti'),mk('gel')]}}),
   dv('magazine',21,53,{px:ROOMS[21].L+44,box:5,tool:'m',cont:{n:10,acc:['ammo'],items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo')]}}),
   dv('firectl',21,58,{px:ROOMS[21].R-24,box:5,tool:'e'}),
   dv('pump',22,58,{px:ROOMS[22].R-18,box:5,tool:'m',serve:[22,21,20],small:1}),
   dv('locker',20,53,{cont:{n:14,items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo'),mk('shells',12),mk('shells',12),mk('rounds',30),mk('rounds',30),mk('spear',12),mk('spear',12)]}}),
   dv('locker',20,57,{cont:{n:10,items:[mk('ammo'),mk('ammo'),mk('shotgun'),mk('smg'),mk('pistol'),mk('harp'),mk('baton')]}}),
-  dv('locker',17,27,{px:ROOMS[17].R-16,cont:{n:12,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw'),mk('cutter'),mk('oxy'),mk('pipe')]}})];
+  dv('locker',17,27,{px:ROOMS[17].R-24,cont:{n:12,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw'),mk('cutter'),mk('oxy'),mk('pipe')]}})];
  const boxes=[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29],['Щит Д',4,45],['Щит Е',18,45]].map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:ROOMS[b[1]].top+30,cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
  boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;boxes[4].px=ROOMS[4].R-16;boxes[5].px=ROOMS[18].L+16;
  if(!RUN&&!dock)RUN={b:['shelf','shelf'],len:19000+lvl*2500,dg:1+lvl*.12,dest:-1};

@@ -10,29 +10,41 @@ function furnitureOpening(d,t){
  const target=S.con===d?1:0,old=FURNITURE.doors.get(d)||{v:0,t:t-.016};
  const dt=Math.max(0,Math.min(.05,t-old.t));old.v+=(target-old.v)*Math.min(1,dt*14);old.t=t;FURNITURE.doors.set(d,old);return old.v;
 }
-function furnitureDoor(im,x,y,w,h,open){
- // Единственная створка на левых петлях: открывается наружу без центрального шва.
+function furnitureDoor(im,x,y,w,h,open,flip){
+ // Одна створка; flip — петли справа (зеркальная дверца второй секции).
  const angle=open*1.95,sx=Math.cos(angle),edge=Math.sin(angle)*1.5;
- X.save();X.translate(x,y);X.transform(sx,open*.055,0,1,0,0);X.drawImage(im,0,0,w,h);X.restore();
- if(open>.03){X.fillStyle='#a0aaa7';X.fillRect(x-1,y,Math.max(.5,edge),h)}
+ X.save();if(flip){X.translate(x+w,y);X.scale(-1,1)}else X.translate(x,y);X.transform(sx,open*.055,0,1,0,0);X.drawImage(im,0,0,w,h);X.restore();
+ if(open>.03){X.fillStyle='#a0aaa7';X.fillRect(flip?x+w+1-Math.max(.5,edge):x-1,y,Math.max(.5,edge),h)}
+}
+function furnitureItems(items,x,y,w,n,weapon){
+ for(let i=0;i<n;i++){
+  const it=items[i],im=ICON[it.k];if(!im)continue;
+  if(weapon&&/shotgun|smg|pistol|harp|baton/.test(it.k)){X.save();X.translate(x+6+(i%4)*4.5,y+13);X.rotate(-Math.PI/2);X.drawImage(im,-9,-3,18,6);X.restore()}
+  else{const sz=weapon?6:5.8;X.drawImage(im,x+5+(i%3)*5.5,y+9+Math.floor(i/3)*12,sz,sz)}
+ }
 }
 function paintedFurniture(d,t,on){
  if(d.k==='rack')return paintedSuitRack(d,t);
  if(d.k!=='locker')return false;
  const weapon=furnitureWeaponLocker(d),key=weapon?'weapon':'locker',frame=key+'-frame-v1',door=key+'-door-v1';
  if(!furnitureReady(frame)||!furnitureReady(door))return false;
- const w=26,h=46,x=-w/2,y=-h,open=furnitureOpening(d,t),items=d.cont?d.cont.items:[];
- X.save();X.drawImage(FURNITURE.images[frame],x,y,w,h);
- X.save();X.beginPath();X.rect(x+3,y+4,w-6,h-8);X.clip();
- const n=Math.min(items.length,weapon?5:9);
- for(let i=0;i<n;i++){
-  const it=items[i],im=ICON[it.k];if(!im)continue;
-  if(weapon&&/shotgun|smg|pistol|harp|baton/.test(it.k)){X.save();X.translate(-7+(i%4)*4.5,y+13);X.rotate(-Math.PI/2);X.drawImage(im,-9,-3,18,6);X.restore()}
-  else{const sz=weapon?6:5.8;X.drawImage(im,-8+(i%3)*5.5,y+9+Math.floor(i/3)*12,sz,sz)}
- }X.restore();
- furnitureDoor(FURNITURE.images[door],x+2,y+1.5,w-4,h-4,open);
- // Реальная маркировка замка, если она задана существующему контейнеру.
- if(d.lock&&open<.2){X.fillStyle='#d0a354';X.fillRect(6,y+25,2,3)}
+ const open=furnitureOpening(d,t),items=d.cont?d.cont.items:[],h=46,y=-h;
+ X.save();
+ if(weapon){
+  const w=26,x=-w/2;X.drawImage(FURNITURE.images[frame],x,y,w,h);
+  X.save();X.beginPath();X.rect(x+3,y+4,w-6,h-8);X.clip();furnitureItems(items,x,y,w,Math.min(items.length,5),true);X.restore();
+  furnitureDoor(FURNITURE.images[door],x+2,y+1.5,w-4,h-4,open);
+  if(d.lock&&open<.2){X.fillStyle='#d0a354';X.fillRect(6,y+25,2,3)}
+ }else{
+  // Обычный шкаф — две секции впритык, левая дверца на левых петлях, правая — зеркальная.
+  const w=22,n=Math.min(items.length,18);
+  for(let s=0;s<2;s++){const x=-w+s*w;X.drawImage(FURNITURE.images[frame],x,y,w,h);
+   X.save();X.beginPath();X.rect(x+2.5,y+4,w-5,h-8);X.clip();X.translate(x,y);X.scale(w/26,1);X.translate(-x,-y);
+   const part=items.slice(s*9,s*9+9);furnitureItems(part,x,y,26,Math.min(part.length,Math.max(0,n-s*9)),false);X.restore()}
+  furnitureDoor(FURNITURE.images[door],-w+2,y+1.5,w-4,h-4,open,false);
+  furnitureDoor(FURNITURE.images[door],2,y+1.5,w-4,h-4,open,true);
+  if(d.lock&&open<.2){X.fillStyle='#d0a354';X.fillRect(-2,y+25,1.5,3);X.fillRect(.5,y+25,1.5,3)}
+ }
  X.restore();return true;
 }
 function paintedSuitRack(d,t){
