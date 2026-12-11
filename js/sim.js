@@ -87,7 +87,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('locker',20,53,{cont:{n:14,items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo'),mk('shells',12),mk('shells',12),mk('rounds',30),mk('rounds',30),mk('spear',12),mk('spear',12)]}}),
   dv('locker',20,57,{cont:{n:10,items:[mk('ammo'),mk('ammo'),mk('shotgun'),mk('smg'),mk('pistol'),mk('harp'),mk('baton')]}}),
   dv('locker',17,27,{px:ROOMS[17].R-24,cont:{n:12,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw'),mk('cutter'),mk('oxy'),mk('pipe')]}})];
- if(typeof shipStock==='function')shipStock(devList);const dev=devList();
+ if(typeof shipStock==='function')shipStock(devList);const dev=devList();if(typeof shipExtra==='function')shipExtra(dev,dv);
  const boxes=[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29],['Щит Д',4,45],['Щит Е',18,45]].map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:ROOMS[b[1]].top+30,cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
  boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;boxes[4].px=ROOMS[4].R-16;boxes[5].px=ROOMS[18].L+16;boxes.forEach(b=>{const r=ROOMS[b.r];b.px=clamp(b.px,r.L+14,r.R-14)});
  if(!RUN&&!dock)RUN={b:['shelf','shelf'],len:19000+lvl*2500,dg:1+lvl*.12,dest:-1};
