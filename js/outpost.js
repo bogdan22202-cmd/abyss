@@ -65,7 +65,7 @@ function stAttack(){const p=ST.p,P=S.P;if(!ST.dead||!ST.inf||(P.cd||0)>0)return;
   if(best){best.hp-=dmg*(1+.1*lvOf(P,'f'));best.flash=1;best.x+=p.face*(rng>60?3:8);burst(S.pl,ST.ox+best.x,ST.oy+ST.floors[best.f]-26,'#7a2a2a',6,70);gain(P,'f',best.hp<=0?6:1)}}
  if(rng<=40&&!ST.inf.some(c=>c.hp>0&&c.f===p.f&&Math.abs(c.x-p.x)<rng))sfx(k==='pipe'||k==='baton'||k==='wrench'?'clang':'thud',.35)}
 
-const LOOTP=['tourn','hemo','med','band','fuel','rounds','ammo','valu','ration','can','wire','rod','oxy','plasma','suture','shells','tank'];
+const LOOTP=['tourn','hemo','med','band','fuel','rounds','ammo','valu','ration','can','wire','brk','rod','oxy','plasma','suture','shells','tank'];
 function outpostTarget(){if(!ST.dead)return null;const p=ST.p;
  for(const c of ST.crates)if(!c.done&&c.f===p.f&&Math.abs(c.x-p.x)<28)return{lab:'Обыскать ящик',f:()=>{c.done=true;let got=0;const n=2+Math.floor(Math.random()*2);for(let i=0;i<n;i++){const k=pick(LOOTP),it=mk(k,IT[k].st?Math.ceil(IT[k].st/2):1);if(give(S.P,it))got++}
   if(SAVE&&Math.random()<.4){const fr=LOGS.map((_,i)=>i).filter(i=>!SAVE.logs.includes(i));if(fr.length){const li=pick(fr);SAVE.logs.push(li);toast('📖 Найден журнал: «'+LOGS[li][0]+'»')}}
