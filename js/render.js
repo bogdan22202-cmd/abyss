@@ -175,7 +175,7 @@ function drawSub(t){
  for(const tu of S.turs){X.save();X.translate(tu.lx,tu.ly);X.fillStyle=lg(0,-14,0,14,'#6a7a82','#3a4a52');X.beginPath();X.arc(0,0,15,tu.c-Math.PI/2,tu.c+Math.PI/2);X.closePath();X.fill();X.strokeStyle=OL;X.lineWidth=2;X.stroke();
   X.rotate(tu.a);if(tu.type==='rail'){X.fillStyle=lg(0,-4,0,4,'#c8d8e0','#5a6a78');X.fillRect(0,-3,46,6);X.strokeRect(0,-3,46,6);X.fillStyle='#5ac8ff';for(let k=0;k<4;k++)X.fillRect(8+k*9,-5,3,10);X.fillStyle=`rgba(120,220,255,${.4+.4*tu.ch})`;X.fillRect(42,-2,4,4)}else if(tu.type==='flak'){X.fillStyle=lg(0,-6,0,6,'#b8b0a0','#6a6458');X.fillRect(0,-7,26,5);X.fillRect(0,2,26,5);X.strokeRect(0,-7,26,5);X.strokeRect(0,2,26,5);X.fillStyle='#e0a940';X.fillRect(4,-3,10,6)}else{X.fillStyle=lg(0,-5,0,5,'#b8c4c8','#6a7a80');X.fillRect(0,-5,34,10);X.strokeRect(0,-5,34,10);X.fillStyle='#e0a940';X.fillRect(30,-6,6,12)}X.fillStyle=tu.man?'#6effb0':'#334';X.fillRect(4,-2,5,4);X.restore()}
  for(const c of S.crew)if(c.out&&!c.dead){const ax=-6,ay=3*T+10,ex=c.x,ey=c.y-22,d=hyp(ex-ax,ey-ay),sag=Math.max(0,TETHER-d)*.35+10;X.strokeStyle='rgba(20,16,8,.8)';X.lineWidth=3.5;X.beginPath();X.moveTo(ax,ay);X.quadraticCurveTo((ax+ex)/2,Math.max(ay,ey)+sag,ex,ey);X.stroke();X.strokeStyle=d>TETHER*.93?'#ff6b4a':'#e0b030';X.lineWidth=1.8;X.stroke()}
- for(const c of S.crew)if(c.out&&!c.eaten)drawChar(c,t);
+ for(const c of S.crew)if(c.out&&!c.eaten)drawChar(c,t);if(typeof rescueDraw==='function')rescueDraw(t);
  // дыхание наружу и пузыри
  for(const c of S.crew)if(c.out&&!c.dead&&Math.random()<.05){const[wx,wy]=L2W(c.x,c.y-42);S.pw.push({x:wx,y:wy,vx:rnd(-5,5),vy:-rnd(20,40),l:2,c:'rgba(200,240,255,.7)',s:2,bub:1})}
 }

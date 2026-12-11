@@ -452,7 +452,7 @@ function update(dt){
  {const O=S.D.o2,ve=O.vent!==false?eff(O):0;S.rs.forEach((rs,i)=>{if(ROOMS[i].bal)return;rs.smoke=clamp(rs.smoke+rs.fire*.2*dt-.004*dt-ve*.022*dt,0,1);rs.o2=Math.max(0,rs.o2-rs.smoke*1.2*dt);
   if(rs.smoke>.2&&Math.random()<rs.smoke*dt*6){const r=ROOMS[i];S.pl.push({x:rnd(r.L,r.R),y:r.top+rnd(10,40),vx:rnd(-12,12),vy:rnd(-4,6),l:2.5,c:'rgba(60,60,60,.45)',s:7,smoke:1})}});
   for(const d of S.doors)if(d.open&&!d.outer){const A=S.rs[d.a],B=S.rs[d.b],m=(A.smoke-B.smoke)*.5*dt;A.smoke-=m;B.smoke+=m}}
- if(!S.docked){if(typeof campTick==='function')campTick(dt);worldTick(dt)}
+ if(!S.docked){if(typeof campTick==='function')campTick(dt);worldTick(dt);if(typeof rescueTick==='function')rescueTick(dt)}
  S.msgs.forEach(m=>m.t-=dt);S.msgs=S.msgs.filter(m=>m.t>0);
  if(!S.docked&&cx>S.L)end(true);
 }

@@ -111,7 +111,7 @@ function end(win,why){if(S.over)return;glog((win?'Рейс завершён':'Р
     rep.lines.push((pay?'✔ ':'✘ ')+txt+(pay?' — +'+pay+' кр':''));rep.sum+=pay;if(pay)SAVE.stats.done++;if(pay){SAVE.chain={t:m.t,n:(m.chain||0)+1}}else if(m.chain){SAVE.chain=null;rep.lines.push('✘ Цепочка заказов прервана')}if(m.from)addRep(m.from,pay?8:-6)}
    const base=60+SAVE.route*20;rep.sum+=base;rep.lines.unshift('Оплата рейса: +'+base+' кр');
    const relicPaid=S.mis.some(m=>m.t==='relic')&&items.some(i=>i.k==='art')?1:0;let artN=-relicPaid;for(const i of items){if(i.k==='valu')SAVE.goods.push('valu');if(i.k==='ore'||i.k==='trophy')for(let q=0;q<(i.n||1);q++)SAVE.goods.push(i.k);if(i.k==='art'){if(artN>=0)SAVE.goods.push('art');artN++}}
-   if(S.pod&&S.pod.got){const pp=150+curNode().layer*20;rep.sum+=pp;rep.lines.push('✔ Спасённые из капсулы — +'+pp+' кр')}
+   if(typeof rescueReport==='function')rescueReport(rep);if(S.pod&&S.pod.got){const pp=150+curNode().layer*20;rep.sum+=pp;rep.lines.push('✔ Спасённые из капсулы — +'+pp+' кр')}
    {const ns=items.filter(i=>i.k==='sample').reduce((a,i)=>a+(i.n||1),0);if(ns&&qStep()&&qStep().t==='samples')SAVE.qs+=ns}
    const gv=items.filter(i=>i.k==='valu').length;if(gv)rep.lines.push('Ценности в трюме: '+gv+' — продай на торговой или научной станции');
    SAVE.money+=rep.sum;SAVE.route++;if(RUN&&RUN.dest>=0){SAVE.map.pos=RUN.dest;extendMap(SAVE.map,curNode().layer+5)}rep.title='Прибыли: '+curNode().name;if(sosNode(curNode()))rep.lines.push('🆘 Источник сигнала бедствия: станция не отвечает — обыщи её, будь готов к худшему');questCheck(rep,items,true)}
