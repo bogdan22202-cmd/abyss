@@ -46,7 +46,8 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  const hull=[];
  for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++)if(grid[y][x]===1&&da[y][x]<0){
   let room=-1;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=ra[y+dy]&&ra[y+dy][x+dx];if(q>=0){room=q;break}}
-  hull.push({x,y,hp:100,room,win:WINS.includes(x+','+y),nx:x===1?-1:x===HR?1:0,ny:y===0?-1:y===GH-1?1:0,id:'h'+x+'_'+y});
+  const hb=typeof shipHull==='function'?shipHull(x,y):null;
+  hull.push({x,y,hp:100,room,win:hb?hb==='w':WINS.includes(x+','+y),hv:hb==='h',nx:x===1?-1:x===HR?1:0,ny:y===0?-1:y===GH-1?1:0,id:'h'+x+'_'+y});
  }
  const dv=(k,r,x,o)=>Object.assign({k,r,x,cond:100,on:true,px:(x+.5)*T,py:ROOMS[r].floor,need:0,pw:0},o||{});
  const rodA=mk('rod'),rodB=mk('rod');rodA.v=70;rodB.v=70;
@@ -237,7 +238,7 @@ function nearHullL(lx,ly){let best=null,bd=1e9;for(const h of S.hull){if(!h.nx&&
 // наружные узлы: гребной винт (корма) и купол сонара (нос); чинятся только снаружи сваркой
 function extParts(){if(!S.ext)S.ext={prop:{n:'Гребной винт',x:-1,y:7,nx:-1,ny:0,hp:100,ext:1},sonar:{n:'Купол сонара',x:GW,y:7,nx:1,ny:0,hp:100,ext:1}};return S.ext}
 function extHit(h,a){const E=extParts();for(const[k,cond]of[['prop',h.x<=3],['sonar',h.x>=HR-2]]){if(!cond)continue;if(a<10)continue;const q=E[k],was=q.hp;q.hp=Math.max(0,q.hp-a*.06);if(was>=50&&q.hp<50)radio(null,q.n+' повреждён'+(k==='prop'?' — тяга падает':' — сонар видит хуже')+'. Нужен ремонт снаружи','ext'+k,30)}}
-function dmgTile(h,a){if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
+function dmgTile(h,a){if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:h.hv?.55:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
  for(let i=0;i<8;i++)S.pw.push({x:wx,y:wy,vx:rnd(-80,80),vy:rnd(-80,80),l:.6,c:'#c8d4d8',s:2});
  if(h.room>=0){const ix=(h.x+.5)*T-h.nx*10,iy=(h.y+.5)*T-h.ny*10;S.pl.push({x:ix,y:iy,vx:-h.nx*80,vy:-h.ny*80,l:.4,c:'#e8f0f0',s:3,g:1});
   const n=Math.min(10,a/3|0);for(let k=0;k<n;k++)S.pl.push({x:ix,y:iy,vx:-h.nx*rnd(60,220)+rnd(-90,90),vy:-h.ny*rnd(60,220)+rnd(-120,40),l:rnd(.4,.9),c:'#9aa8ae',s:rnd(1.5,3.5),g:1,shard:1});

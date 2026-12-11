@@ -631,8 +631,8 @@ function srnd(n){const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(
 function jag(cx,cy,rad,seed,n){X.beginPath();for(let k=0;k<n;k++){const a=k/n*6.283,q=rad*(.55+srnd(seed+k)*.7);k?X.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q):X.moveTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}X.closePath()}
 // целые плитки корпуса одинаковы — рисуем их один раз в маленькую картинку и потом только копируем (сотни вызовов за кадр меньше)
 const TILESPR=[null,null];
-function tileSpr(win){if(TILESPR[win])return TILESPR[win];const k=4,c=document.createElement('canvas');c.width=c.height=T*k;const g=c.getContext('2d'),X0=X;g.scale(k,k);X=g;try{drawTile({x:0,y:0,hp:100,win:!!win},0,true)}finally{X=X0}return TILESPR[win]=c}
-function drawTile(h,t,raw){if(!raw&&h.hp>=100){X.drawImage(tileSpr(h.win?1:0),h.x*T,h.y*T,T,T);return}
+function tileSpr(win){if(TILESPR[win])return TILESPR[win];const k=4,c=document.createElement('canvas');c.width=c.height=T*k;const g=c.getContext('2d'),X0=X;g.scale(k,k);X=g;try{drawTile({x:0,y:0,hp:100,win:win===1,hv:win===2},0,true)}finally{X=X0}return TILESPR[win]=c}
+function drawTile(h,t,raw){if(!raw&&h.hp>=100){X.drawImage(tileSpr(h.win?1:h.hv?2:0),h.x*T,h.y*T,T,T);return}
  const x=h.x*T,y=h.y*T,f=h.hp/100,sd=h.x*13+h.y*7,cx=x+T/2,cy=y+T/2;
  X.fillStyle=lg(x,y,x+T,y+T,`rgb(${120+(1-f)*50|0},${136-(1-f)*50|0},${142-(1-f)*60|0})`,`rgb(${78+(1-f)*30|0},${92-(1-f)*40|0},${98-(1-f)*50|0})`);X.fillRect(x,y,T,T);
  X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x+T-1,y,1,T);X.fillRect(x,y+T-1,T,1);X.fillStyle='rgba(255,255,255,.18)';X.fillRect(x,y,T,1);
@@ -641,6 +641,7 @@ function drawTile(h,t,raw){if(!raw&&h.hp>=100){X.drawImage(tileSpr(h.win?1:0),h.
   if(h.hp>0){const g=X.createRadialGradient(cx-3,cy-3,1,cx,cy,wr);g.addColorStop(0,'#3d7a88');g.addColorStop(1,'#0a2028');X.fillStyle=g;X.beginPath();X.arc(cx,cy,wr,0,7);X.fill();X.fillStyle='rgba(255,255,255,.35)';X.beginPath();X.ellipse(cx-3,cy-3,2,3.5,.6,0,7);X.fill();
    if(f<1){X.strokeStyle='rgba(230,250,255,.75)';X.lineWidth=.8;X.beginPath();const n=3+((1-f)*8|0);for(let k=0;k<n;k++){const a=srnd(sd+k)*6.28,l=wr*(.4+srnd(sd+k+9)*.6);X.moveTo(cx+Math.cos(a)*1.5,cy+Math.sin(a)*1.5);X.lineTo(cx+Math.cos(a)*l,cy+Math.sin(a)*l)}X.stroke()}}
   else{X.fillStyle='#02080a';jag(cx,cy,wr,sd,9);X.fill()}return}
+ if(h.hv&&f>0){X.strokeStyle='rgba(30,24,14,.55)';X.lineWidth=1.6;X.strokeRect(x+2.5,y+2.5,T-5,T-5);X.strokeStyle='rgba(210,170,90,'+(.25+.35*f).toFixed(2)+')';X.lineWidth=.8;X.strokeRect(x+3.5,y+3.5,T-7,T-7);X.fillStyle='rgba(230,200,140,.5)';for(const[a,b]of[[T/2-1,3],[T/2-1,T-5],[3,T/2-1],[T-5,T/2-1]])X.fillRect(x+a,y+b,2,2)}
  if(f<.95){const n=1+((1-f)*3|0);for(let k=0;k<n;k++){const dx=x+5+srnd(sd+k*5)*14,dy=y+5+srnd(sd+k*5+1)*14,rr_=2+(1-f)*4;const g=X.createRadialGradient(dx-1,dy-1,0,dx,dy,rr_);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=g;X.fillRect(dx-rr_,dy-rr_,rr_*2,rr_*2)}}
  if(f<.8){X.lineCap='round';const n=2+((1-f)*6|0);for(const[col,w,o]of[['rgba(255,255,255,.18)',2.2,.6],['#0b0f10',1.2,0]]){X.strokeStyle=col;X.lineWidth=w;X.beginPath();for(let k=0;k<n;k++){let px=cx,py=cy,a=srnd(sd+k*7)*6.28;X.moveTo(px+o,py+o);for(let s=0;s<3;s++){const l=4+srnd(sd+k*7+s)*6*(1.3-f);a+=srnd(sd+k+s*3)-.5;px+=Math.cos(a)*l;py+=Math.sin(a)*l;X.lineTo(clamp(px,x,x+T)+o,clamp(py,y,y+T)+o)}}X.stroke()}X.lineCap='butt'}
  if(f<.5){const rad=h.hp<=0?13:3+(1-f)*16;
