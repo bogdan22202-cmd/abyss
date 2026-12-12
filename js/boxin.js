@@ -17,12 +17,30 @@ function boxShort(b,w){if(w.m&&w.m.k==='brk'&&w.m.on){wTrip(b,w,'замыкан�
 // реле: модуль линии {k:'rel', on — рычажок, md — датчик, c — контакт замкнут}. Датчик смотрит в отсек прибора (насос — в свои отсеки)
 const RELM=[['w','ВОДА','есть вода'],['o','O₂','мало кислорода'],['p','ТОК','лишний ток'],['c','ЛЮДИ','люди в отсеке'],['f','ПОЖАР','нет пожара']];
 function relRooms(b,w){const d=w.d>=0&&S.dev[w.d];return d?(d.k==='pump'&&d.serve?d.serve:[d.r]):[b.r]}
-function relTick(){for(const b of S.boxes)for(const w of b.wires){const m=w.m;if(!m||m.k!=='rel')continue;const R=relRooms(b,w),was=!!m.c;let c=was;
- switch(m.md||'w'){case'w':{const f=Math.max(...R.map(i=>S.rs[i].w/ROOMS[i].vol));c=f>.08?true:f<.02?false:was;break}
-  case'o':{const o=Math.min(...R.map(i=>S.rs[i].o2));c=o<70?true:o>90?false:was;break}
-  case'p':c=S.sub.pw>=.999&&!S.sub.shed;break;
-  case'c':c=S.crew.some(q=>!q.dead&&!q.out&&R.includes(q.room));break;
-  case'f':c=!R.some(i=>S.rs[i].fire>.05);break}
+
+function relaySignal(md,R,was){
+ switch(md){
+ case 'w':{const f=Math.max(...R.map(i=>S.rs[i].w/ROOMS[i].vol));return f>.08||f>=.02&&was}
+ case 'o':{const o=Math.min(...R.map(i=>S.rs[i].o2));return o<70||o<=90&&was}
+ case 'p':return S.sub.pw>=.999&&!S.sub.shed;
+ case 'c':return S.crew.some(q=>!q.dead&&!q.out&&R.includes(q.room));
+ case 'f':return !R.some(i=>S.rs[i].fire>.05);
+ default:return false
+ }
+}
+// Датчики с гистерезисом помнят свои состояния независимо от выхода реле.
+function relayContact(m,R){
+ m.a=relaySignal(m.md||'w',R,m.a==null?!!m.c:m.a);
+ if(!m.second)return m.a;
+ m.b=relaySignal(m.second,R,!!m.b);
+ return m.or?m.a||m.b:m.a&&m.b
+}
+function relayPreset(m,d,lighting){
+ const r=d&&d.relay;
+ m.md=r?r[0]:lighting?'c':d&&d.k==='pump'?'w':d&&d.k==='o2'?'o':'p';
+ if(r&&r[1]){m.second=r[1];m.or=!!r[2]}
+}
+function relTick(){for(const b of S.boxes)for(const w of b.wires){const m=w.m;if(!m||m.k!=='rel')continue;const was=!!m.c,c=relayContact(m,relRooms(b,w));
  m.c=c;if(c!==was&&m.on&&boxLiveNow(b)&&S.lid===b)sfx('click')}}
 function boxShorts(dt=.05){relTick();for(const b of S.boxes){const live=boxLiveNow(b),ph=live&&b.wires.some(wPh);
   if(ph&&!b.npe){for(const w of b.wires)if(wPh(w)&&boxLiveNow(b))boxShort(b,w);b.hv=false;continue}
@@ -121,7 +139,11 @@ function boxInDraw(b){const c=$('bxc');if(!c)return;boxDefaults(b);const port=in
  scr();g.textAlign='start';g.lineCap='butt';
  if(b.spark>0){g.fillStyle='rgba(255,230,140,'+Math.min(.5,b.spark*.4).toFixed(2)+')';g.fillRect(0,0,W,H)}}
 function bxFit(g,s,w){if(g.measureText(s).width<=w)return s;while(s.length>2&&g.measureText(s+'…').width>w)s=s.slice(0,-1);return s.trim()+'…'}
-function wState(w){return w.hp<=0?'сгорел':w.g?'на корпусе!':w.off?(w.d>=0?'снят · тап по концу — в руку':'снят'):w.lz?'гайка откручена':w.m&&w.m.k==='rel'&&w.m.on?(w.m.c?'реле: ток':'реле: ждёт'):w.m&&!w.m.on?(w.m.tr?'автомат выбит':'выключен'):'подключён'}
+function relayLabel(m){
+ const name=k=>(RELM.find(q=>q[0]===k)||RELM[0])[1];
+ return name(m.md)+(m.second?(m.or?' ∨ ':' ∧ ')+name(m.second):'')
+}
+function wState(w){return w.hp<=0?'сгорел':w.g?'на корпусе!':w.off?(w.d>=0?'снят · тап по концу — в руку':'снят'):w.lz?'гайка откручена':w.m&&w.m.k==='rel'&&w.m.on?(w.m.c?'✓ ':'… ')+relayLabel(w.m):w.m&&!w.m.on?(w.m.tr?'автомат выбит':'выключен'):'подключён'}
 function bxPt(e){const c=$('bxc'),r=c.getBoundingClientRect(),W=bxDim()[0],X=(e.clientX-r.left)*W/r.width,Y=(e.clientY-r.top)*W/r.width;return BXP?[Y-50,X]:[X,Y]}
 function bxDown(e){const b=S.con;if(!b||S.lid!==b)return;const[x,y]=bxPt(e),G=bxGeo(b);let best=-1,bd=22;
  b.wires.forEach((w,k)=>{if(w.hp<=0)return;const[tx,ty]=bxTop(b,w,k,G),q=hyp(tx-x,ty-y);if(q<bd){bd=q;best=k}});
@@ -155,9 +177,9 @@ function bxTap(b,x,y){const G=bxGeo(b);
  // нижняя клемма: замена сгоревшего провода
  b.wires.forEach((w,k)=>{const[lx,ly]=G.ln[k];if(w.hp<=0&&Math.abs(lx-x)<18&&Math.abs(ly-y)<22){if(rewire(S.P,b,k)){w.g=false;const f=bxFree(b,k);if(f<0)w.off=true;else{w.off=false;w.cl=f;w.lz=true;toast('Новый провод на клемме — закрути гайку')}}}})}
 function bxSlot(b,k,lever){const w=b.wires[k],m=w.m;
- if(!m){const it=['brk','tgl','rel'].find(q=>has(S.P,q));if(!it){toast('Нужен автомат, тумблер или реле в инвентаре');return}if(boxRisk(S.P,b))return;takeOne(S.P,it);w.m={k:it,on:false,tr:0};if(it==='rel'){w.m.md=WN(b,w)==='Освещение'?'c':S.dev[w.d]&&S.dev[w.d].k==='pump'?'w':S.dev[w.d]&&S.dev[w.d].k==='o2'?'o':'p';relTick()}sfx('click');toast(IT[it].s+' на линии «'+WN(b,w)+'» — включи рычажок');return}
+ if(!m){const it=['brk','tgl','rel'].find(q=>has(S.P,q));if(!it){toast('Нужен автомат, тумблер или реле в инвентаре');return}if(boxRisk(S.P,b))return;takeOne(S.P,it);w.m={k:it,on:false,tr:0};if(it==='rel'){relayPreset(w.m,S.dev[w.d],w.d<0);relTick()}sfx('click');toast(IT[it].s+' на линии «'+WN(b,w)+'» — включи рычажок');return}
  if(lever){m.on=!m.on;m.tr=0;sfx('switch');toast(WN(b,w)+': '+(m.on?'включено':'выключено'));return}
- if(m.k==='rel'&&m.on){const i=RELM.findIndex(q=>q[0]===(m.md||'w')),n=RELM[(i+1)%RELM.length];m.md=n[0];relTick();sfx('click');toast(WN(b,w)+': реле по датчику «'+n[2]+'»');return}
+ if(m.k==='rel'&&m.on){const i=RELM.findIndex(q=>q[0]===(m.md||'w')),n=RELM[(i+1)%RELM.length];m.md=n[0];m.second=null;m.a=false;relTick();sfx('click');toast(WN(b,w)+': реле по датчику «'+n[2]+'»');return}
  if(m.on){toast('Сначала выключи '+(m.k==='brk'?'автомат':'тумблер'));return}if(boxRisk(S.P,b))return;if(!give(S.P,mk(m.k))){toast('Некуда положить');return}toast(IT[m.k].s+' снят');w.m=null;sfx('pick')}
 function boxLidTap(d){if(S.lid===d){S.lid=null;openCon(d);return}const h=held(S.P);if(!h||h.k!=='screw'){toast('Возьми отвёртку в руку');return}if(boxDist(S.P,d.px,d.py)>40){toast('Подойди к щиту');return}if(d.cond<=0){toast('Корпус щита сгорел — сначала почини его');return}
  S.lid=d;openCon(d);sfx('switch')}

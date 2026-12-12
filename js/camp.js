@@ -275,7 +275,7 @@ window.__abyss={get S(){return S},get SAVE(){return SAVE},update:dt=>update(dt),
 var RKEY='abyss-run12',runT=30;
 function snapRun(){if(!S||S.over||state!=='play'||S.docked||!RUN)return;try{const sub={};for(const k in S.sub)if(typeof S.sub[k]!=='object')sub[k]=S.sub[k];
  const o={v:1,run:RUN,role,lvl:S.lvl,L:S.L,ter:S.ter,t:S.t,sub,rs:S.rs.map(r=>({w:r.w,o2:r.o2,fire:r.fire,soot:r.soot,smoke:r.smoke})),hull:S.hull.map(h=>h.hp),doors:S.doors.map(d=>[d.open,d.hp,d.broken]),
-  dev:S.dev.map(d=>({cond:d.cond,on:d.on,charge:d.charge,rate:d.rate,drain:d.drain,vent:d.vent,job:d.job,cont:d.cont?d.cont.items:null})),boxes:S.boxes.map(b=>{const L=typeof bxWL==='function'?bxWL(b):b.wires;return{cond:b.cond,main:b.main,w:L.map(w=>w.hp),wo:L.map(w=>w.off?1:w.g?2:w.lz?3:0),wc:L.map(w=>w.cl),wm:L.map(w=>w.m?[w.m.k,w.m.on?1:0,w.m.tr?1:0]:0),wd:L.map(w=>w.d),npe:b.npe?1:0,wv:3}}),
+  dev:S.dev.map(d=>({cond:d.cond,on:d.on,charge:d.charge,rate:d.rate,drain:d.drain,vent:d.vent,job:d.job,cont:d.cont?d.cont.items:null})),boxes:S.boxes.map(b=>{const L=typeof bxWL==='function'?bxWL(b):b.wires;return{cond:b.cond,main:b.main,w:L.map(w=>w.hp),wo:L.map(w=>w.off?1:w.g?2:w.lz?3:0),wc:L.map(w=>w.cl),wm:L.map(w=>w.m?packModule(w.m):0),wd:L.map(w=>w.d),npe:b.npe?1:0,wv:3}}),
   crew:S.crew.map(c=>({id:c.id,x:c.x,y:c.y,room:c.room,hp:c.hp,ox:c.ox,belt:c.belt,bag:c.bag,lh:c.lh||null,hand:c.hand,suit:c.suit,out:c.out,dead:c.dead,uncon:c.uncon,lb:c.lb,aff:c.aff,order:c.order,holdR:c.holdR,holdX:c.holdX,face:c.face,food:c.food,drink:c.drink})),
   items:S.items.map(i=>({it:i.it,x:i.x,y:i.y})),mons:S.mons.map(m=>({t:m.t,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,boss:m.boss,life:m.life})),inside:S.inside.filter(m=>m.kind!=='claw').map(m=>({kind:m.kind,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,room:m.room})),
   spawns:S.spawns,mis:S.mis,npc:S.npc?Object.assign({},S.npc,{fol:null,st:S.npc.st==='follow'?'wait':S.npc.st}):null,relic:S.relic,bilge:S.bilge,extStand:S.extStand,turs:S.turs.map(t=>({a:t.a,ch:t.ch,heat:t.heat||0})),evT:S.evT,bossDead:S.bossDead};
@@ -287,7 +287,7 @@ function resumeRun(){let o;try{o=JSON.parse(localStorage.getItem(RKEY))}catch(e)
  o.rs.forEach((r,i)=>Object.assign(S.rs[i],r));o.hull.forEach((hp,i)=>{if(S.hull[i])S.hull[i].hp=hp});o.doors.forEach((d,i)=>{const q=S.doors[i];if(q){q.open=d[0];q.hp=d[1];q.broken=d[2]}});
  o.dev.forEach((d,i)=>{const q=S.dev[i];if(!q)return;q.cond=d.cond;q.on=d.on;if(d.charge!==undefined)q.charge=d.charge;if(d.rate!==undefined)q.rate=d.rate;q.drain=d.drain;q.vent=d.vent;q.job=d.job;if(q.cont&&d.cont)q.cont.items=d.cont});
  o.boxes.forEach((b,i)=>{const q=S.boxes[i];if(q&&b.wd){q.wires=b.wd.map((dk,k)=>({d:dk,hp:100,cl:k}));b.wd.forEach(dk=>{if(dk>=0&&S.dev[dk])S.dev[dk].box=i})}});S.boxes.forEach(q=>q.wires.forEach((w,k)=>{if(w.d>=0&&S.dev[w.d])S.dev[w.d].wi=k}));S.wires=null;
- o.boxes.forEach((b,i)=>{const q=S.boxes[i];q.cond=b.cond;q.main=b.main;b.w.forEach((hp,k)=>{if(q.wires[k])q.wires[k].hp=hp});q.npe=!!b.npe;(b.wo||[]).forEach((o,k)=>{const w=q.wires[k];if(w){w.off=o===1;w.g=o===2;w.lz=o===3;if(b.wc&&b.wc[k]!=null)w.cl=b.wc[k];const m=b.wm&&b.wm[k];w.m=m?{k:m[0],on:!!m[1],tr:m[2]}:null}});
+ o.boxes.forEach((b,i)=>{const q=S.boxes[i];q.cond=b.cond;q.main=b.main;b.w.forEach((hp,k)=>{if(q.wires[k])q.wires[k].hp=hp});q.npe=!!b.npe;(b.wo||[]).forEach((o,k)=>{const w=q.wires[k];if(w){w.off=o===1;w.g=o===2;w.lz=o===3;if(b.wc&&b.wc[k]!=null)w.cl=b.wc[k];const m=b.wm&&b.wm[k];w.m=m?unpackModule(m):null}});
   if(!b.wv)q.wires.forEach(w=>{const d=w.d>=0&&S.dev[w.d];if(d&&!d.on&&d.k!=='pump'&&d.k!=='o2'){d.on=true;w.off=true}})});
  S.crew=S.crew.filter(c=>o.crew.some(q=>q.id===c.id));for(const q of o.crew){const c=S.crew.find(z=>z.id===q.id);if(c)Object.assign(c,q)}S.P=S.crew.find(c=>!c.bot);
  S.items=o.items.map(i=>({it:i.it,x:i.x,y:i.y,vx:0,vy:0}));S.mons=[];for(const m of o.mons){spawnMon(m.t,m.x,m.y);const n=S.mons[S.mons.length-1];n.hp=m.hp;n.mhp=m.mhp;n.boss=m.boss;n.life=m.life}
@@ -321,3 +321,14 @@ function undock(){if(!S||!S.docked)return;glog('Отплытие: '+(RUN&&SAVE?S
  S.dep={st:ST,dx:S.sub.x,dy:S.sub.y};genSpawns();S.docked=false;S.onSt=false;S.doors[0].open=false;campMissions();
  ST=null;stUI(false);$('station').hidden=true;$('wmap').hidden=true;closeAll();shake=.4;sfx('latch');sfx('rumble');hud();runT=5;
  toast('Отстыковка! Курс: '+SAVE.map.nodes[RUN.dest].name+' · '+BIO[RUN.b[1]].n);if(S.mis.length)toast('Задания: '+S.mis.map(m=>m.title).join('; '))}
+
+function packModule(m){
+ const a=[m.k,m.on?1:0,m.tr?1:0];
+ if(m.k==='rel')a.push(m.md||'w',m.second||null,!!m.or,!!m.a,!!m.b,!!m.c);
+ return a
+}
+function unpackModule(a){
+ const m={k:a[0],on:!!a[1],tr:a[2]};
+ if(m.k==='rel')Object.assign(m,{md:a[3]||'w',second:a[4],or:!!a[5],a:!!a[6],b:!!a[7],c:!!a[8]});
+ return m
+}

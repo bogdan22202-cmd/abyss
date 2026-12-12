@@ -138,7 +138,9 @@ const TALL={purif:3.2,trash:1.4,bilge:2.2,reactor:2.2,engine:1.7,locker:2,rack:2
 const subm=d=>lvlT(d.r)>(TALL[d.k]||1.25);
 const boxLive=(b,n=0)=>!!b&&b.cond>0&&b.main&&!b.wet&&(!(b.feed>=0)||n>16||boxLive(S.boxes[b.feed],n+1));
 const SHED=['fab','charger','o2fill'],NOML={stove:10,engine:40,pump:12,o2:21,balA:8,balB:8,turret:14,nav:16,airlock:8,fab:22,bilge:20,o2fill:5,charger:8,bat:10};
-function boxCap(i){let n=ROOMS.filter(r=>r.box===i&&!r.bal).length*1.5;for(const d of S.dev)if(d.box===i)n+=d.k==='pump'&&d.small?7:(NOML[d.k]||4);return Math.max(30,n*.9)}
+function lineRating(d){return d.k==='pump'&&d.small?7:(NOML[d.k]||4)}
+function panelRating(n){return Math.max(30,n*.9)}
+function boxCap(i){let n=ROOMS.filter(r=>r.box===i&&!r.bal).length*1.5;for(const d of S.dev)if(d.box===i)n+=lineRating(d);return panelRating(n)}
 function powered(d){if(d.box===undefined)return true;if(d.shed)return false;if(d.box===-1)return S.sub.pw>0;const b=S.boxes[d.box];return boxLive(b)&&d.on&&wOk(b.wires[d.wi])}
 const WN=(b,w)=>w.d<0?'Освещение':DN[S.dev[w.d].k];
 function wireDmg(b,a){const L=b.wires.filter(w=>w.hp>0);if(!L.length)return;const w=pick(L);const was=w.hp;w.hp=Math.max(0,w.hp-a);b.spark=Math.max(b.spark,.3);if(was>0&&w.hp<=0){toast(b.n+': сгорел провод — '+WN(b,w),'wb'+b.i+w.d);S.rs[b.r].smoke=Math.min(1,(S.rs[b.r].smoke||0)+.15);sfx('zap')}}

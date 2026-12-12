@@ -90,20 +90,20 @@ function parts(A){for(const p of A){X.globalAlpha=clamp(p.l*1.6,0,1);X.fillStyle
 function hullPath(){X.beginPath();X.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r)}
 // Провода: у каждого щита свой цвет и своя полоса под потолком, подъём между ярусами — по шахте со своим шагом.
 const BOXC=['#c8553d','#3f86c8','#d4a62a','#4fa35a','#9a62c4','#d27a2e','#3fb8b0','#c84f8a','#8aa83a','#5a6ad0','#d0c040','#a0582a','#40a0e0','#b070b0'];
-function wirePath(fx,fy,fr,tx,ty,tr,yo,riser){const a=ROOMS[fr].top+yo,b=ROOMS[tr].top+yo,p=[[fx,fy],[fx,a]];if(ROOMS[fr].y0!==ROOMS[tr].y0){const sx=riser();p.push([sx,a],[sx,b])}p.push([tx,b],[tx,ty]);return p}
+function wirePath(fx,fy,fr,tx,ty,tr,yo,riser,rs=ROOMS){const a=rs[fr].top+yo,b=rs[tr].top+yo,p=[[fx,fy],[fx,a]];if(rs[fr].y0!==rs[tr].y0){const sx=riser();p.push([sx,a],[sx,b])}p.push([tx,b],[tx,ty]);return p}
 function wireTerminal(d){if(d.k==='pump'){if(d.small&&paintedReady('ship_small-pump'))return[d.px+8,d.py-20];if(typeof paintedReady!=='function'||!paintedReady('pump'))return[d.px,d.py-(d.small?48:25)];const w=d.small?34:40,h=w*PAINTED.images.pump.naturalHeight/PAINTED.images.pump.naturalWidth;return[d.px-w*.27,d.py-8-h*.45]}if(d.k==='engine')return[d.px-30,d.py-38];return[d.px,d.py-(d.k==='balA'||d.k==='balB'?24:d.k==='bilge'?30:50)]}
 function wires(){if(S.wires)return S.wires;const W_=[];const R=S.D.reactor,rc={};
  const riser=x=>()=>{const sh=Math.abs(x-LX)<Math.abs(x-LX2)?LX:LX2;rc[sh]=(rc[sh]||0)+1;return sh+12+rc[sh]*3.2};
  S.boxes.forEach((b,i)=>{const F=b.feed>=0&&S.boxes[b.feed];W_.push(F?{p:wirePath(F.px+8,F.py-16,F.r,b.px+5,b.py-16,b.r,4+i*2.8,riser(b.px)),box:b.feed,main:1,c:BOXC[i%BOXC.length]}:{p:wirePath(R.px+20-i*3,R.py-45,R.r,b.px+5,b.py-16,b.r,4+i*2.8,riser(b.px)),box:-2,main:1,c:BOXC[i%BOXC.length]});
-  let lane=0;for(const d of S.dev)if(d.box===i&&d.wi!==-1){const[tx,ty]=wireTerminal(d);const sx=b.px-6+lane*3;W_.push({p:wirePath(sx,b.py-16,b.r,tx,ty,d.r,22+lane*2.8,riser(tx)),box:i,d,lane,c:BOXC[i]});lane++}});
+  let lane=0;for(const d of S.dev)if(d.box===i&&d.wi!==-1){const[tx,ty]=wireTerminal(d);const sx=b.px-6+lane*3;W_.push({p:wirePath(sx,b.py-16,b.r,tx,ty,d.r,22+lane*2.8,riser(tx)),box:i,d,lane,c:BOXC[i%BOXC.length]});lane++}});
  W_.push({p:wirePath(R.px-18,R.py-60,R.r,S.D.bat.px,S.D.bat.py-50,S.D.bat.r,4+6*2.8,riser(S.D.bat.px)),box:-2,main:1,c:'#8a8a80'});
  return S.wires=W_}
 function drawWires(t){
  const inspect=S.P.role==='eng'&&held(S.P)&&held(S.P).k==='screw';X.lineJoin='round';X.lineCap='round';
- for(const w of wires()){const live=w.box===-2?S.sub.out>1:boxLive(S.boxes[w.box])&&(!w.d||w.d.on)&&S.sub.pw>0;
+ for(const w of wires()){const live=w.box===-2?S.sub.out>1:(w.d?powered(w.d):boxLive(S.boxes[w.box]))&&S.sub.pw>0;
   const path=()=>{X.beginPath();w.p.forEach((q,i)=>i?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]))};
   path();X.strokeStyle='#1e1c17';X.lineWidth=w.main?3.6:2.4;X.stroke();
-  X.strokeStyle=w.main?'#3c3a33':w.d&&!w.d.on?'#5d5a52':w.c;X.lineWidth=w.main?2.2:1.2;X.stroke();
+  X.strokeStyle=w.main?'#3c3a33':!live?'#5d5a52':w.c;X.lineWidth=w.main?2.2:1.2;X.stroke();
   if(w.main){X.strokeStyle=w.c;X.lineWidth=.7;X.setLineDash([5,4]);X.stroke();X.setLineDash([])}
   // скобы крепления на горизонтальных участках
   X.fillStyle='#57595a';for(let i=1;i<w.p.length;i++){const[a0,b0]=w.p[i-1],[a1,b1]=w.p[i];if(Math.abs(b1-b0)<.5&&Math.abs(a1-a0)>30){const s=Math.sign(a1-a0);for(let x=a0+s*18;s>0?x<a1-8:x>a1+8;x+=s*42)X.fillRect(x-1,b0-2.2,2,4.4)}}

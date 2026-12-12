@@ -528,6 +528,54 @@ body.nocrew #crew{display:none}
  #plantools button span,#planname{display:none}
 }
 
+
+/* Чертёж */
+#plan{--ink:#10232d;--mint:#79e2c6;--edge:#304751;background:#081720}
+#plan .planbar,#plantools,#plancat{background:#0c1b24;border-color:var(--edge)}
+#planname{color:#f4ca82}
+#peNav,#peSheet .peTabs{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#peNav{padding:3px max(6px,env(safe-area-inset-left));background:#122831;flex:none}
+#peNav button,#peSheet button,#peSheet select{font:600 13px Inter,sans-serif;background:#19323e;color:#dfedf3;border:1px solid #37515d;border-radius:6px;padding:8px;min-height:34px}
+#peNav button{border:0;background:transparent;font-size:12px;color:#bed6de;min-height:30px;padding:5px 10px}
+#peNav button:first-child,#peNav button:last-child{color:var(--mint);background:#1b3b42}
+#peNav button:last-child{margin-left:auto}
+#peMini{display:none;flex:none;width:100%;height:clamp(48px,10vh,96px);background:#08151c;cursor:crosshair}
+#plan #plantools button.on,#plan #plancat button.on,#peSheet button.active{background:#10453f;color:#afffe6;border-color:#55b99f;box-shadow:inset 0 -2px #64dfb8}
+#plantools button[data-g] i,#plancat button.sub i{display:none}
+#plan #plantools button[data-g] span{font-size:12px;display:block}
+#plan #plancat button[data-circuit]{border-left:5px solid var(--phase);padding:6px 9px}
+#plan .danger{color:#ff987f!important}
+#peSheet{color:#effaff;color-scheme:dark;background:#0c1d26;border:1px solid #48707a;border-radius:13px;width:min(570px,96vw);max-width:96vw;max-height:94dvh;box-sizing:border-box;padding:0;margin:auto;font:14px/1.45 Inter,sans-serif;overscroll-behavior:contain;touch-action:pan-y}
+#peSheet::backdrop{background:#02090ecd}
+#peSheet header{position:sticky;top:0;background:#18313b;display:flex;align-items:center;justify-content:space-between;padding:7px 12px;color:#ffd08b;font-size:16px}
+#peSheet section{padding:12px;display:grid;gap:10px;text-align:left}
+#peSheet p{margin:0;color:#c1d6de}
+#peSheet small{display:block;color:#99b9c5;font-size:12px;font-weight:400}
+#peSheet .peRooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:6px}
+#peSheet .peRooms button,#peSheet .peLine button[data-line]{text-align:left}
+#peSheet .peLine{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:5px}
+#peSheet input[data-demand]{appearance:auto;align-self:center;width:21px;height:21px;margin:0;accent-color:#65d4bb;cursor:pointer}
+#peSheet input:not(:checked)+button{opacity:.55}
+#peSheet .peLine button{overflow-wrap:anywhere}
+#peSheet .peMeter{height:5px;background:#29424a}
+#peSheet .peMeter div{height:100%}
+@media(orientation:portrait) and (min-height:500px){
+ #peMini{display:block}
+ #peNav{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+ #peNav button{padding:3px;width:100%}
+ #planh{height:2.7em}
+}
+@media(max-height:480px){
+ #planh{height:2.7em}
+ #plan #plantools button[data-g]{min-height:34px}
+ #peNav{flex-wrap:nowrap;overflow-x:auto}
+ #peNav button{white-space:nowrap}
+}
+@media(max-width:680px){
+ #plan #plantools button[data-g] span{font-size:11px}
+ #peSheet section{padding:8px}
+ #peSheet button,#peSheet select{font-size:12px;padding:6px}
+}
 </style>
 </head>
 <body>
@@ -611,6 +659,7 @@ body.nocrew #crew{display:none}
 <script src="js/boxin.js"></script>
 <script src="js/camp.js"></script>
 <script src="js/panorama.js"></script>
+<script src="js/blueprint.js"></script>
 <script src="js/shipedit.js"></script>
 <script src="js/gallery.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window)navigator.serviceWorker.register('sw.js')}catch(e){}</script>
