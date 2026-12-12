@@ -53,8 +53,7 @@ $('bagb').addEventListener('click',()=>{$('sheet').hidden?openInv():closeAll()})
 
 /* ----- цели взаимодействия ----- */
 function targets(){const p=S.P,L=[];if(p.dead||p.uncon)return L;
- if(p.out){const d=S.doors[0];if(p.x<64&&p.y>T&&p.y<5*T+8)L.push({d:hyp(p.x-1.5*T,p.y-4*T)*.5,lab:d.open?'Закрыть шлюз':'Открыть шлюз',f:()=>{if(!setDoor(d,!d.open))toast('Проход занят')}});
-  for(let k=1;k<(S.locks||[]).length;k++){const o=S.locks[k].od,q=hyp(p.x-(o.x+.5)*T,p.y-(o.y1+.5)*T);if(q<70)L.push({d:q*.5,lab:o.open?'Закрыть шлюз':'Открыть шлюз',f:()=>{if(!setDoor(o,!o.open))toast('Проход занят')}})}return L}
+ if(p.out){for(let k=0;k<(S.locks||[]).length;k++){const o=S.locks[k].od,q=hyp(p.x-(o.x+.5)*T,p.y-(o.y1+.5)*T);if(q<70)L.push({d:q*.5,lab:o.open?'Закрыть шлюз':'Открыть шлюз',f:()=>{if(!setDoor(o,!o.open))toast('Проход занят')}})}return L}
  for(const d of S.doors){let q=1e9;
   if(d.v){const dx=Math.abs(p.x-(d.x+.5)*T);if(p.y>d.y0*T&&p.y-38<(d.y1+1)*T)q=dx-6}
   else{const dx=Math.abs(p.x-(d.x+.5)*T),top=d.y0*T,bot=(d.y0+1)*T;if(dx<24){if(Math.abs(p.y-top)<8)q=dx+4;else if(p.y-38<bot+12&&p.y-38>bot-8)q=dx+4;else if(p.climb&&Math.abs(p.y-38-bot)<30)q=dx+6}}
@@ -228,7 +227,7 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
   else{S.P.bag.forEach((it,i)=>{if(it&&(!c.acc||c.acc.includes(it.k))&&c.items.length<c.n){c.items.push(it);S.P.bag[i]=null;n++}})}if(n)sfx('pick');invDirty=1;renderInv();return}
  if(a==='auto'){sub.auto=!sub.auto;if(sub.auto&&!ok(d))toast('Пульт не работает')}
  if(a==='sosr'||a==='dockq'){commAct(a);setTimeout(()=>{const c=$('comm');if(c&&typeof commHTML==='function')c.innerHTML=commHTML()},1600);return}
- if(a==='reel'){const L=S.crew.filter(c=>c.out&&!c.dead);if(!L.length){toast('Снаружи никого нет');return}L.forEach(c=>c.reel=6);if(!S.doors[0].open)toast('Открой наружную дверь — тянем к шлюзу');else toast('Тянем трос!');sfx('stretch');return}
+ if(a==='reel'){const L=S.crew.filter(c=>c.out&&!c.dead);if(!L.length){toast('Снаружи никого нет');return}L.forEach(c=>c.reel=6);if(L.some(c=>!S.locks[c.lk||0]?.od.open))toast('Открой наружную дверь — тянем к шлюзу');else toast('Тянем трос!');sfx('stretch');return}
  if(a==='cook'){if(!ok(d)){toast('Плита без тока');return}if(cookStart()){toast('Обед готовится');openCon(d)}else toast('Нужен паёк в холодильнике');return}
  if(a==='rackwear'||a==='rackhang'){const p=S.P,c=d.cont;if(a==='rackwear'){if(p.suit){toast('Скафандр уже надет');return}if(!c.items.length){toast('Стенд пуст');return}let bi=0;c.items.forEach((q,i)=>{if((q.tank?q.tank.v:-1)>(c.items[bi].tank?c.items[bi].tank.v:-1))bi=i});p.suit=c.items.splice(bi,1)[0];sfx('pick');toast('Скафандр надет'+(p.suit.tank?' · баллон '+Math.round(p.suit.tank.v)+'%':' — без баллона!'))}
   else{if(!p.suit){toast('На тебе нет скафандра');return}if(p.suit.arm){toast('Боевой скафандр — в караульную');return}if(c.items.length>=c.n){toast('Стенд заполнен');return}c.items.push(p.suit);p.suit=null;sfx('pick');toast('Скафандр повешен на стенд')}invDirty=1;renderInv();return}
@@ -238,7 +237,7 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
  if(a==='stop'){sub.thr=0;sub.dvy=0;sub.auto=false}
  if(a==='autoR')sub.autoR=!sub.autoR;
  if(a==='tr')sub.trimSet=+b.dataset.v;
- if(a==='bm0')sub.balMan=false;if(a==='bm1'){sub.balMan=true;sub.balSet=[S.rs[RI.bal[0]].w/ROOMS[RI.bal[0]].vol,S.rs[RI.bal[1]].w/ROOMS[RI.bal[1]].vol];for(const k of[0,1])$('bs'+k).value=sub.balSet[k]*100}
+ if(a==='bm0')sub.balMan=false;if(a==='bm1'){sub.balMan=true;sub.balSet=[tankFraction('balA'),tankFraction('balB')];for(const k of[0,1])$('bs'+k).value=sub.balSet[k]*100}
  if(a==='undock'){closeAll();undock();return}
  if(a==='dump'){S.bilge.dump=!S.bilge.dump;if(S.bilge.dump&&S.bilge.w<=0){S.bilge.dump=false;toast('Цистерна пуста')}}
  if(a==='val'){const i=+b.dataset.i;S.bilge.val[i]=!S.bilge.val[i]}
@@ -269,7 +268,7 @@ function updCon(force){const d=S.con;if(!d||$('sheet').hidden)return;const sub=S
  switch(d.k){
   case'nav':{const E=extParts();g('gprop',E.prop.hp/100,Math.round(E.prop.hp)+'%',E.prop.hp<50?'#ff4f4f':null);g('gsdome',E.sonar.hp/100,Math.round(E.sonar.hp)+'%',E.sonar.hp<50?'#ff4f4f':null)}
 $('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.title)+(m.st==='ok'?' ✔':'')).join(' · '):'';{const v=$('vpitch');if(v){v.textContent=(sub.p*57.3).toFixed(1)+'°';v.style.color=Math.abs(sub.p)>.1?'#ff4f4f':''}}{const z=$('sonzv');if(z)z.textContent=sonZTxt()}
-   const bf=(S.rs[RI.bal[0]].w+S.rs[RI.bal[1]].w)/(ROOMS[RI.bal[0]].vol+ROOMS[RI.bal[1]].vol);g('gbal',bf,Math.round(bf*100)+'%');
+   const bf=tankFraction();g('gbal',bf,Math.round(bf*100)+'%');
    $('bauto').classList.toggle('on',sub.auto);[-1,0,1].forEach(v=>$('tr'+v).classList.toggle('on',(sub.trimSet||0)===v));levSet('lthr',-sub.thr);levSet('ldvy',sub.dvy);$('vthr').textContent=Math.round(sub.thr*100)+'%';$('vdvy').textContent=sub.dvy<-.05?'вверх':sub.dvy>.05?'вниз':'держать';break;
   case'reactor':{const mx=150;g('gout',sub.out/mx,Math.round(sub.out)+' / '+Math.round(sub.load));$('gload').style.left=clamp(sub.load/mx,0,1)*100+'%';
    g('gtemp',(sub.temp-30)/150,Math.round(sub.temp)+'°',sub.temp>110?'#ff4f4f':sub.temp>85?'#e0a940':'#4fd1c5');g('gpw',sub.pw,Math.round(sub.pw*100)+'%',sub.pw<.7?'#ff4f4f':'#4fd1c5');

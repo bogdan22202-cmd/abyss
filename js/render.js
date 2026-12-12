@@ -34,7 +34,7 @@ function draw(t){
  const vx0=cam.x-W/2/Z-80,vx1=cam.x+W/2/Z+80,vy0=cam.y-H/2/Z-80,vy1=cam.y+H/2/Z+80;
  const crab=S.docked?null:crabPassage(RUN,S.L,S.t);
  const spiderCrab=S.docked?null:spiderCrabPassage(RUN,S.L,S.t);
- const sub=S.sub,[nx,ny]=L2W(NOSE,SCY),la=sub.p;
+ const sub=S.sub,[nx,ny]=L2W(...(S.shape?skinEnd(false):[NOSE,SCY])),la=sub.p;
  X.save();X.translate(nx,ny);X.rotate(la);const bg=X.createRadialGradient(0,0,10,0,0,720);bg.addColorStop(0,'rgba(170,240,230,.2)');bg.addColorStop(1,'rgba(170,240,230,0)');X.fillStyle=bg;X.beginPath();X.moveTo(0,-20);X.lineTo(720,-320);X.lineTo(720,320);X.lineTo(0,20);X.fill();X.restore();
  calcVis();calcLOS();if(S.onSt)VIS=ROOMS.map(()=>false);bgLayers(vx0,vx1,paintedBack);if(!S.docked){terrain(vx0,vx1,vy0,vy1);station()}
  {const so=stOff();if(so){const k=ST;ST=so[0];X.save();X.translate(ST.ox+so[1],ST.oy+so[2]);drawStationScene(t,!!(S.docked&&S.onSt),!!S.docked);X.restore();ST=k}}
@@ -90,7 +90,10 @@ function parts(A){for(const p of A){X.globalAlpha=clamp(p.l*1.6,0,1);X.fillStyle
 function hullPath(){X.beginPath();X.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r)}
 // Провода: у каждого щита свой цвет и своя полоса под потолком, подъём между ярусами — по шахте со своим шагом.
 const BOXC=['#c8553d','#3f86c8','#d4a62a','#4fa35a','#9a62c4','#d27a2e','#3fb8b0','#c84f8a','#8aa83a','#5a6ad0','#d0c040','#a0582a','#40a0e0','#b070b0'];
-function wirePath(fx,fy,fr,tx,ty,tr,yo,riser,rs=ROOMS){const a=rs[fr].top+yo,b=rs[tr].top+yo,p=[[fx,fy],[fx,a]];if(rs[fr].y0!==rs[tr].y0){const sx=riser();p.push([sx,a],[sx,b])}p.push([tx,b],[tx,ty]);return p}
+function wirePath(fx,fy,fr,tx,ty,tr,yo,riser,rs=ROOMS){
+ const grid=rs===ROOMS?(S.shape?S.grid:null):PE.skin;
+ if(grid)return skinWire(grid,fx,fy,tx,ty,yo);
+ const a=rs[fr].top+yo,b=rs[tr].top+yo,p=[[fx,fy],[fx,a]];if(rs[fr].y0!==rs[tr].y0){const sx=riser();p.push([sx,a],[sx,b])}p.push([tx,b],[tx,ty]);return p}
 function wireTerminal(d){if(d.k==='pump'){if(d.small&&paintedReady('ship_small-pump'))return[d.px+8,d.py-20];if(typeof paintedReady!=='function'||!paintedReady('pump'))return[d.px,d.py-(d.small?48:25)];const w=d.small?34:40,h=w*PAINTED.images.pump.naturalHeight/PAINTED.images.pump.naturalWidth;return[d.px-w*.27,d.py-8-h*.45]}if(d.k==='engine')return[d.px-30,d.py-38];return[d.px,d.py-(d.k==='balA'||d.k==='balB'?24:d.k==='bilge'?30:50)]}
 function wires(){if(S.wires)return S.wires;const W_=[];const R=S.D.reactor,rc={};
  const riser=x=>()=>{const sh=Math.abs(x-LX)<Math.abs(x-LX2)?LX:LX2;rc[sh]=(rc[sh]||0)+1;return sh+12+rc[sh]*3.2};
@@ -134,9 +137,9 @@ function drawSub(t){
  const sub=S.sub;
  drawExt();
  // корма: винт и рули
- drawPropeller(t);
+ if(S.shape){X.save();const [x,y]=skinEnd(true);X.translate(x-T,y-SCY);drawPropeller(t);X.restore()}else drawPropeller(t);
  // нос: огни и рули глубины
- X.save();X.fillStyle='#fff6c8';X.shadowColor='#fff6c8';X.shadowBlur=14;
+ X.save();if(S.shape){const [x,y]=skinEnd(false);X.translate(x-NOSE,y-SCY)}X.fillStyle='#fff6c8';X.shadowColor='#fff6c8';X.shadowBlur=14;
  for(const [cy,r] of [[SCY-10,6],[SCY+18,5]]){
   const cx=NOSE-.4*T;
   if(!hullPart(X,'headlamp',cx-r*1.55,cy-r*1.7,r*3.1,r*3.4)){
@@ -188,7 +191,7 @@ function drawSub(t){
    if(d.hp<100){X.strokeStyle='#1a1a1a';X.lineWidth=1.5;X.beginPath();for(let k=0;k<(100-d.hp)/20;k++){const yy=y+8+srnd(d.i*9+k)*(hh-16);X.moveTo(x+5,yy);X.lineTo(x+12,yy+5);X.lineTo(x+19,yy-2)}X.stroke()}
    if(d.broken){X.fillStyle='#6a5020';X.beginPath();X.moveTo(x+4,y);X.lineTo(x+20,y);X.lineTo(x+16,y+12);X.lineTo(x+8,y+7);X.fill();X.beginPath();X.moveTo(x+4,y+hh);X.lineTo(x+20,y+hh);X.lineTo(x+13,y+hh-10);X.fill();if(Math.random()<.15)S.pl.push({x:x+12,y:y+rnd(0,hh),vx:rnd(-60,60),vy:rnd(-60,0),l:.3,c:'#ffd36b',s:1.5,g:1})}}
   else drawHatch(d,x,y)}
- drawDockHatches();
+ if(!S.shape)drawDockHatches();
  {const E=extParts();if(E.prop.hp<60&&Math.random()<.3)S.pl.push({x:-14+rnd(-6,6),y:PRY+rnd(-10,10),vx:rnd(-20,-5),vy:-rnd(5,20),l:.8,c:'rgba(200,240,255,.5)',s:2,bub:1});if(E.prop.hp<60){X.strokeStyle='rgba(255,90,60,.8)';X.lineWidth=1.5;X.beginPath();X.moveTo(-22,SCY-10);X.lineTo(-12,SCY+4);X.lineTo(-20,SCY+12);X.stroke()}
   if(E.sonar.hp<60){X.strokeStyle=`rgba(255,90,60,${.5+.4*Math.sin(S.t*5)})`;X.lineWidth=1.6;X.beginPath();X.moveTo(NOSE-14,SCY-12);X.lineTo(NOSE-6,SCY-2);X.lineTo(NOSE-12,SCY+8);X.moveTo(NOSE-6,SCY-2);X.lineTo(NOSE+2,SCY+2);X.stroke()}}
  for(const d of S.dev)drawDev(d,t);
@@ -656,7 +659,7 @@ function lightPass(t,Z,sx,sy,crab,spiderCrab){
  if(inMode){for(const h of S.hull){if(h.rear||!h.win||h.room<0||!VIS[h.room])continue;const[wx,wy]=tileW(h),a=Math.atan2(h.ny,h.nx)+sub.p;cone(g,wx,wy,a,720,.55,.85)}}
  else{
  lamp(g,sub.x+SCX,sub.y+SCY,900,.38);
- if(pon){const[nx,ny]=L2W(NOSE-.4*T,SCY+4);cone(g,nx,ny,sub.p,950,.42,.85*Math.min(1,pw));const[tx,ty]=L2W(19.5*T,-24);lamp(g,tx,ty,130,.5);const[ax,ay]=L2W(-20,SCY);lamp(g,ax,ay,110,.35)}
+ if(pon){const[nx,ny]=L2W(...(S.shape?skinEnd(false):[NOSE-.4*T,SCY+4]));cone(g,nx,ny,sub.p,950,.42,.85*Math.min(1,pw));const[tx,ty]=L2W(19.5*T,-24);if(!S.shape)lamp(g,tx,ty,130,.5);const[ax,ay]=L2W(...(S.shape?skinEnd(true):[-20,SCY]));lamp(g,ax,ay,110,.35)}
  const vx0=cam.x-W/2/Z-100,vx1=cam.x+W/2/Z+100;
  if(crab&&crab.x>vx0-240&&crab.x<vx1+240&&colossalCrabReady())lamp(g,crab.x+crab.face*60,CRAWL_GND(crab.x)-152,160,.44);
  if(spiderCrab&&spiderCrab.x>vx0-340&&spiderCrab.x<vx1+340&&spiderCrabReady()){
@@ -671,9 +674,9 @@ function lightPass(t,Z,sx,sy,crab,spiderCrab){
  for(const c of S.crew)if(c.out&&!c.dead){const[hx,hy]=L2W(c.x+c.face*6,c.y-46);cone(g,hx,hy,sub.p+(c.look!=null?c.look:(c.face>0?0:Math.PI)+.15*c.face),330,.45,.85)}}
  // внутри лодки
  g.save();g.translate(sub.x+SCX,sub.y+SCY);g.rotate(sub.p);g.translate(-SCX,-SCY);
- g.globalCompositeOperation='source-over';g.fillStyle='rgba(1,4,8,.95)';g.beginPath();g.roundRect(HB.cx-HB.hx+14,HB.cy-HB.hy+14,HB.hx*2-28,HB.hy*2-28,HB.r-14);g.fill();g.globalCompositeOperation='destination-out';
- g.fillStyle=LOS?'rgba(0,0,0,.018)':'rgba(0,0,0,.16)';g.beginPath();g.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r);g.fill();
- if(LOS){g.fillStyle='rgba(0,0,0,.07)';ROOMS.forEach((r,i)=>{if(!r.bal&&roomLit(i))g.fillRect(r.L-T,r.top-T,r.wd*T+2*T,r.ht*T+2*T)})}g.fillRect(18*T,-32,5*T,34);
+ g.globalCompositeOperation='source-over';g.fillStyle='rgba(1,4,8,.95)';g.beginPath();if(S.shape)skinPath(g);else g.roundRect(HB.cx-HB.hx+14,HB.cy-HB.hy+14,HB.hx*2-28,HB.hy*2-28,HB.r-14);g.fill();g.globalCompositeOperation='destination-out';
+ g.fillStyle=LOS?'rgba(0,0,0,.018)':'rgba(0,0,0,.16)';g.beginPath();if(S.shape)skinPath(g);else g.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r);g.fill();
+ if(LOS){g.fillStyle='rgba(0,0,0,.07)';ROOMS.forEach((r,i)=>{if(!r.bal&&roomLit(i))g.fillRect(r.L-T,r.top-T,r.wd*T+2*T,r.ht*T+2*T)})}if(!S.shape)g.fillRect(18*T,-32,5*T,34);
  if(!wallP){wallP=new Path2D();for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){const q=S.grid[y][x];if(q===1||q===2)wallP.rect(x*T-1,y*T-1,T+2,T+2)}}
  g.fillStyle=LOS?'rgba(0,0,0,.1)':'rgba(0,0,0,.3)';g.fill(wallP);
  // поле зрения: всё, что вне многоугольника LOS, остаётся в темноте; лампы светят своими многоугольниками (через проёмы дверей)
@@ -694,7 +697,7 @@ function lightPass(t,Z,sx,sy,crab,spiderCrab){
  if(LOS){g.restore();
   // за спиной видно хуже: мягкое затемнение позади глаза (вперёд — ясно)
   g.globalCompositeOperation='source-over';const la=S.P.look!=null?S.P.look:LOS.face>0?0:Math.PI,cx_=Math.cos(la),cy_=Math.sin(la),bx=LOS.ex-cx_*30,by=LOS.ey-cy_*30,gr=g.createLinearGradient(bx,by,bx-cx_*260,by-cy_*260);gr.addColorStop(0,'rgba(1,4,8,0)');gr.addColorStop(1,'rgba(1,4,8,.55)');
-  g.fillStyle=gr;g.beginPath();g.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r);g.fill();g.globalCompositeOperation='destination-out'}
+  g.fillStyle=gr;g.beginPath();if(S.shape)skinPath(g);else g.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r);g.fill();g.globalCompositeOperation='destination-out'}
  g.restore();
  X.setTransform(1,0,0,1,0,0);X.save();X.scale(dpr,dpr);X.imageSmoothingEnabled=true;X.drawImage(LM,0,0,w,h,0,0,W,H);X.restore();
  // цветное свечение поверх

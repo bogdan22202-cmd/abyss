@@ -10,7 +10,7 @@
    Приборы: SAVE.plan {ключ:[отсек,px]}, ключ = вид@заводской отсек#порядковый.
    Закреплены: Шлюз и балластные цистерны; двигатель, реактор, насосы, балласт, цистерна, шлюз, навигация. */
 const ROOMS0=ROOMS.map(r=>({n:r.n,x0:r.x0,x1:r.x1,y0:r.y0,y1:r.y1,box:r.box,bal:r.bal}));
-const RFIX=new Set([0,10,12]),rfix=i=>PE&&PE.D&&PE.D.blank?i<BLANK0.length:RFIX.has(i),SHAFT=[[2,19],[7,19],[11,19],[20,55],[21,55],[22,55]];
+const RFIX=new Set([0,10,12]),rfix=i=>PE&&PE.D&&PE.D.blank?!PE.D.shape&&i<BLANK0.length:RFIX.has(i),SHAFT=[[2,19],[7,19],[11,19],[20,55],[21,55],[22,55]];
 const IX0=2,IY0=1,IY1=GH-2;
 const PLAN_FIX=new Set(['balA','balB','airlock','box']);
 const PLAN_W={engine:86,reactor:72,nav:46,bilge:62,stove:30,chest:30,medkit:22,locker:46,rack:42,dive:28,o2fill:30,med:32,fab:50,stove:30,fridge:30,purif:30,trash:24,charger:32,cargo:44,magazine:48,firectl:36,bat:32,o2:40,turret:36,loader:34};
@@ -20,10 +20,10 @@ function mkRoom(o){const r=Object.assign({},o);r.wd=r.x1-r.x0+1;r.ht=r.y1-r.y0+1
 function shipD(){return(typeof SAVE!=='undefined'&&SAVE&&SAVE.ship)||null}
 // пустая лодка (D.blank): только шлюз и две балластные цистерны, остальное строит игрок; отсеки игрока идут с номера 3
 const BLANK0=[0,10,12];
-function nBase(D){return D&&D.blank?BLANK0.length:ROOMS0.length}
+function nBase(D){return D?.shape?0:D&&D.blank?BLANK0.length:ROOMS0.length}
 function shipBlank(){const D=shipD();return!!(D&&D.blank)}
 // заводские приборы пустой лодки: пульт шлюза и насосы цистерн
-function blankDevs(dv){return[dv('airlock',0,6,{px:ROOMS[0].R-17,box:ROOMS[0].box,tool:'e',drain:false}),dv('balA',1,5,{box:ROOMS[1].box,tool:'m'}),dv('balB',2,45,{box:ROOMS[2].box,tool:'m'})]}
+function blankDevs(dv){if(customHull())return [];return[dv('airlock',0,6,{px:ROOMS[0].R-17,box:ROOMS[0].box,tool:'e',drain:false}),dv('balA',1,5,{box:ROOMS[1].box,tool:'m'}),dv('balB',2,45,{box:ROOMS[2].box,tool:'m'})]}
 // свои щитки D.bx [[отсек,px]] — после заводских (на пустой лодке заводских нет)
 const BXN='АБВГДЕЖЗИКЛМНОПРСТУФ';
 function shipBoxes(boxes){const D=shipD();if(!D)return;if(D.blank)boxes.length=0;(D.bx||[]).forEach(q=>{const r=ROOMS[q[0]];if(!r||r.bal)return;const i=boxes.length;
@@ -32,13 +32,13 @@ function shipBoxes(boxes){const D=shipD();if(!D)return;if(D.blank)boxes.length=0
 function feedOk(bf,n){const f=i=>{const v=bf&&bf[i];return v>=0&&v<n&&v!=i?+v:-1};for(let i=0;i<n;i++){let j=i,k=0;while(j>=0&&k<=n){j=f(j);k++}if(k>n)return false}return true}
 function shipFeeds(boxes){const D=shipD(),bf=D&&D.bf,ok=feedOk(bf,boxes.length);boxes.forEach((b,i)=>{const v=ok&&bf?bf[i]:undefined;b.feed=v>=0&&v<boxes.length&&v!=i?+v:-1})}
 // какой заводской отсек рисовать: на пустой лодке свои отсеки без заводского убранства
-function roomSi(i){const D=shipD();if(!D||!D.blank)return i;return BLANK0[i]!==undefined?BLANK0[i]:99}
+function roomSi(i){const D=shipD();if(!D||!D.blank)return i;if(D.shape)return 99;return BLANK0[i]!==undefined?BLANK0[i]:99}
 function propsOff(i){const D=shipD();return!!(D&&D.np&&D.np.includes(i))}
 // связи управления: D.cl {engine,balA,balB} — что слушается штурвала. null — всё связано (заводская лодка)
 const CTLK=['engine','balA','balB'];
 function shipCtl(){const D=shipD(),c=D&&D.cl,o={};for(const k of CTLK)o[k]=!c||!!c[k];return o}
 // роли отсеков пустой лодки: по поставленным приборам
-function shipRI(dev,doors){const D=shipD();if(!D||!D.blank){RI={bal:[10,12],cargo:11,cell:22,bridge:4,sec:18,med:9,air:1,dockT:2,dockB:11};return}
+function shipRI(dev,doors){if(customHull())return freeRoles(dev,doors);const D=shipD();if(!D||!D.blank){RI={bal:[10,12],cargo:11,cell:22,bridge:4,sec:18,med:9,air:1,dockT:2,dockB:11};return}
  const ent=doors[1]&&doors[1].b>0?doors[1].b:0,rm=(...ks)=>{for(const k of ks){const d=dev.find(q=>q.k===k);if(d)return d.r}return ent};
  const bridge=rm('nav'),wl=dev.find(d=>d.k==='locker'&&d.wpn),sec=wl?wl.r:bridge,cell=ROOMS.findIndex(r=>/тюрьм|камер|карцер/i.test(r.n));
  const near=(f)=>{let b=ent,bd=1e9;ROOMS.forEach((r,i)=>{if(r.bal||!i)return;const d=f(r)*1e4+Math.abs(r.cx-LX);if(d<bd){bd=d;b=i}});return b};
@@ -49,15 +49,17 @@ function slotPost(ro,pr,ti,dev){const D=shipD();if(!D||!D.blank)return pr;const 
  if(ro==='gun'){const c=(dev||[]).filter(q=>q.k==='turret');return or(c.length?c[(ti||0)%c.length].r:-1,f('nav'))}if(ro==='sec')return or(RI.sec);return RI.air}
 // щиток отсека: на пустой лодке — ближайший поставленный щиток (или нет щитка — прибор питается напрямую)
 function bxNear(rs,D,o){let bb,bd=1e9;(D.bx||[]).forEach((q,j)=>{const r=rs[q[0]];if(!r)return;const d=Math.abs(q[1]-o.cx)+Math.abs(r.top-o.top)*2+(q[0]===o.idx?-1e6:0);if(d<bd){bd=d;bb=j}});return bb}
-function shipRooms(D){if(D&&D.blank){const rs=BLANK0.map(i=>mkRoom(Object.assign({},ROOMS0[i],D.nm&&D.nm[BLANK0.indexOf(i)]?{n:D.nm[BLANK0.indexOf(i)]}:{})));
-  (D.add||[]).forEach(a=>rs.push(mkRoom({n:a[0],x0:a[1],x1:a[2],y0:a[3],y1:a[4],bal:false,user:1})));rs.forEach((r,i)=>{r.idx=i;r.box=bxNear(rs,D,r)});return rs}
+function shipRooms(D){if(D&&D.blank){const rs=D.shape?[]:BLANK0.map(i=>mkRoom(Object.assign({},ROOMS0[i],D.nm&&D.nm[BLANK0.indexOf(i)]?{n:D.nm[BLANK0.indexOf(i)]}:{})));
+  (D.add||[]).forEach(a=>rs.push(mkRoom({n:a[0],x0:a[1],x1:a[2],y0:a[3],y1:a[4],bal:!!(D.shape&&a[5]),user:1})));rs.forEach((r,i)=>{r.idx=i;r.box=bxNear(rs,D,r)});return rs}
  const rs=ROOMS0.map((q,i)=>{const o=Object.assign({},q),m=D&&D.rm&&D.rm[i];if(m&&!RFIX.has(i)){o.x0=m[0];o.x1=m[1];o.y0=m[2];o.y1=m[3]}if(D&&D.nm&&D.nm[i])o.n=D.nm[i];return mkRoom(o)});
  ((D&&D.add)||[]).forEach(a=>{const o={n:a[0],x0:a[1],x1:a[2],y0:a[3],y1:a[4],bal:false,user:1},cx=(o.x0+o.x1)/2,cy=(o.y0+o.y1)/2;let bb=0,bd=1e9;
   ROOMS0.forEach(q=>{if(q.bal)return;const d=Math.abs((q.x0+q.x1)/2-cx)+Math.abs((q.y0+q.y1)/2-cy)*2;if(d<bd){bd=d;bb=q.box}});o.box=bb;rs.push(mkRoom(o))});return rs}
 function setRooms(rs){ROOMS.length=0;for(const r of rs)ROOMS.push(r)}
 function shipApply(){const D=shipD();setLen((D&&D.len)||0);setRooms(shipRooms(D))}
 // докупаемая мебель: [вид, отсек, px] в SAVE.ship.ex; ставится после заводской, ящики пустые
-const EXK={locker:{n:'Шкаф',i:'🗄',p:60,o:()=>({cont:{n:12,items:[]},wpn:0})},wlocker:{n:'Оружейный шкаф',i:'🔫',p:70,kk:'locker',o:()=>({cont:{n:8,items:[]},wpn:1})},
+const EXK={
+ balA:{cat:'tank',p:0,n:'Балласт 1',o:R=>({tank:1,tool:'m',box:R.box})},
+ balB:{cat:'tank',p:0,n:'Балласт 2',o:R=>({tank:1,tool:'m',box:R.box})},locker:{n:'Шкаф',i:'🗄',p:60,o:()=>({cont:{n:12,items:[]},wpn:0})},wlocker:{n:'Оружейный шкаф',i:'🔫',p:70,kk:'locker',o:()=>({cont:{n:8,items:[]},wpn:1})},
  chest:{n:'Ящик',i:'📦',p:25,o:()=>({cont:{n:6,items:[]}})},cargo:{n:'Зона груза',i:'🏗',p:40,o:()=>({cont:{n:10,items:[]}})},
  medkit:{n:'Аптечка',i:'🩹',p:45,o:()=>({cont:{n:4,acc:['band','tourn','med','splint','gel','anti'],items:[mk('band',3),mk('tourn')]}})},med:{n:'Шкаф с медикаментами',i:'✚',p:80,o:()=>({cont:{n:10,items:[]}})},fridge:{n:'Холодильник',i:'🧊',p:70,o:()=>({cont:{n:12,acc:['ration','can','meal','water'],items:[]}})},
  rack:{n:'Стойка скафандров',i:'🤿',p:50,o:()=>({cont:{n:4,acc:['suit'],items:[]}})},dive:{n:'Шкаф водолаза',i:'🔦',p:50,o:()=>({cont:{n:6,items:[]}})},
@@ -71,7 +73,7 @@ const EXK={locker:{n:'Шкаф',i:'🗄',p:60,o:()=>({cont:{n:12,items:[]},wpn:0
  turret:{cat:'c',n:'Пульт орудия',i:'🎯',p:90,o:R=>({box:R.box,tool:'e',ti:0,cont:{n:2,acc:['ammo'],items:[]}})},
  firectl:{cat:'c',n:'Пульт огня',i:'🎛',p:120,o:R=>({box:R.box,tool:'e'})}};
 function exMk(k,r,px,R,dv){const o=Object.assign({px,ex:1,ek:k},EXK[k].o(R,r)),kk=EXK[k].kk||k;if('box' in o&&o.box!==-1)o.pwr=1;return dv?dv(kk,r,Math.floor(px/T),o):Object.assign({k:kk,r,x:Math.floor(px/T),cond:100,on:true,py:R.floor,need:0,pw:0},o)}
-function shipExtra(dev,dv){const D=shipD();((D&&D.ex)||[]).forEach(e=>{const[k,r,px]=e,R=ROOMS[r];if(!R||!EXK[k]||R.bal)return;dev.push(exMk(k,r,px,R,dv))})}
+function shipExtra(dev,dv){const D=shipD();((D&&D.ex)||[]).forEach(e=>{const[k,r,px]=e,R=ROOMS[r];if(!R||!EXK[k]||!!R.bal!==(EXK[k].cat==="tank"))return;dev.push(exMk(k,r,px,R,dv))})}
 // тип блока наружной брони: 'h' — усиленная, 'w' — иллюминатор, 'n' — простая (убран заводской иллюминатор); null — как с завода
 function shipHull(x,y){const D=shipD();return(D&&D.hb&&D.hb[x+','+y])||null}
 const HB_STOCK=(x,y)=>WINS.includes(x+','+y)?'w':'n',HB_N={n:'обычная броня',h:'усиленная броня',w:'иллюминатор',q:'панель'};
@@ -86,13 +88,13 @@ function doorGeo(rs,o){const A=rs[o.a],B=rs[o.b];if(!A||!B||o.a===o.b)return nul
  const U=A.y0<B.y0?A:B,Dn=U===A?B:A;if(Dn.y0!==U.y1+2||o.x<U.x0||o.x>U.x1||o.x<Dn.x0||o.x>Dn.x1)return null;return{x:o.x,y0:U.y1+1,y1:U.y1+1,v:false,a:U===A?o.a:o.b,b:U===A?o.b:o.a}}
 // отсек за внутренней дверью шлюза (на пустой лодке его строит игрок)
 // свои шлюзы наружу: D.ol [[отсек, сторона -1 лево / 1 право]]. Наружная дверь — в борту корпуса
-function olGeo(rs,q){const R=rs[q[0]];if(!R||R.bal||R.ht<3)return null;const s=q[1]<0?-1:1;if(s<0?R.x0!==IX0:R.x1!==HR-1)return null;return{x:s<0?R.x0-1:R.x1+1,y0:R.y1-2,y1:R.y1,v:true,a:q[0],b:-1,outer:true,ol:1}}
-function shipLocks(){const L=[{r:0,od:S.doors[0],id:S.doors[1],dev:S.D.airlock}];for(const d of S.doors){if(!d.ol)continue;const r=d.a;L.push({r,od:d,id:S.doors.find(q=>!q.outer&&(q.a===r||q.b===r)),dev:S.dev.find(q=>q.k==='airlock'&&q.r===r)})}return L}
+function olGeo(rs,q,shape=!!shipD()?.shape){const R=rs[q[0]];if(!R||R.bal||R.ht<3)return null;const s=q[1]<0?-1:1;if(shape?!freeSide(rs,q[0],s):s<0?R.x0!==IX0:R.x1!==HR-1)return null;return{x:s<0?R.x0-1:R.x1+1,y0:R.y1-2,y1:R.y1,v:true,a:q[0],b:-1,outer:true,ol:1}}
+function shipLocks(){const L=customHull()?[]:[{r:0,od:S.doors[0],id:S.doors[1],dev:S.D.airlock}];for(const d of S.doors){if(!d.ol)continue;const r=d.a;L.push({r,od:d,id:S.doors.find(q=>!q.outer&&(q.a===r||q.b===r)),dev:S.dev.find(q=>q.k==='airlock'&&q.r===r)})}return L}
 function airAdj(rs){const A=rs[0];return rs.findIndex((r,i)=>i>0&&!r.bal&&r.x0===A.x1+2&&r.y1===A.y1&&r.ht>=3)}
-function stockList(D){return D&&D.blank?DOORS0.slice(0,1):DOORS0}
+function stockList(D){if(D?.shape)return [];return D&&D.blank?DOORS0.slice(0,1):DOORS0}
 let DOORS0=null;// заводские двери как в sim.js (до правок игрока)
 function shipDoors(doors){if(!DOORS0)DOORS0=doors.map(d=>Object.assign({},d));const D=shipD();doors.forEach((d,i)=>{d.a0=d.a;d.b0=d.b;const m=D&&D.sd&&D.sd[i];if(m&&ROOMS[m[0]]&&ROOMS[m[1]]){d.a=m[0];d.b=m[1]}});
- if(D&&D.blank){doors.length=2;doors[1].a=0;doors[1].b=Math.max(0,airAdj(ROOMS))}
+ if(D?.shape)doors.length=0;else if(D&&D.blank){doors.length=2;doors[1].a=0;doors[1].b=Math.max(0,airAdj(ROOMS))}
  for(const d of doors){if(!d.v||d.outer||d.a===d.b)continue;const A=ROOMS[d.a],B=ROOMS[d.b];d.x=(A.x0<B.x0?A:B).x1+1}
  if(D&&D.blank);else if(D&&D.xd&&D.xd.length)for(let i=doors.length-1;i>=0;i--)if(D.xd.includes(i)&&!doorFixed(i))doors.splice(i,1);
  for(const q of (D&&D.ol)||[]){const g=olGeo(ROOMS,q);if(g)doors.push(Object.assign(g,{open:false,flow:0}))}
@@ -104,7 +106,7 @@ function shipLads(doors){return ladList(ROOMS,doors,shipD())}
 // заводская расстановка приборов (для «Сбросить»): один раз собираем список при заводских отсеках
 function shipStock(fn){if(STOCKPOS)return;const keep=ROOMS.slice();setRooms(ROOMS0.map(mkRoom));try{STOCKPOS=fn().map(d=>[d.r,d.px])}finally{setRooms(keep)}}
 function planKeys(dev){const n={};return dev.map(d=>{const b=d.k+'@'+(d.r0!==undefined?d.r0:d.r);n[b]=(n[b]||0)+1;return b+'#'+n[b]})}
-function planMovable(d){if(d.ex)return true;return!PLAN_FIX.has(d.k)&&!ROOMS0[d.r0!==undefined?d.r0:d.r].bal}
+function planMovable(d){if(d.tank)return false;if(d.ex)return true;return!PLAN_FIX.has(d.k)&&!ROOMS0[d.r0!==undefined?d.r0:d.r].bal}
 function applyPlan(dev){dev.forEach(d=>{d.r0=d.r});const P=typeof SAVE!=='undefined'&&SAVE&&SAVE.plan;if(!P)return;const K=planKeys(dev);
  dev.forEach((d,i)=>{let v=P[K[i]];if(v===undefined)return;if(typeof v==='number')v=[d.r,v];const r=v[0],px=v[1],R=ROOMS[r];if(!R||(r!==d.r&&(!planMovable(d)||R.bal)))return;
   const hw=planW(d)/2;if(px-hw<R.L-2||px+hw>R.R+2)return;d.r=r;d.px=px;d.py=R.floor;d.x=Math.floor(px/T)})}
@@ -133,26 +135,26 @@ const TOOLS=[['wall','👆','Выбрать','Нажми отсек — появ
  ['del','✖','Убрать','Нажми свой отсек, дверь, люк, лестницу или поставленную мебель — уберёшь. Заводские отсеки не сносятся, у них двигаются переборки.']];
 const GROUPS=[['rooms','🧱','Отсеки',['wall','room','del']],['furn','🗄','Оборудование',['dev','buym','buy','buyc','deco','del']],['pass','🚪','Проходы',['door','lad','olock','del']],['hull','🛡','Корпус',['arm','pano']],['guns','🎯','Пушки',['gun','gadd','gdel']],['wires','⚡','Проводка',['wire','bx','ctl']]];
 const HB_MAT=[['n','▫','Обычный'],['h','▣','Усиленный'],['w','◉','Иллюминатор'],['q','▢','Панель']];
-function cloneD(D){D=D||{};const c=v=>JSON.parse(JSON.stringify(v));return{rm:c(D.rm||{}),add:c(D.add||[]),dr:c(D.dr||[]),lad:c(D.lad||[]),sd:c(D.sd||{}),hb:c(D.hb||{}),pg:c(D.pg||{}),ex:c(D.ex||[]),len:D.len||0,nm:c(D.nm||{}),tp:c(D.tp||{}),rel:c(D.rel||{}),wr:c(D.wr||{}),tl:c(D.tl||{}),xd:c(D.xd||[]),tg:c(D.tg||[]),tx:c(D.tx||[]),bx:c(D.bx||[]),bf:c(D.bf||{}),cl:D.cl?c(D.cl):null,dc:c(D.dc||[]),np:c(D.np||[]),ol:c(D.ol||[]),blank:D.blank?1:0}}
+function cloneD(D){D=D||{};const c=v=>JSON.parse(JSON.stringify(v));return{shape:D.shape?1:0,rm:c(D.rm||{}),add:c(D.add||[]),dr:c(D.dr||[]),lad:c(D.lad||[]),sd:c(D.sd||{}),hb:c(D.hb||{}),pg:c(D.pg||{}),ex:c(D.ex||[]),len:D.len||0,nm:c(D.nm||{}),tp:c(D.tp||{}),rel:c(D.rel||{}),wr:c(D.wr||{}),tl:c(D.tl||{}),xd:c(D.xd||[]),tg:c(D.tg||[]),tx:c(D.tx||[]),bx:c(D.bx||[]),bf:c(D.bf||{}),cl:D.cl?c(D.cl):null,dc:c(D.dc||[]),np:c(D.np||[]),ol:c(D.ol||[]),blank:D.blank?1:0}}
 function stockAB(D,i){const d=DOORS0[i];return(D.sd&&D.sd[i])||[d.a,d.b]}
 // заводскую дверь можно убрать, кроме шлюза, цистерн, тюремного люка и люков в шахтах
 function doorFixed(i){const d=DOORS0[i];return i<2||d.outer||d.tank||(!d.v&&(d.x===19||d.x===55))}
 function peBuild(){const rs=shipRooms(PE.D),ra=[];for(let y=0;y<GH;y++)ra.push(new Array(GW+1).fill(-1));
  rs.forEach((r,i)=>{for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++)if(ra[y])ra[y][x]=i});
  const doors=[];stockList(PE.D).forEach((d,i)=>{if(PE.D.xd.includes(i))return;const[a,b]=d.outer?[d.a,d.b]:stockAB(PE.D,i);let x=d.x;if(d.v&&!d.outer){const A=rs[a],B=rs[b];x=(A.x0<B.x0?A:B).x1+1}doors.push({x,y0:d.y0,y1:d.y1,v:d.v,a,b,stock:1,si:i,tank:d.tank,outer:d.outer})});
- if(PE.D.blank){const d=DOORS0[1];doors.push({x:d.x,y0:d.y0,y1:d.y1,v:true,a:0,b:airAdj(rs),stock:1,si:1})}
+ if(PE.D.blank&&!PE.D.shape){const d=DOORS0[1];doors.push({x:d.x,y0:d.y0,y1:d.y1,v:true,a:0,b:airAdj(rs),stock:1,si:1})}
  PE.D.dr.forEach((o,k)=>{const g=doorGeo(rs,o);if(g)doors.push(Object.assign(g,{k,user:1}))});PE.D.ol.forEach((q,k)=>{const g=olGeo(rs,q);if(g)doors.push(Object.assign(g,{k}))});
  if(PE.D.pg){const cells=panoramaCells(PE.D,rs);for(const key in PE.D.pg)if(!cells.has(key))delete PE.D.pg[key]}
- PE.rooms=rs;PE.devs.forEach((d,i)=>{const r=rs[PE.pos[i].r];if(!r)return;if(d.ex&&d.pwr&&!PE.wb.has(d))d.box=r.box;else if(PE.D.blank&&!d.ex&&d.box0!==-1&&peBox(d)===d.box0){d.box=d.box0=r.box;PE.wb.set(d,r.box)}});PE.ra=ra;PE.doors=doors;PE.lads=ladList(rs,doors,PE.D);PE.ver++;peCostUI();if(PE.history)peNavUpdate()}
+ PE.skin=PE.D.shape?skinMask(ra):null;PE.rooms=rs;PE.devs.forEach((d,i)=>{const r=rs[PE.pos[i].r];if(!r)return;if(d.tank)PE.pos[i].px=r.cx;if(d.ex&&d.pwr&&!PE.wb.has(d))d.box=r.box;else if(PE.D.blank&&!d.ex&&d.box0!==-1&&peBox(d)===d.box0){d.box=d.box0=r.box;PE.wb.set(d,r.box)}});PE.ra=ra;PE.doors=doors;PE.lads=ladList(rs,doors,PE.D);PE.ver++;peCostUI();if(PE.history)peNavUpdate()}
 function peCostUI(){const e=$('plancost');if(!e||!PE)return;if(PE.free){if(!PE.history){e.textContent=PE.free.recovered?'✓ Черновик':'бесплатно';e.classList.remove('bad');e.title='Свободная постройка'}return}const p=shipPay(PE.D,SAVE.ship),m=SAVE.money;e.textContent=p>0?'−'+p+' кр':p<0?'+'+(-p)+' кр':'0 кр';e.title='Есть '+m+' кр';e.classList.toggle('bad',p>m)}
 // наружный блок брони у отсека (кольцо корпуса), кроме проёма шлюза
-function peHullAt(tx,ty){if(!(ty===0||ty===GH-1||tx===1||tx===HR)||tx<1||tx>HR||ty<0||ty>=GH)return -1;if(tx===1&&ty>=2&&ty<=4)return -1;let r=-1;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=PE.ra[ty+dy]&&PE.ra[ty+dy][tx+dx];if(q>=0){r=q;break}}return r}
+function peHullAt(tx,ty){if(!PE.D.shape&&(!(ty===0||ty===GH-1||tx===1||tx===HR)||tx<1||tx>HR||ty<0||ty>=GH))return -1;if(!PE.D.shape&&tx===1&&ty>=2&&ty<=4)return -1;let r=-1;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=PE.ra[ty+dy]&&PE.ra[ty+dy][tx+dx];if(q>=0){r=q;break}}return r}
 // любой блок наружного кольца корпуса (и угловые, и стыки с переборками), кроме проёма шлюза
-function peRing(tx,ty){return(ty===0||ty===GH-1||tx===1||tx===HR)&&tx>=1&&tx<=HR&&ty>=0&&ty<GH&&!(tx===1&&ty>=2&&ty<=4)}
-function peHullType(tx,ty){return PE.D.hb[tx+','+ty]||HB_STOCK(tx,ty)}
+function peRing(tx,ty){if(PE.skin)return PE.skin[ty]?.[tx]===1&&!PE.doors.some(d=>d.outer&&tx===d.x&&ty>=d.y0&&ty<=d.y1);return(ty===0||ty===GH-1||tx===1||tx===HR)&&tx>=1&&tx<=HR&&ty>=0&&ty<GH&&!(tx===1&&ty>=2&&ty<=4)}
+function peHullType(tx,ty){return PE.D.hb[tx+','+ty]||(PE.D.shape?'n':HB_STOCK(tx,ty))}
 function peArmTap(x,y,quiet){const[t0,u0]=peTile(x,y);let best=null,bd=1e9;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const tx=t0+dx,ty=u0+dy;if(!peRing(tx,ty))continue;const d=hyp((tx+.5)*T-x,(ty+.5)*T-y);if(d<bd){bd=d;best=[tx,ty]}}
  if(!best){if(!quiet)peMsg('Нажми на наружный корпус рядом с отсеком',1);return}const[tx,ty]=best,ri=peHullAt(tx,ty),r=PE.rooms[ri],cur=peHullType(tx,ty);let nx=PE.mat||'h';if((nx==='w'||nx==='q')&&(!r||r.bal)){if(!quiet)peMsg(r?'У цистерны только обычный или усиленный корпус':'За этим блоком нет отсека — сюда только обычный или усиленный корпус',1);return}if(nx===cur)return;
- const k=tx+','+ty;if(nx===HB_STOCK(tx,ty))delete PE.D.hb[k];else PE.D.hb[k]=nx;PE.ver++;peCostUI();peMsg('Блок '+(tx)+':'+(ty)+' — '+HB_N[nx]+(nx==='h'?' (урон −45%)':nx==='w'||nx==='q'?' (свет и обзор, но хрупкий)':''))}
+ const k=tx+','+ty;if(nx===(PE.D.shape?'n':HB_STOCK(tx,ty)))delete PE.D.hb[k];else PE.D.hb[k]=nx;PE.ver++;peCostUI();peMsg('Блок '+(tx)+':'+(ty)+' — '+HB_N[nx]+(nx==='h'?' (урон −45%)':nx==='w'||nx==='q'?' (свет и обзор, но хрупкий)':''))}
 // соседние панели сливаются в одно стекло: биты 1 — слева, 2 — справа, 4 — сверху, 8 — снизу
 function peQMask(x,y){const q=(a,b)=>peRing(a,b)&&peHullType(a,b)==='q'&&!!PE.rooms[peHullAt(a,b)]&&!PE.rooms[peHullAt(a,b)].bal;return(q(x-1,y)?1:0)|(q(x+1,y)?2:0)|(q(x,y-1)?4:0)|(q(x,y+1)?8:0)}
 // один блок корпуса в редакторе (и значок материала на кнопке)
@@ -170,7 +172,7 @@ function overlapY(a,b){return a.y0<=b.y1&&a.y1>=b.y0}
 function peCheckRooms(rs){for(let i=0;i<rs.length;i++){const r=rs[i];if(r.wd<2||r.ht<2)return'Отсек меньше 2×2 блоков';if(r.x0<IX0||r.x1>(HR-1)||r.y0<IY0||r.y1>IY1)return'Отсек вылезает за корпус';
   for(let j=i+1;j<rs.length;j++){const q=rs[j];if(r.x0<=q.x1+1&&r.x1>=q.x0-1&&r.y0<=q.y1+1&&r.y1>=q.y0-1)return'Здесь не хватает брони: между отсеками нужна переборка в 1 блок'}}return''}
 function peCheck(rs,D){const w=peCheckRooms(rs);if(w)return w;
- for(let i=0;i<PE.devs.length;i++){const p=PE.pos[i],r=rs[p.r],hw=planW(PE.devs[i])/2;if(!r)return'Прибор остался без отсека';if(p.px-hw<r.L-2||p.px+hw>r.R+2)return'Мешает '+(DN[PE.devs[i].k]||PE.devs[i].k).toLowerCase()+' — сначала передвинь мебель (✋ Двигать)'}
+ for(let i=0;i<PE.devs.length;i++){const p=PE.pos[i],r=rs[p.r],hw=planW(PE.devs[i])/2;if(PE.devs[i].tank&&r){if(r.wd<3)return 'Цистерна уже трёх блоков';continue}if(!r)return'Прибор остался без отсека';if(p.px-hw<r.L-2||p.px+hw>r.R+2)return'Мешает '+(DN[PE.devs[i].k]||PE.devs[i].k).toLowerCase()+' — сначала передвинь мебель (✋ Двигать)'}
  for(let i=0;i<stockList(D).length;i++){const d=DOORS0[i];if(d.outer||D.xd.includes(i))continue;const[a,b]=stockAB(D,i),A=rs[a],B=rs[b];if(!A||!B)return'Заводская дверь потеряла отсек';
   if(d.v){const L=A.x0<B.x0?A:B,Rr=L===A?B:A;if(Rr.x0!==L.x1+2||d.y1!==A.y1||d.y1!==B.y1)return'Заводская дверь потеряла стену'}else{const U=A.y0<B.y0?A:B,Dn=U===A?B:A;if(Dn.y0!==U.y1+2||d.x<U.x0||d.x>U.x1||d.x<Dn.x0||d.x>Dn.x1)return'Заводской люк потерял отсек'}}
  if(!D.blank)for(const[i,x]of SHAFT)if(x<rs[i].x0||x>rs[i].x1)return'Лестничная шахта должна остаться в отсеке';
@@ -253,8 +255,8 @@ function closePlan(save){const ov=$('plan');if(!PE)return;if(save){const w=peGun
   shipReload();toast('Лодка перестроена'+(pay>0?' за '+pay+' кр':pay<0?', возврат '+(-pay)+' кр':'')+' — так она и выйдет в рейс')}
  PE=null;ov.hidden=true}
 // пересобрать лодку у причала с новой планировкой (как после рейса)
-function shipReload(){if(!S||!S.docked)return;newGame({dock:true});if(typeof ST!=='undefined'&&ST&&ST.drain>0)S.doors[0].open=false;
- S.wires=null;if(typeof wallP!=='undefined')wallP=null;if(typeof INT!=='undefined'){INT=null;EXT=null}S.P.x=3*T;S.P.y=5*T;S.P.room=0;if(typeof invDirty!=='undefined')invDirty=1}
+function shipReload(){if(!S||!S.docked)return;newGame({dock:true});if(S.shape&&ST){ST.dm='side';S.doors[0].open=true}if(typeof ST!=='undefined'&&ST&&ST.drain>0)S.doors[0].open=false;
+ S.wires=null;if(typeof wallP!=='undefined')wallP=null;if(typeof INT!=='undefined'){INT=null;EXT=null}S.P.room=S.locks[0].r;S.P.x=ROOMS[S.P.room].cx;S.P.y=ROOMS[S.P.room].floor;if(typeof invDirty!=='undefined')invDirty=1}
 function planResize(){const c=$('planc'),r=c.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1);c.width=Math.max(1,r.width*k|0);c.height=Math.max(1,r.height*k|0);if(PE)PE.k=k}
 function peFit(){const c=$('planc'),pad=12*PE.k,sw=(GW+1)*T,sh=GH*T,z=Math.min((c.width-pad*2)/sw,(c.height-pad*2)/sh);PE.vw={z,cx:sw/2,cy:sh/2,z0:z};peScale()}
 function peV(){const c=$('planc'),v=PE.vw;return{z:v.z,ox:c.width/2-v.cx*v.z,oy:c.height/2-v.cy*v.z}}
@@ -267,15 +269,15 @@ function roomAt(x,y){const[tx,ty]=peTile(x,y);const r=PE.ra[ty]&&PE.ra[ty][tx];r
 /* ---------- отрисовка ---------- */
 function peArmor(){// броня: каждый блок разбит на 4 четвертинки; кэш до изменения схемы
  if(PE.cache&&PE.cache.ver===PE.ver)return PE.cache.c;const c=document.createElement('canvas'),s=2;c.width=(GW+1)*T*s;c.height=GH*T*s;const g=c.getContext('2d');g.scale(s,s);
- g.save();g.beginPath();g.roundRect(T,0,HR*T,GH*T,40);g.clip();
- for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){if(PE.ra[y][x]>=0)continue;const hull=y===0||y===GH-1||x===1||x===HR,X0=x*T,Y0=y*T,h2=T/2;
+ g.save();g.beginPath();if(PE.skin)g.rect(T,0,HR*T,GH*T);else g.roundRect(T,0,HR*T,GH*T,40);g.clip();
+ for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){if(PE.ra[y][x]>=0||PE.skin&&!PE.skin[y][x])continue;const hull=PE.skin?PE.skin[y][x]===1:y===0||y===GH-1||x===1||x===HR,X0=x*T,Y0=y*T,h2=T/2;
   g.fillStyle=hull?'#232c31':'#33414a';g.fillRect(X0,Y0,T,T);g.fillStyle=hull?'#2f3a41':'#43535c';
   for(const[a,b]of[[0,0],[h2,0],[0,h2],[h2,h2]])g.fillRect(X0+a+1,Y0+b+1,h2-2,h2-2);
   g.fillStyle='rgba(255,255,255,.07)';g.fillRect(X0,Y0,T,1);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(X0,Y0+T-1,T,1);g.fillRect(X0+T-1,Y0,1,T);
   g.fillStyle=hull?'#5a6870':'#76868e';g.fillRect(X0+h2-1,Y0+h2-1,2,2);
   if(hull&&peRing(x,y)){const ty=peHullType(x,y);peHullTile(g,X0,Y0,ty,ty==='q'?peQMask(x,y):0);
    if(PE.tool==='arm'){g.strokeStyle='rgba(120,230,255,.35)';g.lineWidth=1;g.strokeRect(X0+.5,Y0+.5,T-1,T-1)}}}
- g.restore();g.strokeStyle='#8aa0aa';g.lineWidth=2;g.beginPath();g.roundRect(T,0,HR*T,GH*T,40);g.stroke();
+ g.restore();g.strokeStyle='#8aa0aa';g.lineWidth=2;g.beginPath();if(!PE.skin)g.roundRect(T,0,HR*T,GH*T,40);g.stroke();
  PE.rooms.forEach(r=>{const w=r.wd*T,h=r.ht*T;g.fillStyle=r.bal?'#0c2636':r.user?'#123a40':'#17252c';g.fillRect(r.L,r.top,w,h);
   g.strokeStyle='rgba(120,200,230,.07)';g.lineWidth=.5;g.beginPath();for(let x=r.L+12;x<r.R;x+=12){g.moveTo(x,r.top);g.lineTo(x,r.floor)}for(let y=r.top+12;y<r.floor;y+=12){g.moveTo(r.L,y);g.lineTo(r.R,y)}g.stroke();
   g.strokeStyle='rgba(120,200,230,.16)';g.beginPath();for(let x=r.L+T;x<r.R;x+=T){g.moveTo(x,r.top);g.lineTo(x,r.floor)}for(let y=r.top+T;y<r.floor;y+=T){g.moveTo(r.L,y);g.lineTo(r.R,y)}g.stroke();
@@ -290,7 +292,7 @@ function peDraw(g,c,V){const t=PE.t,z=V.z;
  for(const l of PE.lads){g.strokeStyle=l.st?'#a8884a':'#4ad0e0';g.lineWidth=2;g.beginPath();g.moveTo(l.x-6,l.y0);g.lineTo(l.x-6,l.y1);g.moveTo(l.x+6,l.y0);g.lineTo(l.x+6,l.y1);g.stroke();g.lineWidth=1.4;g.beginPath();for(let y=l.y0+6;y<l.y1;y+=9){g.moveTo(l.x-6,y);g.lineTo(l.x+6,y)}g.stroke()}
  // приборы настоящими моделями: на время рисования подставляем отсеки схемы
  const keep=ROOMS.slice(),X0=X,rs0=S.rs;setRooms(PE.rooms);X=g;S.rs=PE.rooms.map((_,i)=>rs0[i]||{w:0,o2:1,fire:0,smoke:0,tmp:15,leak:0});
- try{if(!PE.plain&&!PE.clean)PE.rooms.forEach((r,i)=>{if(r.bal||PE.D.np.includes(i))return;const si=PE.D.blank?(BLANK0[i]!==undefined?BLANK0[i]:99):i;g.save();g.globalAlpha=.85;g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();try{props(g,si,r)}catch(e){}g.restore()});
+ try{if(!PE.plain&&!PE.clean)PE.rooms.forEach((r,i)=>{if(r.bal||PE.D.np.includes(i))return;const si=PE.D.shape?99:PE.D.blank?(BLANK0[i]!==undefined?BLANK0[i]:99):i;g.save();g.globalAlpha=.85;g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();try{props(g,si,r)}catch(e){}g.restore()});
   PE.D.dc.forEach(q=>{const r=PE.rooms[q[1]];if(r&&!r.bal&&!PE.plain&&!PE.clean)decoDraw(g,q[0],q[2],r)});PE.devs.forEach((d,i)=>{const p=PE.pos[i],r=PE.rooms[p.r];if(!r||(r.bal&&d.k!=='balA'&&d.k!=='balB'))return;if(PE.clean&&!PE.plain&&PE.tool)return;if(PE.plain){const w=planW(d),hh=TALL[d.k]&&TALL[d.k]<9?TALL[d.k]*28:40;g.fillStyle='#3a5560';g.strokeStyle='#8ab0bc';g.lineWidth=1;g.fillRect(p.px-w/2,r.floor-hh,w,hh);g.strokeRect(p.px-w/2,r.floor-hh,w,hh);return}const o=[d.px,d.py,d.r,d.box];d.px=p.px;d.py=r.floor;d.r=p.r;d.box=undefined;g.save();try{drawDev(d,t)}catch(e){}g.restore();if(!PE.plain)peBB(d);d.px=o[0];d.py=o[1];d.r=o[2];d.box=o[3]})}
  finally{X=X0;setRooms(keep);S.rs=rs0}
  for(const d of PE.doors){g.fillStyle=d.ol?'#ff8a5a':d.user?'#3ac8e0':d.tank?'#5a7a9a':'#c08a2a';g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=1;
@@ -298,7 +300,7 @@ function peDraw(g,c,V){const t=PE.t,z=V.z;
   else{g.fillRect(d.x*T+1,d.y0*T+8,T-2,8);g.strokeRect(d.x*T+1,d.y0*T+8,T-2,8)}}
  peGunsDraw(g,t);if(PE.tool==='wire'||PE.tool==='ctl'||PE.tool==='bx')peWireDraw(g,t);
  g.textBaseline='top';const fs=clamp(10*PE.k/z,8,18);PE.rooms.forEach(r=>{g.font='600 '+fs+'px Inter, sans-serif';g.fillStyle=r.user?'rgba(120,230,255,.95)':'rgba(230,200,120,.9)';
-  if(PE.tool&&PE.grp==='wires'||r.wd*T<fs*2.6)return;g.fillText(r.n,r.L+3,r.top+3,r.wd*T-7);g.fillStyle='rgba(200,220,230,.5)';g.font='500 '+(fs*.85)+'px Inter, sans-serif';g.fillText(r.wd+'×'+r.ht,r.L+3,r.top+4+fs)});g.textBaseline='alphabetic';
+  if((PE.tool&&PE.grp==='wires')||r.wd*T<fs*2.6)return;g.fillText(PE.D.shape&&r.bal?(PE.D.add[r.idx][5]==="balA"?"Балласт 1":"Балласт 2"):r.n,r.L+3,r.top+3,r.wd*T-7);g.fillStyle='rgba(200,220,230,.5)';g.font='500 '+(fs*.85)+'px Inter, sans-serif';g.fillText(r.wd+'×'+r.ht,r.L+3,r.top+4+fs)});g.textBaseline='alphabetic';
  if(PE.tool==='dev')PE.devs.forEach((d,i)=>{const b=peBBof(i);if(!b)return;const p=PE.pos[i],r=PE.rooms[p.r],mv=planMovable(d),sel=PE.drag&&PE.drag.i===i||PE.fsel===i,bad=PE.drag&&PE.drag.i===i&&peHit(i,p.r,p.px);if(!mv&&!sel)return;
   g.strokeStyle=bad?'rgba(255,80,60,.95)':sel?'rgba(120,255,180,.95)':'rgba(120,220,255,.35)';g.lineWidth=sel?2:1;g.setLineDash(sel?[]:[4,3]);g.strokeRect(b.x0-2,b.y0-2,b.x1-b.x0+4,b.y1-b.y0+4);g.setLineDash([]);
   if(sel){g.fillStyle='rgba(120,255,180,.95)';g.font='700 10px Inter, sans-serif';g.textAlign='center';g.fillText((DN[d.k]||d.k)+' → '+r.n,(b.x0+b.x1)/2,b.y0-6);g.textAlign='start'}});
@@ -312,7 +314,7 @@ function peDraw(g,c,V){const t=PE.t,z=V.z;
 function peHandles(i){const r=PE.rooms[i],my=(r.top+r.floor)/2,H=[];if(rfix(i))return H;H.push({s:-1,x:r.L-T/2,y:my},{s:1,x:r.R+T/2,y:my});if(r.user)H.push({s:-2,x:r.cx,y:r.top-T/2,v:1},{s:2,x:r.cx,y:r.floor+T/2,v:1});return H}
 // места, куда можно поставить дверь/люк (подсказка точками)
 function peDoorSpots(){if(PE._sp&&PE._sp.ver===PE.ver)return PE._sp.s;const s=[],rs=PE.rooms,has=(a,b)=>PE.doors.some(d=>(d.a===a&&d.b===b)||(d.a===b&&d.b===a));
- rs.forEach((A,i)=>rs.forEach((B,j)=>{if(i===j||A.bal||B.bal||!i||!j||has(i,j))return;if(B.x0===A.x1+2&&A.y1===B.y1)s.push([(A.x1+1.5)*T,A.floor-T]);
+ rs.forEach((A,i)=>rs.forEach((B,j)=>{if(i===j||A.bal||B.bal||!PE.D.shape&&(!i||!j)||has(i,j))return;if(B.x0===A.x1+2&&A.y1===B.y1)s.push([(A.x1+1.5)*T,A.floor-T]);
   if(B.y0===A.y1+2){const x0=Math.max(A.x0,B.x0),x1=Math.min(A.x1,B.x1);for(let x=x0;x<=x1;x++)s.push([(x+.5)*T,(A.y1+1.5)*T,1])}}));
  PE._sp={ver:PE.ver,s};return s}
 function peHit(i,r,px){const w=planW(PE.devs[i])/2;return PE.devs.some((q,j)=>j!==i&&PE.pos[j].r===r&&Math.abs(PE.pos[j].px-px)<w+planW(q)/2-4)}
@@ -397,7 +399,7 @@ function planMove(e){if(!PE||!PE.ptr.has(e.pointerId))return;const[x,y,sx,sy]=pl
   const why=peCheck(shipRooms(D0),D0);if(why){setLen(PE.D.len||0);peMsg(why,1);return}if(L1!==(PE.D.len||0))PE.cache=null;PE.D=D0;D.last=n;peBuild();peCatUI();const r=PE.rooms[i];peMsg(r.n+': '+r.wd+'×'+r.ht+' блоков'+(L1>L0?' · корпус удлинён на '+(L1-L0):''))}}
 function planUp(e){if(!PE||!PE.ptr.has(e.pointerId))return;PE.ptr.delete(e.pointerId);if(PE.pinch){if(!PE.ptr.size)PE.pinch=null;PE.drag=null;return}const D=PE.drag;PE.drag=null;if(!D)return;const dn=PE.down||{};if(D.t==='pano'){peCatUI();return}
  if(D.t==='new'){if(!D.ok&&D.L0!==undefined&&(PE.D.len||0)!==D.L0){PE.D.len=D.L0;setLen(D.L0);PE.cache=null;peBuild()}if(D.ok){const q=D.q,n=PE.D.add.length+1,corr=q.y1-q.y0+1<=2&&q.x1-q.x0+1>=4;PE.D.add.push([(corr?'Коридор ':'Отсек ')+n,q.x0,q.x1,q.y0,q.y1]);peBuild();
-   const i=PE.rooms.length-1;peTool('wall');PE.sel=i;peMsg('Построен «'+PE.rooms[i].n+'». Теперь поставь дверь или люк (🚪), чтобы туда можно было пройти')}
+   const i=PE.rooms.length-1;peTool('wall');PE.sel=i;peCatUI();peMsg('Построен «'+PE.rooms[i].n+'». Теперь поставь дверь или люк (🚪), чтобы туда можно было пройти')}
   else if(!dn.moved)peTap(dn.x,dn.y);return}
  if(D.t==='split'){if(D.ok){const c=D.c;PE.D=c.D;PE.pos=c.pos;peBuild();peTool('wall');PE.sel=c.N;peMsg('Отделён «'+PE.rooms[c.N].n+'». Двери на этой стороне теперь ведут в него; поставь дверь (🚪) в новую переборку')}else if(!dn.moved)peTap(dn.x,dn.y);return}
  if(D.t==='dev'){const p=PE.pos[D.i];if(peHit(D.i,p.r,p.px)){p.r=D.from.r;p.px=D.from.px;peMsg('Там уже стоит другой прибор — вернул на место',1)}else peMsg((DN[PE.devs[D.i].k]||PE.devs[D.i].k)+' → '+PE.rooms[p.r].n);return}
@@ -424,7 +426,7 @@ function peTap(x,y){const tool=PE.tool,r=roomAt(x,y);
   const hc=peHatchAt(x,y);if(hc){if(PE.doors.some(d=>(d.a===hc.a&&d.b===hc.b)||(d.a===hc.b&&d.b===hc.a))){peMsg('Между этими отсеками уже есть проход',1);return}PE.D.dr.push(hc);peBuild();peMsg('Люк с лестницей: '+PE.rooms[hc.a].n+' ↕ '+PE.rooms[hc.b].n);return}
   if(r<0){peMsg('Нажми на перекрытие между этажами (светящиеся точки) или внутри отсека',1);return}const R=PE.rooms[r];if(R.bal){peMsg('В цистерну лестницу не поставить',1);return}if(R.ht<3){peMsg('Отсек низкий — лестница не нужна. Нажми на перекрытие (точки), чтобы сделать люк на другой этаж',1);return}const tx=Math.floor(x/T);
   if(PE.lads.some(l=>Math.abs(l.x-(tx+.5)*T)<T&&l.y1>R.top&&l.y0<R.floor)){peMsg('Здесь уже есть лестница',1);return}PE.D.lad.push({r,x:tx});peBuild();peMsg('Лестница во всю высоту «'+R.n+'»');return}
- if(tool==='del'){const di=peDevAt(x,y);if(di>=0&&PE.devs[di].ex){peDelDev(di);return}const ud=PE.doors.find(d=>peNearDoor(d,x,y));if(ud){if(ud.user)peDelDoor(ud.k);else peDelStock(ud);return}
+ if(tool==='del'){if(PE.rooms[r]?.bal&&PE.D.shape){peTank(r,'');return}const di=peDevAt(x,y);if(di>=0&&PE.devs[di].ex){peDelDev(di);return}const ud=PE.doors.find(d=>peNearDoor(d,x,y));if(ud){if(ud.ol)peOlDel(ud.k);else if(ud.user)peDelDoor(ud.k);else peDelStock(ud);return}
   const ul=PE.lads.find(l=>l.q&&Math.abs(l.x-x)<10&&y>l.y0&&y<l.y1);if(ul){PE.D.lad.splice(PE.D.lad.indexOf(ul.q),1);peBuild();peMsg('Лестница убрана');return}
   if(r<0){peMsg('Нажми свой отсек, дверь или лестницу',1);return}if(!PE.rooms[r].user){peMsg('Заводской отсек не сносится — двигай его переборки (👆 Выбрать)',1);return}peDelRoom(r)}}
 // отделить часть отсека A: новый отсек во всю высоту A у ближайшей боковой стены, между ними переборка в 1 блок
@@ -435,39 +437,42 @@ function peSplitCand(A,ca,cb){const rs=PE.rooms,R=rs[A];let x0=clamp(Math.min(ca
  const corr=R.ht<=2&&x1-x0+1>=4;D.add.push([(corr?'Коридор ':'Отсек ')+(D.add.length+1),x0,x1,R.y0,R.y1]);
  stockList(D).forEach((d,i)=>{if(d.outer||D.xd.includes(i))return;const ab=stockAB(D,i);if(!ab.includes(A))return;const o=ab[0]===A?ab[1]:ab[0];if(side(o,d.v,d.x))D.sd[i]=ab.map(k=>k===A?N:k)});
  D.dr.forEach(o=>{if(o.a!==A&&o.b!==A)return;const ot=o.a===A?o.b:o.a;if(side(ot,o.v,o.x)){if(o.a===A)o.a=N;else o.b=N}});
+ for(const b of D.bx)if(b[0]===A&&b[1]>=x0*T&&b[1]<(x1+1)*T)b[0]=N;
+ for(const p of D.dc)if(p[1]===A&&p[2]>=x0*T&&p[2]<(x1+1)*T)p[1]=N;
+ for(const q of D.ol)if(q[0]===A&&(q[1]>0)===right)q[0]=N;
  D.lad.forEach(l=>{if(l.r===A&&l.x>=x0&&l.x<=x1)l.r=N});pos.forEach(p=>{if(p.r===A&&p.px>=x0*T&&p.px<=(x1+1)*T)p.r=N});
  const keep=PE.pos;PE.pos=pos;const why=peCheck(shipRooms(D),D);PE.pos=keep;return{q,why,D,pos,N}}
 function peOlDel(k){const q=PE.D.ol.splice(k,1)[0];peBuild();peMsg('Шлюз в «'+((PE.rooms[q[0]]||{}).n||'отсеке')+'» убран — наружная дверь заварена')}
 function peOlTap(x,y){const od=PE.doors.find(d=>d.ol&&peNearDoor(d,x,y));if(od){peOlDel(od.k);return}const r=roomAt(x,y);if(r<0){peMsg('Нажми отсек у борта',1);return}const R=PE.rooms[r];
- const j=PE.D.ol.findIndex(q=>q[0]===r);if(j>=0){peOlDel(j);return}if(r===0||R.bal){peMsg(r===0?'Это и так шлюз':'Цистерну шлюзом не сделать',1);return}
- if(R.ht<3){peMsg('Шлюзу нужно от 3 блоков в высоту — в него входят в скафандре',1);return}const L=R.x0===IX0,Rt=R.x1===HR-1;if(!L&&!Rt){peMsg('Шлюз делается только в отсеке у борта — левого или правого края корпуса',1);return}
- if(PE.D.ol.length>=2){peMsg('Хватит двух своих шлюзов',1);return}const s=L&&Rt?(x<R.cx?-1:1):L?-1:1;PE.D.ol.push([r,s]);peBuild();
+ const j=PE.D.ol.findIndex(q=>q[0]===r);if(j>=0){peOlDel(j);return}if((!PE.D.shape&&r===0)||R.bal){peMsg(r===0?'Это и так шлюз':'Цистерну шлюзом не сделать',1);return}
+ if(R.ht<3){peMsg('Шлюзу нужно от 3 блоков в высоту — в него входят в скафандре',1);return}const L=PE.D.shape?freeSide(PE.rooms,r,-1):R.x0===IX0,Rt=PE.D.shape?freeSide(PE.rooms,r,1):R.x1===HR-1;if(!L&&!Rt){peMsg('Шлюз делается только в отсеке у борта — левого или правого края корпуса',1);return}
+ if(!PE.D.shape&&PE.D.ol.length>=2){peMsg('Хватит двух своих шлюзов',1);return}const s=L&&Rt?(x<R.cx?-1:1):L?-1:1;PE.D.ol.push([r,s]);peBuild();
  const has=PE.devs.some((d,i)=>d.k==='airlock'&&PE.pos[i].r===r);peMsg('«'+R.n+'» — шлюз, наружная дверь '+(s<0?'слева':'справа')+'.'+(has?'':' Поставь в нём «Пульт шлюза» (Оборудование → Приборы и пульты)')+' Внутрь — только одна дверь или люк.')}
 function peNearDoor(d,x,y){return d.v?Math.abs(x-(d.x+.5)*T)<16&&y>d.y0*T-6&&y<(d.y1+1)*T+6:Math.abs(y-(d.y0+.5)*T)<16&&x>d.x*T-6&&x<(d.x+1)*T+6}
 function peDelStock(sd){if(sd.si===undefined||doorFixed(sd.si)){peMsg(sd.outer?'Шлюз не убирается':sd.tank?'Дверь цистерны не убирается':'Люк лестничной шахты не убирается',1);return}
  PE.D.xd.push(sd.si);delete PE.D.sd[sd.si];peBuild();peMsg(sd.v?'Заводская дверь убрана — здесь теперь стена':'Заводской люк убран')}
 function peDelDoor(k){const o=PE.D.dr[k];PE.D.dr.splice(k,1);peBuild();peMsg(o.v?'Дверь убрана':'Люк с лестницей убран')}
 // снести свой отсек: если рядом сосед той же высоты — он забирает место (переборка убирается), иначе там снова броня
-function peDelRoom(r){const R=PE.rooms[r],n=R.n,D=cloneD(PE.D),pos=PE.pos.map(p=>({r:p.r,px:p.px}));let M=-1;
+function peDelRoom(r){if(PE.D.bx.some(q=>q[0]===r)){peMsg("Сначала убери щиток",1);return}const R=PE.rooms[r],n=R.n,D=cloneD(PE.D),pos=PE.pos.map(p=>({r:p.r,px:p.px}));let M=-1;
  const own=i=>{const o=ROOMS0[i];return o&&o.x0<=R.x0&&o.x1>=R.x1&&o.y0<=R.y0&&o.y1>=R.y1};
- PE.rooms.forEach((q,i)=>{if((M<0||own(i)&&!own(M))&&i!==r&&!q.bal&&!rfix(i)&&q.y0===R.y0&&q.y1===R.y1&&(q.x1+2===R.x0||q.x0===R.x1+2))M=i});
+ PE.rooms.forEach((q,i)=>{if(!D.shape&&(M<0||own(i)&&!own(M))&&i!==r&&!q.bal&&!rfix(i)&&q.y0===R.y0&&q.y1===R.y1&&(q.x1+2===R.x0||q.x0===R.x1+2))M=i});
  if(M>=0){const Q=PE.rooms[M];peSetRect(D,M,Math.min(Q.x0,R.x0),Math.max(Q.x1,R.x1),Q.y0,Q.y1);D.dr=D.dr.filter(o=>!((o.a===r&&o.b===M)||(o.a===M&&o.b===r)));
   D.dr.forEach(o=>{if(o.a===r)o.a=M;if(o.b===r)o.b=M});for(const k in D.sd)D.sd[k]=D.sd[k].map(v=>v===r?M:v);D.lad.forEach(q=>{if(q.r===r)q.r=M});pos.forEach(p=>{if(p.r===r)p.r=M})}
  else{if(pos.some(p=>p.r===r)){peMsg('В «'+n+'» стоит мебель — сначала вынеси её (✋ Двигать)',1);return}if(Object.values(D.sd).some(v=>v.includes(r))){peMsg('В «'+n+'» ведёт заводская дверь — снести нельзя',1);return}
   D.dr=D.dr.filter(o=>o.a!==r&&o.b!==r);D.lad=D.lad.filter(q=>q.r!==r)}
- D.add.splice(r-nBase(D),1);const fix=i=>i>r?i-1:i;D.dc=D.dc.filter(q=>M>=0||q[1]!==r).map(q=>[q[0],fix(q[1]===r?M:q[1]),q[2]]);D.ol=D.ol.filter(q=>q[0]!==r).map(q=>[fix(q[0]),q[1]]);D.dr.forEach(o=>{o.a=fix(o.a);o.b=fix(o.b)});D.lad.forEach(q=>q.r=fix(q.r));pos.forEach(p=>p.r=fix(p.r));
+ D.add.splice(r-nBase(D),1);const fix=i=>i>r?i-1:i;D.bx.forEach(q=>q[0]=fix(q[0]));D.dc=D.dc.filter(q=>M>=0||q[1]!==r).map(q=>[q[0],fix(q[1]===r?M:q[1]),q[2]]);D.ol=D.ol.filter(q=>q[0]!==r).map(q=>[fix(q[0]),q[1]]);D.dr.forEach(o=>{o.a=fix(o.a);o.b=fix(o.b)});D.lad.forEach(q=>q.r=fix(q.r));pos.forEach(p=>p.r=fix(p.r));
  for(const k in D.sd){D.sd[k]=D.sd[k].map(fix);const d=DOORS0[k],a0=d.a,b0=d.b;if(D.sd[k][0]===a0&&D.sd[k][1]===b0)delete D.sd[k]}
  const keep=PE.pos;PE.pos=pos;const why=peCheck(shipRooms(D),D);PE.pos=keep;if(why){peMsg(why,1);return}
  PE.D=D;PE.pos=pos;PE.sel=null;peBuild();peMsg(M>=0?'«'+n+'» снесён — место забрал соседний отсек':'«'+n+'» снесён')}
 // люк в перекрытии рядом с точкой нажатия (между отсеком сверху и снизу)
 function peHatchAt(x,y){const[tx0,ty0]=peTile(x,y),ra=(tx,ty)=>PE.ra[ty]&&PE.ra[ty][tx]>=0?PE.ra[ty][tx]:-1;let best=null,bd=1e9;
- for(let dy=-1;dy<=1;dy++){const tx=tx0,ty=ty0+dy;if(ra(tx,ty)>=0)continue;const u=ra(tx,ty-1),dn=ra(tx,ty+1);if(u<0||dn<0||u===dn)continue;const d=Math.abs((ty+.5)*T-y);if(d<bd&&d<T*1.2){const o={a:u,b:dn,v:0,x:tx};if(!PE.rooms[u].bal&&!PE.rooms[dn].bal&&u!==0&&dn!==0&&doorGeo(PE.rooms,o)){bd=d;best=o}}}return best}
+ for(let dy=-1;dy<=1;dy++){const tx=tx0,ty=ty0+dy;if(ra(tx,ty)>=0)continue;const u=ra(tx,ty-1),dn=ra(tx,ty+1);if(u<0||dn<0||u===dn)continue;const d=Math.abs((ty+.5)*T-y);if(d<bd&&d<T*1.2){const o={a:u,b:dn,v:0,x:tx};if(!PE.rooms[u].bal&&!PE.rooms[dn].bal&&(PE.D.shape||u!==0&&dn!==0)&&doorGeo(PE.rooms,o)){bd=d;best=o}}}return best}
 function peDoorTap(x,y){const sd=PE.doors.find(d=>peNearDoor(d,x,y));if(sd&&sd.ol){peOlDel(sd.k);return}if(sd){if(sd.user)peDelDoor(sd.k);else peDelStock(sd);return}
  const[tx0,ty0]=peTile(x,y),ra=(tx,ty)=>PE.ra[ty]&&PE.ra[ty][tx]>=0?PE.ra[ty][tx]:-1;let best=null,bd=1e9;
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const tx=tx0+dx,ty=ty0+dy;if(ra(tx,ty)>=0||tx<IX0||tx>(HR-1)||ty<IY0||ty>IY1)continue;const d=hyp((tx+.5)*T-x,(ty+.5)*T-y);if(d>=bd)continue;
   const l=ra(tx-1,ty),rr=ra(tx+1,ty),u=ra(tx,ty-1),dn=ra(tx,ty+1);if(l>=0&&rr>=0&&l!==rr){bd=d;best={a:l,b:rr,v:1,h:3}}else if(u>=0&&dn>=0&&u!==dn){bd=d;best={a:u,b:dn,v:0,x:tx}}}
  if(!best){peMsg('Дверь ставится в переборку толщиной в 1 блок между двумя отсеками',1);return}
- const A=PE.rooms[best.a],B=PE.rooms[best.b];if(A.bal||B.bal){peMsg('В балластную цистерну дверь не врезать',1);return}if(!best.a||!best.b){peMsg('В шлюз — только его заводская дверь, иначе вода пойдёт в обход',1);return}
+ const A=PE.rooms[best.a],B=PE.rooms[best.b];if(A.bal||B.bal){peMsg('В балластную цистерну дверь не врезать',1);return}if(!PE.D.shape&&(!best.a||!best.b)){peMsg('В шлюз — только его заводская дверь, иначе вода пойдёт в обход',1);return}
  if(PE.doors.some(d=>(d.a===best.a&&d.b===best.b)||(d.a===best.b&&d.b===best.a))){peMsg('Между этими отсеками уже есть проход',1);return}
  if(!doorGeo(PE.rooms,best)){peMsg(best.v?'Полы на разной высоте — дверь не встанет':'Люк не встанет',1);return}
  PE.D.dr.push(best);peBuild();peMsg(best.v?'Дверь: '+A.n+' ↔ '+B.n:'Люк с лестницей: '+A.n+' ↕ '+B.n)}
@@ -485,9 +490,9 @@ function peDoorTap(x,y){const sd=PE.doors.find(d=>peNearDoor(d,x,y));if(sd&&sd.o
  $('planundo').onclick=()=>peStep(-1);$('planredo').onclick=()=>peStep(1);
  c.addEventListener('wheel',e=>{if(!PE)return;e.preventDefault();const r=c.getBoundingClientRect(),k=c.width/r.width;peZoom(e.deltaY<0?1.15:1/1.15,(e.clientX-r.left)*k,(e.clientY-r.top)*k)},{passive:false});
  $('plantools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!PE)return;if(b.dataset.g)peGroup(b.dataset.g);else if(b.dataset.z==='fit')peFit();else peZoom(b.dataset.z==='in'?1.3:1/1.3)});
- $('plancat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!PE)return;if(peCircuitClick(b.dataset))return;if(b.dataset.len){peLen(+b.dataset.len);return}if(b.dataset.mat){peMat(b.dataset.mat);return}if(b.dataset.ren){peRename(PE.sel);return}if(b.dataset.t){peTool(b.dataset.t);return}if(b.dataset.fdel){if(PE.fsel>=0&&PE.devs[PE.fsel].ex){peDelDev(PE.fsel);PE.fsel=-1;peCatUI()}return}if(b.dataset.dk){PE.dk=b.dataset.dk;peCatUI();peMsg(DECO[PE.dk].n+' — нажми в отсеке, куда поставить');return}if(b.dataset.np){pePropsToggle();return}if(!b.dataset.k)return;PE.buy=b.dataset.k;peCatUI();peMsg(EXK[PE.buy].n+' — нажми в отсеке, куда поставить')});
+ $('plancat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!PE)return;if(b.dataset.tank!=null){peTank(PE.sel,b.dataset.tank);return}if(peCircuitClick(b.dataset))return;if(b.dataset.len){peLen(+b.dataset.len);return}if(b.dataset.mat){peMat(b.dataset.mat);return}if(b.dataset.ren){peRename(PE.sel);return}if(b.dataset.t){peTool(b.dataset.t);return}if(b.dataset.fdel){if(PE.fsel>=0&&PE.devs[PE.fsel].ex){peDelDev(PE.fsel);PE.fsel=-1;peCatUI()}return}if(b.dataset.dk){PE.dk=b.dataset.dk;peCatUI();peMsg(DECO[PE.dk].n+' — нажми в отсеке, куда поставить');return}if(b.dataset.np){pePropsToggle();return}if(!b.dataset.k)return;PE.buy=b.dataset.k;peCatUI();peMsg(EXK[PE.buy].n+' — нажми в отсеке, куда поставить')});
  $('plano').addEventListener('click',()=>closePlan(true));$('planx').addEventListener('click',()=>{if(PE&&(PE.free&&PE.free.recovered&&!$('plancost').classList.contains('bad')||peSame(PE.initial,peSnapshot())||confirm('Выйти и удалить несохранённые изменения?')))closePlan(false)});
- $('planr').addEventListener('click',()=>{if(!PE||!STOCKPOS)return;const bl=PE.D.blank;PE.D=cloneD(bl?BLANKD():null);setLen(0);PE.cache=null;PE.devs=PE.devs.filter(d=>!d.ex);PE.pos=bl?PE.devs.map(d=>({r:d.r,px:d.px})):STOCKPOS.map(([r,px])=>({r,px}));PE.devs.forEach(d=>{PE.wb.set(d,d.box0);PE.wt.set(d,d.ti0)});PE.tsel=PE.wsel=PE.sel=PE.dsel=null;PE.fsel=-1;PE.wf=null;PE.cut=null;peBuild();peCatUI();peFit();peMsg(bl?'Оставлен пустой корпус':'Восстановлена заводская лодка')});
+ $('planr').addEventListener('click',()=>{if(!PE||!STOCKPOS)return;const bl=PE.D.blank;PE.D=cloneD(bl?{...BLANKD(),shape:PE.D.shape}:null);setLen(0);PE.cache=null;PE.devs=PE.devs.filter(d=>!d.ex);PE.pos=bl?PE.devs.map(d=>({r:d.r,px:d.px})):STOCKPOS.map(([r,px])=>({r,px}));PE.devs.forEach(d=>{PE.wb.set(d,d.box0);PE.wt.set(d,d.ti0)});PE.tsel=PE.wsel=PE.sel=PE.dsel=null;PE.fsel=-1;PE.wf=null;PE.cut=null;peBuild();peCatUI();peFit();peMsg(bl?'Оставлен пустой корпус':'Восстановлена заводская лодка')});
  addEventListener('resize',()=>{if(PE){peAbortGesture();planResize();peFit()}});
  $('station').addEventListener('click',e=>{const b=e.target.closest('button[data-s="plan"]');if(b)openPlan()})})();
 
@@ -502,7 +507,7 @@ function peThumb(){const w=600,h=Math.round(w*GH/(GW+1)),c=document.createElemen
  PE.tool='';PE.sel=null;PE.drag=null;PE.ver++;g.fillStyle='#06121a';g.fillRect(0,0,w,h);try{peDraw(g,c,{z,ox:0,oy:0})}catch(e){}PE.tool=tl;PE.ver++;
  try{return c.toDataURL('image/webp',.8)}catch(e){if(PE.plain)return'';PE.plain=1;try{return peThumb()}finally{PE.plain=0}}}
 function shipThumb(D,plan){sbxEnter(D,plan);let img='';try{PE={D:cloneD(D),devs:S.dev.slice(),pos:S.dev.map(d=>({r:d.r,px:d.px})),tool:'',sel:null,drag:null,t:0,ver:0,ptr:new Map(),vw:null,cache:null,k:1,wb:new Map(),wt:new Map()};peBuild();img=peThumb()}finally{PE=null;sbxLeave()}return img}
-const BLANKD=()=>({blank:1,tx:[0,1,2,3],cl:{}});
+const BLANKD=()=>({shape:1,blank:1,tx:[0,1,2,3],cl:{}});
 // Незаконченные лодки храним отдельно от библиотеки и кампании.
 const DRAFT_PREFIX='abyss-draft-';
 function peDraftList(){
@@ -538,7 +543,7 @@ function peDraftSave(){
 }
 function freeOpen(i,blank,draft){const L=shipLib(),e=draft||(i>=0?L[i]:null),D0=e?e.ship:blank?BLANKD():null;sbxEnter(D0,e?e.plan:null);$('plan').hidden=false;
  PE={D:cloneD(D0),devs:S.dev.slice(),pos:S.dev.map(d=>({r:d.r,px:d.px})),tool:'wall',sel:null,drag:null,t:0,ver:0,ptr:new Map(),vw:null,cache:null,k:1,wb:new Map(),wt:new Map(),free:{i,key:draft?draft.key:DRAFT_PREFIX+Date.now()+'-'+Math.random().toString(36).slice(2),recovered:!!draft,n:e?e.n:'Лодка '+(L.length+1)},mat:'h',keys:new Set()};
- $('planname').textContent='✎ '+PE.free.n;for(const k in PEBB)delete PEBB[k];peBuild();planResize();peFit();peTool('wall');peMsg(PE.D.blank?'Пустая лодка: Отсеки → Создать — тяни по броне. Первый отсек — справа от шлюза (за его дверью). Машины — в Оборудовании':'Выбери отсек на плане или приблизь участок лодки');if(PE.D.blank)peGroup('rooms'),peTool('room');peStart()}
+ $('planname').textContent='✎ '+PE.free.n;for(const k in PEBB)delete PEBB[k];peBuild();planResize();peFit();peTool('wall');peMsg(PE.D.blank?'Пустая лодка: Отсеки → Создать — тяни по броне. Первый отсек — справа от шлюза (за его дверью). Машины — в Оборудовании':'Выбери отсек на плане или приблизь участок лодки');if(PE.D.blank)peGroup('rooms'),peTool('room');if(PE.D.shape)peMsg('Тяни по сетке. Между отсеками оставь одну клетку. Подсказки — «К рейсу».');peStart()}
 function freeClose(save){const F=PE.free;if(save){peEx();const plan=pePlan(),D=PE.D,img=peThumb();
   const L=shipLib(),e={n:F.n,ship:D,plan,img};if(F.i>=0&&L[F.i])L[F.i]=e;else L.push(e);if(!shipLibPut(L)){e.img='';if(!shipLibPut(L)){peMsg('Не удалось сохранить. Проверь место в браузере. Чертёж остался открыт.',1);return}}}
  if(save||!F.recovered)peDraftRemove(F.key);
@@ -557,7 +562,7 @@ function renderShips(){const el=$('shiplist');if(!el)return;const L=shipLib();
  const drafts=peDraftList();
  el.innerHTML=drafts.map((d,i)=>'<div class="shipc draft"><small>Черновик · '+new Date(d.time).toLocaleString('ru-RU')+'</small><b>'+esc(d.n)+'</b><div><button data-sa="resume" data-i="'+i+'">Продолжить</button><button data-sa="discard" data-i="'+i+'">Удалить</button></div></div>').join('')+'<div class="shipc stock"><img src="'+stockImg()+'" alt=""><b>Заводская «Бездна»</b><div><button data-sa="new">＋ Построить на её основе</button></div></div>'+
   L.map((e,i)=>'<div class="shipc"><img src="'+(e.img||stockImg())+'" alt=""><b>'+esc(e.n)+'</b><small>'+((e.ship&&e.ship.add||[]).length)+' своих отсеков · '+((e.ship&&e.ship.dr||[]).length)+' дверей/люков</small><div><button data-sa="ed" data-i="'+i+'">✎ Изменить</button><button data-sa="cp" data-i="'+i+'">⧉ Копия</button><button data-sa="dl" data-i="'+i+'" title="Сохранить в файл">⬇ Файл</button><button data-sa="rm" data-i="'+i+'">🗑</button></div></div>').join('')+
-  '<button class="shipc shipadd" data-sa="blank"><span>＋</span><b>Новая лодка</b><small>пустой корпус: шлюз и цистерны, остальное строишь сам</small></button>';el.drafts=drafts;shipSelUI()}
+  '<button class="shipc shipadd" data-sa="blank"><span>＋</span><b>Новая лодка</b><small>с чистого листа · корпус строится вокруг отсеков</small></button>';el.drafts=drafts;shipSelUI()}
 function shipSelUI(){const el=$('shipsel');if(!el)return;const L=shipLib();if(SHIPSEL>=L.length)SHIPSEL=-1;
  el.innerHTML='<button data-sh="-1" class="'+(SHIPSEL<0?'on':'')+'">Заводская</button>'+L.map((e,i)=>'<button data-sh="'+i+'" class="'+(SHIPSEL===i?'on':'')+'">'+esc(e.n)+'</button>').join('');
  const im=$('shipprev');if(im){const e=L[SHIPSEL];im.src=e&&e.img?e.img:stockImg()}}
@@ -618,6 +623,7 @@ function peEquipmentIcon(k,v){
 function peCatUI(){const el=$('plancat');if(!el||!PE)return;el.hidden=false;const G=GROUPS.find(q=>q[0]===PE.grp)||GROUPS[0];
  let h=G[3].length>1?G[3].filter(k=>k!=='buym'||PE.D.blank).map(k=>{const q=TOOLS.find(v=>v[0]===k);return'<button data-t="'+k+'" class="sub'+(PE.tool===k?' on':'')+'"><i>'+q[1]+'</i>'+q[2]+'</button>'}).join('')+'<span class="psep"></span>':'';
  const selR=PE.tool==='wall'&&PE.sel!=null&&PE.rooms[PE.sel];
+ if(selR&&PE.D.shape)h+='<button data-tank="balA">Балласт 1</button><button data-tank="balB">Балласт 2</button>'+(selR.bal?'<button data-tank="">Обычный отсек</button>':'');
  if(selR)h+='<span class="plen">'+esc(selR.n)+' '+selR.wd+'×'+selR.ht+'</span><button data-ren="1">✎ Переименовать</button>';
  else if(PE.tool==='dev'&&PE.fsel>=0&&PE.devs[PE.fsel]){const d=PE.devs[PE.fsel],r=PE.rooms[PE.pos[PE.fsel].r];h+='<span class="plen"><b>'+(d.ek&&EXK[d.ek]?EXK[d.ek].n:DN[d.k]||d.k)+'</b> · '+(r?esc(r.n):'')+(planMovable(d)?'':' · закреплён')+'</span>'+(d.ex?'<button data-fdel="1">✖ Убрать</button>':'<span class="plen" style="opacity:.6">заводской — можно двигать</span>')}
  else if(PE.tool==='pano')h+='<span class="plen">Стекло · '+Object.keys(PE.D.pg).length+' бл.'+(PE.free?'':' · '+SHIPPRICE.q+' кр/блок')+'</span>';
@@ -637,27 +643,27 @@ function peRename(r){const R=PE.rooms[r];if(!R)return;const v=prompt('Назва
 /* ---------- пушки на корпусе ---------- */
 // D.tp {i:[сторона,блок]}: t верх, b низ, n нос, s корма. В игре точка ставится на настоящую скруглённую обшивку (HB)
 const TSTOCK=[['t',26],['b',24],['n',9],['s',11]],TSIDE={t:{c:-Math.PI/2,hw:Math.PI/2-.06},b:{c:Math.PI/2,hw:Math.PI/2-.06},n:{c:0,hw:1.35},s:{c:Math.PI,hw:1.35}};
-function turSurf(sd,k){const x0=-12,x1=NOSE+12,y0=-12,y1=GH*T+12,r=62;
+function turSurf(sd,k){if(customHull())return skinSurface(ROOMS,sd,k)||[-100,-100];const x0=-12,x1=NOSE+12,y0=-12,y1=GH*T+12,r=62;
  if(sd==='t'||sd==='b'){const x=(k+.5)*T,dx=x<x0+r?x0+r-x:x>x1-r?x-(x1-r):0,dy=dx?r-Math.sqrt(Math.max(0,r*r-dx*dx)):0;return sd==='t'?[x,y0+dy+6]:[x,y1-dy-6]}
  const y=(k+.5)*T,dy=y<y0+r?y0+r-y:y>y1-r?y-(y1-r):0,dx=dy?r-Math.sqrt(Math.max(0,r*r-dy*dy)):0;return sd==='n'?[x1-dx-4,y]:[x0+dx+4,y]}
 function turPos(q,i){const D=shipD(),m=D&&D.tp&&D.tp[i];if(!m||!TSIDE[m[0]])return q;const[lx,ly]=turSurf(m[0],m[1]);return Object.assign({},q,TSIDE[m[0]],{lx,ly})}
 // пушки: 0–3 заводские (D.tx — убранные), 4+ — свои (D.tg, убранная = null)
 function peGunIds(){const D=PE.D,L=[];for(let i=0;i<4;i++)if(!D.tx.includes(i))L.push(i);D.tg.forEach((m,j)=>{if(m)L.push(4+j)});return L}
 function peTurAt(i){return i<4?(PE.D.tp[i]||TSTOCK[i]):PE.D.tg[i-4]}
-function peTurXY(m){const[sd,k]=m;return sd==='t'?[(k+.5)*T,0]:sd==='b'?[(k+.5)*T,GH*T]:sd==='n'?[(HR+1)*T,(k+.5)*T]:[T,(k+.5)*T]}
-function peTurOk(i,sd,k){if(sd==='t'||sd==='b'){if(k<2||k>HR-1)return'Слишком близко к скруглению корпуса'}else{if(k<1||k>GH-2)return'Слишком близко к скруглению корпуса';if(sd==='s'&&k>=2&&k<=4)return'Здесь шлюз';if(sd==='s'&&k>=6&&k<=9)return'Здесь винт'}
+function peTurXY(m){if(PE.D.shape)return skinSurface(PE.rooms,...m)||[-100,-100];const[sd,k]=m;return sd==='t'?[(k+.5)*T,0]:sd==='b'?[(k+.5)*T,GH*T]:sd==='n'?[(HR+1)*T,(k+.5)*T]:[T,(k+.5)*T]}
+function peTurOk(i,sd,k){if(PE.D.shape){if(!skinSurface(PE.rooms,sd,k))return 'Нужен участок корпуса'}else if(sd==='t'||sd==='b'){if(k<2||k>HR-1)return'Слишком близко к скруглению корпуса'}else{if(k<1||k>GH-2)return'Слишком близко к скруглению корпуса';if(sd==='s'&&k>=2&&k<=4)return'Здесь шлюз';if(sd==='s'&&k>=6&&k<=9)return'Здесь винт'}
  for(const j of peGunIds()){if(j===i)continue;const m=peTurAt(j);if(m[0]===sd&&Math.abs(m[1]-k)<3)return'Вплотную к другой пушке нельзя'}return''}
 function peGunCons(i){return PE.devs.filter(d=>d.k==='turret'&&peTi(d)===i)}
 // пустая лодка: без этих машин и без отсека за шлюзом в рейс не выйти
 const NEED=['engine','reactor','nav','bat','o2','bilge'];
 function peLockCheck(){for(const q of PE.D.ol){const r=q[0],R=PE.rooms[r];if(!R)continue;if(!PE.devs.some((d,i)=>d.k==='airlock'&&PE.pos[i].r===r))return'В шлюзе «'+R.n+'» нет пульта: Оборудование → Приборы и пульты → «Пульт шлюза»';
  const n=PE.doors.filter(d=>!d.outer&&(d.a===r||d.b===r)).length;if(n!==1)return'В шлюз «'+R.n+'» должна вести ровно одна дверь или люк (сейчас '+n+')'}return''}
-function peBlankCheck(){if(!PE.D.blank)return'';if(airAdj(PE.rooms)<0)return'Нужен отсек сразу за шлюзом (справа, пол на одной высоте, от 3 блоков в высоту) — туда ведёт внутренняя дверь шлюза';
+function peBlankCheck(){if(!PE.D.blank)return'';if(PE.D.shape){const why=shapeCheck();if(why)return why}else if(airAdj(PE.rooms)<0)return'Нужен отсек сразу за шлюзом (справа, пол на одной высоте, от 3 блоков в высоту) — туда ведёт внутренняя дверь шлюза';
  const miss=NEED.filter(k=>!PE.devs.some(d=>d.k===k));if(miss.length)return'Не хватает машин: '+miss.map(k=>EXK[k].n).join(', ')+' (Оборудование → Машины)';
  const nc=CTLK.filter(k=>!peCl(k));if(nc.length)return'Рубка не управляет: '+nc.map(k=>DN[k]||k).join(', ')+' — Проводка → Управление, тяни от них на штурвал';
- const seen=new Set([0]),q=[0];while(q.length){const r=q.shift();for(const d of PE.doors){if(d.outer)continue;const o=d.a===r?d.b:d.b===r?d.a:-1;if(o>=0&&!seen.has(o)){seen.add(o);q.push(o)}}}
+ const start=PE.D.shape?PE.D.ol[0][0]:0,seen=new Set([start]),q=[start];while(q.length){const r=q.shift();for(const d of PE.doors){if(d.outer)continue;const o=d.a===r?d.b:d.b===r?d.a:-1;if(o>=0&&!seen.has(o)){seen.add(o);q.push(o)}}}
  const lost=PE.rooms.findIndex((r,i)=>!r.bal&&!seen.has(i));return lost>=0?'В «'+PE.rooms[lost].n+'» не попасть — поставь дверь или люк (Проходы)':''}
-function peGunCheck(){for(const i of peGunIds())if(!peGunCons(i).length)return'У пушки '+(i+1)+' нет пульта: Оборудование → Приборы и пульты → Пульт орудия';return''}
+function peGunCheck(){if(PE.D.shape&&peGunIds().some(i=>!skinSurface(PE.rooms,...peTurAt(i))))return 'Переставь наружное оборудование на корпус';for(const i of peGunIds())if(!peGunCons(i).length)return'У пушки '+(i+1)+' нет пульта: Оборудование → Приборы и пульты → Пульт орудия';return''}
 function peGunsDraw(g,t){const on=PE.tool==='gun'||PE.tool==='gadd'||PE.tool==='gdel'||PE.tool==='ctl';for(const i of peGunIds()){const m=peTurAt(i),[x,y]=peTurXY(m),a=TSIDE[m[0]].c,sel=PE.tsel===i,lone=!peGunCons(i).length;
   g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#4a5a62';g.strokeStyle='#1a2226';g.lineWidth=1.5;g.beginPath();g.arc(0,0,11,-Math.PI/2,Math.PI/2);g.closePath();g.fill();g.stroke();
   g.fillStyle='#7a8a92';g.fillRect(0,-3,22,6);g.strokeRect(0,-3,22,6);g.fillStyle='#c08a2a';g.fillRect(-3,-12,3,24);g.restore();
@@ -666,7 +672,7 @@ function peGunsDraw(g,t){const on=PE.tool==='gun'||PE.tool==='gadd'||PE.tool==='
  const sh=PE.tool==='gadd'?-1:PE.tool==='gun'&&PE.tsel!=null?PE.tsel:null;
  if(sh!==null){g.fillStyle='rgba(120,255,180,'+(.5+.25*Math.sin(t*4)).toFixed(2)+')';const pts=[];for(let k=2;k<=HR-1;k++)pts.push(['t',k],['b',k]);for(let k=1;k<=GH-2;k++)pts.push(['n',k],['s',k]);
   for(const m of pts){if(peTurOk(sh,m[0],m[1]))continue;const[x,y]=peTurXY(m);g.beginPath();g.arc(x,y,4.5,0,7);g.fill()}}}
-function peHullSpot(x,y){const c=[['t',Math.abs(y)],['b',Math.abs(y-GH*T)],['n',Math.abs(x-(HR+1)*T)],['s',Math.abs(x-T)]].sort((p,q)=>p[1]-q[1])[0];if(c[1]>2*T)return null;const sd=c[0];return[sd,sd==='t'||sd==='b'?Math.floor(x/T):Math.floor(y/T)]}
+function peHullSpot(x,y){if(PE.D.shape)return skinSpot(x,y);const c=[['t',Math.abs(y)],['b',Math.abs(y-GH*T)],['n',Math.abs(x-(HR+1)*T)],['s',Math.abs(x-T)]].sort((p,q)=>p[1]-q[1])[0];if(c[1]>2*T)return null;const sd=c[0];return[sd,sd==='t'||sd==='b'?Math.floor(x/T):Math.floor(y/T)]}
 function peGunTap(x,y){const gi=peGunAt(x,y),tool=PE.tool;
  if(tool==='gdel'){if(gi<0){peMsg('Нажми пушку, которую убрать',1);return}const ids=peGunIds();if(ids.length<=1&&PE.devs.some(d=>d.k==='turret'&&!d.ex)){peMsg('Последнюю пушку не убрать: заводским пультам нужна пушка',1);return}
   const other=ids.find(j=>j!==gi);for(const d of peGunCons(gi)){if(d.ex){const k=PE.devs.indexOf(d);peRemoveExtra(k)}else PE.wt.set(d,other)}

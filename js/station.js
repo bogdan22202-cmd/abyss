@@ -11,7 +11,7 @@ function buildStation(){const n=curNode(),ty=n.type;
  const spec={yard:['yard','Верфь'],sci:['sci','Лаборатория'],mine:['mine','Склад руды'],trade:['trade','Торговые ряды'],hosp:['ward','Палаты']}[ty]||['store','Склад'];
  const up=[['board','Диспетчерская'],['shop','Лавка'],['shaft','Шахта'],['crew','Вербовщик'],spec];
  const lo=[['med',ty==='hosp'?'Госпиталь':'Медпункт'],['bar','Бар'],['shaft','Шахта'],['hall','Зал ожидания'],['dock','Стыковочный шлюз']];
- const dm=dockMode(n);if(dm==='bottom'){const q=lo[4];lo[4]=up[4];up[4]=q}
+ const dm=customHull()?'side':dockMode(n);if(dm==='bottom'){const q=lo[4];lo[4]=up[4];up[4]=q}
  const cols=[];let x=1;for(const w of STW){cols.push([x,x+w-1]);x+=w+1}const W=x;// x — правая стена корпуса
  const fl0=ST_ROWS.f0*T,fl1=ST_ROWS.f1*T;
  ST={n,ty,secs:[],floors:[fl0,fl1],floor:fl0,W,w:W*T,H:ST_ROWS.H*T,cols,p:mkNPC(SAVE.role==='gun'?'gun':SAVE.role,110,'Ты'),npcs:[],t:0};ST.p.bot=false;ST.p.f=0;

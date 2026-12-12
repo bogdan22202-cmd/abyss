@@ -75,7 +75,8 @@ function personal(b){
  const deep=lvlT(r)/R.ht>.45||S.rs[r].smoke>.55&&!hasMask(b)||S.rs[r].o2<22||S.rs[r].fire>.35&&!hasUsable(b,'ext');
  if(!armed(b)&&b.order!=='fight'&&b.order!=='hold'&&(pryRoom(r)||S.inside.some(m=>m.kind==='claw'&&m.room===r&&m.hp>0))){const s=nearestRoom(r,i=>i!==r&&safeRoom(i)&&!pryRoom(i)&&!monRoom(i));if(s>=0){if(pryRoom(r))radio(b,'Взломщик лезет в окно «'+ROOMS[r].n+'»! Кто без оружия — уходите оттуда, охрана — сюда!','pryfl'+r,30);else radio(b,'Клешня шарит в «'+ROOMS[r].n+'»! Нужна охрана!','clawr'+r,25)}if(s>=0)return{t:'flee',id:'flee'+b.id,r:s,x:ROOMS[s].cx+rnd(-20,20),txt:'Отхожу от окна!',say:pick(['Он лезет в окно! Отхожу!','Клешня! Назад!','Без оружия тут делать нечего — ухожу'])}}
  if(deep&&!b.suit){const s=nearestRoom(r,safeRoom);if(s>=0&&s!==r)return{t:'flee',id:'flee'+b.id,r:s,x:ROOMS[s].cx+rnd(-20,20),txt:'Ухожу отсюда!',say:'Тону! Ухожу!'}}
- if(r===0&&b.suit&&!S.doors[1].open&&!(b.task&&b.task.t==='exweld')&&(S.doors[0].open||S.rs[0].w>ROOMS[0].vol*.12))return{t:'drain',id:'drain',r:0,x:4*T,txt:'Откачиваю шлюз'};
+ const lock=S.locks.find(l=>l.r===r);
+ if(lock&&b.suit&&!lock.id?.open&&b.task?.t!=='exweld'&&(lock.od.open||S.rs[r].w>ROOMS[r].vol*.12))return{t:'drain',id:'drain'+r,r,x:ROOMS[r].cx,txt:'Откачиваю шлюз'};
  if(b.suit&&(!b.suit.tank||b.suit.tank.v<30)){if(hasUsable(b,'tank')){const f=allInv(b).find(t=>t&&t.k==='tank'&&usable(t));const a=b.belt.includes(f)?b.belt:b.bag,i=a.indexOf(f);const o=b.suit.tank;b.suit.tank=f;a[i]=o;return null}
   const p=fetchPlan(b,'tank');if(p)return Object.assign({t:'get',id:'gt'+b.id,txt:'Меняю баллон'},p)}
  const wf=allInv(b).find(t=>t&&t.k==='weld');if(wf&&wf.v<10){const fu=allInv(b).find(t=>t&&t.k==='fuel'&&t.v>30);if(fu){const o=wf.v;wf.v=fu.v;fu.v=o}}
@@ -149,7 +150,7 @@ function decide(b){
  for(const t of S.tasks){let wt=w[t.t]||0;if(of)wt=of.includes(t.t)?wt+2:wt*.2;if(wt<=0)continue;
   if(t.t==='fight'&&!t.m.pris&&!arm&&b.order!=='fight')wt*=.12;else if(t.t==='fight'&&arm)wt*=1.6;
   if(t.t!=='fight'&&t.t!=='rescue'&&t.r!==undefined&&(monRoom(t.r)||pryRoom(t.r))&&!arm&&b.order!=='fight')continue;
-  if(t.t==='exweld'&&(b.role!=='mech'&&b.order!=='weld'||!safeOut()))continue;
+  if(t.t==='exweld'&&(S.docked||!botLock(b,t.h)||b.role!=='mech'&&b.order!=='weld'||!safeOut()))continue;
   if(t.c===b)continue;
   if(t.t==='tur'||t.t==='ammo'){const own=S.crew.find(c=>c.ti===t.ti&&c.role==='gun'&&!c.dead&&!c.uncon);if(own&&own!==b&&(own.bot||t.t==='tur'))continue;if(b.role==='gun'&&b.ti!==t.ti&&own)continue}
   const mine=b.task&&b.task.id===t.id;if(!mine&&claimed(t.id,b)>=t.max)continue;
@@ -187,7 +188,7 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
  b.inp.mx=b.inp.my=0;b.act=false;
  if(b.dclose){const d=b.dclose.d,dd=d.v?Math.abs(b.x-(d.x+.5)*T):Math.abs(b.y-20-(d.y0+.5)*T);if(b.room!==b.dclose.from&&dd>34&&(!b.drag||b.drag.room===b.room)){setDoor(d,false);b.dclose=null}else if(S.t-b.dclose.t>12)b.dclose=null}
  const t=b.task;if(!t)return;
- if(t.t==='goin'){if(b.x<42&&Math.abs(b.y-20-3*T-10)<30){b.inp.mx=1;b.inp.my=clamp((3*T+10-(b.y-20))/20,-1,1)}else steerOut(b,8,3*T+10);return}
+ if(t.t==='goin'){botReturn(b);return}
  if(t.t==='exweld'){exExec(b,t.h);return}
  // нужен предмет — сходить
  const need=t.need&&!hasUsable(b,t.need)?t.need:t.need2&&!has(b,t.need2)?t.need2:null;
@@ -244,7 +245,10 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
   case'dis':{const F=t.d,C=t.tr.cont.items;b.face=Math.sign(F.px-b.x)||b.face;if(!F.job&&ok(F)){const i=C.findIndex(q=>DIS[q.k]);if(i>=0){const q=C[i];if(q.n>1)q.n--;else C.splice(i,1);const r=DIS[q.k];F.job={k:q.k,n:1,t:0,T:r.t,out:r.out};say(b,'Разберу '+IT[q.k].s.toLowerCase()+' на материалы')}}b.think=0;break}
   case'tur':S.turs[t.ti].man=b;break;
   case'reac':if(S.P.role!=='eng')S.sub.autoR=true;break;
-  case'drain':if(S.doors[0].open){if(b.x>2*T+16)setDoor(S.doors[0],false);else b.inp.mx=1}else{S.D.airlock.drain=true;if(S.rs[0].w<ROOMS[0].vol*.12){S.D.airlock.drain=false;b.think=0}}break;
+  case'drain':{const l=S.locks.find(q=>q.r===b.room);if(!l?.dev){b.think=0;break}
+   if(l.od.open)setDoor(l.od,false);
+   l.dev.drain=!l.od.open&&S.rs[l.r].w>ROOMS[l.r].vol*.12;
+   if(!l.dev.drain)b.think=0;break}
  }
 }
 function doTake(b,tk,wearIt){
@@ -276,16 +280,39 @@ function botsLen(){RX1=(GW-1)*T+22;RPW=RX1-RX0;RP=2*(RPW+RPH)}
 function toS(x,y){x=clamp(x,RX0,RX1);y=clamp(y,RY0,RY1);const d=[y-RY0,RX1-x,RY1-y,x-RX0],m=Math.min(...d),q=d.indexOf(m);
  return q===0?x-RX0:q===1?RPW+(y-RY0):q===2?RPW+RPH+(RX1-x):2*RPW+RPH+(RY1-y)}
 function fromS(s){s=((s%RP)+RP)%RP;if(s<RPW)return[RX0+s,RY0];s-=RPW;if(s<RPH)return[RX1,RY0+s];s-=RPH;if(s<RPW)return[RX1-s,RY1];s-=RPW;return[RX0,RY1-s]}
-function steerOut(b,tx,ty){const bx=b.x,by=b.y-20;if(hyp(tx-bx,ty-by)<70){b.inp.mx=clamp((tx-bx)/20,-1,1);b.inp.my=clamp((ty-by)/20,-1,1);return}
+function steerOut(b,tx,ty){const bx=b.x,by=b.y-20;if(S.shape){const [x,y]=swimRoute(b,tx,ty);b.inp.mx=clamp((x-bx)/20,-1,1);b.inp.my=clamp((y-by)/20,-1,1);return}if(hyp(tx-bx,ty-by)<70){b.inp.mx=clamp((tx-bx)/20,-1,1);b.inp.my=clamp((ty-by)/20,-1,1);return}
  const sb=toS(bx,by),st=toS(tx,ty);let ds=st-sb;if(ds>RP/2)ds-=RP;if(ds<-RP/2)ds+=RP;const[px,py]=fromS(sb+Math.sign(ds)*Math.min(Math.abs(ds),70));
  b.inp.mx=clamp((px-bx)/25,-1,1);b.inp.my=clamp((py-by)/25,-1,1)}
-function exExec(b,h){const OD=S.doors[0],ID=S.doors[1];
+// Выбираем доступный выход с учётом пути внутри и места ремонта.
+function botLock(b,h){
+ let best=null,cost=Infinity;
+ for(const l of S.locks){
+  if(!l.dev||!l.id||l.id.broken||l.dev.cond<=0||!powered(l.dev))continue;
+  const p=bfs(b.room,l.r,b);if(!p)continue;
+  const d=l.od,c=p.length*4+Math.abs(d.x-h.x)+Math.abs(d.y0+1-h.y);
+  if(c<cost){best=l;cost=c}
+ }
+ return best
+}
+function botReturn(b){
+ if(!b.out){b.think=0;return}
+ const [x,y,l,left]=lockAnc(b);
+ if(Math.abs(b.x-x)<45&&Math.abs(b.y-20-y)<18){
+  if(!l.od.open&&!l.id?.open)setDoor(l.od,true);
+  b.inp.mx=left?1:-1;b.inp.my=clamp((y-b.y+20)/18,-1,1)
+ }else steerOut(b,x,y)
+}
+function exExec(b,h){
  if(!b.suit){const p=fetchPlan(b,'suit');if(p&&go(b,p.r,p.x,16))doTake(b,p.take,1);return}
- if(!b.out){if(b.room!==0){navTo(b,0);return}
-  if(ID.open){if(b.x<ID.x*T-14){if(setDoor(ID,false))b.dclose=null}else b.inp.mx=-1;return}
-  S.D.airlock.drain=false;
-  if(!OD.open){if(b.x<3*T+14){setDoor(OD,true);say(b,'Выхожу наружу')}else b.inp.mx=-1;return}
-  b.inp.mx=-1;b.inp.my=clamp((3.4*T+20-b.y)/30,-1,1);return}
+ if(!b.out){
+  const l=botLock(b,h);if(!l){b.think=0;return}
+  if(b.room!==l.r){navTo(b,l.r);return}
+  const r=ROOMS[l.r],dir=l.od.x<r.x0?-1:1;
+  if(l.id.open){if(setDoor(l.id,false))b.dclose=null;else b.inp.mx=Math.sign(r.cx-b.x);return}
+  l.dev.drain=false;
+  if(!l.od.open&&Math.abs(b.x-(l.od.x+.5)*T)<48){setDoor(l.od,true);say(b,'Выхожу наружу')}
+  b.inp.mx=dir;b.inp.my=clamp(((l.od.y0+1)*T+30-b.y)/24,-1,1);return
+ }
  const tx=(h.x+.5)*T+h.nx*26,ty=(h.y+.5)*T+h.ny*30;steerOut(b,tx,ty);
  if(hyp(tx-b.x,ty-(b.y-20))<40){toHand(b,'weld');b.act=true}}
 
@@ -342,5 +369,7 @@ function prisoner(b,dt){b.inp.mx=b.inp.my=0;b.act=false;b.sayT-=0;if(b.gone)retu
   if(b.goal!=='flee'&&prisonerGoal(b,dt))return;
   let tg=null,bd=220;for(const c of S.crew)if(!c.pris&&!c.dead&&!c.out&&c.room===b.room){const d=Math.abs(c.x-b.x);if(d<bd){bd=d;tg=c}}
   if(tg){b.face=Math.sign(tg.x-b.x)||1;if(bd>26)b.inp.mx=b.face;else if(b.cd<=0){b.cd=1;b.punch=.2;hurt(tg,7,{kind:'bite',bleed:.2});sfxC('hit',b);if(Math.random()<.3)say(b,pick(['Прочь!','С дороги!']))}b.cd-=dt;return}
-  if(b.room===0){const OD=S.doors[0];if(b.x<3*T){setDoor(OD,true)}b.inp.mx=-1;if(b.out||b.x<40){b.gone=true;b.dead=true;b.hp=0;toast('Заключённый сбежал через шлюз!')}return}
-  prisonGo(b,0,dt)}}
+  const exit=S.locks.find(l=>b.room===l.r);
+  if(exit){const OD=exit.od;b.inp.mx=OD.x<ROOMS[b.room].x0?-1:1;if(Math.abs(b.x-(OD.x+.5)*T)<42)setDoor(OD,true);
+   if(b.out||Math.abs(b.x-(OD.x+.5)*T)<5){b.gone=true;b.dead=true;b.hp=0;toast('Заключённый сбежал через шлюз!')}return}
+  prisonGo(b,S.locks[0].r,dt)}}

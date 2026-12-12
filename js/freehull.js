@@ -1,0 +1,195 @@
+// Лодки свободной формы. Индексы отсеков не задают их назначение.
+function customHull(){return !!shipD()?.shape}
+function skinMask(ra){
+ const at=(x,y)=>ra[y]?.[x]>=0;
+ const mask=ra.map(row=>row.map(v=>v>=0?3:0));
+ for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){
+  if(at(x,y))continue;
+  let n=0;
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(at(x+i,y+j))n++;
+  if(n)mask[y][x]=2
+ }
+ const sea=(x,y)=>!mask[y]?.[x];
+ for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++)if(mask[y][x]===2&&
+  (sea(x-1,y)||sea(x+1,y)||sea(x,y-1)||sea(x,y+1)))mask[y][x]=1;
+ return mask
+}
+function skinVector(grid,x,y){
+ const sea=(a,b)=>!grid[b]?.[a];
+ return {nx:sea(x-1,y)?-1:sea(x+1,y)?1:0,ny:sea(x,y-1)?-1:sea(x,y+1)?1:0}
+}
+function freeSide(rs,i,s){
+ const r=rs[i];
+ return r&&!rs.some((q,j)=>j!==i&&q.y0<=r.y1+1&&q.y1>=r.y1-3&&(s<0?q.x1<r.x0:q.x0>r.x1))
+}
+function freeRoles(dev,doors){
+ const first=doors.find(d=>d.outer)?.a??0;
+ const entry=doors.find(d=>!d.outer&&(d.a===first||d.b===first));
+ const air=entry?(entry.a===first?entry.b:entry.a):first;
+ const room=(...ks)=>dev.find(d=>ks.includes(d.k))?.r??air;
+ const dry=ROOMS.map((r,i)=>i).filter(i=>!ROOMS[i].bal);
+ const dock=sign=>dry.slice().sort((a,b)=>sign*(ROOMS[a].top-ROOMS[b].top))[0]??air;
+ const bal=['balA','balB'].map(k=>dev.find(d=>d.k===k)?.r??-1);
+ const bridge=room('nav'),sec=dev.find(d=>d.wpn)?.r??bridge;
+ RI={bal,air,bridge,sec,cargo:room('cargo','chest'),med:room('med','medkit'),
+  cell:dry.find(i=>/тюрьм|камер|карцер/i.test(ROOMS[i].n))??sec,dockT:dock(1),dockB:dock(-1)}
+}
+function tankFraction(k){
+ let w=0,v=0;
+ for(const d of S.tanks)if(!k||d.k===k){w+=S.rs[d.r].w;v+=ROOMS[d.r].vol}
+ return v?w/v:0
+}
+function peTank(i,kind){
+ const r=PE.rooms[i];if(!r||!PE.D.shape)return;
+ const old=PE.devs.findIndex((d,j)=>PE.pos[j].r===i&&d.tank);
+ if(old<0&&(PE.pos.some(p=>p.r===i)||PE.doors.some(d=>d.a===i||d.b===i)||PE.D.bx.some(q=>q[0]===i)||PE.D.lad.some(q=>q.r===i)||PE.D.dc.some(q=>q[1]===i))){
+  peMsg('Выбери пустой отсек без дверей, приборов и лестниц',1);return
+ }
+ if(kind&&r.wd<3){peMsg('Цистерне нужно минимум 3 блока в ширину',1);return}
+ if(old>=0)peRemoveExtra(old);
+ PE.D.add[i][5]=kind;
+ if(kind){
+  PE.devs.push(exMk(kind,i,r.cx,r));PE.pos.push({r:i,px:r.cx})
+ }
+ peBuild();peEx();peCatUI();peMsg(kind?'Насос установлен. Канал '+(kind==='balA'?'1':'2')+' подключается в разделе «Управление»':'Цистерна снова стала отсеком')
+}
+function shapeCheck(){
+ const {rooms,devs,doors,D}=PE;
+ if(!rooms.length)return 'Создай первый отсек на сетке';
+ if(!D.ol.length)return 'Назначь бортовой отсек шлюзом в разделе «Проходы»';
+ if(!D.bx.length)return 'Нужен хотя бы один щиток в разделе «Проводка»';
+ for(const k of ['balA','balB'])if(!devs.some(d=>d.k===k))return 'Выбери пустой отсек и назначь «Балласт '+(k==='balA'?1:2)+'»';
+ if(D.ol.some(q=>!olGeo(rooms,q,true)))return 'Выход шлюза перекрыт другим отсеком';
+ if(D.ol.some(q=>devs.filter((d,i)=>d.k==='airlock'&&PE.pos[i].r===q[0]).length!==1))return 'В каждом шлюзе нужен один пульт';
+ if(devs.some((d,i)=>d.k==='airlock'&&!D.ol.some(q=>q[0]===PE.pos[i].r)))return 'Перенеси пульт шлюза в отсек с наружной дверью';
+ if(doors.some(d=>!d.outer&&(rooms[d.a]?.bal||rooms[d.b]?.bal)))return 'В цистерну ведёт дверь';
+ const seen=new Set([D.ol[0][0]]),todo=[...seen];
+ while(todo.length){
+  const i=todo.pop();
+  for(let j=0;j<rooms.length;j++)if(!seen.has(j)&&touch(i,j)){seen.add(j);todo.push(j)}
+ }
+ function touch(i,j){
+  const a=rooms[i],b=rooms[j];
+  const x=Math.max(a.x0-b.x1,b.x0-a.x1),y=Math.max(a.y0-b.y1,b.y0-a.y1);
+  return x<=2&&y<=2&&(x<=0||y<=0)
+ }
+ if(seen.size!==rooms.length)return 'Есть отсеки вне корпуса. Оставь одну клетку переборки между соседями';
+ return ''
+}
+
+function skinDistance(x,y){
+ let best=Infinity;
+ for(const r of ROOMS){
+  const a=Math.max(r.L-T-x,x-r.R-T),b=Math.max(r.top-T-y,y-r.floor-T);
+  best=Math.min(best,a>0&&b>0?hyp(a,b):Math.max(a,b))
+ }
+ return best
+}
+
+// Наружные точки для оборудования и световых эффектов.
+function skinEnd(left){
+ const r=ROOMS.reduce((a,b)=>left?(a.L<=b.L?a:b):(a.R>=b.R?a:b));
+ return [left?r.L-T:r.R+T,(r.top+r.floor)/2]
+}
+function skinSurface(rooms,side,k){
+ const vertical=side==='t'||side==='b',at=(k+.5)*T;
+ const edges=rooms.filter(r=>vertical?k>=r.x0&&k<=r.x1:k>=r.y0&&k<=r.y1);
+ if(!edges.length)return null;
+ switch(side){
+  case 't':return [at,Math.min(...edges.map(r=>r.top))-T];
+  case 'b':return [at,Math.max(...edges.map(r=>r.floor))+T];
+  case 's':return [Math.min(...edges.map(r=>r.L))-T,at];
+  case 'n':return [Math.max(...edges.map(r=>r.R))+T,at]
+ }
+}
+function skinSpot(x,y){
+ let point=null,dist=T*2;
+ for(const side of ['t','b','s','n']){
+  const k=Math.floor(('tb'.includes(side)?x:y)/T),p=skinSurface(PE.rooms,side,k);
+  if(!p)continue;
+  const d=hyp(x-p[0],y-p[1]);
+  if(d<dist){dist=d;point=[side,k]}
+ }
+ return point
+}
+function skinPath(g){
+ for(const r of ROOMS)g.rect(r.L-T,r.top-T,(2+r.wd)*T,(2+r.ht)*T)
+}
+// Путь снаружи ищем по воде с запасом под высоту водолаза. Пересчёт только при смене цели.
+function swimRoute(b,tx,ty){
+ const x=b.x,y=b.y-20;
+ if(hyp(tx-x,ty-y)<T*2){b.swimPlan=null;return [tx,ty]}
+ if(b.swimPlan?.tx!==tx||b.swimPlan.ty!==ty){
+  const q=[],seen=new Set();
+  function push(i,j,prev){
+   if(i< -2||i>GW+2||j< -2||j>GH+2)return;
+   const key=(i+2)*(GH+5)+j+2;
+   if(seen.has(key))return;
+   seen.add(key);
+   if(prev&&(S.grid[j]?.[i]||S.grid[j-1]?.[i]))return;
+   const u=(i+.5)*T,v=j*T;
+   q.push({i,j,u,v,prev,d:hyp(tx-u,ty-v)})
+  }
+  push(Math.floor(x/T),Math.round(y/T),null);
+  let best=q[0];
+  for(let n=0;n<q.length;n++){
+   const a=q[n];
+   if(a.d<best.d)best=a;
+   if(a.d<T*.8)break;
+   push(a.i-1,a.j,a);push(a.i+1,a.j,a);push(a.i,a.j-1,a);push(a.i,a.j+1,a)
+  }
+  const path=[];
+  while(best?.prev){path.push([best.u,best.v]);best=best.prev}
+  b.swimPlan={tx,ty,path}
+ }
+ const path=b.swimPlan.path;
+ while(path.length&&hyp(path.at(-1)[0]-x,path.at(-1)[1]-y)<11)path.pop();
+ return path.at(-1)||[tx,ty]
+}
+
+// Кабель проходит только по занятым клеткам. Кэш принадлежит конкретному контуру.
+const skinRoutes=new WeakMap();
+function skinWire(grid,fx,fy,tx,ty,lane){
+ let cache=skinRoutes.get(grid);
+ if(!cache){cache=new Map();skinRoutes.set(grid,cache)}
+ const key=[fx,fy,tx,ty,lane].join('/');
+ if(cache.has(key))return cache.get(key);
+ const start=Math.floor(fy/T)*GW+Math.floor(fx/T),goal=Math.floor(ty/T)*GW+Math.floor(tx/T);
+ const prev=new Map([[start,null]]),queue=[start];
+ for(let j=0;j<queue.length&&!prev.has(goal);j++){
+  const k=queue[j];
+  for(const v of [k-1,k+1,k-GW,k+GW]){
+   if(prev.has(v)||!grid[Math.floor(v/GW)]?.[v%GW])continue;
+   prev.set(v,k);queue.push(v)
+  }
+ }
+ const result=[[fx,fy]];
+ if(prev.has(goal)){
+  const cells=[];for(let i=goal;i!=null;i=prev.get(i))cells.push(i);
+  const off=3+(lane%18);
+  for(let i=cells.length-1;i>=0;i--){
+   const k=cells[i],x=k%GW*T+off,y=Math.floor(k/GW)*T+off;
+   if(i===cells.length-1)result.push([fx,y]);
+   if(!i||i===cells.length-1||cells[i+1]-k!==k-cells[i-1])result.push([x,y])
+  }
+  result.push([tx,result.at(-1)[1]],[tx,ty])
+ }
+ cache.set(key,result);return result
+}
+
+function shipChecklist(){
+ const {rooms,devs,D}=PE;
+ const check=shapeCheck()||peLockCheck()||peBlankCheck()||peGunCheck();
+ const rows=[
+  ['room','Отсеки',rooms.length,'Создай отсеки на сетке. Между соседями нужна одна клетка.'],
+  ['wall','Балласт',new Set(devs.filter(d=>d.tank).map(d=>d.k)).size+'/2','Выбери пустой отсек и назначь канал 1 или 2. Для разделения верни обычный отсек.'],
+  ['olock','Наружные шлюзы',D.ol.length,'Нажми у левой или правой стены отсека. Первый шлюз служит для стыковки.'],
+  ['door','Внутренние проходы',D.dr.length,'Каждому шлюзу нужен один проход внутрь.'],
+  ['buyc','Пульты шлюзов',devs.filter(d=>d.k==='airlock').length+'/'+D.ol.length,'Поставь по одному в каждый шлюз.'],
+  ['buym','Машины',NEED.filter(k=>devs.some(d=>d.k===k)).length+'/'+NEED.length,NEED.filter(k=>!devs.some(d=>d.k===k)).map(k=>EXK[k].n).join(', ')||'Все обязательные машины на месте.'],
+  ['bx','Щитки',D.bx.length,'Размести щиток, затем проверь питание приборов.'],
+  ['ctl','Рубка',CTLK.filter(peCl).length+'/3','Подключи двигатель и оба канала балласта.'],
+  ['buy','Стойки скафандров',devs.filter(d=>d.k==='rack').length,'Для выхода за борт в рейсе нужен скафандр с воздухом.']
+ ];
+ peDialog('Подготовка к рейсу','<p class="'+(check?'danger':'')+'">'+esc(check||'Лодку можно сохранить и выбрать для рейса')+'</p>'+rows.map(([k,n,count,help])=>'<button style="text-align:left" data-build="'+k+'">'+n+' · '+count+'<small>'+esc(help)+'</small></button>').join(''))
+}

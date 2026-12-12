@@ -34,6 +34,8 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  for(let y=0;y<GH;y++){grid.push(new Array(GW).fill(0));ra.push(new Array(GW).fill(-1));da.push(new Array(GW).fill(-1))}
  for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++)grid[y][x]=(y===0||y===GH-1||x===1||x===HR)?1:2;
  ROOMS.forEach((r,i)=>{for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++){grid[y][x]=3;ra[y][x]=i}});
+ const shape=customHull();
+ if(shape){const mask=skinMask(ra);for(let y=0;y<GH;y++)grid[y]=mask[y]}
  const doors=[],vd=(x,y0,a,b,o)=>doors.push({x,y0,y1:y0+2,v:true,a,b,open:false,outer:!!o,flow:0});
  vd(1,2,0,-1,1);vd(7,2,0,1);vd(16,2,1,2);vd(22,2,2,3);vd(30,2,3,16);vd(8,7,5,6);vd(17,7,6,7);vd(22,7,7,8);vd(30,7,8,9);
  doors.push({x:19,y0:5,y1:5,v:false,a:2,b:7,open:false,flow:0},{x:19,y0:10,y1:10,v:false,a:7,b:11,open:false,flow:0},{x:17,y0:11,y1:12,v:true,a:13,b:11,open:false,flow:0},{x:22,y0:11,y1:12,v:true,a:11,b:17,open:false,flow:0},{x:28,y0:11,y1:12,v:true,a:17,b:14,open:false,flow:0},{x:39,y0:11,y1:12,v:true,a:14,b:12,open:false,flow:0,tank:1},{x:10,y0:11,y1:12,v:true,a:10,b:13,open:false,flow:0,tank:1});
@@ -48,7 +50,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++)if(grid[y][x]===1&&da[y][x]<0){
   let room=-1;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=ra[y+dy]&&ra[y+dy][x+dx];if(q>=0){room=q;break}}
   const hb=typeof shipHull==='function'?shipHull(x,y):null;
-  hull.push({x,y,hp:100,room,win:hb?hb==='w'||hb==='q':WINS.includes(x+','+y),sq:hb==='q',hv:hb==='h',nx:x===1?-1:x===HR?1:0,ny:y===0?-1:y===GH-1?1:0,id:'h'+x+'_'+y});
+  hull.push({x,y,hp:100,room,win:hb?hb==='w'||hb==='q':!shape&&WINS.includes(x+','+y),sq:hb==='q',hv:hb==='h',...(shape?skinVector(grid,x,y):{nx:x===1?-1:x===HR?1:0,ny:y===0?-1:y===GH-1?1:0}),id:'h'+x+'_'+y});
  }
  {const sq=new Set(hull.filter(h=>h.sq).map(h=>h.x+','+h.y)),q=(a,b)=>sq.has(a+','+b);for(const h of hull)if(h.sq)h.sm=(q(h.x-1,h.y)?1:0)|(q(h.x+1,h.y)?2:0)|(q(h.x,h.y-1)?4:0)|(q(h.x,h.y+1)?8:0)}
  // Задняя стенка не занимает проход. Панели ремонтируются по отдельности.
@@ -101,9 +103,10 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  const skins=['#e8c39e','#c99a6e','#f1d2b4','#8d5a3b','#e0b48c','#d8a880','#f0c8a8','#a06a48','#e2bc94'],hairs=['#2a1a10','#6a3a1a','#d8b060','#111','#8a2a1a','#3a2a1a','#c0a070','#222','#5a3018'];
  const me=(typeof SAVE!=='undefined'&&SAVE&&SAVE.slot&&SAVE.crew[SAVE.slot]&&SAVE.crew[SAVE.slot].alive!==0)?SAVE.slot:(role==='gun'?'g0':role);
  const sp=(ro,pr,ti)=>typeof slotPost==='function'?slotPost(ro,pr,ti,dev):pr;
- const crew=SLOTS.map(([sl,ro,pr0,ti],i)=>{const pr=sp(ro,pr0,ti),r=ROOMS[pr],group=SLOTS.filter(q=>sp(q[1],q[2],q[3])===pr),gi=group.findIndex(q=>q[0]===sl),spawnX=group.length>1?r.L+40+gi*(r.wd*T-80)/Math.max(1,group.length-1):r.cx+rnd(-12,12),belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));if(ro==='cap')bag[0]=mk('card_cap');if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12);bag[3]=mk('vest');bag[4]=mk('helmet')}if(ro==='gun')bag[0]=mk('card_gun');
+ const crew=(ROOMS.length?SLOTS:[]).map(([sl,ro,pr0,ti],i)=>{const pr=sp(ro,pr0,ti),r=ROOMS[pr],group=SLOTS.filter(q=>sp(q[1],q[2],q[3])===pr),gi=group.findIndex(q=>q[0]===sl),spawnX=group.length>1?r.L+40+gi*(r.wd*T-80)/Math.max(1,group.length-1):r.cx+rnd(-12,12),belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));if(ro==='cap')bag[0]=mk('card_cap');if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12);bag[3]=mk('vest');bag[4]=mk('helmet')}if(ro==='gun')bag[0]=mk('card_gun');
   return{id:i,slot:sl,role:ro,ti:ti===undefined?-1:ti,post:pr,name:sl===me?'Ты':DEFN[i],bot:sl!==me,x:spawnX,y:r.floor,vx:0,vy:0,hp:100,ox:100,belt,bag,hand:0,suit:null,out:false,room:pr,inp:{mx:0,my:0},act:false,face:1,anim:0,order:null,think:Math.random(),task:null,dclose:null,climb:false,cd:0,dead:false,uncon:false,skin:skins[i%skins.length],hair:hairs[(i*5)%hairs.length],sayT:0,sayS:'',st:'',drag:null,dragBy:null,swim:false,under:false,ground:true,lb:newBody(),aff:newAff()}});
- S={lvl,L,ter,grid,ra,da,doors,hull,dev,boxes,crew,P:crew.find(c=>!c.bot),
+ const balanceX=shape&&ROOMS.length?ROOMS.reduce((v,r)=>v+r.cx*r.vol,0)/ROOMS.reduce((v,r)=>v+r.vol,0):SCX;
+ S={lvl,L,ter,grid,shape,balanceX,tanks:dev.filter(d=>d.k==="balA"||d.k==="balB"),ra,da,doors,hull,dev,boxes,crew,P:crew.find(c=>!c.bot),
   rs:ROOMS.map(r=>({w:r.bal?r.vol*.5:0,o2:100,fire:0,soot:0,smoke:0,off:new Float32Array(r.nc),vel:new Float32Array(r.nc)})),
   sub:{x:dock?0:-SCX,y:cy0-SCY,vx:0,vy:0,p:0,thr:0,dvy:0,auto:false,balMan:false,balSet:[.5,.5],trimSet:0,out:45,set:40,autoR:true,temp:50,load:0,pw:1,ping:-99,hitCd:0,sinkT:0,over:0,depth:2600},
   gi:-1,bilge:{w:0,cap:36,dump:false,val:ROOMS.map(()=>false)},extStand:mk('ext'),
@@ -117,7 +120,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  S.adj=ROOMS.map(()=>[]);doors.forEach(d=>{if(d.outer)return;S.adj[d.a].push({d,to:d.b});S.adj[d.b].push({d,to:d.a})});
  S.seen={};S.up=(typeof SAVE!=='undefined'&&SAVE)?SAVE.up:{};
  if(typeof SAVE!=='undefined'&&SAVE){S.crew=S.crew.filter(c=>!c.bot||(SAVE.crew[c.slot]&&SAVE.crew[c.slot].alive));S.crew.forEach(c=>{if(c.bot&&SAVE.crew[c.slot])c.name=SAVE.crew[c.slot].n})}
- if(dock){S.docked=true;S.onSt=true;S.doors[0].open=!ST||!ST.dm||ST.dm==='side';S.mis=[];if(typeof campCrew==='function')campCrew()}else if(typeof campSetup==='function')campSetup();
+ if(dock){S.docked=true;S.onSt=true;if(S.doors[0])S.doors[0].open=!ST||!ST.dm||ST.dm==='side';S.mis=[];if(!SAVE?.sbx&&typeof campCrew==='function')campCrew()}else if(typeof campSetup==='function')campSetup();
 }
 
 /* ===== утилиты ===== */
@@ -200,13 +203,19 @@ function tileW(h){return L2W((h.x+.5)*T,(h.y+.5)*T)}
 // автоматика дифферента: заранее перекачивает баки против веса воды в отсеках (до предела баков)
 // цели баков: сохраняем разницу (дифферент) важнее средней глубины, если один бак упёрся
 function balTarget(bt,trim,sg){let a=bt+trim,b=bt-trim;const o=Math.max(0,Math.max(a,b)-1);a-=o;b-=o;const u=Math.max(0,-Math.min(a,b));a+=u;b+=u;return clamp(sg>0?a:b,0,1)}
-function trimFF(){let m=S.bilge.w*(16.5*T-SCX)/T;ROOMS.forEach((r,i)=>{if(!r.bal)m+=S.rs[i].w*(r.cx-SCX)/T});return clamp(m/700,-.5,.5)}
+function waterMoment(tanks){
+ const x=S.balanceX;
+ let m=S.bilge.w*((S.shape?S.D.bilge.px:16.5*T)-x)/T;
+ ROOMS.forEach((r,i)=>{if(tanks||!r.bal)m+=S.rs[i].w*(r.cx-x)/T});
+ return m
+}
+function trimFF(){return clamp(waterMoment(false)/700,-.5,.5)}
 function floodFrac(){let w=0,v=0;ROOMS.forEach((r,i)=>{if(!r.bal){w+=S.rs[i].w;v+=r.vol}});return w/v}
 const safeRoom=i=>!ROOMS[i].bal&&lvlT(i)/ROOMS[i].ht<.45&&S.rs[i].o2>30&&S.rs[i].fire<.15&&S.rs[i].smoke<.4;
 /* форма корпуса для столкновений (в координатах лодки) */
 const HB={cx:NOSE/2,hx:NOSE/2+12,cy:SCY,hy:SCY+12,r:62};
 function lenSync(){WINS.length=0;for(const w of WINS0)WINS.push(w.replace('N',HR));TURP[2].lx=NOSE+8;HB.cx=NOSE/2;HB.hx=NOSE/2+12}
-function sdSub(lx,ly){
+function sdSub(lx,ly){if(S?.shape)return skinDistance(lx,ly);
  let qx=Math.abs(lx-HB.cx)-HB.hx+HB.r,qy=Math.abs(ly-HB.cy)-HB.hy+HB.r;
  const a=hyp(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-HB.r;
  qx=Math.abs(lx-20.5*T)-2.5*T+6;qy=Math.abs(ly+16)-16+6;
@@ -257,7 +266,10 @@ function breachFor(lx,ly,need){for(const h of S.hull){if(h.hp>0||(!h.nx&&!h.ny)|
   if(S.rs[h.room].w/ROOMS[h.room].vol<.35)continue;let n=1;if(need>1)for(const q of S.hull)if(q!==h&&q.hp<=0&&Math.abs(q.x-h.x)+Math.abs(q.y-h.y)===1)n++;if(n>=need)return h}return null}
 function nearHullL(lx,ly){let best=null,bd=1e9;for(const h of S.hull){if(!h.nx&&!h.ny)continue;const d=hyp(lx-(h.x+.5)*T,ly-(h.y+.5)*T);if(d<bd){bd=d;best=h}}return best}
 // наружные узлы: гребной винт (корма) и купол сонара (нос); чинятся только снаружи сваркой
-function extParts(){if(!S.ext)S.ext={prop:{n:'Гребной винт',x:-1,y:7,nx:-1,ny:0,hp:100,ext:1},sonar:{n:'Купол сонара',x:GW,y:7,nx:1,ny:0,hp:100,ext:1}};return S.ext}
+function extParts(){if(S.shape&&!S.ext){
+ const part=(left,n)=>{const [x,y]=skinEnd(left),nx=left?-1:1;return {n,x:x/T-.5+nx*.55,y:y/T-.5,nx,ny:0,hp:100,ext:1}};
+ S.ext={prop:part(true,'Гребной винт'),sonar:part(false,'Купол сонара')}
+}if(!S.ext)S.ext={prop:{n:'Гребной винт',x:-1,y:7,nx:-1,ny:0,hp:100,ext:1},sonar:{n:'Купол сонара',x:GW,y:7,nx:1,ny:0,hp:100,ext:1}};return S.ext}
 function extHit(h,a){const E=extParts();for(const[k,cond]of[['prop',h.x<=3],['sonar',h.x>=HR-2]]){if(!cond)continue;if(a<10)continue;const q=E[k],was=q.hp;q.hp=Math.max(0,q.hp-a*.06);if(was>=50&&q.hp<50)radio(null,q.n+' повреждён'+(k==='prop'?' — тяга падает':' — сонар видит хуже')+'. Нужен ремонт снаружи','ext'+k,30)}}
 function dmgTile(h,a){if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:h.hv?.55:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
  for(let i=0;i<8;i++)S.pw.push({x:wx,y:wy,vx:rnd(-80,80),vy:rnd(-80,80),l:.6,c:'#c8d4d8',s:2});
@@ -367,11 +379,11 @@ function update(dt){
  const CT=S.ctl||(S.ctl=typeof shipCtl==='function'?shipCtl():{engine:true,balA:true,balB:true});
  const ax=(CT.engine?sub.thr:0)*55*ef*(1+.15*UP('eng'))*(.7+.3*extParts().prop.hp/100);sub.vx+=ax*dt;sub.vx-=sub.vx*.7*dt;
  const ff=floodFrac(),dvp=sub.dvy*40,bt=clamp(.5+(dvp-sub.vy)*.025+dvp*.004-ff*1.6,0,1),trim=clamp(sub.p*2.5+trimFF()+(sub.trimSet||0)*.3,-.5,.5);
- for(const[k,ri,sg]of[['balA',RI.bal[0],1],['balB',RI.bal[1],-1]]){const d=D[k],r=ROOMS[ri],rs=S.rs[ri];d.mv=0;const e=eff(d);
+ for(const d of S.tanks){const k=d.k,ri=d.r,r=ROOMS[ri],rs=S.rs[ri],sg=S.shape?(r.cx<S.balanceX?1:-1):k==='balA'?1:-1;d.mv=0;const e=eff(d);
   if(e>.1&&CT[k]){const df=(sub.balMan?sub.balSet[k==='balA'?0:1]:balTarget(bt,trim,sg))*r.vol-rs.w;d.dir=Math.sign(df);if(Math.abs(df)>.2){d.mv=1;rs.w+=clamp(df,-4*e*dt,4*e*dt)}}}
- const bf=(S.rs[RI.bal[0]].w+S.rs[RI.bal[1]].w)/(ROOMS[RI.bal[0]].vol+ROOMS[RI.bal[1]].vol);
+ const bf=tankFraction();
  const ay=70*(bf-.5)+110*ff;sub.vy+=ay*dt;sub.vy-=sub.vy*.8*dt;
- let mom=S.bilge.w*(16.5*T-SCX)/T;ROOMS.forEach((r,i)=>mom+=S.rs[i].w*(r.cx-SCX)/T);const tp=clamp(mom*.0005,-.2,.2);if(!sub.onFloor)sub.p+=(tp-sub.p)*.5*dt;
+ const tp=clamp(waterMoment(true)*.0005,-.2,.2);if(!sub.onFloor)sub.p+=(tp-sub.p)*.5*dt;
  if(S.docked){sub.vx=0;sub.vy=0}else{sub.x+=sub.vx*dt;sub.y+=sub.vy*dt}
  if(sub.x+SCX<-500){sub.x=-500-SCX;sub.vx=Math.max(0,sub.vx)}
  for(const c of S.crew)if(c.out){c.x-=sub.vx*dt*.3;c.y-=sub.vy*dt*.3}
@@ -528,14 +540,23 @@ function phys(c,dt){
  if(c.look!=null&&!c.bot){const f=Math.cos(c.look);if(Math.abs(f)>.05)c.face=Math.sign(f)}else if(Math.abs(i.mx)>.2)c.face=Math.sign(i.mx);
  c.anim+=(Math.abs(c.vx)+(c.climb||swim?Math.abs(c.vy):0))*dt*.11;
  if(inside){const tx=Math.floor(c.x/T),ty=Math.floor((c.y-20)/T),r=S.ra[ty]&&S.ra[ty][tx];if(r>=0)c.room=r;
-  if(!c.bot&&S.docked&&typeof ST!=='undefined'&&ST&&ST.dm!=='side'&&Math.abs(c.x-LX)<12&&typeof enterSt==='function'){
+  if(!S.shape&&!c.bot&&S.docked&&typeof ST!=='undefined'&&ST&&ST.dm!=='side'&&Math.abs(c.x-LX)<12&&typeof enterSt==='function'){
    if(ST.dm==='top'&&c.room===RI.dockT&&c.y<T+48&&i.my<-.5)enterSt();
    else if(ST.dm==='bottom'&&c.room===RI.dockB&&c.y>=13*T-3&&i.my>.5)enterSt()}
-  if(c.x<30&&S.doors[0].open&&S.docked){c.x=31;c.vx=0;if(!c.bot&&typeof enterSt==='function')enterSt()}
-  else if(c.x<30&&S.doors[0].open){c.out=true;c.lk=0;c.climb=false;if(!c.bot)toast('Ты снаружи. Следи за баллоном!')}
-  else for(let k=1;k<S.locks.length;k++){const L=S.locks[k],d=L.od;if(!d.open||c.room!==L.r)continue;const lf=d.x<ROOMS[L.r].x0;if(lf?c.x<d.x*T+6:c.x>(d.x+1)*T-6){if(S.docked){c.x=lf?d.x*T+8:(d.x+1)*T-8;c.vx=0;continue}c.out=true;c.lk=k;c.climb=false;if(!c.bot)toast('Ты снаружи. Следи за баллоном!')}}}
- else{if(c.x>34&&c.x<50&&S.doors[0].open&&c.y>T&&c.y<5*T+4){c.out=false;c.room=0}
-  else for(let k=1;k<S.locks.length;k++){const L=S.locks[k],d=L.od;if(!d.open||c.y<=(d.y0-1)*T||c.y>=(d.y1+1)*T+4)continue;const lf=d.x<ROOMS[L.r].x0,a=lf?d.x*T+10:(d.x+1)*T-26;if(c.x>a&&c.x<a+16){c.out=false;c.room=L.r}}
+  for(let k=0;k<S.locks.length;k++){
+   const L=S.locks[k],d=L.od;if(!d.open||c.room!==L.r)continue;
+   const lf=d.x<ROOMS[L.r].x0;
+   if(lf?c.x<d.x*T+6:c.x>(d.x+1)*T-6){
+    if(S.docked){c.x=lf?d.x*T+8:(d.x+1)*T-8;c.vx=0;if(!k&&!c.bot&&typeof enterSt==='function')enterSt();break}
+    c.out=true;c.lk=k;c.climb=false;if(!c.bot)toast('Ты снаружи. Следи за баллоном!');break
+   }
+  }
+ }else{
+  for(let k=0;k<S.locks.length;k++){
+   const L=S.locks[k],d=L.od;if(!d.open||c.y<d.y0*T+30||c.y>(d.y1+1)*T+4)continue;
+   const lf=d.x<ROOMS[L.r].x0,a=lf?d.x*T+10:(d.x+1)*T-26;
+   if(c.x>a&&c.x<a+16){c.out=false;c.room=L.r;c.lk=k;break}
+  }
   const[wx,wy]=L2W(c.x,c.y),ce=tAt(S.ter.C,wx)+40,fl=tAt(S.ter.F,wx);if(wy<ce){c.y+=ce-wy;c.vy=0}if(wy>fl){c.y-=wy-fl;c.vy=0}}
 }
 function breathe(c,dt){
@@ -604,7 +625,7 @@ function action(c,dt){
  if(k==='stim'){c.stimT=60;c.aff.morph=Math.max(c.aff.morph,60);if(it.n>1)it.n--;else c.belt[c.hand]=null;toast((c.bot?c.name:'Ты')+': стимулятор — минуту быстрее и без боли');sfx('vial');c.act=false;return}
  if(k==='jug'){const B=S.bilge,nearB=!c.out&&boxDist(c,S.D.bilge.px,S.D.bilge.py-30)<40,drn=!c.out&&S.dev.some(d=>d.k==='pump'&&d.serve.includes(c.room)),depth=c.out?0:c.y-(surfAt(c.room,c.x)+waveAt(c.room,c.x));
   const canFill=!c.out&&depth>3&&it.v<100;
-  if(it.v>0&&!canFill&&(nearB||drn||c.out||c.room===0&&S.doors[0].open)){const m=Math.min(it.v,100*6*dt/8);it.v-=m;if(nearB)B.w=Math.min(B.cap,B.w+m*8/100);sfx('empty');c.using=[c.x+c.face*14,c.y-6];if(Math.random()<.8)(c.out?S.pw:S.pl).push(c.out?{x:L2W(c.x,c.y)[0],y:L2W(c.x,c.y)[1],vx:rnd(-30,30),vy:-rnd(10,30),l:.6,c:'rgba(200,240,255,.6)',s:2,bub:1}:{x:c.x+c.face*14,y:c.y-14,vx:c.face*rnd(20,60),vy:rnd(0,40),l:.4,c:'#8ac8f0',s:3,g:1});if(it.v<=0&&!c.bot)toast(nearB?'Вылито в цистерну':'Водосборник пуст');return}
+  if(it.v>0&&!canFill&&(nearB||drn||c.out||S.locks.some(l=>c.room===l.r&&l.od.open))){const m=Math.min(it.v,100*6*dt/8);it.v-=m;if(nearB)B.w=Math.min(B.cap,B.w+m*8/100);sfx('empty');c.using=[c.x+c.face*14,c.y-6];if(Math.random()<.8)(c.out?S.pw:S.pl).push(c.out?{x:L2W(c.x,c.y)[0],y:L2W(c.x,c.y)[1],vx:rnd(-30,30),vy:-rnd(10,30),l:.6,c:'rgba(200,240,255,.6)',s:2,bub:1}:{x:c.x+c.face*14,y:c.y-14,vx:c.face*rnd(20,60),vy:rnd(0,40),l:.4,c:'#8ac8f0',s:3,g:1});if(it.v<=0&&!c.bot)toast(nearB?'Вылито в цистерну':'Водосборник пуст');return}
   if(!c.out&&depth>3&&it.v<100){const r=S.rs[c.room],m=Math.min(r.w,.9*dt,(100-it.v)/100*8);r.w-=m;it.v=Math.min(100,it.v+m/8*100);sfx('fill');c.using=[c.x+c.face*10,c.y-2];disturb(c.room,c.x+c.face*10,-6);if(it.v>=100&&!c.bot)toast('Водосборник полон — слей его у решётки насоса, у цистерны или в шлюзе');return}
   if(!c.bot)toast(it.v>=100?'Водосборник полон — неси к решётке насоса, цистерне или в шлюз':'Здесь нет воды, чтобы набрать','jugh');c.act=false;return}
  if(k==='harp'){if(c.cd>0)return;if(it.v<=0){if(!c.bot)toast('Ружьё пустое — перетащи на него гарпуны','hp0');c.act=false;return}

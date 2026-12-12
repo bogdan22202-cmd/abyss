@@ -6,6 +6,7 @@ function peNavigator(){
   $('peNav').onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    const k=b.dataset.view;
+   if(k==='check')return shipChecklist();
    if(k==='list')return peDirectory();
    if(k==='test')return pePanel(PE.cut??0);
    if(k==='clean'){PE.clean=!PE.clean;peNavUpdate();return}
@@ -19,7 +20,7 @@ function peNavigator(){
  }
  peNavUpdate();planResize();peFit();
  // На узком экране показываем корму в рабочем масштабе и оставляем весь план над ней.
- if($('peMini').clientHeight&&canvas.clientWidth<480)peFocus(10*T,GH*T/2,21*T,GH*T)
+ if($('peMini').clientHeight&&canvas.clientWidth<480)peFocus(PE.D.shape?(PE.rooms[0]?.cx??GW*T/2):10*T,GH*T/2,21*T,GH*T)
 }
 function peNavUpdate(){
  const nav=$('peNav');if(!nav)return;
@@ -27,6 +28,7 @@ function peNavUpdate(){
  if(PE.navSig===sig)return;PE.navSig=sig;
  const wire=PE.tool==='wire',items=[['fit','Вся лодка'],[0,'Корма'],[1,'Центр'],[2,'Нос'],['list','Отсеки · '+PE.rooms.length]];
  if(wire&&peBoxes().length)items.push(['test',PE.cut!=null?'Отказ · '+peBoxes()[PE.cut]?.n:'Проверка сети']);
+ else if(PE.D.shape&&PE.grp==='rooms')items.push(['check','К рейсу']);
  else items.push(['clean',PE.clean?'С мебелью':'Без мебели']);
  nav.innerHTML=items.map(([k,n])=>'<button data-view="'+k+'" class="'+(k==='test'&&PE.cut!=null?'danger':'')+'">'+n+'</button>').join('')
 }
@@ -178,6 +180,7 @@ function peSheetClick(e){
   peRecord();return pePanel(peBox(PE.devs[j]))
  }
  s.close();
+ if(d.build){peTool(d.build);if(d.build==='buyc')PE.buy='lockc';if(d.build==='buy')PE.buy='rack';peCatUI();return}
  if(d.room!=null)peRoomFocus(+d.room);
  if(d.line!=null){const j=+d.line;peRoomFocus(PE.pos[j].r);PE.wsel=j;peMsg('Выбран прибор · нажми на щит для подключения')}
  if(d.isolate!=null){
