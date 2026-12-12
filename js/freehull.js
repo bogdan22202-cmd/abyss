@@ -1,5 +1,12 @@
 // Лодки свободной формы. Индексы отсеков не задают их назначение.
 function customHull(){return !!shipD()?.shape}
+// Стыковочный люк в верхней или нижней обшивке: D.dh=[клетка x, клетка y (ряд обшивки), -1 верх / 1 низ, 1 — стыковаться через него].
+function dhGeo(rs,D){const q=D&&D.dh;if(!q)return null;const[cx,cy,s]=q,i=rs.findIndex(r=>!r.bal&&cx>=r.x0&&cx<=r.x1&&(s<0?r.y0-1===cy:r.y1+1===cy));if(i<0)return null;
+ const a=s<0?cy-1:cy,b=s<0?cy:cy+1;if(rs.some((r,j)=>j!==i&&cx>=r.x0&&cx<=r.x1&&r.y0-1<=b&&r.y1+1>=a))return null;return{x:(cx+.5)*T,y:cy*T,r:i,s}}
+// как станция стыкуется к лодке свободной постройки: сбоку (шлюз ⚓) или через люк
+function freeDockMode(D,rs){D=D||shipD();const g=D&&D.dh&&D.dh[3]&&dhGeo(rs||shipRooms(D),D);return g?(g.s<0?'top':'bottom'):'side'}
+// люк стыковки (сверху/снизу) в координатах лодки: x, y — верх клетки люка, r — отсек под/над ним
+function dockH(dm,rs){if(customHull()){const g=dhGeo(rs||ROOMS,shipD());if(g)return g}return dm==='top'?{x:LX,y:0,r:RI.dockT,s:-1}:{x:LX,y:13*T,r:RI.dockB,s:1}}
 function skinMask(ra){
  const at=(x,y)=>ra[y]?.[x]>=0;
  const mask=ra.map(row=>row.map(v=>v>=0?3:0));

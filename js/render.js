@@ -194,7 +194,7 @@ function drawSub(t){
    if(d.hp<100){X.strokeStyle='#1a1a1a';X.lineWidth=1.5;X.beginPath();for(let k=0;k<(100-d.hp)/20;k++){const yy=y+8+srnd(d.i*9+k)*(hh-16);X.moveTo(x+5,yy);X.lineTo(x+12,yy+5);X.lineTo(x+19,yy-2)}X.stroke()}
    if(d.broken){X.fillStyle='#6a5020';X.beginPath();X.moveTo(x+4,y);X.lineTo(x+20,y);X.lineTo(x+16,y+12);X.lineTo(x+8,y+7);X.fill();X.beginPath();X.moveTo(x+4,y+hh);X.lineTo(x+20,y+hh);X.lineTo(x+13,y+hh-10);X.fill();if(Math.random()<.15)S.pl.push({x:x+12,y:y+rnd(0,hh),vx:rnd(-60,60),vy:rnd(-60,0),l:.3,c:'#ffd36b',s:1.5,g:1})}}
   else drawHatch(d,x,y)}
- if(!S.shape)drawDockHatches();
+ if(!S.shape||shipD()?.dh)drawDockHatches();
  {const E=extParts();if(E.prop.hp<60&&Math.random()<.3)S.pl.push({x:-14+rnd(-6,6),y:PRY+rnd(-10,10),vx:rnd(-20,-5),vy:-rnd(5,20),l:.8,c:'rgba(200,240,255,.5)',s:2,bub:1});if(E.prop.hp<60){X.strokeStyle='rgba(255,90,60,.8)';X.lineWidth=1.5;X.beginPath();X.moveTo(-22,SCY-10);X.lineTo(-12,SCY+4);X.lineTo(-20,SCY+12);X.stroke()}
   if(E.sonar.hp<60){X.strokeStyle=`rgba(255,90,60,${.5+.4*Math.sin(S.t*5)})`;X.lineWidth=1.6;X.beginPath();X.moveTo(NOSE-14,SCY-12);X.lineTo(NOSE-6,SCY-2);X.lineTo(NOSE-12,SCY+8);X.moveTo(NOSE-6,SCY-2);X.lineTo(NOSE+2,SCY+2);X.stroke()}}
  for(const d of S.dev)drawDev(d,t);
@@ -1151,10 +1151,11 @@ function drawDoorV(d,x,y,hh){
  X.restore();
 }
 // стыковочные люки лодки: верхний — потолок Коридора, нижний — пол Трюма (оба на лестничной шахте LX)
-function drawDockHatches(){const dm=S.docked&&ST?ST.dm:null;
- for(const[y,cy,on]of[[0,-9,dm==='top'],[13*T,GH*T,dm==='bottom']]){
-  X.fillStyle='#2a3236';X.fillRect(LX-22,cy,44,9);X.fillStyle='#e0a940';for(let k=0;k<5;k++)X.fillRect(LX-20+k*9,cy+(y?6:0),5,3);X.strokeStyle=OL;X.lineWidth=1.2;X.strokeRect(LX-22,cy,44,9);bolt(LX-18,cy+4.5);bolt(LX+18,cy+4.5);
-  drawHatch({oa:on?.95:0},LX-T/2,y);X.fillStyle=on?'#6effb0':'#d08020';X.fillRect(LX+T/2+4,y+(y?2:16),3,3)}}
+function drawDockHatches(){const dm=S.docked&&ST?ST.dm:null;let L=[[LX,0,-9,dm==='top',0],[LX,13*T,GH*T,dm==='bottom',1]];
+ if(S.shape){const g=dhGeo(ROOMS,shipD());L=g?[[g.x,g.y,g.s<0?g.y-9:g.y+T,dm===(g.s<0?'top':'bottom'),g.s>0]]:[]}
+ for(const[hx,y,cy,on,lo]of L){
+  X.fillStyle='#2a3236';X.fillRect(hx-22,cy,44,9);X.fillStyle='#e0a940';for(let k=0;k<5;k++)X.fillRect(hx-20+k*9,cy+(lo?6:0),5,3);X.strokeStyle=OL;X.lineWidth=1.2;X.strokeRect(hx-22,cy,44,9);bolt(hx-18,cy+4.5);bolt(hx+18,cy+4.5);
+  drawHatch({oa:on?.95:0},hx-T/2,y);X.fillStyle=on?'#6effb0':'#d08020';X.fillRect(hx+T/2+4,y+(lo?2:16),3,3)}}
 // люк в перекрытии: закрыт — крышка со штурвалом; открывается — крышка уезжает в паз перекрытия,
 // в проёме видно шахту и продолжение лестницы
 function hatchLadder(x,y){const cx=x+T/2,L=(typeof S!=='undefined'&&S&&S.lads)||[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}];

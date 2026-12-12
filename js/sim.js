@@ -550,9 +550,10 @@ function phys(c,dt){
  if(c.look!=null&&!c.bot){const f=Math.cos(c.look);if(Math.abs(f)>.05)c.face=Math.sign(f)}else if(Math.abs(i.mx)>.2)c.face=Math.sign(i.mx);
  c.anim+=(Math.abs(c.vx)+(c.climb||swim?Math.abs(c.vy):0))*dt*.11;
  if(inside){const tx=Math.floor(c.x/T),ty=Math.floor((c.y-20)/T),r=S.ra[ty]&&S.ra[ty][tx];if(r>=0)c.room=r;
-  if(!S.shape&&!c.bot&&S.docked&&typeof ST!=='undefined'&&ST&&ST.dm!=='side'&&Math.abs(c.x-LX)<12&&typeof enterSt==='function'){
-   if(ST.dm==='top'&&c.room===RI.dockT&&c.y<T+48&&i.my<-.5)enterSt();
-   else if(ST.dm==='bottom'&&c.room===RI.dockB&&c.y>=13*T-3&&i.my>.5)enterSt()}
+  if(!c.bot&&S.docked&&typeof ST!=='undefined'&&ST&&ST.dm&&ST.dm!=='side'&&typeof enterSt==='function'){const h=dockH(ST.dm),R=ROOMS[h.r];
+   if(R&&c.room===h.r&&Math.abs(c.x-h.x)<(S.shape?16:12)){
+   if(ST.dm==='top'&&(S.shape||c.y<T+48)&&i.my<-.5)enterSt();
+   else if(ST.dm==='bottom'&&c.y>=R.floor-3&&i.my>.5)enterSt()}}
   for(let k=0;k<S.locks.length;k++){
    const L=S.locks[k],d=L.od;if(!d.open||c.room!==L.r)continue;
    const lf=d.x<ROOMS[L.r].x0;

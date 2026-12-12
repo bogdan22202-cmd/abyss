@@ -23,7 +23,7 @@ function stRooms(ty,R,svc){const sh=a=>{for(let i=a.length-1;i>0;i--){const j=R(
  if(ty==='sos'&&!rs.includes('med'))rs.push('med');
  return sh(rs)}
 function buildStation(){const n=curNode(),ty=n.type,R=stRnd([...(n.name||'st')].reduce((a,c)=>a*31+c.charCodeAt(0),7)+ty.length+(n.id||0)*101);
- const dm=customHull()?'side':dockMode(n),svc=nodeSvc(n),SD=typeof shipD==='function'&&shipD(),olq=SD&&SD.shape&&SD.ol&&SD.ol[0],mir=dm==='side'&&!!olq&&olq[1]>0;
+ const dm=customHull()?freeDockMode():dockMode(n),svc=nodeSvc(n),SD=typeof shipD==='function'&&shipD(),olq=SD&&SD.shape&&SD.ol&&SD.ol[0],mir=dm==='side'&&!!olq&&olq[1]>0;
  for(let tries=0;tries<60;tries++){if(stLayout(n,ty,R,dm,svc,tries>30,mir))break}
  const N=ST.decks.length;
  const jobs={bar:['med','Бармен','bar'],board:['cap','Диспетчер','mis'],shop:['eng','Торговец','shop'],crew:['sec','Вербовщик','crew'],yard:['mech','Мастер верфи','yard'],med:['med','Доктор','heal'],ward:['med','Врач','heal'],sci:['eng','Учёный','sell'],mine:['mech','Кладовщик','shop'],trade:['eng','Скупщик','sell']};
@@ -34,7 +34,7 @@ function buildStation(){const n=curNode(),ty=n.type,R=stRnd([...(n.name||'st')].
  const nw=N+(R()*3|0);for(let k=0;k<nw;k++){const f=k%N,d=ST.decks[f],c=mkNPC(pick(['eng','mech','med','gun','sec','cap']),rnd(d.x0+T,d.x1-T),pick(['Житель','Шахтёр','Техник','Рабочий','Путник']),null);c.f=f;c.tx=c.x;ST.npcs.push(c)}
  const ds=ST.secs.find(s=>s.k==='dock');ST.dm=dm;ST.df=ds.f;ST.hatch=ds.x0+5*T+T/2;ST.dock={x:ds.x0+48};ST.p.x=ST.hatch;ST.p.f=ds.f;ST.pf=ST.floors[ds.f];
  // где стоит станция относительно лодки: сбоку (кормовой шлюз), сверху (люк в потолке Коридора) или снизу (люк в полу Трюма)
- if(dm==='top'){ST.ox=LX-ST.hatch;ST.oy=-ST.H-150}else if(dm==='bottom'){ST.ox=LX-ST.hatch;ST.oy=GH*T+170}else{ST.ox=-(ST.w+152);ST.oy=5*T-ST.floors[0];if(olq){const R=shipRooms(SD)[olq[0]];if(R){ST.oy=(R.y1+1)*T-ST.floors[0];ST.ox=mir?(R.x1+2)*T+2+156:(R.x0-1)*T-2-(ST.w+156)}}}
+ if(dm!=='side'){const h=dockH(dm,SD&&SD.shape?shipRooms(SD):undefined);ST.hx=h.x;ST.hy=h.y;ST.ox=h.x-ST.hatch;ST.oy=dm==='top'?h.y-ST.H-150:h.y+T+170}else{ST.ox=-(ST.w+152);ST.oy=5*T-ST.floors[0];if(olq){const R=shipRooms(SD)[olq[0]];if(R){ST.oy=(R.y1+1)*T-ST.floors[0];ST.ox=mir?(R.x1+2)*T+2+156:(R.x0-1)*T-2-(ST.w+156)}}}
  STBUF=null;if(typeof outpostSetup==='function')outpostSetup()}
 /* раскладка: ярусы-ряды отсеков; между соседними ярусами — либо общее перекрытие, либо высокая шахта с лестницей,
    после которой ярусы снова расходятся вбок. Ярус может быть длинным коридором-переходом. false — не нашлось места под лестницу */
@@ -104,7 +104,7 @@ function stationTarget(){const p=ST.p;if(p.lad||p.tube)return null;{const o=type
 // откачка воды из перехода после стыковки (идёт и когда игрок в лодке)
 function stDrainTick(dt){if(!ST||!(ST.drain>0))return;ST.drain=Math.max(0,ST.drain-dt*.22);if(Math.random()<dt*3)sfx('empty',.3);if(ST.drain<=0){sfx('latch');toast('Переход осушен — люк открыт');if(S&&S.docked&&ST.dm==='side')S.doors[0].open=true}}
 function goSub(){if(ST.drain>0){toast('Идёт откачка воды из перехода — подожди','drn');return}if(ST.dm==='side'){boardSub();return}startTube(ST.dm==='top'?'down':'up')}
-function tubeY(where){return where==='sub'?(ST.dm==='top'?-ST.oy+T+46:13*T-ST.oy):ST.floors[ST.df]}
+function tubeY(where){const hy=ST.hy??(ST.dm==='top'?0:13*T);return where==='sub'?(ST.dm==='top'?hy-ST.oy+T+46:hy-ST.oy):ST.floors[ST.df]}
 // переход: игрок сам лезет по лестнице джойстиком (вверх/вниз, можно остановиться и вернуться)
 function startTube(dir){const p=ST.p,a=tubeY('st'),b=tubeY('sub');p.tube={dir,y:(dir==='up')===(ST.dm==='top')?b:a,st:a,sub:b,go:dir==='up'?-1:1};p.x=ST.hatch;p.climb=true;p.lad=null;sfx('latch')}
 // лестница между ярусами: сама, джойстиком; кнопка только начинает подъём/спуск
@@ -334,7 +334,7 @@ function stDoorway(x,y,hh){X.fillStyle=lg(0,y,0,y+hh,'#3e4a50','#262e32');X.fill
  for(const sx of[x,x+T-4]){X.fillStyle='#1a2024';X.fillRect(sx,y,4,hh);for(let k=0;k<hh;k+=8){X.fillStyle=(k/8)%2?'#1a1a1a':'#c9a227';X.fillRect(sx+1,y+k,2,4)}}}
 /* ---------- кадр ---------- */
 // вертикальный переход к люку лодки
-function stVTube(st,Hp){const x=st.hatch,y0=st.dm==='top'?Hp+8:13*T+T-st.oy,y1=st.dm==='top'?-st.oy+2:-8,a=Math.min(y0,y1),h=Math.abs(y1-y0);
+function stVTube(st,Hp){const hy=st.hy??(st.dm==='top'?0:13*T),x=st.hatch,y0=st.dm==='top'?Hp+8:hy+T-st.oy,y1=st.dm==='top'?hy-st.oy+2:-8,a=Math.min(y0,y1),h=Math.abs(y1-y0);
  // герметичная шахта: стенки из тех же стальных блоков, что у корпуса, внутри — отсек с лестницей
  X.save();X.beginPath();X.rect(x-48,a,96,h);X.clip();
  X.fillStyle=lg(x-24,0,x+24,0,'#2c363a','#46525a','#2c363a');X.fillRect(x-24,a,48,h);
