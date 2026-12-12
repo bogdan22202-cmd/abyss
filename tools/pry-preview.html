@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>Бездна · Взломщик</title>
+<style>
+ body{margin:1rem auto;padding:0 1rem;max-width:66rem;background:#101b22;color:#e4ded0;font:16px system-ui}
+ h1{font-size:1.5rem}
+ main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin-top:1rem}
+ figure{margin:0;background:#172932;border:1px solid #39515a;border-radius:.5rem;overflow:hidden}
+ canvas{display:block;width:100%;aspect-ratio:3/2}
+ figcaption{padding:.6rem}
+ button{color:inherit;background:#263a42;border:1px solid #617c83;padding:.55rem .85rem;border-radius:.35rem;font:inherit}
+ @media(max-width:580px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Взломщик</h1>
+<button id="pause" type="button" aria-pressed="false">Пауза</button>
+<main>
+ <figure><canvas width="600" height="400"></canvas><figcaption>Плавание</figcaption></figure>
+ <figure><canvas width="600" height="400"></canvas><figcaption>Снаружи у иллюминатора</figcaption></figure>
+ <figure><canvas width="600" height="400"></canvas><figcaption>Клешня внутри отсека</figcaption></figure>
+ <figure><canvas width="600" height="400"></canvas><figcaption>Труп</figcaption></figure>
+</main>
+<canvas id="c" hidden></canvas>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/rope.js"></script>
+<script src="js/painted.js"></script>
+<script src="js/render.js"></script>
+<script>
+const panels=Array.from(document.querySelectorAll('main canvas'),canvas=>canvas.getContext('2d'));
+const windowTile={x:8,y:4,nx:-1,ny:0};
+const swimmer={x:160,y:96,ang:Math.PI,_in:1};
+const attached={x:148,y:108,ang:0,_in:1,st:'pry',wh:windowTile};
+const claw={x:183,y:100,ax:78,ay:108,h:windowTile,i:0,hp:40,mhp:40};
+const corpse={x:108,y:83,ang:0,_in:1};
+S={sub:{x:0,y:0,p:0}};
+
+function panel(i){
+ X=panels[i];X.setTransform(2,0,0,2,0,0);X.clearRect(0,0,300,200);
+}
+function wall(x){
+ X.fillStyle='#395054';X.fillRect(x,0,14,200);
+ X.fillStyle='#89b8b8';X.fillRect(x,91,14,34);
+}
+let running=true,t=0,last=null;
+$('pause').onclick=()=>{
+ running=!running;
+ $('pause').setAttribute('aria-pressed',String(!running));
+ $('pause').textContent=running?'Пауза':'Продолжить';
+};
+function frame(now){
+ const dt=last===null?0:Math.min(.04,(now-last)/1000);last=now;
+ if(running){
+  t+=dt;
+  panel(0);swimmer.y=96+Math.sin(t*1.6)*8;drawPry(swimmer,t,false);
+  panel(1);wall(202);drawPry(attached,t,false);
+  panel(2);wall(65);claw.x=175+Math.sin(t*2.1)*29;claw.y=108+Math.sin(t*1.5)*30;drawClaw(claw,t);
+  panel(3);MDEAD=true;drawPry(corpse,t,false);MDEAD=false;
+ }
+ requestAnimationFrame(frame);
+}
+PAINTED.pryLoaded.then(()=>requestAnimationFrame(frame));
+</script>
+</body>
+</html>

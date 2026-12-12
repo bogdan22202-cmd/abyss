@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>Бездна · Краб-паук</title>
+<style>
+ body{margin:1rem auto;padding:0 1rem;max-width:66rem;background:#101b22;color:#e4ded0;font:16px system-ui}
+ h1{font-size:1.5rem}
+ .controls{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+ canvas{display:block;width:100%;border:1px solid #39515a;border-radius:.5rem;margin-top:1rem}
+ button,select{color:inherit;background:#263a42;border:1px solid #617c83;padding:.55rem .85rem;border-radius:.35rem;font:inherit}
+ #c{display:none}
+</style>
+</head>
+<body>
+<h1>Краб-паук</h1>
+<div class="controls">
+ <label>Вид
+  <select id="view">
+   <option value="scale">Масштаб лодки</option>
+   <option value="close">Крупный план</option>
+  </select>
+ </label>
+ <button id="claws" type="button" aria-pressed="false">Поднять клешни</button>
+ <button id="pause" type="button" aria-pressed="false">Пауза</button>
+</div>
+<canvas id="stage" width="1600" height="660" aria-label="Краб-паук на морском дне"></canvas>
+<canvas id="c" hidden></canvas>
+<script src="js/data.js"></script>
+<script src="js/painted.js"></script>
+<script src="js/render.js"></script>
+<script>
+const stage=$('stage'),g=stage.getContext('2d'),floor=x=>475+Math.sin(x/118)*20+Math.cos(x/61)*8;
+let t=0,last=null,running=true,raise=false;
+$('pause').onclick=()=>{
+ running=!running;
+ $('pause').setAttribute('aria-pressed',String(!running));
+ $('pause').textContent=running?'Пауза':'Продолжить';
+};
+$('claws').onclick=()=>{
+ raise=!raise;
+ $('claws').setAttribute('aria-pressed',String(raise));
+ $('claws').textContent=raise?'Опустить клешни':'Поднять клешни';
+ paint();
+};
+function drawScale(){
+ const x=(1600-NOSE)/2,y=570;
+ g.save();g.strokeStyle='#a9c1c5';g.fillStyle=g.strokeStyle;g.lineWidth=2;
+ g.beginPath();g.moveTo(x,y);g.lineTo(x+NOSE,y);
+ for(const dx of [0,NOSE/2,NOSE]){g.moveTo(x+dx,y-10);g.lineTo(x+dx,y+10)}
+ g.stroke();
+ g.font='35px system-ui';g.textAlign='center';g.fillText('Длина подлодки',800,y+53);
+ g.restore();
+}
+function paint(){
+ X=g;
+ const close=$('view').value==='close',x=800+Math.sin(t*.32)*182,face=Math.cos(t*.32)>=0?1:-1;
+ const glow=g.createRadialGradient(820,290,40,820,290,880);
+ glow.addColorStop(0,'#315665');glow.addColorStop(1,'#091721');
+ g.fillStyle=glow;g.fillRect(0,0,1600,660);
+ g.save();
+ if(close){
+  const zoom=1.35;
+  g.translate(800-face*40,335);g.scale(zoom,zoom);g.translate(-x,-285);
+ }
+ g.fillStyle='#152c37';g.beginPath();g.moveTo(-400,floor(-400));
+ for(let px=-400;px<=2000;px+=12)g.lineTo(px,floor(px));
+ g.lineTo(2000,900);g.lineTo(-400,900);g.fill();
+ paintedSpiderCrab(x,t,face,floor,raise?1:0);
+ g.restore();
+ if(!close)drawScale();
+}
+$('view').onchange=paint;
+function frame(now){
+ if(running){t+=last===null?0:Math.min(.04,(now-last)/1000);paint()}
+ last=now;requestAnimationFrame(frame);
+}
+PAINTED.spiderCrabLoaded.then(()=>requestAnimationFrame(frame));
+</script>
+</body>
+</html>

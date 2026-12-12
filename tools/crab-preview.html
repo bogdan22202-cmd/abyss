@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>Бездна · Исполинский краб</title>
+<style>
+ body{margin:1rem auto;padding:0 1rem;max-width:66rem;background:#101b22;color:#e4ded0;font:16px system-ui}
+ h1{font-size:1.5rem}
+ canvas{display:block;width:100%;border:1px solid #39515a;border-radius:.5rem;margin-top:1rem}
+ button,select{color:inherit;background:#263a42;border:1px solid #617c83;padding:.55rem .85rem;border-radius:.35rem;font:inherit}
+ #c{display:none}
+</style>
+</head>
+<body>
+<h1>Исполинский краб</h1>
+<label>Поза
+ <select id="pose">
+  <option value="walk">Ходьба по дну</option>
+  <option value="claws">Поднятые клешни</option>
+ </select>
+</label>
+<button id="pause" type="button" aria-pressed="false">Пауза</button>
+<canvas id="stage" width="900" height="440"></canvas>
+<canvas id="c" hidden></canvas>
+<script src="js/data.js"></script>
+<script src="js/painted.js"></script>
+<script src="js/render.js"></script>
+<script>
+const stage=$('stage'),g=stage.getContext('2d'),floor=x=>348+Math.sin(x/102)*14+Math.cos(x/50)*8;
+let t=0,last=null,running=true;
+$('pause').onclick=()=>{
+ running=!running;
+ $('pause').setAttribute('aria-pressed',String(!running));
+ $('pause').textContent=running?'Пауза':'Продолжить';
+};
+function paint(){
+ X=g;
+ const display=$('pose').value==='claws',x=display?430:430+Math.sin(t*.42)*150;
+ const face=display||Math.cos(t*.42)>=0?1:-1;
+ const glow=g.createRadialGradient(430,220,20,430,220,490);
+ glow.addColorStop(0,'#3d6061');glow.addColorStop(1,'#091b27');
+ g.fillStyle=glow;g.fillRect(0,0,900,440);
+ g.save();
+ const zoom=stage.clientWidth<560?1.67:1.25;
+ g.translate(450+(x-430)*.28,226);g.scale(zoom,zoom);g.translate(-x,-237);
+ g.fillStyle='#132931';
+ g.beginPath();g.moveTo(0,floor(0));
+ for(let p=12;p<=900;p+=12)g.lineTo(p,floor(p));
+ g.lineTo(900,440);g.lineTo(0,440);g.fill();
+ paintedColossalCrab(x,t,face,floor,display?1:0);
+ g.restore();
+}
+$('pose').onchange=paint;
+function frame(now){
+ if(running){t+=last===null?0:Math.min(.04,(now-last)/1000);paint()}
+ last=now;requestAnimationFrame(frame);
+}
+PAINTED.colossalCrabLoaded.then(()=>requestAnimationFrame(frame));
+</script>
+</body>
+</html>

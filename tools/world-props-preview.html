@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бездна · Декорации биомов</title>
+<style>
+ :root{color-scheme:dark}
+ body{margin:1.5rem auto;padding:0 1rem;max-width:68rem;background:#0b171e;color:#e2ebe7;font:16px system-ui}
+ h1{font-size:1.6rem}
+ h2{font-size:1rem;margin:0 0 .6rem}
+ main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+ section{padding:.8rem;border:1px solid #314851;border-radius:.55rem;background:#13262e}
+ .samples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+ figure{margin:0;display:grid;grid-template-rows:132px auto;gap:.45rem;text-align:center}
+ img{width:100%;height:132px;object-fit:contain;object-position:center bottom}
+ figcaption{font-size:.85rem}
+ @media(max-width:620px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Декорации биомов</h1>
+<main id="gallery"></main>
+<script>
+const groups=[
+ ['Шельф',[['kelp','Водоросли'],['reef','Коралловый риф']]],
+ ['Ледяные каньоны',[['ice-spires','Кристаллы'],['ice-slab','Ледяной уступ']]],
+ ['Вулканические жерла',[['vent-chimney','Чёрный курильщик'],['vent-fissure','Трещины базальта']]],
+ ['Светящийся лес',[['glow-coral','Светящиеся кораллы'],['glow-colony','Колонии']]],
+ ['Бездна',[['abyss-ribs','Останки гиганта'],['abyss-rock','Скальные обломки']]],
+ ['Объекты рейса',[['wreck','Затонувший корпус'],['pod','Спасательная капсула'],['mine','Старая мина'],['rock','Камнепад']]]
+];
+for(const [name,parts] of groups){
+ const section=document.createElement('section'),title=document.createElement('h2'),samples=document.createElement('div');
+ title.textContent=name;samples.className='samples';section.append(title,samples);
+ for(const [file,label] of parts){
+  const figure=document.createElement('figure'),img=new Image(),caption=document.createElement('figcaption');
+  img.src='../assets/painted/world-props/'+file+'.webp';img.alt='';
+  caption.textContent=label;figure.append(img,caption);samples.append(figure);
+ }
+ document.getElementById('gallery').append(section);
+}
+</script>
+</body>
+</html>

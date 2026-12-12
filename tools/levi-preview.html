@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>Бездна · Пастырь</title>
+<style>
+ body{margin:1rem auto;padding:0 1rem;max-width:66rem;background:#101b22;color:#e4ded0;font:16px system-ui}
+ h1{font-size:1.5rem}
+ main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin-top:1rem}
+ figure{margin:0;background:#172932;border:1px solid #39515a;border-radius:.5rem;overflow:hidden}
+ canvas{display:block;width:100%;aspect-ratio:12/5}
+ figcaption{padding:.6rem}
+ button,select{color:inherit;background:#263a42;border:1px solid #617c83;padding:.55rem .85rem;border-radius:.35rem;font:inherit}
+ @media(max-width:580px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Пастырь</h1>
+<label>Облик
+ <select id="model">
+  <option value="current">Костяной</option>
+  <option value="classic">Классический · плавное тело</option>
+ </select>
+</label>
+<button id="pause" type="button" aria-pressed="false">Пауза</button>
+<label><input id="fallback" type="checkbox"> Без спрайтов</label>
+<main>
+ <figure><canvas width="600" height="250"></canvas><figcaption>Плавание</figcaption></figure>
+ <figure><canvas width="600" height="250"></canvas><figcaption>Разворот влево</figcaption></figure>
+ <figure><canvas width="600" height="250"></canvas><figcaption>Атака · раскрытая челюсть</figcaption></figure>
+ <figure><canvas width="600" height="250"></canvas><figcaption>Труп</figcaption></figure>
+</main>
+<canvas id="c" hidden></canvas>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/painted.js"></script>
+<script src="js/render.js"></script>
+<script>
+if(new URLSearchParams(location.search).get('model')==='classic')$('model').value='classic';
+const panels=Array.from(document.querySelectorAll('main canvas'),canvas=>canvas.getContext('2d'));
+const classic={
+ prefix:'levi_classic_',hinge:[-18,15],height:66,
+ parts:{head:{pivot:[74,52],scale:[.71,.72]},jaw:{pivot:[14,28],scale:[.80,.62]},fin:{pivot:[36,58]}},
+ fins:[[.21,.66,-21],[.41,.52,-17],[.61,.37,-12],[.79,.27,-8]]
+};
+const classicLoaded=loadLeviParts(classic.prefix,{head:'head',jaw:'jaw',trunk:'trunk-classic',fin:'fin'});
+const head=PAINTED.images.levi_head;
+$('fallback').onchange=()=>{PAINTED.images.levi_head=$('fallback').checked?null:head};
+let running=true,t=0,last=null;
+$('pause').onclick=()=>{
+ running=!running;
+ $('pause').setAttribute('aria-pressed',String(!running));
+ $('pause').textContent=running?'Пауза':'Продолжить';
+};
+function panel(i){
+ X=panels[i];X.setTransform(1,0,0,1,0,0);
+ const light=X.createRadialGradient(300,120,10,300,120,330);
+ light.addColorStop(0,'#234955');light.addColorStop(1,'#0a1924');
+ X.fillStyle=light;X.fillRect(0,0,600,250);
+ const face=i===1?-1:1,dead=i===3,m={t:'levi',x:300+face*162,y:122,ang:face===1?0:Math.PI,
+  st:i===2?'ch':'go',bite:0,hp:300,mhp:300,flash:0};
+ m.seg=Array.from({length:14},(_,k)=>{
+  const j=k+1;
+  return{x:m.x-face*j*30,y:m.y+(dead?j*3:(Math.sin(j*.29-t*2)-Math.sin(-t*2))*j*2.4)};
+ });
+ if(!$('fallback').checked&&$('model').value==='classic'&&paintedLevi(m,t,false,dead,classic))return;
+ MDEAD=dead;drawMon(m,t);MDEAD=false;
+}
+function frame(now){
+ const dt=last===null?0:Math.min(.04,(now-last)/1000);last=now;
+ if(running)t+=dt;
+ for(let i=0;i<panels.length;i++)panel(i);
+ requestAnimationFrame(frame);
+}
+Promise.all([PAINTED.leviLoaded,classicLoaded]).then(()=>requestAnimationFrame(frame));
+</script>
+</body>
+</html>

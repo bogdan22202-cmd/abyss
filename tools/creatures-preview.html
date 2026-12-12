@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>Бездна · Твари глубины</title>
+<style>
+ body{margin:1rem auto;padding:0 1rem;max-width:66rem;background:#101b22;color:#e4ded0;font:16px system-ui}
+ h1{font-size:1.5rem}
+ main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin-top:1rem}
+ figure{margin:0;background:#172932;border:1px solid #39515a;border-radius:.5rem;overflow:hidden}
+ canvas{display:block;width:100%;aspect-ratio:12/5}
+ figcaption{padding:.6rem}
+ button,select{color:inherit;background:#263a42;border:1px solid #617c83;padding:.55rem .85rem;border-radius:.35rem;font:inherit}
+ @media(max-width:580px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Твари глубины</h1>
+<label>Состояние
+ <select id="pose">
+  <option value="swim">Плавание</option>
+  <option value="attack">Атака</option>
+  <option value="dead">После гибели</option>
+ </select>
+</label>
+<button id="pause" type="button" aria-pressed="false">Пауза</button>
+
+<main>
+ <figure><canvas width="600" height="250"></canvas><figcaption>Хребтовик</figcaption></figure>
+ <figure><canvas width="600" height="250"></canvas><figcaption>Иглорыб</figcaption></figure>
+ <figure><canvas width="600" height="250"></canvas><figcaption>Разрядница</figcaption></figure>
+ <figure><canvas width="600" height="250"></canvas><figcaption>Малёк-грызун</figcaption></figure>
+</main>
+<canvas id="c" hidden></canvas>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/rope.js"></script>
+<script src="js/painted.js"></script>
+<script src="js/render.js"></script>
+<script>
+const panels=Array.from(document.querySelectorAll('main canvas'),canvas=>canvas.getContext('2d'));
+const types=['spine','dart','jelly','mite'];
+const swarm=Array.from({length:3},(_,i)=>({t:'mite',x:(i-1)*16,y:(i%2)*9-4,ang:i===0?Math.PI:0,ph:i*2.1,hp:8,mhp:8}));
+const jelly={t:'jelly',x:0,y:-17,ph:0,ang:0,_in:1,hp:24,mhp:24,zx:{x:1,y:1}};
+S={sub:{x:-10,y:7,p:0}};
+let running=true,t=0,last=null;
+$('pause').onclick=()=>{
+ running=!running;
+ $('pause').setAttribute('aria-pressed',String(!running));
+ $('pause').textContent=running?'Пауза':'Продолжить';
+};
+$('pose').onchange=()=>{if(!running)paint()};
+function panel(i,pose){
+ X=panels[i];X.setTransform(1,0,0,1,0,0);
+ const light=X.createRadialGradient(300,110,8,300,110,340);
+ light.addColorStop(0,'#24444f');light.addColorStop(1,'#0b1922');
+ X.fillStyle=light;X.fillRect(0,0,600,250);
+ const type=types[i],dead=pose==='dead',attack=pose==='attack';
+ X.translate(300,116);
+ const zoom=[4.5,5.6,2.7,8.2][i];
+ X.scale(zoom,zoom);
+ MDEAD=dead;
+ if(type==='jelly'){
+  jelly.ph=dead?0:t*2;jelly.zap=attack?1:0;
+  drawMon(jelly,t);
+ }else if(type==='mite'){
+  for(const m of swarm)drawMon({...m,bite:attack?.8:0},t);
+ }else{
+  const m={t:type,x:type==='spine'?22:0,y:0,ang:0,ph:0,st:attack?'ch':'go',bite:attack?.85:0,hp:30,mhp:30};
+  m.seg=Array.from({length:6},(_,k)=>({x:m.x-(k+1)*10,y:dead?(k+1)*1.8:Math.sin(k*.57-t*4)*(k+1)*1.6}));
+  drawMon(m,t);
+ }
+ MDEAD=false;
+}
+function paint(){
+ const pose=$('pose').value;
+ for(let i=0;i<panels.length;i++)panel(i,pose);
+}
+function frame(now){
+ const dt=last===null?0:Math.min(.04,(now-last)/1000);last=now;
+ if(running){t+=dt;paint()}
+ requestAnimationFrame(frame);
+}
+PAINTED.smallMonLoaded.then(()=>requestAnimationFrame(frame));
+</script>
+</body>
+</html>

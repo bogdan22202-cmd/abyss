@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="../">
+<title>Бездна — просмотр орудий</title>
+<style>
+ body{margin:1rem auto;padding:0 1rem;max-width:65rem;background:#101c22;color:#e3eff0;font:16px system-ui}
+ h1{font-size:1.5rem}
+ .controls{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem;margin-bottom:1rem}
+ label{display:flex;align-items:center;gap:.4rem}
+ button,select{background:#283d45;color:inherit;border:1px solid #6d8b91;border-radius:.4rem;padding:.55rem .8rem;font:inherit}
+ input{accent-color:#80cbd4}
+ #grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+ figure{margin:0;border:1px solid #35505a;border-radius:.4rem;overflow:hidden;background:#14252e;text-align:center}
+ figure canvas{display:block;width:100%;max-width:200px;margin:auto}
+ figcaption{padding:.2rem .3rem .55rem;font-size:.85rem}
+ @media(max-width:650px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ #c{display:none}
+</style>
+</head>
+<body>
+<h1>Орудия на корпусе</h1>
+<div class="controls">
+ <label>Комплект
+  <select id="set">
+   <option value="alternate">Новый</option>
+   <option value="original">Первый</option>
+  </select>
+ </label>
+ <label>Наведение <input id="aim" type="range" min="-100" max="100" value="0"></label>
+ <label>Дифферент <input id="pitch" type="range" min="-35" max="35" value="0"></label>
+ <label>Заряд рельсотрона <input id="charge" type="range" min="0" max="100" value="100"></label>
+ <button id="fire" type="button">Выстрел</button>
+ <label><input id="fallback" type="checkbox"> Без картинок</label>
+</div>
+<div id="grid"></div>
+<canvas id="c" hidden></canvas>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/painted.js"></script>
+<script src="js/render.js"></script>
+<script>
+const samples=Object.entries(TTYPE).flatMap(([type,info])=>TURP.map(point=>{
+ const figure=document.createElement('figure'),canvas=document.createElement('canvas'),caption=document.createElement('figcaption');
+ canvas.width=320;
+ canvas.height=224;
+ caption.textContent=info.n+' · '+point.n.split(' ')[0].toLowerCase();
+ figure.append(canvas,caption);
+ $('grid').append(figure);
+ return {g:canvas.getContext('2d'),tu:{...point,type,lx:0,ly:0,man:true}};
+}));
+$('fire').onclick=()=>{
+ const time=performance.now()/1000;
+ for(const {tu} of samples)tu.firedAt=time;
+};
+function frame(ms){
+ const pitch=+$('pitch').value*Math.PI/180;
+ const models=$('set').value==='alternate'?ALT_TURRET_PARTS:TURRET_PARTS;
+ const fallback=$('fallback').checked;
+ for(const {g,tu} of samples){
+  X=g;
+  X.setTransform(1,0,0,1,0,0);
+  X.clearRect(0,0,320,224);
+  X.translate(160,112);
+  X.scale(1.4,1.4);
+  X.rotate(pitch);
+  X.save();
+  X.rotate(tu.c);
+  X.fillStyle='#32464c';
+  X.fillRect(-34,-36,27,72);
+  X.fillStyle='#71858a';
+  X.fillRect(-11,-36,4,72);
+  X.restore();
+  X.fillStyle='#85bec719';
+  X.strokeStyle='#85bec74d';
+  X.beginPath();
+  X.moveTo(0,0);
+  X.arc(0,0,53,tu.c-tu.hw,tu.c+tu.hw);
+  X.closePath();
+  X.fill();
+  X.stroke();
+  tu.a=tu.c+tu.hw*(+$('aim').value/100);
+  tu.ch=+$('charge').value/100;
+  drawTurret(tu,ms/1000,fallback?null:models[tu.type]);
+ }
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
