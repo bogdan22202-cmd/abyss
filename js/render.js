@@ -1152,26 +1152,35 @@ function drawDockHatches(){const dm=S.docked&&ST?ST.dm:null;
  for(const[y,cy,on]of[[0,-9,dm==='top'],[13*T,GH*T,dm==='bottom']]){
   X.fillStyle='#2a3236';X.fillRect(LX-22,cy,44,9);X.fillStyle='#e0a940';for(let k=0;k<5;k++)X.fillRect(LX-20+k*9,cy+(y?6:0),5,3);X.strokeStyle=OL;X.lineWidth=1.2;X.strokeRect(LX-22,cy,44,9);bolt(LX-18,cy+4.5);bolt(LX+18,cy+4.5);
   drawHatch({oa:on?.95:0},LX-T/2,y);X.fillStyle=on?'#6effb0':'#d08020';X.fillRect(LX+T/2+4,y+(y?2:16),3,3)}}
+// люк в перекрытии: закрыт — крышка со штурвалом; открывается — крышка уезжает в паз перекрытия,
+// в проёме видно шахту и продолжение лестницы
+function hatchLadder(x,y){const cx=x+T/2,L=(typeof S!=='undefined'&&S&&S.lads)||[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}];
+ for(const l of L)if(Math.abs(l.x-cx)<T*.6&&l.y0<=y+T&&l.y1>=y)return l;
+ return{x:cx,y0:y-T*4,y1:y+T*5}}
 function drawHatch(d,x,y){
- const o=d.oa||0,cy=y+12;
+ const o=d.broken?1:clamp(d.oa||0,0,1),gw=T*o;
  X.save();
- X.fillStyle=lg(0,cy-9,0,cy+9,'#859391','#4f5f61','#27363b');
- rr(x-2,cy-9,T+4,18,3);X.fill();X.strokeStyle=OL;X.lineWidth=1;X.stroke();
- X.fillStyle='#0d171d';rr(x+2,cy-6,T-4,12,2);X.fill();
- X.fillStyle='#78918c';X.fillRect(x+3,cy+4,T-6,1);
- bolt(x,cy);bolt(x+T,cy);
- if(d.broken){
-  X.fillStyle='#a65e32';
-  X.fillRect(x+2,cy-4,3,7);X.fillRect(x+T-5,cy-2,3,6);
- }else{
-  X.save();X.beginPath();X.rect(x+2,cy-7,T-4,14);X.clip();
-  const panelX=x+2+o*(T-4);
-  X.fillStyle=lg(0,cy-6,0,cy+6,'#c2b180','#86764c','#4c4736');
-  rr(panelX,cy-6,T-4,12,2);X.fill();X.strokeStyle='#312d23';X.stroke();
-  X.fillStyle='#dfc58b';X.fillRect(panelX+2,cy-4,T-8,1);
-  X.fillStyle='#473b2b';X.fillRect(panelX+1,cy+3,T-6,1.5);
-  X.save();X.translate(panelX+(T-4)/2,cy);X.scale(1,.62);wheel(0,0,5,o*7,'#d2b77e');X.restore();
+ if(o>0){// проём: пустота шахты сквозь перекрытие
+  X.save();X.beginPath();X.rect(x,y,gw,T);X.clip();
+  X.fillStyle=lg(0,y,0,y+T,'#1a2428','#2c393e','#1a2428');X.fillRect(x,y,T,T);
+  X.fillStyle=lg(x,0,x+T,0,'rgba(0,0,0,.45)','rgba(0,0,0,0)','rgba(0,0,0,.45)');X.fillRect(x,y,T,T);
+  const l=hatchLadder(x,y);drawLadder(X,l.x,l.y0,l.y1);
   X.restore();
+ }
+ // кромки проёма: срез перекрытия, жёлто-чёрная окантовка
+ X.fillStyle='#161d20';X.fillRect(x-1,y,2.5,T);X.fillRect(x+T-1.5,y,2.5,T);
+ for(const yy of [y,y+T-3]){X.fillStyle='#1a1f22';X.fillRect(x-3,yy,T+6,3);for(let k=0;k<T+6;k+=6){X.fillStyle='#d9a630';X.fillRect(x-3+k,yy,3,3)}}
+ if(d.broken){X.fillStyle='#a65e32';X.fillRect(x+1,y+3,3,6);X.fillRect(x+T-4,y+T-10,3,6)}
+ else{// крышка: уезжает вправо, в паз
+  X.save();X.beginPath();X.rect(x,y,T,T);X.clip();
+  const px=x+gw;
+  if(o<1){X.fillStyle=lg(0,y+3,0,y+T-3,'#c2b180','#86764c','#4c4736');X.fillRect(px,y+3,T,T-6);X.strokeStyle='#312d23';X.lineWidth=1;X.strokeRect(px+.5,y+3.5,T-1,T-7);
+   X.fillStyle='#dfc58b';X.fillRect(px+2,y+5,T-4,1);X.fillStyle='#473b2b';X.fillRect(px+1,y+T-6,T-2,1.5);
+   X.save();X.translate(px+T/2,y+T/2);X.scale(1,.62);wheel(0,0,5,o*7,'#d2b77e');X.restore()}
+  if(o>0){X.fillStyle='rgba(0,0,0,.55)';X.fillRect(px-2,y+3,2,T-6)}
+  X.restore();
+  // паз в перекрытии справа, куда прячется крышка
+  X.fillStyle='#0d1417';X.fillRect(x+T,y+T/2-1.5,5,3);
  }
  X.restore();
 }
