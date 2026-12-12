@@ -476,7 +476,8 @@ function update(dt){
  }
  if(S.docked&&typeof ST!=='undefined'&&ST&&ST.drain>0)stDrainTick(dt);
   for(const d of S.dev)if(d.k==='charger'){const e=eff(d);if(e>0)for(const q of d.cont.items)q.v=Math.min(100,q.v+4*e*dt)}
- for(const c of S.crew){if(c.dead)continue;for(const it of[held(c),c.lh])if(it&&it.k==='light'&&it.v>0)it.v=Math.max(0,it.v-.3*dt);if(!c.suit&&!inHands(c,'light')){const h=findItem(c,'hlamp');if(h){const q=h.a[h.i];if(q.v>0)q.v=Math.max(0,q.v-.15*dt)}}}
+ for(const q of S.items)if(q.it.k==='glowl'&&q.it.v>0)q.it.v=Math.max(0,q.it.v-dt);
+ for(const c of S.crew){if(c.dead)continue;for(const it of[held(c),c.lh])if(it&&it.k==='glowl'&&it.v>0)it.v=Math.max(0,it.v-dt);for(const it of[held(c),c.lh])if(it&&it.k==='light'&&it.v>0)it.v=Math.max(0,it.v-.3*dt);if(!c.suit&&!inHands(c,'light')){const h=findItem(c,'hlamp');if(h){const q=h.a[h.i];if(q.v>0)q.v=Math.max(0,q.v-.15*dt)}}}
  S.boomT=(S.boomT||0)-dt;if(S.boomT<=0){S.boomT=.5;boomCheck()}
  if(S.hijack!==undefined&&S.hijack!==null){const h=S.crew.find(c=>c.id===S.hijack);if(!h||h.dead||h.uncon||h.pst!=='esc'||h.room!==RI.bridge){S.hijack=null;for(const d of S.doors)if(d.lock==='pris')d.lock=null;radio(null,'Рубка снова наша!','hij2',10)}else{S.sub.thr=0;S.sub.auto=false;S.sub.dvy=0}}
  if(typeof sosTick==='function')sosTick(dt);
@@ -615,6 +616,8 @@ function action(c,dt){
    d.cond=Math.min(100,d.cond+14*skill(c,tool)*dt);gain(c,'r',dt*1.2);c.using=[d.px,d.k==='box'?d.py:d.py-26];if(Math.random()<.3)spark(c,c.using[0],c.using[1],'#fff3a0')}
   else if(!c.bot&&!S.inside.length)toast(k==='wrench'?'Рядом нет механики для ремонта':'Рядом нет электрики для ремонта','nofx'+k);
   if(!d)melee(c,14);return}
+ if(k==='glow'){c.act=false;if(c.out){if(!c.bot)toast('Снаружи химсвет унесёт течением','glo');return}const g={k:'glowl',v:240,n:1};if(it.n>1)it.n--;else{if(c.belt[c.hand]===it)c.belt[c.hand]=null;else if(c.lh===it)c.lh=null}
+  const ax=c.aim?c.aim[0]-c.x:c.face*60,ay=c.aim?c.aim[1]-(c.y-30):-20,al=Math.max(1,hyp(ax,ay));S.items.push({it:g,x:c.x+c.face*10,y:c.y-30,vx:ax/al*160,vy:ay/al*160-60});sfx('latch');if(!c.bot){toast('Химсвет горит — около четырёх минут','glw');invDirty=1}return}
  if(k==='hose'){hoseUse(c,it,dt);return}
  if(k==='ext'){if(!c.out&&it.v>0){S.rs[c.room].fire=Math.max(0,S.rs[c.room].fire-.45*dt);it.v=Math.max(0,it.v-7*dt);c.using=c.aim||[c.x+c.face*40,c.y-24];{const ax=c.using[0]-c.x,ay=c.using[1]-c.y+26,al=hyp(ax,ay)||1;S.pl.push({x:c.x+c.face*14,y:c.y-26,vx:ax/al*rnd(90,190),vy:ay/al*rnd(90,190)+rnd(-20,20),l:.5,c:'#e8f4ff',s:4})}}else if(!c.bot)toast('Огнетушитель пуст','extE');return}
  if(k==='implant'&&lvOf(c,'m')<3){if(!c.bot)toast('Протез ставит только хирург — медик с навыком медицины ★★★ (или госпиталь на станции)','imp');c.act=false;return}

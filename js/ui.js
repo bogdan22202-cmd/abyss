@@ -112,7 +112,7 @@ function quick(id){// быстрый перенос при открытом ко
  if(c&&(!c.acc||c.acc.includes(it.k))&&c.items.length<c.n){sS(id,null);c.items.push(it);return}
  return showInfo(id)}
 function slotHTML(id,cls,nm){const it=gS(id),p=S.P;let s='',v='';
- if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(FA[it.k])v=it.v+'/'+FA[it.k].cap;else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug','light','hlamp','cutter','oxy'].includes(it.k))v=Math.round(it.v)+'%';
+ if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(it.k==='glowl')v=it.v>0?Math.ceil(it.v/60)+' мин':'погас';else if(FA[it.k])v=it.v+'/'+FA[it.k].cap;else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug','light','hlamp','cutter','oxy'].includes(it.k))v=Math.round(it.v)+'%';
   const low=['weld','ext','tank','fuel','rod','harp','ammo','light','hlamp','cutter','oxy'].includes(it.k)&&it.v<=(it.k==='harp'||it.k==='ammo'?0:15);
   s=`<img src="${ICONURL[it.k]}" alt=""><small class="${low?'lo':''}">${esc(v)}</small>${nm?`<em>${esc(itN(it,'s'))}</em>`:''}`}
  const sel=id[0]==='b'&&p.hand===+id[1]?' sel':'';

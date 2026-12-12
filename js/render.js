@@ -203,7 +203,8 @@ function drawSub(t){
  for(const it of S.items)if(seeAt(it.x,it.y-9)){
   if(it.it.k==='ext'&&shipFixture(X,'extinguisher-bottle',it.x-5,it.y-18,10,18))continue;
   if(it.it.k==='fuel'&&drawBattery(it.x-5,it.y-17,10,17,it.it.v))continue;
-  X.drawImage(ICON[it.it.k],it.x-9,it.y-18,18,18);
+  if(it.it.k==='glowl'&&it.it.v>0){const f=Math.min(1,it.it.v/40),fl=.92+.08*Math.sin(S.t*7+it.x),h=X.createRadialGradient(it.x,it.y-6,1,it.x,it.y-6,(110*f+10)*fl);h.addColorStop(0,`rgba(140,255,150,${.42*f})`);h.addColorStop(.35,`rgba(110,255,130,${.16*f})`);h.addColorStop(1,'rgba(110,255,130,0)');X.fillStyle=h;X.fillRect(it.x-125,it.y-131,250,250)}
+  X.drawImage(ICON[it.it.k==='glowl'&&it.it.v<=0?'glow':it.it.k],it.x-9,it.y-18,18,18);
  }
  S.rs.forEach((rs,i)=>{const r=ROOMS[i];if(r.bal)return;
   if(rs.o2<45&&VIS[i]){X.fillStyle=`rgba(10,20,60,${(45-rs.o2)/45*.35})`;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
@@ -703,6 +704,8 @@ function lightPass(t,Z,sx,sy,crab,spiderCrab){
   for(const d of S.dev)if(d.r===i&&ok(d)&&d.box!==undefined)lamp(g,d.px,d.py-44,LOS&&!roomLit(i)?22:34,LOS&&!roomLit(i)?.22:.4);
   if(d_reactor_glow(i))lamp(g,S.D.reactor.px,S.D.reactor.py-40,90,.55);
   for(const b of S.boxes)if(b.r===i&&b.spark>0)lamp(g,b.px,b.py,60,.8);
+  for(const q of S.items)if(q.it.k==='glowl'&&q.it.v>0&&S.ra[Math.floor((q.y-6)/T)]?.[Math.floor(q.x/T)]===i){const f=Math.min(1,q.it.v/40);lamp(g,q.x,q.y-8,150*f+30,.8*f)}
+  for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i)for(const it of[held(c),c.lh])if(it&&it.k==='glowl'&&it.v>0){const f=Math.min(1,it.v/40);lamp(g,c.x+c.face*10,c.y-30,130*f+30,.75*f)}
   for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){const it=held(c),lk=lightOf(c);if(lk){const tp=torchPoly(c);if(tp){g.restore();g.save();g.clip(tp)}const hp=c.look!=null?clamp(Math.atan2(Math.sin(c.look),Math.abs(Math.cos(c.look))),-.7,.7)*.75:.1,ha=c.face>0?hp:Math.PI-hp,la=c.look!=null?c.look:c.face>0?.12:Math.PI-.12;if(lk==='head'||lk==='suit')cone(g,c.x+c.face*8,c.y-48,ha,lk==='suit'?260:270,lk==='suit'?.38:.32,.9);else cone(g,c.x+c.face*6,c.y-36,la,300,.4,.9);lamp(g,c.x+c.face*14,c.y-40,40,.35);if(tp){g.restore();g.save();if(LP&&LP[i])g.clip(LP[i].path);else{g.beginPath();g.rect(r.L-2,r.top-2,r.wd*T+4,r.ht*T+4);g.clip()}}}if(c.act&&it&&it.k==='weld'&&it.v>0&&c.using)lamp(g,c.using[0],c.using[1],70,.9)}
   g.restore()});
  if(LOS){g.restore();
