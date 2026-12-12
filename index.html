@@ -313,20 +313,11 @@ svg.body .bp{cursor:pointer}svg.body .bp>*:first-child{stroke:#0b1215;stroke-wid
 .hold{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;margin-top:8px;opacity:.85}.hold img{width:26px;height:26px}
 .wire{display:grid;grid-template-columns:12px minmax(0,1fr) 70px auto;gap:8px;align-items:center;margin:4px 0;font-size:12px}.wire .wc{width:12px;height:12px;border-radius:50%}.wire s{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;text-decoration:none}.wire s b{display:block;height:100%}.wire button{min-height:34px!important;font-size:12px!important}.wire.dead span{color:#ff8a8a}
 .big.main{background:#3a1a12!important;border-color:#ff6b4a!important}.big.main.on{background:#5a2a12!important}
-#helm{position:fixed;inset:0;pointer-events:none;z-index:3}#helm>*{pointer-events:auto}
-#hinfo{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(6px,env(safe-area-inset-top)) + 4px);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:96vw;pointer-events:none}
-#hinfo span{background:rgba(5,20,26,.88);border:1px solid rgba(79,209,197,.3);border-radius:8px;padding:3px 8px;font:500 13px Oswald,sans-serif;white-space:nowrap}
-#hwarn{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(6px,env(safe-area-inset-top)) + 38px);pointer-events:none;font:700 15px Oswald,sans-serif;color:#ff6b6b;text-shadow:0 0 10px #f00}
 #hsn{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(max(6px,env(safe-area-inset-top)) + 96px);width:130px;height:130px;border-radius:50%;border:2px solid rgba(110,255,176,.45);box-shadow:0 0 12px #000a;pointer-events:none;z-index:3}#hsn[hidden]{display:none}
-#son2{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(max(6px,env(safe-area-inset-top)) + 70px);width:150px;height:150px;border-radius:50%;border:2px solid rgba(110,255,176,.35);pointer-events:none}
-.hbtns{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;width:150px}
 .hbtns button,#gsw button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(10,35,42,.92);color:var(--ink);font:600 14px Inter,sans-serif}.hbtns button.on{background:var(--brass);color:#241600}
-#hx{background:#3a1a12!important}
-#hhelp{position:absolute;left:12px;transform:none;bottom:calc(160px + env(safe-area-inset-bottom));top:auto;font-size:11px;opacity:.7;pointer-events:none;width:min(320px,60vw);text-align:center}
 body.hm #top,body.hm #btns,body.hm #hot,body.hm #me,body.hm #hpbtn,body.hm #snd,body.hm #fs{display:none}
 #gsw{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(26px + env(safe-area-inset-bottom));display:flex;gap:8px}#gsw button{width:56px}
 #ginfo .hb{display:inline-block;width:60px;height:7px;border-radius:7px;background:rgba(255,255,255,.15);vertical-align:middle;overflow:hidden}#ginfo .hb i{display:block;height:100%}
-@media(orientation:landscape) and (max-height:560px){#son2{width:110px;height:110px;top:calc(40px + env(safe-area-inset-top))}.hbtns{width:130px}.hbtns button{min-height:36px;font-size:12px}#hhelp{display:none}}
 #sheet button[disabled]{opacity:.35}.big.main.on{color:#ffd8c8!important}.big.main{color:#ffd8c8!important}
 #sthud{position:fixed;left:0;right:0;top:0;z-index:4;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:max(8px,env(safe-area-inset-top)) 10px 6px;background:linear-gradient(#020a0ecc,#020a0e00)}
 #sthud[hidden]{display:none}#sthud>div{flex:1;display:flex;flex-direction:column}#sthud b{font:700 18px Oswald,sans-serif;color:var(--brass)}#sthud span{font:600 13px Oswald,sans-serif;color:#ffd98a}
@@ -445,10 +436,6 @@ body.nocrew #crew{display:none}
  #sheet.navw .row button{min-height:36px;padding:4px 6px;font-size:13px}
  #sheet.navw .gau{margin:2px 0;font-size:11px}
 }
-#hz{position:absolute;right:calc(166px + env(safe-area-inset-right));top:calc(max(6px,env(safe-area-inset-top)) + 70px);display:flex;flex-direction:column;align-items:center;gap:3px}
-#hz button{min-height:0;width:36px;height:36px;padding:0;border-radius:50%;font:700 18px Inter,sans-serif;background:rgba(2,28,20,.85);border:1.5px solid rgba(110,255,176,.5);color:#bfffdc}
-#hz b{font:600 10px Inter,sans-serif;color:#9fe8c0}
-@media(orientation:landscape) and (max-height:560px){#hz{right:calc(124px + env(safe-area-inset-right));top:calc(40px + env(safe-area-inset-top));gap:2px}#hz button{width:30px;height:30px;font-size:15px}}
 @media(orientation:portrait) and (max-width:420px){
  #hot{left:calc(6px + env(safe-area-inset-left));transform:none;gap:3px}#hot .hs{gap:3px}
  #hot .slot{width:40px;height:40px;border-radius:8px}#hot .slot.hd{width:36px}#hot .slot img{width:26px;height:26px}#hot .slot sup{font-size:7px}
@@ -590,6 +577,46 @@ body.nocrew #crew{display:none}
 .tankRow strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sheet .tankRow input{flex:1;min-width:50px;width:0;margin:0;accent-color:#58d9c1}
 @media(min-width:680px){.tankGrid{grid-template-columns:1fr 1.15fr}#tankRows{max-height:75vh;overflow-y:auto}.tankRow{padding:5px 8px;margin-bottom:4px}#sheet .tankGrid button{min-height:32px;padding:4px 7px}}
+body.hm #toast{z-index:7;bottom:20%}
+body.hm :is(#joy,#tut,#hsn,#ov){display:none}
+#helm[hidden]{display:none!important}
+#helm{position:fixed;inset:0;z-index:6;background:radial-gradient(ellipse at center,#0a2831,#041116 76%);display:grid;grid-template-columns:19% minmax(0,1fr) 24%;grid-template-rows:auto minmax(0,1fr);gap:1.5vmin;padding:max(6px,env(safe-area-inset-top)) max(2vw,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(2vw,env(safe-area-inset-left));color:#cbe8e8;font:600 clamp(12px,2vmin,20px) Inter,sans-serif;font-variant-numeric:tabular-nums}
+#helm header,#helm .scale{display:flex;align-items:center;gap:1.5vmin}
+#helm header{grid-column:1/-1;border-bottom:1px solid #24505b;padding-bottom:1vmin}
+#helm header b{letter-spacing:.14em;color:#70fadd}
+#hmode{margin:auto;color:#ffcf83}
+#helm button{font:inherit;color:inherit;background:linear-gradient(#163941,#10262f);border:1px solid #36616b;border-radius:9px;padding:.28em .5em;min-width:0;min-height:clamp(38px,6vmin,64px);touch-action:manipulation}
+#helm button:active,#helm button.lit,#helm #hping{background:#78efcc;color:#062828}
+#helm #hstop{background:#ffbf67;color:#321d08;grid-column:1/-1;text-transform:uppercase;letter-spacing:.13em}
+#helm aside,#helm footer{align-self:center;display:grid;gap:clamp(5px,1.6vmin,22px)}
+#helm aside{color:#8caeb9;padding-left:1vw;border-left:2px solid #2a6065}
+#helm aside b{display:block;margin-top:.15em;font:600 clamp(17px,3.8vmin,42px) Oswald,sans-serif;color:#eefefd}
+#helm small{line-height:1.8;border-top:1px solid #274953;padding-top:.7em}
+#helm section{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:1.8vmin;min-height:0}
+#helm .scope{container-type:size;display:flex;justify-content:center;align-items:center;position:relative}
+#son2{width:min(97cqw,97cqh);height:min(97cqw,97cqh);border-radius:50%;box-shadow:0 0 0 2px #69b2a4,0 0 0 5px #143a3c,0 0 34px #2bdbbc20;touch-action:none;cursor:crosshair}
+#hwarn:not(:empty){position:absolute;bottom:12%;color:#ffb8a4;background:#300d0ae0;padding:.4em;border-radius:6px;pointer-events:none}
+#helm .scale{justify-content:center}
+#helm .scale button{min-width:clamp(38px,6vmin,66px)}
+#helm #hping{min-width:5em}
+#hrange{text-align:center;min-width:4em}
+#helm footer{grid-template-columns:repeat(2,minmax(0,1fr))}
+#helm label{grid-column:1/-1}
+#helm .guide{grid-column:1/-1;color:#88c2c4;text-align:center;font-size:.94em}
+@media(max-height:360px){#helm .guide{display:none}}
+#helm output{float:right;color:#ffcd81}
+#helm input{width:100%;margin:0;display:block;height:clamp(30px,5vmin,54px);accent-color:#ffc478;background:linear-gradient(90deg,transparent 49.6%,#fff9 50%,transparent 50.4%);touch-action:none}
+@media(max-height:520px),(pointer:coarse){#helm small{display:none}}
+@media(max-aspect-ratio:13/10){
+ #helm{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto}
+ #helm aside{grid-template-columns:repeat(4,1fr);text-align:center;font-size:.85em;border:0;padding:0}
+ #helm aside b{font-size:1.42em}
+ #helm footer{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #helm label{grid-column:span 2;padding-inline:.3em}
+ #helm button{padding:.25em .1em;font-size:clamp(10px,3vw,16px)}
+ #helm header button{padding-inline:.6em}
+}
+@media(min-aspect-ratio:13/10) and (max-width:740px){#helm{grid-template-columns:17% minmax(0,1fr) 29%}#helm button{padding:2px;font-size:11px}#helm header button{padding-inline:6px}}
 </style>
 </head>
 <body>
@@ -606,7 +633,26 @@ body.nocrew #crew{display:none}
 <div id="sheet" hidden><div id="sh"></div></div>
 <div id="info" hidden></div>
 <img id="ghost" hidden alt="">
-<canvas id="hsn" width="260" height="260" hidden></canvas><div id="helm" hidden><div id="hinfo"></div><div id="hwarn"></div><canvas id="son2" width="300" height="300"></canvas><div id="hz"><button id="hzin" aria-label="Приблизить">＋</button><b id="hzv"></b><button id="hzout" aria-label="Отдалить">−</button></div><div class="hbtns"><button id="hauto">Автопилот</button><button id="hhold">Держать глубину</button><button id="hping">Пинг</button><button id="hzap">⚡ Разряд</button><button id="hx">← Отойти</button></div><div id="hhelp">Джойстик слева — штурвал: вправо/влево — тяга, вверх/вниз — глубина. Отпустишь — лодка держит ход.</div></div>
+<canvas id="hsn" width="260" height="260" hidden></canvas><div id="helm" hidden>
+ <header><b>◉ &nbsp;СОНАР</b><strong id="hmode"></strong><button id="hx">Выйти ×</button></header>
+ <aside>
+  <div>Глубина<b id="hdepth"></b></div><div>Скорость<b id="hspeed"></b></div>
+  <div>До станции<b id="hdist"></b></div><div>Дифферент<b id="htrim"></b></div>
+  <small>A / D　 Тяга<br>W / S　 Глубина<br>Пробел　 Стоп<br>P　 Пинг</small>
+ </aside>
+ <section>
+  <div class="scope"><canvas id="son2" aria-label="Направление хода и тяга"></canvas><b id="hwarn"></b></div>
+  <div class="scale"><button id="hzout" aria-label="Отдалить">−</button><b id="hrange"></b><button id="hzin" aria-label="Приблизить">+</button><button id="hping" title="Усиленный импульс привлекает тварей">Пинг</button></div>
+ </section>
+ <footer>
+  <div class="guide">Укажи направление на сонаре</div>
+  <label>Тяга <output id="hvthr"></output><input type="range" id="hthr" min="-100" max="100" step="1"></label>
+  <label>Глубина <output id="hvdvy"></output><input type="range" id="hdvy" min="-100" max="100" step="1"></label>
+  <button id="hauto">Автопилот</button><button id="hhold">Держать глубину</button>
+  <button id="hzap">Разряд</button><button id="hpanel">Приборы</button>
+  <button id="hstop">Стоп</button>
+ </footer>
+</div>
 <div id="gun" hidden><canvas id="gmap" width="360" height="220"></canvas><div id="ginfo"></div><div id="gstk"><i></i><b>ПРИЦЕЛ</b></div><div id="gsw"><button id="gprev">◀</button><button id="gnext">▶</button></div><div id="ghelp">Прицел — джойстиком справа (до упора — огонь) или пальцем по экрану. «Огонь» — слева.</div><button id="gx">← Отойти</button><button id="fire">ОГОНЬ</button></div>
 <div id="ord" hidden></div>
 <div id="radial" hidden></div>
@@ -671,6 +717,7 @@ body.nocrew #crew{display:none}
 <script src="js/rope.js"></script>
 <script src="js/vis.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/bridge.js"></script>
 <script src="js/boxin.js"></script>
 <script src="js/camp.js"></script>
 <script src="js/panorama.js"></script>

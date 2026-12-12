@@ -1,5 +1,7 @@
 # Заметки для Codex (и любого, кто рисует)
 
+v94 · 2026-12-12 · Codex. js/bridge.js после ui.js. openCon(nav) в рейсе открывает сонар, openCon(nav,true) — приборы. Управление не включает S.view. node tools/helm-smoke.js [каталог] для экрана рубки и материалов. Схема в drawBallast.
+
 v93 · 2026-12-12 · Codex. js/ballast.js — tankPlan, drawBallast. Индивидуальная цель хранится как sub.level_<индекс отсека>. D.bx[i][2] — высота над полом, panelY общая для игры и редактора. D.square отключает скругление. Проверка node tools/trim-smoke.js [каталог].
 
 v92 · 2026-12-12 · Codex. js/freehull.js, D.blank + D.shape=1, D.add[i][5] — balA/balB либо пусто, физический насос в D.ex. D.ol[0] задаёт станционный выход. Старый blank без shape не мигрировать автоматически. Проверка node tools/free-hull-smoke.js [каталог снимков].

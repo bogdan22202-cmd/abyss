@@ -13,13 +13,13 @@ const jend=e=>{if(e.pointerId!==jo.id)return;jo.id=null;jo.mx=jo.my=0;knob.style
 joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
 function jmove(e){let dx=e.clientX-jo.x,dy=e.clientY-jo.y;const d=hyp(dx,dy),m=48;if(d>m){dx*=m/d;dy*=m/d}knob.style.transform=`translate(${dx}px,${dy}px)`;
  jo.mx=Math.abs(dx/m)<.18?0:dx/m;jo.my=Math.abs(dy/m)<.25?0:dy/m}
-addEventListener('keydown',e=>{keys[e.code]=1;if(state!=='play')return;
- if(e.code==='KeyE')useBtn();if(e.code==='Space'){S.P.act=true;e.preventDefault()}if(e.code==='Escape'){if(!$('pause').hidden)resumeGame();else if(!['sheet','info','ord'].some(i=>!$(i).hidden)&&!(S&&(S.con||S.gun))&&$('station').hidden)openPause();else closeAll()}if(paused)return;if(e.code==='KeyI')openInv();if(e.code==='KeyO')togView();
+addEventListener('keydown',e=>{if(state==='play'&&S?.helm&&helmKeys(e)){e.preventDefault();return}keys[e.code]=1;if(state!=='play')return;
+ if(e.code==='KeyE'&&!e.repeat)useBtn();if(e.code==='Space'){S.P.act=true;e.preventDefault()}if(e.code==='Escape'){if(!$('pause').hidden)resumeGame();else if(!['sheet','info','ord'].some(i=>!$(i).hidden)&&!(S&&(S.con||S.gun))&&$('station').hidden)openPause();else closeAll()}if(paused)return;if(e.code==='KeyI')openInv();if(e.code==='KeyO')togView();
  if(/^Digit[1-4]$/.test(e.code))S.P.hand=+e.code[5]-1;if(e.code==='Backquote'){S.P.hand=-1;invDirty=1}if(e.code==='KeyQ'){swapHands();invDirty=1}if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=true});
 addEventListener('keyup',e=>{keys[e.code]=0;if(state!=='play')return;if(e.code==='Space')S.P.act=false;if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=false});
 function readInput(){let mx=jo.mx,my=jo.my;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;
  if(S.gun||!$('sheet').hidden&&jo.id===null){mx=jo.mx;my=jo.my}
- if(S.helm){const sub=S.sub;if(jo.id!==null||mx||my){if(Math.abs(mx)>.08){sub.thr=clamp(mx,-1,1);sub.auto=false}if(Math.abs(my)>.08){sub.dvy=clamp(my,-1,1);sub.auto=false;sub.holdY=sub.y}else if(!sub.hold)sub.dvy=0}else if(!sub.hold&&!sub.auto)sub.dvy*=.9;mx=0;my=0}
+ if(S.helm){mx=my=0}
  if(S.view){const v=S.vpan||(S.vpan={x:0,y:0}),k=11/Math.max(.3,cam.z);v.x=clamp(v.x+mx*k,-1700,1700);v.y=clamp(v.y+my*k,-1000,1000);mx=0;my=0}
  J.mx=mx;J.my=my;lookTick()}
 
@@ -48,7 +48,7 @@ function lookTick(){const p=S.P;if(!p||p.dead||p.uncon||S.gun||S.helm||S.view){i
  document.body.classList.toggle('armed',isGun(held(p))&&!p.out)}
 useB.addEventListener('click',()=>useBtn());
 $('ov').addEventListener('click',()=>{if(S)togView()});
-function togView(){S.view=!S.view;S.vpan={x:0,y:0};if(S.view)toast('Обзор: джойстик двигает камеру, ты стоишь на месте')}
+function togView(){if(S.helm)return;S.view=!S.view;S.vpan={x:0,y:0};if(S.view)toast('Обзор: джойстик двигает камеру, ты стоишь на месте')}
 $('bagb').addEventListener('click',()=>{$('sheet').hidden?openInv():closeAll()});
 
 /* ----- цели взаимодействия ----- */
@@ -161,16 +161,11 @@ $('info').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 /* ----- пульты ----- */
 let conT=0;
 function openInv(){if(!S||state!=='play')return;TUTF.inv=1;closeAll();S.con=null;$('sheet').hidden=false;$('sh').innerHTML=`<div class="ch"><h2>Инвентарь</h2><button data-a="x" aria-label="Закрыть">✕</button></div><div id="invb"></div>`;renderInv()}
-function openCon(d){TUTF.con=1;closeAll();S.con=d;if(S.lid&&(S.lid!==d||!held(S.P)||held(S.P).k!=='screw'))S.lid=null;const sh=$('sh');$('sheet').hidden=false;
+function openCon(d,services=false){TUTF.con=1;if(d.k==='nav'&&!services&&!S.docked&&ok(d)){S.lid=null;return enterHelm(d)}closeAll();S.con=d;if(S.lid&&(S.lid!==d||!held(S.P)||held(S.P).k!=='screw'))S.lid=null;const sh=$('sh');$('sheet').hidden=false;
  const name=d.k==='box'?d.n:(d.bridge||S.tanks.includes(d))?'Балласт · '+S.tanks.length+' цист.':DN[d.k];let h=`<div class="ch"><h2>${esc(name)}</h2>${d.tool?'<span class="cst" title="Состояние"><s><i id="gc"></i></s><b id="gcv"></b></span>':''}${d.k==='box'?'<button data-a="binfo" class="ib'+(BGI?' on':'')+'" aria-label="Как устроен щиток">i</button>':''}<button data-a="x" aria-label="Закрыть">✕</button></div>`;if(d.k==='box')h+=boxGuide();
  if(d.tool)h+=`<p class="note warn" id="rh" hidden></p>`;
  switch(d.k){
-  case'nav':if(S.docked)h+=`<button class="big" data-a="undock">⚓ Отстыковаться и отплыть</button><p class="note">${RUN&&SAVE?'Курс: <b>'+esc(SAVE.map.nodes[RUN.dest].name)+'</b> · '+BIO[RUN.b[1]].n:'Курс не проложен — открой карту маршрутов: в диспетчерской или у шлюза станции.'}</p>`;h+=`<div class="cg"><div class="cgl"><div class="navp"><div class="lev" id="lthr" data-k="thr"><span>Тяга</span><div class="tr"><b class="kn"></b></div><em id="vthr"></em></div>
-   <div class="sonw"><canvas id="son" width="520" height="520"></canvas><div class="sonz"><button data-a="zin" aria-label="Приблизить">＋</button><b id="sonzv"></b><button data-a="zout" aria-label="Отдалить">−</button></div><button class="sonp" data-a="ping">Пинг</button></div>
-   <div class="lev" id="ldvy" data-k="dvy"><span>Глубина</span><div class="tr"><b class="kn"></b><i class="mk">▲ всплыть</i><i class="mk b">▼ погрузиться</i></div><em id="vdvy"></em></div></div></div><div class="cgr">
-   <button class="big" data-a="helm">🕹 Встать за штурвал</button>
-   <p class="note nhint">Палец на сонаре — руль: вправо — вперёд, вверх/вниз — глубина.</p>
-   <div class="row"><button data-a="auto" id="bauto">Автопилот</button><button data-a="zap" title="Электроразряд по корпусу — сбивает присосавшихся тварей">⚡ Разряд</button><button data-a="stop">Стоп</button></div>
+  case'nav':if(S.docked)h+=`<button class="big" data-a="undock">⚓ Отстыковаться и отплыть</button><p class="note">${RUN&&SAVE?'Курс: <b>'+esc(SAVE.map.nodes[RUN.dest].name)+'</b> · '+BIO[RUN.b[1]].n:'Курс не проложен — открой карту маршрутов: в диспетчерской или у шлюза станции.'}</p>`;h+=`<div><div>${S.docked?"":'<button class="big" data-a="helm">Вернуться к сонару</button>'}
    <div class="row trim"><span>Дифферент <b id="vpitch"></b></span><button data-a="tr" data-v="1" id="tr1">Нос ▲</button><button data-a="tr" data-v="0" id="tr0">Авто</button><button data-a="tr" data-v="-1" id="tr-1">Нос ▼</button></div>
    <div id="misl" class="note"></div>
    <button data-a="toTanks">Управление балластом</button><div class="gau"><span>Балласт</span><s><i id="gbal"></i></s><span class="num" id="vbal"></span></div><div class="gau"><span>Винт</span><s><i id="gprop"></i></s><span class="num" id="vprop"></span></div><div class="gau"><span>Купол сонара</span><s><i id="gsdome"></i></s><span class="num" id="vsdome"></span></div><div id="comm">${typeof commHTML==='function'?commHTML():''}</div></div></div>`;break;
@@ -213,7 +208,7 @@ function openCon(d){TUTF.con=1;closeAll();S.con=d;if(S.lid&&(S.lid!==d||!held(S.
  sh.querySelectorAll('p.note').forEach(n=>{if(n.id||n.textContent.length<90)return;const dt=document.createElement('details');dt.className='hlp';dt.innerHTML='<summary>Как пользоваться</summary>';n.replaceWith(dt);dt.appendChild(n)});
  const rs=$('rset');if(rs){rs.value=S.sub.set;rs.oninput=()=>{S.sub.set=+rs.value;S.sub.autoR=false}}
  const rr_=$('rrate');if(rr_){rr_.value=d.rate;rr_.oninput=()=>{d.rate=+rr_.value}}
- if(d.k==='nav')navInit();
+
  if($('tankRows'))tankBind();
  
  renderInv();updCon(true)}
@@ -221,22 +216,17 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
  if(a==='x')return closeAll();if(HPC)return;
  if(a==='takeall'||a==='putall'){const c=cont();if(!c)return;let n=0;if(a==='takeall'){for(let i=c.items.length-1;i>=0;i--)if(give(S.P,c.items[i])){c.items.splice(i,1);n++}if(c.items.length)toast('Инвентарь полон');}
   else{S.P.bag.forEach((it,i)=>{if(it&&(!c.acc||c.acc.includes(it.k))&&c.items.length<c.n){c.items.push(it);S.P.bag[i]=null;n++}})}if(n)sfx('pick');invDirty=1;renderInv();return}
- if(a==='auto'){sub.auto=!sub.auto;if(sub.auto&&!ok(d))toast('Пульт не работает')}
  if(a==='sosr'||a==='dockq'){commAct(a);setTimeout(()=>{const c=$('comm');if(c&&typeof commHTML==='function')c.innerHTML=commHTML()},1600);return}
  if(a==='reel'){const L=S.crew.filter(c=>c.out&&!c.dead);if(!L.length){toast('Снаружи никого нет');return}L.forEach(c=>c.reel=6);if(L.some(c=>!S.locks[c.lk||0]?.od.open))toast('Открой наружную дверь — тянем к шлюзу');else toast('Тянем трос!');sfx('stretch');return}
  if(a==='cook'){if(!ok(d)){toast('Плита без тока');return}if(cookStart()){toast('Обед готовится');openCon(d)}else toast('Нужен паёк в холодильнике');return}
  if(a==='rackwear'||a==='rackhang'){const p=S.P,c=d.cont;if(a==='rackwear'){if(p.suit){toast('Скафандр уже надет');return}if(!c.items.length){toast('Стенд пуст');return}let bi=0;c.items.forEach((q,i)=>{if((q.tank?q.tank.v:-1)>(c.items[bi].tank?c.items[bi].tank.v:-1))bi=i});p.suit=c.items.splice(bi,1)[0];sfx('pick');toast('Скафандр надет'+(p.suit.tank?' · баллон '+Math.round(p.suit.tank.v)+'%':' — без баллона!'))}
   else{if(!p.suit){toast('На тебе нет скафандра');return}if(p.suit.arm){toast('Боевой скафандр — в караульную');return}if(c.items.length>=c.n){toast('Стенд заполнен');return}c.items.push(p.suit);p.suit=null;sfx('pick');toast('Скафандр повешен на стенд')}invDirty=1;renderInv();return}
- if(a==='ping'){if(ok(d)){doPing()}else toast('Нет питания')}
- if(a==='zin'||a==='zout'){S.sonZ=clamp((S.sonZ??2)+(a==='zin'?-1:1),0,SONZ.length-1);return}
- if(a==='zap'){if(ok(d))hullZap();else toast('Нет питания')}
- if(a==='stop'){sub.thr=0;sub.dvy=0;sub.auto=false}
  if(a==='autoR')sub.autoR=!sub.autoR;
  if(a==='tr')sub.trimSet=+b.dataset.v;
  if(a==='bm0'||a==='bm1')tankMode(a==='bm1');
  if(a==='toTanks'&&S.tanks.length){openCon({k:'balA',bridge:true});return}
  if(a==='toNav'&&d.bridge)return openCon(S.D.nav);
- if(a==='undock'){closeAll();undock();return}
+ if(a==='undock'){closeAll();undock();if(!S.docked&&ok(d))enterHelm(d);return}
  if(a==='dump'){S.bilge.dump=!S.bilge.dump;if(S.bilge.dump&&S.bilge.w<=0){S.bilge.dump=false;toast('Цистерна пуста')}}
  if(a==='val'){const i=+b.dataset.i;S.bilge.val[i]=!S.bilge.val[i]}
  if(a==='vall')ROOMS.forEach((r,i)=>{if(!r.bal)S.bilge.val[i]=b.dataset.v==='1'});
@@ -255,7 +245,7 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
  if(a==='pump')d.on=!d.on;if(a==='o2')d.on=!d.on;
  if(a==='gun')enterGun();
  if(a==='fcgo'){S.con={ti:0,k:'turret',dev:S.turs[0].dev};const d0=S.turs[0].dev;closeAll();S.gi=0;S.gun=true;$('gun').hidden=false;document.body.classList.add('gm')}
- if(a==='helm')enterHelm();
+ if(a==='helm')return enterHelm();
  updCon(true)});
 function g(id,v,txt,col){const e=$(id);if(e){e.style.width=clamp(v,0,1)*100+'%';if(col)e.style.background=col}const t=$(id.replace(/^g/,'v'));if(t&&txt!==undefined)t.textContent=txt}
 function updCon(force){const d=S.con;if(!d||$('sheet').hidden)return;const sub=S.sub;
@@ -265,9 +255,9 @@ function updCon(force){const d=S.con;if(!d||$('sheet').hidden)return;const sub=S
   {const rh=$('rh');if(rh)rh.hidden=rh.textContent==='Исправен.'}
  switch(d.k){
   case'nav':{const E=extParts();g('gprop',E.prop.hp/100,Math.round(E.prop.hp)+'%',E.prop.hp<50?'#ff4f4f':null);g('gsdome',E.sonar.hp/100,Math.round(E.sonar.hp)+'%',E.sonar.hp<50?'#ff4f4f':null)}
-$('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.title)+(m.st==='ok'?' ✔':'')).join(' · '):'';{const v=$('vpitch');if(v){v.textContent=(sub.p*57.3).toFixed(1)+'°';v.style.color=Math.abs(sub.p)>.1?'#ff4f4f':''}}{const z=$('sonzv');if(z)z.textContent=sonZTxt()}
+$('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.title)+(m.st==='ok'?' ✔':'')).join(' · '):'';{const v=$('vpitch');if(v){v.textContent=(sub.p*57.3).toFixed(1)+'°';v.style.color=Math.abs(sub.p)>.1?'#ff4f4f':''}}
    const bf=tankFraction();g('gbal',bf,Math.round(bf*100)+'%');
-   $('bauto').classList.toggle('on',sub.auto);[-1,0,1].forEach(v=>$('tr'+v).classList.toggle('on',(sub.trimSet||0)===v));levSet('lthr',-sub.thr);levSet('ldvy',sub.dvy);$('vthr').textContent=Math.round(sub.thr*100)+'%';$('vdvy').textContent=sub.dvy<-.05?'вверх':sub.dvy>.05?'вниз':'держать';break;
+   [-1,0,1].forEach(v=>$('tr'+v).classList.toggle('on',(sub.trimSet||0)===v));break;
   case'reactor':{const mx=150;g('gout',sub.out/mx,Math.round(sub.out)+' / '+Math.round(sub.load));$('gload').style.left=clamp(sub.load/mx,0,1)*100+'%';
    g('gtemp',(sub.temp-30)/150,Math.round(sub.temp)+'°',sub.temp>110?'#ff4f4f':sub.temp>85?'#e0a940':'#4fd1c5');g('gpw',sub.pw,Math.round(sub.pw*100)+'%',sub.pw<.7?'#ff4f4f':'#4fd1c5');
    $('vset').textContent=Math.round(sub.set)+(sub.autoR?' (автоматика)':'');if(force)$('rset').value=sub.set;$('bautoR').classList.toggle('on',sub.autoR);break}
@@ -292,14 +282,8 @@ $('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.ti
   case'fab':{const j=d.job;$('fjob').textContent=j?(j.out?'Разбирает: ':'')+IT[j.k].s+(j.n>1?' ×'+j.n:''):'Свободен — выбери рецепт';$('fjt').textContent=j?'осталось '+Math.max(0,Math.ceil(j.T-j.t))+' с'+(powered(d)?'':' · нет тока!'):'';g('gfab',j?j.t/j.T:0);
    const im=$('fji');if(j){if(im.dataset.k!==j.k){im.src=ICONURL[j.k];im.dataset.k=j.k}im.hidden=false}else im.hidden=true;$('fjobc').classList.toggle('on',!!j);
    document.querySelectorAll('.rcp').forEach(b=>{const me=!!j&&b.dataset.k===j.k&&(b.dataset.a==='fabdis')===!!j.out;b.disabled=!!j&&!me;b.classList.toggle('on',me)});break}}
- if(d.k==='nav')drawSonar()}
+}
 /* рычаги и сонар */
-function levSet(id,v){const e=$(id);if(!e)return;const tr=e.querySelector('.tr'),k=e.querySelector('.kn');k.style.top=(clamp(v,-1,1)*.5+.5)*(tr.clientHeight-28)+'px'}
-function navInit(){
- document.querySelectorAll('.lev').forEach(l=>{const tr=l.querySelector('.tr');const set=e=>{const r=tr.getBoundingClientRect(),v=clamp((e.clientY-r.top-14)/(r.height-28)*2-1,-1,1),q=Math.abs(v)<.08?0:v;S.sub.auto=false;if(l.dataset.k==='thr')S.sub.thr=-q;else S.sub.dvy=q;updCon()};
-  tr.addEventListener('pointerdown',e=>{tr.setPointerCapture(e.pointerId);set(e)});tr.addEventListener('pointermove',e=>{if(tr.hasPointerCapture(e.pointerId))set(e)})});
- const c=$('son');const st=e=>{const r=c.getBoundingClientRect(),dx=(e.clientX-r.left)/r.width*2-1,dy=(e.clientY-r.top)/r.height*2-1;S.sub.auto=false;S.sub.thr=clamp(dx*1.4,-1,1);S.sub.dvy=clamp(dy*1.4,-1,1);if(Math.abs(S.sub.dvy)<.08)S.sub.dvy=0;updCon()};
- c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);st(e)});c.addEventListener('pointermove',e=>{if(c.hasPointerCapture(e.pointerId))st(e)})}
 // ===== сонар волнами: из центра расходится фронт звука; где он касается поверхности (скала, тварь, корпус) — вспыхивает эхо
 // и медленно гаснет на «люминофоре». Тихие импульсы идут сами; пинг — громкая волна дальше и ярче (её слышат твари).
 function sonHit(m,x,y){if(m.t==='lurk'&&hyp(m.vx||0,m.vy||0)<25)return{x,y,t:S.t,k:'rock'};return{x:m.x,y:m.y,t:S.t,k:m.t,r:MT[m.t].r,id:m.id||0}}
@@ -347,10 +331,10 @@ function sonScreen(c,src,ox,oy,rng,opt){const g=c.getContext('2d'),w=c.width,R=w
  pg.globalAlpha=1;pg.globalCompositeOperation='source-over';c._seq=src.seq;
  // фон, сетка
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,w);g.save();g.beginPath();g.arc(R,R,R-1,0,7);g.clip();
- const bg=g.createRadialGradient(R,R,0,R,R,R);bg.addColorStop(0,'#03241a');bg.addColorStop(1,'#010c08');g.fillStyle=bg;g.fillRect(0,0,w,w);
- g.strokeStyle='rgba(110,255,176,.10)';g.lineWidth=1;for(let k=1;k<=4;k++){g.beginPath();g.arc(R,R,R*k/4,0,7);g.stroke()}
+ const bg=g.createRadialGradient(R,R,0,R,R,R);bg.addColorStop(0,'#0b3e39');bg.addColorStop(.75,'#042522');bg.addColorStop(1,'#010f13');g.fillStyle=bg;g.fillRect(0,0,w,w);
+ g.strokeStyle='rgba(110,255,205,.20)';g.lineWidth=1;for(let k=1;k<=4;k++){g.beginPath();g.arc(R,R,R*k/4,0,7);g.stroke()}
  g.beginPath();g.moveTo(R*.12,R);g.lineTo(w-R*.12,R);g.moveTo(R,R*.12);g.lineTo(R,w-R*.12);g.stroke();
- g.fillStyle='rgba(110,255,176,.35)';g.font=`600 ${Math.round(Math.max(w/34,9*g._k))}px Inter`;g.textAlign='left';for(let k=1;k<=3;k++)g.fillText(Math.round(rng*k/4/16)+'м',R+3,R-R*k/4-3);
+ g.fillStyle='rgba(110,255,205,.67)';g.font=`600 ${Math.round(Math.max(w/34,9*g._k))}px Inter`;g.textAlign='left';for(let k=1;k<=3;k++)g.fillText(Math.round(rng*k/4/16)+'м',R+3,R-R*k/4-3);
  g.strokeStyle='rgba(110,255,176,.28)';for(let k=0;k<72;k++){const a=k*Math.PI/36,l=k%6?5:11;g.beginPath();g.moveTo(R+Math.cos(a)*(R-2),R+Math.sin(a)*(R-2));g.lineTo(R+Math.cos(a)*(R-2-l),R+Math.sin(a)*(R-2-l));g.stroke()}
  // люминофор
  g.globalCompositeOperation='lighter';g.drawImage(ph,0,0);g.globalCompositeOperation='source-over';
@@ -366,11 +350,22 @@ function sonScreen(c,src,ox,oy,rng,opt){const g=c.getContext('2d'),w=c.width,R=w
  g.restore();g.strokeStyle='rgba(110,255,176,.35)';g.lineWidth=2;g.beginPath();g.arc(R,R,R-1.5,0,7);g.stroke()}
 let SNOISE=null;
 // метка за краем: стрелка на ободе и подпись с расстоянием
-function sonMark(g,R,sc,dx,dy,col,lab,rng){const d=hyp(dx,dy),inR=d*sc<R-16,q=inR?1:(R-16)/(d*sc),px=R+dx*sc*q,py=R+dy*sc*q,fs=Math.round(Math.max(R/13,10*(g._k||1)));
+function sonMark(g,R,sc,dx,dy,col,lab,rng){const d=hyp(dx,dy),inR=d*sc<R-16,q=inR?1:(R-16)/(d*sc),px=R+dx*sc*q,py=R+dy*sc*q,fs=Math.round(Math.max(R/16,10*(g._k||1)));
  g.fillStyle=col;g.strokeStyle=col;g.globalAlpha=.7+.3*Math.sin(S.t*5);
  if(inR){g.beginPath();g.arc(px,py,R/40+3,0,7);g.fill()}else{const a=Math.atan2(dy,dx);g.save();g.translate(px,py);g.rotate(a);g.beginPath();g.moveTo(10,0);g.lineTo(-6,-8);g.lineTo(-6,8);g.closePath();g.fill();g.restore()}
  g.globalAlpha=1;g.font=`700 ${fs}px Inter`;const t=lab+(d>rng*.95?' '+Math.round(d/16)+'м':''),tw=g.measureText(t).width;let tx=clamp(px,tw/2+R*.18,2*R-tw/2-R*.18),ty=py+(py<R?fs+12:-12);
- const LB=g._lb||(g._lb=[]),dir=py<R?1:-1;for(let n=0;n<6&&LB.some(b=>Math.abs(b[0]-tx)<(b[2]+tw)/2+4&&Math.abs(b[1]-ty)<fs+4);n++)ty+=dir*(fs+5);LB.push([tx,ty,tw]);
+ const LB=g._lb||(g._lb=[]),dir=py<R?1:-1;
+ // Оставляем текст внутри круглой шкалы. Если места нет, остаётся указатель.
+ for(let n=0;n<=8;n++){
+  if(n===8)return;
+  const dy=Math.abs(ty-fs/2-R)+fs*.65,half=Math.sqrt(Math.max(0,(R*.95)**2-dy**2))-tw/2;
+  if(half>0){
+   tx=clamp(px,R-half,R+half);
+   if(!LB.some(b=>Math.abs(b[0]-tx)<(b[2]+tw)/2+4&&Math.abs(b[1]-ty)<(b[3]||fs+4)))break
+  }
+  ty+=dir*(fs+5)
+ }
+ LB.push([tx,ty,tw]);
  g.fillStyle='rgba(0,16,10,.7)';g.fillRect(tx-tw/2-4,ty-fs+1,tw+8,fs+5);g.fillStyle=col;g.textAlign='center';g.fillText(t,tx,ty)}
 function sonRange(){return 2600*(1+.3*UP('sonar'))*(.4+.6*extParts().sonar.hp/100)}
 function sonarCast(rng){const src=sonSrc('n'),sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;if(src.lt===S.t)return src;src.lt=S.t;
@@ -384,7 +379,7 @@ let SUBSIL=null;function subSil(){if(SUBSIL&&SUBSIL.g===S.grid)return SUBSIL.c;c
  g.fillStyle='rgba(200,255,230,.22)';for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(on(x,y))g.fillRect(x*k,(y+top)*k,k,k);
  g.fillStyle='rgba(215,255,235,.95)';for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(on(x,y)&&(!on(x-1,y)||!on(x+1,y)||!on(x,y-1)||!on(x,y+1)))g.fillRect(x*k,(y+top)*k,k,k);
  // рубка (та же, что в форме столкновений)
- g.fillRect(18*k,0,5*k,top*k);
+ if(!S.shape)g.fillRect(18*k,0,5*k,top*k);
  SUBSIL={g:S.grid,c,k,top};return c}
 function drawSubSil(g,R,sc){const sub=S.sub,c=subSil(),q=SUBSIL,s=T/q.k*sc;g.save();g.translate(R,R);g.rotate(sub.p);g.imageSmoothingEnabled=true;g.drawImage(c,-SCX*sc,(-SCY-q.top*T)*sc,c.width*s,c.height*s);
  // повреждения: вода в отсеках, пожар, твари внутри, пробоины и помятая обшивка
@@ -399,14 +394,15 @@ function drawSubSil(g,R,sc){const sub=S.sub,c=subSil(),q=SUBSIL,s=T/q.k*sc;g.sav
   g.strokeStyle=fire?'#fff2b0':on?'#ffc65a':'rgba(255,198,90,.55)';g.lineWidth=on?2.5:1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(tu.a)*L,y+Math.sin(tu.a)*L);g.stroke();
   g.fillStyle=g.strokeStyle;g.beginPath();g.arc(x,y,on?3.5:2.5,0,7);g.fill()}
  g.restore()}
-function drawSonar(cc){const c=cc||$('son');if(!c)return;const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,rng=sonRange(),on=ok(S.D.nav),vr=rng*SONZ[S.sonZ??2];
+function drawSonar(cc){const c=cc||$('son');if(!c)return;const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,rng=sonRange(),on=ok(S.helmNav||S.D.nav),vr=rng*SONZ[S.sonZ??2];
  if(!on){const g=c.getContext('2d'),w=c.width,R=w/2;g.setTransform(1,0,0,1,0,0);g.fillStyle='#021c14';g.fillRect(0,0,w,w);g.fillStyle='#5a1a1a';g.font='700 28px Oswald';g.textAlign='center';g.fillText('НЕТ ПИТАНИЯ',R,R);c._t=-9;return}
  const src=sonarCast(rng);
  sonScreen(c,src,cx,cy,vr,{over:(g,R,sc)=>{
   mineSonar(g,R,cx,cy,sc,1.4);anomSonar(g,R,cx,cy,sc);
-  drawSubSil(g,R,sc);
+  drawSubSil(g,R,sc);helmVector(g,R);
+  g._lb=[[R,R+R*.03,SCX*sc*2,SCY*sc+R*.06]];
+  sonMark(g,R,sc,S.L-cx,0,'#ffe9a8','станция',vr);
   for(const m of[...campMarkers(),...worldMarkers()])sonMark(g,R,sc,m.x-cx,m.y-cy,m.c,m.lab,vr);
-  sonMark(g,R,sc,S.L+200-cx,0,'#ffe9a8','станция',vr);
   // курс: куда сейчас идёт лодка
   const sp=hyp(sub.vx,sub.vy);if(sp>8){const L=Math.min(R*.5,sp*sc*6);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.vx/sp*L,R+sub.vy/sp*L);g.stroke();g.setLineDash([])}}})}
 
@@ -425,17 +421,6 @@ function handSonar(){const c=$('hsn'),p=S&&S.P;const on=p&&state==='play'&&!p.de
   g.fillStyle='#e6f4f1';g.beginPath();g.arc(R,R,3.5,0,7);g.fill()}})}
 
 /* ----- орудия ----- */
-function enterHelm(){const d=S.con;if(!ok(d))toast('Пульт не работает — нет питания');closeAll();S.helm=true;$('helm').hidden=false;document.body.classList.add('hm');S.sub.holdY=S.sub.y}
-function exitHelm(){S.helm=false;$('helm').hidden=true;document.body.classList.remove('hm')}
-$('hx').addEventListener('click',exitHelm);
-$('hauto').addEventListener('click',()=>{S.sub.auto=!S.sub.auto;if(S.sub.auto)S.sub.hold=false});
-$('hhold').addEventListener('click',()=>{S.sub.hold=!S.sub.hold;S.sub.holdY=S.sub.y;if(S.sub.hold)S.sub.auto=false});
-$('hping').addEventListener('click',()=>{if(ok(S.D.nav))doPing();else toast('Нет питания')});$('hzap').addEventListener('click',()=>{hullZap()});
-for(const[id,dz]of[['hzin',-1],['hzout',1]])$(id).addEventListener('click',()=>{S.sonZ=clamp((S.sonZ??2)+dz,0,SONZ.length-1)});
-const sonZTxt=()=>'×'+String(SONZ[S.sonZ??2]).replace('.',',');
-function helmHud(){const sub=S.sub;$('hinfo').innerHTML=`<span>Глубина ${Math.round(sub.depth)} м</span><span>Ход ${Math.round(sub.vx/16*3.6)}</span><span>Тяга ${Math.round(sub.thr*100)}%</span><span>Крен ${(sub.p*57.3).toFixed(0)}°</span><span>До станции ${Math.round(Math.max(0,S.L-sub.x-SCX)/16)} м</span>`;
- $('hwarn').textContent=sub.warn||'';$('hauto').classList.toggle('on',sub.auto);$('hhold').classList.toggle('on',!!sub.hold);
- drawSonar($('son2'));$('hzv').textContent=sonZTxt()}
 function enterGun(){const d=S.con;if(!ok(d))toast('Пульт орудия не работает');closeAll();S.gi=d.ti;S.gun=true;$('gun').hidden=false;S.turs[S.gi].aim=null;document.body.classList.add('gm')}
 function exitGun(){if(S.gi>=0)S.turs[S.gi].trig=false;S.gun=false;$('gun').hidden=true;document.body.classList.remove('gm')}
 const fireB=$('fire');
@@ -601,7 +586,7 @@ $('sh').addEventListener('click',e=>{if(!HPC)return;const p=e.target.closest('[d
  if(!needs(c,k)&&!(MEDG[k]?false:partNeed(c.lb[HPP],k)>0)){toast('Сейчас это не нужно');return}
  if(k==='implant'&&lvOf(S.P,'m')<3){toast('Протез ставит только хирург — медик с навыком ★★★ (или госпиталь)');return}
  const it=takeOne(S.P,k);if(!it)return;applyMed(S.P,c,k,MEDG[k]?null:HPP);invDirty=1;renderHealth()});
-function closeAll(){HPC=null;$('sheet').classList.remove('wide','navw');if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.gun)exitGun()}}
+function closeAll(){HPC=null;$('sheet').classList.remove('wide','navw');if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.helm)exitHelm();if(S.gun)exitGun()}}
 
 /* ----- HUD ----- */
 let hudT=0;
@@ -653,11 +638,11 @@ function qAuto(raw){if(raw>100||raw<=0)return;QA.ft+=raw;QA.fps++;if(QA.ft>=500)
 function loop(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(typeof PE!=='undefined'&&PE){requestAnimationFrame(loop);return}qAuto(raw);
  if(S&&state==='play'&&!paused&&!S.pick){readInput();if(S.onSt&&ST){if(S.P.act&&ST.dead&&typeof stAttack==='function')stAttack();S.P.inp.mx=0;S.P.inp.my=0;S.P.act=false;let mx=jo.mx;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;let my=jo.my;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;const fr=$('station').hidden&&$('wmap').hidden;J.mx=fr?mx:0;J.my=fr?my:0;updateStation(dt);if(S.onSt&&ST){const tg=stationTarget(),lab=tg?tg.lab:'—';if(useB.textContent!==lab)useB.textContent=lab;useB.disabled=!tg}}const n=dt>.025?2:1;for(let i=0;i<n&&state==='play';i++)update(dt/n);shake=Math.max(0,shake-dt*1.5);
   if(S.gun&&(S.P.uncon||S.P.dead))exitGun();
-  if(S.helm){if(S.P.uncon||S.P.dead||S.P.room!==S.D.nav.r||Math.abs(S.P.x-S.D.nav.px)>60)exitHelm();else{S._hh=(S._hh||0)-dt;if(S._hh<=0){S._hh=.12;helmHud()}}}
+  if(S.helm){if(S.P.uncon||S.P.dead||S.P.room!==S.helmNav.r||Math.abs(S.P.x-S.helmNav.px)>60)exitHelm();else{S._hh=(S._hh||0)-dt;if(S._hh<=0){S._hh=.05;helmHud()}}}
   if(S.gun){const tu=S.turs[S.gi];if(tu.aimT){if(!tu.aim)tu.aim=tu.aimT.slice();tu.aim[0]+=(tu.aimT[0]-tu.aim[0])*.3;tu.aim[1]+=(tu.aimT[1]-tu.aim[1])*.3}}
   hudT-=dt;if(hudT<=0){hudT=.2;hud();hudFast();conT++;if(invDirty||conT%2===0)renderInv()}
   updCon();if(HPC){hpT-=dt;if(hpT<=0){hpT=.5;if(!ptr)renderHealth()}}}
- audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);draw(now/1000);handSonar();gunMap();requestAnimationFrame(loop)}
+ audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);if(!S?.helm)draw(now/1000);handSonar();gunMap();requestAnimationFrame(loop)}
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;last=performance.now()});
 
 requestAnimationFrame(loop);

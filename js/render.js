@@ -16,7 +16,7 @@ function stOff(){if(S.docked&&ST)return[ST,0,0];if(S.dep&&S.dep.st)return[S.dep.
 function camTarget(){const sub=S.sub,p=S.P;const base=clamp(Math.min(W,H*1.25)/(13*T),.8,2);
  if(S.onSt&&ST&&ST.p.tube){const z=Math.min(base*.85,H/430);return[ST.ox+ST.p.x,ST.oy+ST.p.tube.y-40,z]}
  if(S.onSt&&ST){const z=Math.min(base*.85,H/430),both=H/z>=400;return[ST.ox+ST.p.x,ST.oy+(both?(ST.floors[0]+ST.floors[1])/2-30:(ST.pf||ST.floors[0])-70),z]}
- if(S.helm){const ahead=clamp(sub.vx*4,-300,300);return[sub.x+SCX+ahead,sub.y+SCY,clamp(Math.min(W/((GW+16)*T),H/(28*T)),.25,1)]}
+
  if(S.gun){const tu=S.turs[S.gi],[bx,by]=tu.pos,a=tu.c+sub.p;return[bx+Math.cos(a)*Math.min(320,W*.6),by+Math.sin(a)*Math.min(260,H*.35),Math.max(.42,Math.min(W/720,H/950))]}
  if(S.view){const v=S.vpan||{x:0,y:0};return[sub.x+SCX+v.x,sub.y+SCY+v.y,Math.min(W/((GW+4)*T),H/(22*T))]}
  const[wx,wy]=L2W(p.x,p.y-30);return[wx,wy,base]}
@@ -639,7 +639,7 @@ function drawMon(m,t){
 let VIS=[];
 let DRN=[];
 function calcVis(){DRN=ROOMS.map(()=>false);S.dev.forEach(d=>{if(d.k==='pump')d.serve.forEach(i=>DRN[i]=true)});const p=S.P;VIS=ROOMS.map(()=>false);
- if(S.view||S.gun||S.helm||p.dead){VIS=ROOMS.map(()=>true);return}
+ if(S.view||S.gun||p.dead){VIS=ROOMS.map(()=>true);return}
  if(p.out){for(const L of S.locks||[{r:0,od:S.doors[0]}])if(L.od.open)VIS[L.r]=true;return}
  VIS[p.room]=true;for(const e of S.adj[p.room])if(e.d.open){VIS[e.to]=true;
   if(!ROOMS[e.to].bal)for(const e2 of S.adj[e.to])if(e2.d.open&&e2.d.v===e.d.v&&e2.d!==e.d&&(e2.d.v?Math.sign(e2.d.x-e.d.x)===Math.sign(e.d.x*T-p.x):true))VIS[e2.to]=true}}

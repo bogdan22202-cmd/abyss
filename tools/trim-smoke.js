@@ -46,7 +46,7 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
    for(const d of S.tanks)d.cond=0;
    tankPlan(.95);check(!!S.trimWarning,'saturation');u.cond=v.cond=100;tankPlan(.5);
    S.view=true;cam.x=S.sub.x+SCX;cam.y=S.sub.y+SCY;draw(1);
-   openCon(S.D.nav);
+   openCon(S.D.nav,true);
    return {goals,before,after}
   });
   await p.tap('[data-a=toTanks]');await run(()=>updCon(true));await shot('trim');
