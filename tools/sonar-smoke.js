@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),path=require('node:path'),assert=require('node:assert/strict');
 (async()=>{const browser=await chromium.launch();
-try{for(const [width,height] of [[844,390],[320,568]]){
+try{for(const [width,height] of [[844,390],[320,568],[568,320],[390,844],[1366,768],[768,1024]]){
  const page=await browser.newPage({viewport:{width,height},hasTouch:true}),err=[];
  page.on('pageerror',e=>{if(!err.length)console.error(e.stack);err.push(e.message)});
  const run=f=>page.evaluate(f),tap=q=>page.tap(q),shot=async k=>{if(process.argv[2])await page.screenshot({path:path.join(process.argv[2],width+k+'.png')})};
@@ -24,7 +24,8 @@ try{for(const [width,height] of [[844,390],[320,568]]){
   const s=S.sub,x=s.x+SCX,y=s.y+SCY;
   s.thr=0;s.ping=-40;S.son={};S.t+=8;
   const a={x:x+950,y,t:'crawl',vx:145,vy:0,hp:50,mhp:50,life:10},b={...a,x:x-870,vx:0};
-  S.mons=[a,b];S.mines=[];const src=sonSrc('n');
+  S.mons=[a,b];S.mines=[];
+  S.wrecks=[{x:x+7400,y:y+900},{x:x+12000,y:y+2300},{x:x+6000,y:y-1500,sos:true}];const src=sonSrc('n');
   helmHud();
   const first=src.tracks.get(a)?.name,silent=!src.tracks.has(b);
   for(let i=0;i<4;i++){S.t+=1.1;helmHud()}
@@ -39,6 +40,9 @@ try{for(const [width,height] of [[844,390],[320,568]]){
  assert.deepEqual(data,{first:'?',silent:true,passive:true,known:'Буравчик',sector:true,noise:true,back:false});
  assert.deepEqual(await run(()=>[...document.querySelectorAll('.scanModes .lit')].map(e=>e.dataset.scan)),['sector']);
  await shot('sector');
+ const size=await run(()=>{const r=$('son2').getBoundingClientRect();return [Math.round(r.width),[...document.querySelectorAll('#helm button,#helm input,#contacts')].filter(el=>{const b=el.getBoundingClientRect();return b.top<0||b.bottom>innerHeight+1||b.left<0||b.right>innerWidth+1||(b.right>r.left+1&&b.left<r.right-1&&b.bottom>r.top+1&&b.top<r.bottom-1)}).map(e=>e.id||e.textContent)]});
+ console.log(width,size);assert.deepEqual(size[1],[]);if(width===844)assert.ok(size[0]>350);
+ assert.ok(await run(()=>$('contacts').textContent.includes('Буравчик')));
  assert.ok(await run(()=>{
   const src=sonSrc('n');sonarMode('active');S.t+=2;helmHud();
   const first=S.sub.ping,all=src.W[0].d.every(n=>n>=0);

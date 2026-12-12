@@ -361,7 +361,7 @@ let SNOISE=null;
 function sonMark(g,R,sc,dx,dy,col,lab,rng){const d=hyp(dx,dy),inR=d*sc<R-16,q=inR?1:(R-16)/(d*sc),px=R+dx*sc*q,py=R+dy*sc*q,fs=Math.round(Math.max(R/16,10*(g._k||1)));
  g.fillStyle=col;g.strokeStyle=col;g.globalAlpha=.7+.3*Math.sin(S.t*5);
  if(inR){g.beginPath();g.arc(px,py,R/40+3,0,7);g.fill()}else{const a=Math.atan2(dy,dx);g.save();g.translate(px,py);g.rotate(a);g.beginPath();g.moveTo(10,0);g.lineTo(-6,-8);g.lineTo(-6,8);g.closePath();g.fill();g.restore()}
- g.globalAlpha=1;g.font=`700 ${fs}px Inter`;const t=lab+(d>rng*.95?' '+Math.round(d/16)+'м':''),tw=g.measureText(t).width;let tx=clamp(px,tw/2+R*.18,2*R-tw/2-R*.18),ty=py+(py<R?fs+12:-12);
+ g.globalAlpha=1;if(g.canvas.id==="son2")return;g.font=`700 ${fs}px Inter`;const t=lab+(d>rng*.95?' '+Math.round(d/16)+'м':''),tw=g.measureText(t).width;let tx=clamp(px,tw/2+R*.18,2*R-tw/2-R*.18),ty=py+(py<R?fs+12:-12);
  const LB=g._lb||(g._lb=[]),dir=py<R?1:-1;
  // Оставляем текст внутри круглой шкалы. Если места нет, остаётся указатель.
  for(let n=0;n<=8;n++){
@@ -410,7 +410,7 @@ function drawSonar(cc){const c=cc||$('son');if(!c)return;const sub=S.sub,cx=sub.
   g._lb=[[R,R+R*.03,SCX*sc*2,SCY*sc+R*.06]];
   scanOverlay(g,R,sc,src,cx,cy);
   sonMark(g,R,sc,S.L-cx,0,'#ffe9a8','станция',vr);
-  for(const m of[...campMarkers(),...worldMarkers()])sonMark(g,R,sc,m.x-cx,m.y-cy,m.c,m.lab,vr);
+
   // курс: куда сейчас идёт лодка
   const sp=hyp(sub.vx,sub.vy);if(sp>8){const L=Math.min(R*.5,sp*sc*6);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.vx/sp*L,R+sub.vy/sp*L);g.stroke();g.setLineDash([])}}})}
 

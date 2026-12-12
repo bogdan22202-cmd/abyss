@@ -172,9 +172,26 @@ function scanOverlay(g,R,sc,src,cx,cy){
   if(S.t-c.t<4.5&&d*sc<R*.96)items.push({c,d})
  }
  items.sort((a,b)=>a.d-b.d);
- for(const {c,d} of items.slice(0,4)){
-  const name=c.name+' '+Math.round(d/16)+'м';
-  sonMark(g,R,sc,c.x-cx,c.y-cy,c.known?'#ff9380':'#ffe697',name,Infinity)
+ const rows=items.map(({c,d})=>({x:c.x,y:c.y,d,lab:c.name,c:c.known?'#ff9380':'#ffe697'}));
+ const marks=[...campMarkers(),...worldMarkers()].map(m=>({...m,d:hyp(m.x-cx,m.y-cy)}));
+ marks.sort((a,b)=>Number(b.lab==='SOS')-Number(a.lab==='SOS')||a.d-b.d);
+ rows.push(...marks);
+ for(const m of rows)sonMark(g,R,sc,m.x-cx,m.y-cy,m.c,m.lab,Infinity);
+ g.restore();
+ // Одинаковый цвет связывает отметку с подписью. Список не перехватывает жесты на приборе.
+ const list=$('contacts');
+ for(let i=0;i<rows.length;i++){
+  const m=rows[i],angle=Math.atan2(m.y-cy,m.x-cx);
+  let el=list.children[i];
+  if(!el){
+   el=document.createElement('div');
+   el.innerHTML='<i>➜</i><span></span><b></b>';
+   list.appendChild(el)
+  }
+  const [arrow,label,dist]=el.children,meters=Math.round(m.d/16)+' м';
+  if(label.textContent!==m.lab)label.textContent=m.lab;
+  if(dist.textContent!==meters)dist.textContent=meters;
+  el.style.color=m.c;arrow.style.transform='rotate('+angle.toFixed(2)+'rad)'
  }
- g.restore()
+ while(list.children.length>rows.length)list.lastChild.remove()
 }

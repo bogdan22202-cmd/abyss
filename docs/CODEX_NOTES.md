@@ -1,5 +1,7 @@
 # Заметки для Codex (и любого, кто рисует)
 
+v96 · 2026-12-12 · Codex. Подписи son2 вынесены в #contacts через scanOverlay. Указатели на круге сохранены. Для проверки пересечений и размеров — node tools/sonar-smoke.js [каталог].
+
 v95 · 2026-12-12 · Codex. js/bridge.js — helmScan, hydrophone, scanContact, scanOverlay. src.tracks хранит измеренные точки до 7 с, видимость отметки 4,5 с. В js/ui.js сектор ограничивает лучи sonWave. Ручной сонар водолаза остаётся независимым. Проверка node tools/sonar-smoke.js [каталог].
 
 v94 · 2026-12-12 · Codex. js/bridge.js после ui.js. openCon(nav) в рейсе открывает сонар, openCon(nav,true) — приборы. Управление не включает S.view. node tools/helm-smoke.js [каталог] для экрана рубки и материалов. Схема в drawBallast.
