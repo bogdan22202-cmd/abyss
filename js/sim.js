@@ -104,7 +104,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  S={lvl,L,ter,grid,ra,da,doors,hull,dev,boxes,crew,P:crew.find(c=>!c.bot),
   rs:ROOMS.map(r=>({w:r.bal?r.vol*.5:0,o2:100,fire:0,soot:0,smoke:0,off:new Float32Array(r.nc),vel:new Float32Array(r.nc)})),
   sub:{x:dock?0:-SCX,y:cy0-SCY,vx:0,vy:0,p:0,thr:0,dvy:0,auto:false,balMan:false,balSet:[.5,.5],trimSet:0,out:45,set:40,autoR:true,temp:50,load:0,pw:1,ping:-99,hitCd:0,sinkT:0,over:0,depth:2600},
-  gi:-1,bilge:{w:0,cap:36,dump:false,val:ROOMS.map(()=>false)},
+  gi:-1,bilge:{w:0,cap:36,dump:false,val:ROOMS.map(()=>false)},extStand:mk('ext'),
   mons:[],corpses:[],gibs:[],inside:[],debris:[],shots:[],lshots:[],pw:[],pl:[],items:[],msgs:[],spawns:[],con:null,view:false,gun:false,t:0,over:false,capOff:false,tasks:[]};
  if(dock){S.evT=1e9;S.vents=[];S.wrecks=[];S.mines=[];S.rocks=[];S.falls=[];S.currents=[];S.pod=null;S.samples=[];S.presT=1e9}else genSpawns();
  if(typeof applyPlan==='function')applyPlan(dev);if(typeof applyWires==='function')applyWires(dev,boxes.length);
@@ -120,6 +120,11 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
 
 /* ===== утилиты ===== */
 const lvlT=i=>S.rs[i].w/ROOMS[i].wd;
+const EXT_STAND_ROOM=2;
+function extStandPos(r=ROOMS[EXT_STAND_ROOM]){return [r.R-24,r.floor-32]}
+function bilgeValvePos(i,r=ROOMS[i]){
+ return [r.R-14,r.floor-(i===13||i===14?26:7)];
+}
 function surfAt(i,x){const r=ROOMS[i],base=r.floor-lvlT(i)*T,y=base-(x-r.cx)*Math.tan(S.sub.p);return clamp(y,r.top-2,r.floor)}
 function waveAt(i,x){const r=ROOMS[i],rs=S.rs[i],c=clamp(((x-r.L)/6)|0,0,r.nc-1);return rs.off[c]}
 function disturb(i,x,a){if(i<0)return;const r=ROOMS[i],rs=S.rs[i];if(rs.w<.05)return;const c=clamp(((x-r.L)/6)|0,0,r.nc-1);rs.vel[c]+=a;if(c>0)rs.vel[c-1]+=a*.5;if(c<r.nc-1)rs.vel[c+1]+=a*.5}
@@ -269,6 +274,27 @@ function takeOne(c,k){const f=findItem(c,k);if(!f)return null;const it=f.a[f.i];
 function toHand(c,k){for(let i=0;i<4;i++)if(c.belt[i]&&c.belt[i].k===k){c.hand=i;return true}
  const f=findItem(c,k);if(!f)return false;let j=c.belt.findIndex(s=>!s);if(j<0)j=c.hand;const t=c.belt[j];c.belt[j]=f.a[f.i];f.a[f.i]=t;c.hand=j;return true}
 const held=c=>c.belt[c.hand];
+function useExtStand(c){
+ if(!S.extStand){
+  if(held(c)?.k==='ext'){S.extStand=held(c);c.belt[c.hand]=null}
+  else if(c.lh?.k==='ext'){S.extStand=c.lh;c.lh=null}
+  else{toast('Возьми огнетушитель в руку, чтобы поставить его на стойку');return}
+ }else{
+  let slot=c.hand>=0&&!held(c)?c.hand:c.belt.findIndex(item=>!item);
+  if(slot<0){
+   const space=c.bag.findIndex(item=>!item);
+   if(space<0){toast('Инвентарь полон');return}
+   slot=Math.max(0,c.hand);
+   c.bag[space]=c.belt[slot];
+  }
+  c.belt[slot]=S.extStand;
+  c.hand=slot;
+  S.extStand=null;
+ }
+ sfx('pick');
+ invDirty=1;
+ toast(S.extStand?'Огнетушитель на стойке':'Огнетушитель в правой руке');
+}
 
 /* ===== главный шаг ===== */
 function update(dt){
@@ -791,6 +817,7 @@ function turret(dt){const sub=S.sub;
   const df=angD(a,tu.a);tu.a+=clamp(df,-3.2*dt,3.2*dt);
   tu.heat=Math.max(0,(tu.heat||0)-.22*dt);if(tu.over&&tu.heat<.35)tu.over=false;
   if(tu.trig&&!tu.over&&Math.abs(df)<.08&&e>0&&tu.ch>=.3&&tu.bcd<=0){if(!useRound(tu)){if(!tu.man.bot)toast('Орудие пустое — положи ящик снарядов в его пульт','ammo');tu.bcd=.5;continue}
+   tu.firedAt=S.t; // только отрисовка отдачи и вспышки
    const ty=tu.type,wa=tu.a+sub.p,ca=Math.cos(wa),sa=Math.sin(wa),by_=tu.man.id;
    if(ty==='rail'){tu.ch-=.6;tu.bcd=1.6;tu.heat+=.18;S.shots.push({x:bx+ca*30,y:by+sa*30,vx:ca*1700+sub.vx,vy:sa*1700+sub.vy,l:.9,dmg:95*(1+.2*UP('gun')),by:by_,rail:1,pierce:3});burst(S.pw,bx+ca*30,by+sa*30,'#9ae8ff',14,160);sfx('zap')}
    else if(ty==='heavy'){tu.ch-=.5;tu.bcd=2.2;tu.heat+=.2;S.shots.push({x:bx+ca*30,y:by+sa*30,vx:ca*760+sub.vx,vy:sa*760+sub.vy,l:1.8,dmg:90*(1+.2*UP('gun')),by:by_,heavy:1});burst(S.pw,bx+ca*30,by+sa*30,'#ffb050',16,180);sfx('boom',.6);shake=Math.max(shake,.25)}

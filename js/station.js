@@ -174,8 +174,7 @@ function stBuildBuf(){const st=ST,Wp=st.w,Hp=st.H;const c=document.createElement
  // иллюминаторы в обшивке
  for(let x=3;x<st.W-1;x+=6){stPort(g,x*T+T/2,T/2,6.5);stPort(g,x*T+T/2,(ST_ROWS.H-1)*T+T/2,6.5)}stPort(g,T/2,3*T,6.5);stPort(g,T/2,8*T,6.5);stPort(g,st.W*T+T/2,3*T,6.5);
  // лестница в шахте
- const L=st.lift;g.strokeStyle='#8a6a32';g.lineWidth=3;g.beginPath();g.moveTo(L-8,T+4);g.lineTo(L-8,ST_ROWS.f0*T);g.moveTo(L+8,T+4);g.lineTo(L+8,ST_ROWS.f0*T);g.stroke();g.strokeStyle='#c8a050';g.lineWidth=1;g.stroke();
- g.strokeStyle='#a8884a';g.lineWidth=2.2;g.beginPath();for(let y=T+10;y<ST_ROWS.f0*T;y+=10){g.moveTo(L-8,y);g.lineTo(L+8,y)}g.stroke();
+ drawLadder(g,st.lift,T+4,ST_ROWS.f0*T);
  if(st.dead&&typeof stDecay==='function')stDecay(g);
  STBUF=c;STBUF_FOR=st}
 
@@ -191,7 +190,7 @@ function stVTube(st,Hp){const x=Math.floor(st.hatch/T)*T+T/2,y0=st.dm==='top'?Hp
  X.fillStyle=lg(x-28,0,x+28,0,'#26323a','#6e7e86','#26323a');X.beginPath();X.roundRect(x-28,a,56,h,6);X.fill();X.strokeStyle='#0b1215';X.lineWidth=2.5;X.stroke();
  X.fillStyle=lg(x-18,0,x+18,0,'#3a4448','#5a666a','#3a4448');X.fillRect(x-18,a,36,h);
  for(let y=a+14;y<a+h;y+=26){X.fillStyle='#1e282c';X.fillRect(x-30,y,60,7);X.fillStyle='rgba(255,255,255,.1)';X.fillRect(x-30,y,60,1.5);X.fillStyle='#14191c';X.fillRect(x-26,y+2,3,3);X.fillRect(x+23,y+2,3,3);X.fillStyle='rgba(0,0,0,.25)';X.fillRect(x-18,y+7,36,4)}
- X.strokeStyle='#8a6a32';X.lineWidth=2.5;X.beginPath();X.moveTo(x-9,a);X.lineTo(x-9,a+h);X.moveTo(x+9,a);X.lineTo(x+9,a+h);X.stroke();X.strokeStyle='#c8a050';X.lineWidth=2;X.beginPath();for(let y=a+5;y<a+h;y+=10){X.moveTo(x-9,y);X.lineTo(x+9,y)}X.stroke();
+ drawLadder(X,x,a,a+h);
  for(let y=a+30;y<a+h-10;y+=78){X.fillStyle='rgba(255,240,200,.9)';X.fillRect(x+12,y,4,10);const g=X.createRadialGradient(x+14,y+5,1,x+14,y+5,26);g.addColorStop(0,'rgba(255,240,200,.25)');g.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g;X.fillRect(x-18,y-20,36,50)}
  const w=st.drain||0;if(w>0){const wh=h*w,wy=st.dm==='top'?a+h-wh:a+h-wh;X.fillStyle='rgba(40,120,150,.6)';X.fillRect(x-18,wy,36,wh);X.fillStyle='rgba(180,240,255,.5)';X.fillRect(x-18,wy,36,2);
   for(let k=0;k<4;k++){const by=wy+((performance.now()/20+k*40)%Math.max(10,wh));X.fillStyle='rgba(200,240,255,.5)';X.beginPath();X.arc(x-10+k*7,a+h-(by-wy),2,0,7);X.fill()}}}

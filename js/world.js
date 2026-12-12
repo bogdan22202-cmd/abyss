@@ -13,6 +13,21 @@ const EVN={mines:'💣 минное поле',rockfall:'🪨 обвалы',curre
 const wpick=o=>{let s=0;for(const k in o)s+=o[k];let r=Math.random()*s;for(const k in o){r-=o[k];if(r<=0)return k}return Object.keys(o)[0]};
 function biomeAt(x){if(!RUN||!S)return BIO.shelf;const L=S.L,b=RUN.b;return BIO[x<L*.5?b[0]:b[1]]}
 function biomeKeyAt(x){if(!RUN||!S)return'shelf';return x<S.L*.5?RUN.b[0]:RUN.b[1]}
+// На подходящих маршрутах у дна можно увидеть мирного краба.
+function crabPassage(run,length,time){
+ if(!run)return null;
+ const habitat=run.b.findIndex(b=>b==='glow'||b==='abyss');
+ if(habitat<0)return null;
+ const phase=time*.13,anchor=length*(habitat===0?.29:.71);
+ return{x:anchor+Math.sin(phase)*146,face:Math.cos(phase)<0?-1:1};
+}
+function spiderCrabPassage(run,length,time){
+ if(!run)return null;
+ const habitat=run.b.indexOf('abyss');
+ if(habitat<0)return null;
+ const phase=time*.091,anchor=length*(habitat===0?.41:.83);
+ return{x:anchor+Math.sin(phase)*234,face:Math.cos(phase)<0?-1:1};
+}
 /* --- генерация пещеры кусками --- */
 function genCave(L,run){const C=[],F=[],N=Math.ceil((L+5000)/100)+1;let c=0,h=420;const pts=[];let x=-2000;
  while(x<L+3500){const bk=run&&x>L*.5?run.b[1]:run?run.b[0]:'shelf';const lv=Math.min(8,(run&&run.lv)||(typeof lvl!=='undefined'&&lvl)||1),w={bend:.8+lv*.25,tunnel:4,hall:bk==='abyss'||bk==='glow'?3:1.5,narrow:bk==='ice'?3:1.2,shaft:bk==='vent'?2.5:1}; const t=x<600?'tunnel':wpick(w);
@@ -79,20 +94,28 @@ function worldTick(dt){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;routeEvents(dt,
 function worldMarkers(){const L=[];for(const w of S.wrecks||[])if(!w.taken)L.push({x:w.x,y:w.y,c:w.sos?'#ff5a5a':w.quest?'#ff8a3a':'#e0a940',lab:w.sos?'SOS':w.quest?'чёрный ящик':'обломки'});if(S.pod&&!S.pod.got)L.push({x:S.pod.x,y:S.pod.y,c:'#ff4060',lab:'SOS'});for(const q of S.crates||[])if(!q.got)L.push({x:q.x,y:q.y,c:'#6ab0ff',lab:'груз'});for(const s of S.samples||[])if(!s.got)L.push({x:s.x,y:s.y,c:'#9ae0ff',lab:'образец'});return L}
 function drawWorldFeat(t){
  for(const m of S.mines||[]){if(m.dead)continue;const M=MINE[m.s||2],R=M.r;X.strokeStyle='#3a3a30';X.lineWidth=1+m.s*.4;X.beginPath();X.moveTo(m.x,m.y+R);X.lineTo(m.x+Math.sin(m.ph)*4,m.fy);X.stroke();
-  X.save();X.translate(m.x,m.y+Math.sin(m.ph*.7)*2);X.fillStyle=lg(-R,-R,R,R,'#6a6a58','#24241c');X.beginPath();X.arc(0,0,R,0,7);X.fill();X.strokeStyle='#0b1215';X.lineWidth=1.5;X.stroke();
+  X.save();X.translate(m.x,m.y+Math.sin(m.ph*.7)*2);const mineArt=paintedWorldProp(X,'mine',0,R*1.45,R*2.9,{width:R*2.9});if(!mineArt){
+  X.fillStyle=lg(-R,-R,R,R,'#6a6a58','#24241c');X.beginPath();X.arc(0,0,R,0,7);X.fill();X.strokeStyle='#0b1215';X.lineWidth=1.5;X.stroke();
   X.fillStyle='rgba(140,70,30,.55)';for(let k=0;k<3+m.s;k++){const a=k*2.1+m.rust*6,q=R*(.3+.5*((k*.37+m.rust)%1));X.beginPath();X.arc(Math.cos(a)*q,Math.sin(a)*q,R*.18,0,7);X.fill()}
   if(m.s>=2){X.strokeStyle='rgba(0,0,0,.4)';X.lineWidth=1;X.beginPath();X.moveTo(-R,0);X.lineTo(R,0);X.stroke()}
   X.strokeStyle='#4a4a3a';X.lineWidth=1.5+m.s*.5;const nk=m.s===1?6:m.s===2?8:12;for(let k=0;k<nk;k++){const a=k*6.283/nk;X.beginPath();X.moveTo(Math.cos(a)*R*.9,Math.sin(a)*R*.9);X.lineTo(Math.cos(a)*R*1.45,Math.sin(a)*R*1.45);X.stroke();X.fillStyle='#5a5a48';X.beginPath();X.arc(Math.cos(a)*R*1.45,Math.sin(a)*R*1.45,1+m.s*.4,0,7);X.fill()}
-  X.fillStyle=Math.sin(m.ph*(m.s===3?7:4))>0?'#ff3030':'#401010';X.beginPath();X.arc(0,-R*.35,1.5+m.s*.5,0,7);X.fill();X.restore()}
- for(const r of S.rocks||[]){X.save();X.translate(r.x,r.y);X.rotate(r.a);X.fillStyle='#5a5246';X.beginPath();for(let k=0;k<6;k++){const a=k*1.05,q=r.r*(.7+srnd(k+r.r)*.4);k?X.lineTo(Math.cos(a)*q,Math.sin(a)*q):X.moveTo(Math.cos(a)*q,Math.sin(a)*q)}X.closePath();X.fill();X.strokeStyle='#2a2620';X.stroke();X.restore()}
- if(S.pod&&!S.pod.got){const p=S.pod;X.save();X.translate(p.x,p.y+Math.sin(t)*4);X.fillStyle=lg(0,-14,0,14,'#e8e0c8','#9a8a6a');X.beginPath();X.ellipse(0,0,26,14,0,0,7);X.fill();X.strokeStyle='#0b1215';X.lineWidth=2;X.stroke();X.fillStyle='#14323c';X.beginPath();X.arc(10,-2,5,0,7);X.fill();X.fillStyle=Math.sin(t*6)>0?'#ff4060':'#401018';X.shadowColor='#ff4060';X.shadowBlur=Math.sin(t*6)>0?16:0;X.beginPath();X.arc(-6,-14,3.5,0,7);X.fill();X.shadowBlur=0;X.fillStyle='#c33';X.font='700 8px Inter';X.fillText('SOS',-14,4);X.restore()}
- for(const q of S.crates||[]){if(q.got)continue;X.save();X.translate(q.x,q.y);X.rotate(q.a);X.strokeStyle='#3a3a30';X.lineWidth=1.5;X.beginPath();X.moveTo(0,-16);X.lineTo(-14,-40);X.moveTo(0,-16);X.lineTo(14,-40);X.stroke();X.fillStyle='rgba(230,120,40,.85)';X.beginPath();X.ellipse(0,-46,18,9,0,Math.PI,0);X.fill();X.fillStyle=lg(0,-16,0,16,'#5a7a8a','#2a3e48');X.fillRect(-20,-16,40,30);X.strokeStyle='#0b1215';X.lineWidth=2;X.strokeRect(-20,-16,40,30);X.fillStyle='#e0b840';X.fillRect(-20,-4,40,5);X.fillStyle=Math.sin(t*4+q.x)>0?'#6ab0ff':'#14304a';X.beginPath();X.arc(14,-11,2.5,0,7);X.fill();X.restore()}
+  }
+  X.fillStyle=Math.sin(m.ph*(m.s===3?7:4))>0?'#ff3030':'#401010';X.beginPath();X.arc(mineArt?R*.42:0,mineArt?-R*.53:-R*.35,1.5+m.s*.5,0,7);X.fill();X.restore()}
+ for(const r of S.rocks||[]){X.save();X.translate(r.x,r.y);X.rotate(r.a);if(!paintedWorldProp(X,'rock',0,r.r,r.r*2,{width:r.r*2.2})){X.fillStyle='#5a5246';X.beginPath();for(let k=0;k<6;k++){const a=k*1.05,q=r.r*(.7+srnd(k+r.r)*.4);k?X.lineTo(Math.cos(a)*q,Math.sin(a)*q):X.moveTo(Math.cos(a)*q,Math.sin(a)*q)}X.closePath();X.fill();X.strokeStyle='#2a2620';X.stroke();}X.restore()}
+ if(S.pod&&!S.pod.got){const p=S.pod;X.save();X.translate(p.x,p.y+Math.sin(t)*4);const podArt=paintedWorldProp(X,'pod',0,14,28,{width:54});if(!podArt){X.fillStyle=lg(0,-14,0,14,'#e8e0c8','#9a8a6a');X.beginPath();X.ellipse(0,0,26,14,0,0,7);X.fill();X.strokeStyle='#0b1215';X.lineWidth=2;X.stroke();X.fillStyle='#14323c';X.beginPath();X.arc(10,-2,5,0,7);X.fill();}X.fillStyle=Math.sin(t*6)>0?'#ff4060':'#401018';X.shadowColor='#ff4060';X.shadowBlur=Math.sin(t*6)>0?16:0;X.beginPath();X.arc(podArt?-16:-6,-14,3.5,0,7);X.fill();X.shadowBlur=0;X.fillStyle='#c33';X.font='700 8px Inter';X.fillText('SOS',-14,4);X.restore()}
+ for(const q of S.crates||[]){if(q.got)continue;X.save();X.translate(q.x,q.y);X.rotate(q.a);X.strokeStyle='#3a3a30';X.lineWidth=1.5;X.beginPath();X.moveTo(0,-16);X.lineTo(-14,-40);X.moveTo(0,-16);X.lineTo(14,-40);X.stroke();X.fillStyle='rgba(230,120,40,.85)';X.beginPath();X.ellipse(0,-46,18,9,0,Math.PI,0);X.fill();if(!interiorCase(X,'cargo',-20,-16,40,30)){X.fillStyle=lg(0,-16,0,16,'#5a7a8a','#2a3e48');X.fillRect(-20,-16,40,30);X.strokeStyle='#0b1215';X.lineWidth=2;X.strokeRect(-20,-16,40,30);X.fillStyle='#e0b840';X.fillRect(-20,-4,40,5);}X.fillStyle=Math.sin(t*4+q.x)>0?'#6ab0ff':'#14304a';X.beginPath();X.arc(14,-11,2.5,0,7);X.fill();X.restore()}
  for(const s of S.samples||[]){if(s.got)continue;X.save();X.translate(s.x,s.y);X.drawImage(ICON.sample,-12,-24,24,24);X.restore()}
  for(const c of S.currents||[]){if(Math.abs(cam.x-(c.x0+c.x1)/2)>2500)continue}for(const v of S.vents||[]){const g=X.createLinearGradient(0,v.y,0,v.y-500);g.addColorStop(0,'rgba(255,140,60,.25)');g.addColorStop(1,'rgba(255,140,60,0)');X.fillStyle=g;X.fillRect(v.x-60,v.y-500,120,500);
-  X.fillStyle='#2a1410';X.beginPath();X.moveTo(v.x-40,v.y+6);X.lineTo(v.x-12,v.y-26);X.lineTo(v.x+12,v.y-26);X.lineTo(v.x+40,v.y+6);X.fill();X.fillStyle='#ff8a3a';X.shadowColor='#ff8a3a';X.shadowBlur=14;X.fillRect(v.x-8,v.y-28,16,4);X.shadowBlur=0}
- for(const w of S.wrecks||[]){X.save();X.translate(w.x,w.y);X.rotate(w.a);X.fillStyle=lg(0,-40,0,0,'#4a4a3e','#1e1e18');X.beginPath();X.moveTo(-90,0);X.lineTo(-70,-36);X.lineTo(60,-36);X.lineTo(95,0);X.closePath();X.fill();X.strokeStyle='#0b1215';X.lineWidth=2;X.stroke();
+  if(!paintedWorldProp(X,'vent-chimney',v.x,v.y+6,88,{width:104})){
+   X.fillStyle='#2a1410';X.beginPath();X.moveTo(v.x-40,v.y+6);X.lineTo(v.x-12,v.y-26);X.lineTo(v.x+12,v.y-26);X.lineTo(v.x+40,v.y+6);X.fill();
+   X.fillStyle='#ff8a3a';X.fillRect(v.x-8,v.y-28,16,4);
+  }
+ }
+ for(const w of S.wrecks||[]){X.save();X.translate(w.x,w.y);X.rotate(w.a);const wreckArt=paintedWorldProp(X,'wreck',0,0,67,{width:188});if(!wreckArt){
+  X.fillStyle=lg(0,-40,0,0,'#4a4a3e','#1e1e18');X.beginPath();X.moveTo(-90,0);X.lineTo(-70,-36);X.lineTo(60,-36);X.lineTo(95,0);X.closePath();X.fill();X.strokeStyle='#0b1215';X.lineWidth=2;X.stroke();
   X.fillStyle='rgba(120,60,20,.5)';for(let k=0;k<8;k++)X.fillRect(-60+k*16,-34,3,30);X.fillStyle='#14191b';X.beginPath();X.arc(-20,-18,6,0,7);X.arc(10,-18,6,0,7);X.fill();X.fillStyle='#3a3a30';X.fillRect(20,-60,8,26);
-  if(w.sos&&!w.taken){const bl=Math.sin(t*5)>0;X.fillStyle=bl?'#ff3a3a':'#4a1010';X.shadowColor='#ff3a3a';X.shadowBlur=bl?16:0;X.beginPath();X.arc(24,-62,4,0,7);X.fill();X.shadowBlur=0}
+  }
+  if(w.sos&&!w.taken){const bl=Math.sin(t*5)>0;X.fillStyle=bl?'#ff3a3a':'#4a1010';X.shadowColor='#ff3a3a';X.shadowBlur=bl?16:0;X.beginPath();X.arc(wreckArt?47:24,-62,4,0,7);X.fill();X.shadowBlur=0}
   if(!w.taken){X.fillStyle='#a8803a';X.fillRect(36,-14,20,14);X.strokeStyle='#4a3010';X.strokeRect(36,-14,20,14);X.fillStyle=`rgba(255,220,120,${.5+.4*Math.sin(t*3)})`;X.beginPath();X.arc(46,-18,3,0,7);X.fill()}X.restore()}}
 /* --- карта мира --- */
 function nodeName(){const A=['Глубь','Риф','Колония','Шахта','Маяк','Купол','Застава','Кратер','Пост','Причал','Ковчег','Узел'],B=['Скорби','Ирида','Тихая','Хадаль','Вега','Мрак','Лиры','Предел','Сирена','Кобальт','Глас','Норд','Янтарь','Омега','Прилив','Кальдера'];return pick(A)+' '+pick(B)}

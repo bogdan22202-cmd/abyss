@@ -59,6 +59,15 @@ function targets(){const p=S.P,L=[];if(p.dead||p.uncon)return L;
   if(d.v){const dx=Math.abs(p.x-(d.x+.5)*T);if(p.y>d.y0*T&&p.y-38<(d.y1+1)*T)q=dx-6}
   else{const dx=Math.abs(p.x-(d.x+.5)*T),top=d.y0*T,bot=(d.y0+1)*T;if(dx<24){if(Math.abs(p.y-top)<8)q=dx+4;else if(p.y-38<bot+12&&p.y-38>bot-8)q=dx+4;else if(p.climb&&Math.abs(p.y-38-bot)<30)q=dx+6}}
   if(q<46){const lk=!d.open&&!canOpen(p,d),em=!d.open&&d.lock&&!d.broken&&!hasKey(p,d)&&!lk;L.push({d:q-8,lab:lk?'🔒 Попросить открыть':(em?'⚠ Аварийно открыть ':d.open?'Закрыть ':'Открыть ')+(d.v?(d.outer?'шлюз':'дверь'):'люк'),f:()=>{if(!d.open&&!canOpen(p,d)){askOpen(d);return}if(em)toast('Аварийная разблокировка','emu');if(!setDoor(d,!d.open))toast('Проход занят — закрыть нельзя')}})}}
+ const room=ROOMS[p.room];
+ if(room&&!room.bal){
+  const [x,y]=bilgeValvePos(p.room,room),q=boxDist(p,x,y);
+  if(q<20)L.push({d:q+4,lab:S.bilge.val[p.room]?'Закрыть слив':'Открыть слив',f:()=>turnBilgeValve(p.room)});
+ }
+ if(p.room===EXT_STAND_ROOM){
+  const q=boxDist(p,...extStandPos(room));
+  if(q<26&&(S.extStand||inHands(p,'ext')))L.push({d:q,lab:S.extStand?'Взять огнетушитель':'Вернуть огнетушитель',f:()=>useExtStand(p)});
+ }
  for(const d of S.dev){const q=boxDist(p,d.px,d.py-24);if(q<26&&d.r===p.room)L.push({d:q+2,lab:DN[d.k],f:()=>openCon(d)})}
  for(const b of S.boxes){const q=boxDist(p,b.px,b.py);if(q<26&&b.r===p.room)L.push({d:q+1,lab:b.n,f:()=>openCon(b)})}
  for(const it of S.items){const q=hyp(it.x-p.x,it.y-p.y);if(q<34)L.push({d:q-6,lab:'Взять: '+IT[it.it.k].s,f:()=>{if(give(p,it.it)){S.items.splice(S.items.indexOf(it),1);invDirty=1;sfx('pick')}else toast('Инвентарь полон')}})}
@@ -465,9 +474,36 @@ function gunMap(){const c=$('gmap');if(!c||!S||!S.gun)return;const g=c.getContex
 function swTur(dv){const o=S.turs[S.gi];o.trig=false;o.man=null;S.gi=(S.gi+dv+S.turs.length)%S.turs.length;const n=S.turs[S.gi];n.aimT=null;n.aim=null;toast(n.n)}
 $('gprev').addEventListener('click',()=>swTur(-1));$('gnext').addEventListener('click',()=>swTur(1));
 function s2w(x,y){return[(x-W/2)/cam.z+cam.x,(y-H/2)/cam.z+cam.y]}
+function turnBilgeValve(i){
+ S.bilge.val[i]=!S.bilge.val[i];
+ sfx('click');
+ toast('Сливной клапан '+(S.bilge.val[i]?'открыт':'закрыт'));
+}
+function tapWallFixture(p,lx,ly){
+ const r=ROOMS[p.room];
+ if(p.dead||p.uncon||p.out||S.onSt||!r)return false;
+ if(p.room===EXT_STAND_ROOM){
+  const [x,y]=extStandPos(r);
+  if(Math.abs(lx-x)<13&&Math.abs(ly-y)<19){
+   if(boxDist(p,x,y)<38)useExtStand(p);
+   else toast('Подойди ближе','far');
+   return true;
+  }
+ }
+ if(!r.bal){
+  const [x,y]=bilgeValvePos(p.room,r);
+  if(Math.abs(lx-x)<14&&Math.abs(ly-y)<14){
+   if(boxDist(p,x,y)<38)turnBilgeValve(p.room);
+   else toast('Подойди ближе','far');
+   return true;
+  }
+ }
+ return false;
+}
 cv.addEventListener('pointerdown',e=>{if(!S||state!=='play')return;
  if(S.gun){cv.setPointerCapture(e.pointerId);S.turs[S.gi].aimT=s2w(e.clientX,e.clientY);return}
  const[wx,wy]=s2w(e.clientX,e.clientY),[lx,ly]=W2L(wx,wy);
+ if(tapWallFixture(S.P,lx,ly))return;
  for(const c of S.crew)if(c.bot&&!c.pris&&!c.dead&&!c.out&&Math.abs(c.x-lx)<16&&ly<c.y+4&&ly>c.y-52){const sx=e.clientX,sy=e.clientY;clearTimeout(lpT);lpC=c;lpT=setTimeout(()=>{lpT=null;openRadial(c,sx,sy)},380);return}
  const p=S.P,it=held(p);
  if(it&&(it.k==='weld'||it.k==='ext'||it.k==='shotgun'&&!p.out||FA[it.k]&&!p.out||it.k==='harp'&&!p.out)&&!p.uncon&&!onDoor(lx,ly)){cv.setPointerCapture(e.pointerId);aimPid=e.pointerId;p.aim=[lx,ly];p.aimHold=true;p.act=true;p.face=Math.sign(lx-p.x)||p.face;return}
@@ -492,7 +528,6 @@ function worldTap(lx,ly){const p=S.P;if(p.dead||p.uncon)return;const far=()=>toa
   if(lx>x0&&lx<x1&&ly>y0&&ly<y1){if(p.out&&!d.outer)return;if(!p.out&&d.outer&&p.room!==d.a)return far();if(!d.open&&d.outer&&S.docked&&d!==S.doors[0]){toast('У причала выходи через главный шлюз');return}if(!reach((d.x+.5)*T,(d.y0+d.y1+1)/2*T))return far();
    if(!d.open&&!canOpen(p,d)){askOpen(d);return}if(!setDoor(d,!d.open))toast('Проход занят — закрыть нельзя');return}}
  if(p.out)return;
- for(let i=0;i<ROOMS.length;i++){const r=ROOMS[i];if(r.bal)continue;if(Math.abs(lx-(r.R-14))<14&&Math.abs(ly-(r.floor-6))<14){if(p.room!==i||!reach(r.R-14,r.floor-6))return far();S.bilge.val[i]=!S.bilge.val[i];sfx('click');toast('Сливной клапан: '+(S.bilge.val[i]?'открыт':'закрыт'));return}}
  for(const d of S.dev)if(Math.abs(lx-d.px)<22&&ly<d.py+4&&ly>d.py-64){if(d.r!==p.room||!reach(d.px,d.py-24))return far();return openCon(d)}
  for(const b of S.boxes)if(Math.abs(lx-b.px)<16&&Math.abs(ly-b.py)<20){if(b.r!==p.room||!reach(b.px,b.py))return far();return openCon(b)}
  for(const it of S.items)if(hyp(lx-it.x,ly-it.y+9)<16){if(!reach(it.x,it.y-6))return far();if(give(p,it.it)){S.items.splice(S.items.indexOf(it),1);invDirty=1;toast('Взято: '+IT[it.it.k].s)}else toast('Инвентарь полон');return}}
