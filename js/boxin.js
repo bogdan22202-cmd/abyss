@@ -3,7 +3,7 @@
    над ними слоты модулей (автомат / тумблер). Провод: w.cl — клемма шины, w.lz — гайка откручена (провод болтается, тока нет),
    w.off — снят и висит, w.g — лежит на корпусе ⏚, w.m — модуль линии {k:'brk'|'tgl', on, tr(выбит)}.
    Заземление щита b.npe — жёлто-зелёный провод откручен: замыкание на корпус уже не пожар, а корпус щита под током (b.hv) — бьёт всех рядом. */
-const wOn=w=>!w.off&&!w.lz&&!w.g&&(!w.m||w.m.on);
+const wOn=w=>!w.off&&!w.lz&&!w.g&&(!w.m||w.m.on&&(w.m.k!=='rel'||!!w.m.c));
 const wOk=w=>!!w&&w.hp>0&&wOn(w);
 const wPh=w=>w.g&&w.hp>0&&(!w.m||w.m.on);// фаза на корпусе
 function wSet(w,on){w.off=!on;w.lz=false;w.g=false}
@@ -14,7 +14,17 @@ function boxShort(b,w){if(w.m&&w.m.k==='brk'&&w.m.on){wTrip(b,w,'замыкан�
  w.g=false;w.off=true;w.hp=0;b.cond=Math.max(0,b.cond-55);b.spark=1.5;b.heat=1;
  ignite(b.r,b.px,.45);const rs=S.rs[b.r];rs.smoke=Math.min(1,(rs.smoke||0)+.3);burst(S.pl,b.px,b.py-10,'#ffe08a',26,220);sfx('zap');
  toast(b.n+': короткое замыкание! Пожар у щита','sc'+b.i);for(const c of S.crew)if(!c.dead&&!c.out&&hyp(c.x-b.px,c.y-b.py)<46)shockHit(c,'Короткое замыкание')}
-function boxShorts(dt=.05){for(const b of S.boxes){const live=boxLiveNow(b),ph=live&&b.wires.some(wPh);
+// реле: модуль линии {k:'rel', on — рычажок, md — датчик, c — контакт замкнут}. Датчик смотрит в отсек прибора (насос — в свои отсеки)
+const RELM=[['w','ВОДА','есть вода'],['o','O₂','мало кислорода'],['p','ТОК','лишний ток'],['c','ЛЮДИ','люди в отсеке'],['f','ПОЖАР','нет пожара']];
+function relRooms(b,w){const d=w.d>=0&&S.dev[w.d];return d?(d.k==='pump'&&d.serve?d.serve:[d.r]):[b.r]}
+function relTick(){for(const b of S.boxes)for(const w of b.wires){const m=w.m;if(!m||m.k!=='rel')continue;const R=relRooms(b,w),was=!!m.c;let c=was;
+ switch(m.md||'w'){case'w':{const f=Math.max(...R.map(i=>S.rs[i].w/ROOMS[i].vol));c=f>.08?true:f<.02?false:was;break}
+  case'o':{const o=Math.min(...R.map(i=>S.rs[i].o2));c=o<70?true:o>90?false:was;break}
+  case'p':c=S.sub.pw>=.999&&!S.sub.shed;break;
+  case'c':c=S.crew.some(q=>!q.dead&&!q.out&&R.includes(q.room));break;
+  case'f':c=!R.some(i=>S.rs[i].fire>.05);break}
+ m.c=c;if(c!==was&&m.on&&boxLiveNow(b)&&S.lid===b)sfx('click')}}
+function boxShorts(dt=.05){relTick();for(const b of S.boxes){const live=boxLiveNow(b),ph=live&&b.wires.some(wPh);
   if(ph&&!b.npe){for(const w of b.wires)if(wPh(w)&&boxLiveNow(b))boxShort(b,w);b.hv=false;continue}
   b.hv=live&&!!b.npe&&(ph||b.wet);
   if(b.hv)for(const c of S.crew)if(!c.dead&&!c.out&&!(c.stunT>0)&&hyp(c.x-b.px,c.y-b.py)<26&&Math.random()<dt*(b.wet?1.2:.5))shockHit(c,'Корпус щита под током — нет заземления')}}
@@ -43,6 +53,9 @@ function bxNut(g,x,y,loose){g.save();g.translate(x,y);if(loose){g.translate(2,-2
 function bxLug(g,x,y,col){g.fillStyle='#1a1a1a';g.beginPath();g.arc(x,y,12.5,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(x,y,11,0,7);g.fill();g.fillStyle='#b8b0a0';g.beginPath();g.arc(x,y,6,0,7);g.fill()}
 function bxMod(g,x,w,live,t){const y0=BXY.slot,y1=BXY.slotB,m=w.m;
  if(!m){g.setLineDash([3,3]);g.strokeStyle='rgba(160,180,186,.45)';g.lineWidth=1;g.strokeRect(x-18,y0,36,y1-y0);g.setLineDash([]);return}
+ if(m.k==='rel'){g.fillStyle='#2f5446';g.beginPath();g.roundRect(x-18,y0,36,y1-y0,4);g.fill();g.strokeStyle='#111';g.lineWidth=1.2;g.stroke();g.fillStyle='#22282c';g.fillRect(x-6,y0+5,12,22);g.fillStyle=m.on?'#3ac060':'#e0e0e0';g.fillRect(x-5,m.on?y0+6:y0+17,10,9);
+  g.fillStyle='#0e1612';g.fillRect(x-16,y0+31,32,13);g.fillStyle=m.on?(m.c?'#6effb0':'#e0b040'):'#6a7a72';g.font='700 8px Inter, sans-serif';g.textAlign='center';g.fillText((RELM.find(q=>q[0]===(m.md||'w'))||RELM[0])[1],x,y0+41);g.textAlign='start';
+  g.fillStyle=m.on&&m.c&&live?'#6effb0':m.on?'#e0b040':'#55666c';g.beginPath();g.arc(x+12,y0+5,2.5,0,7);g.fill();return}
  g.fillStyle=m.k==='brk'?'#e8ecee':'#3a3f44';g.beginPath();g.roundRect(x-18,y0,36,y1-y0,4);g.fill();g.strokeStyle='#111';g.lineWidth=1.2;g.stroke();
  if(m.k==='brk'){g.fillStyle='#22282c';g.fillRect(x-6,y0+5,12,22);g.fillStyle=m.on?'#3ac060':m.tr?'#e04030':'#e0e0e0';g.fillRect(x-5,m.on?y0+6:y0+17,10,9)}
  else{g.fillStyle='#22282c';g.beginPath();g.arc(x,y0+17,7,0,7);g.fill();g.strokeStyle='#d0d8dc';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(x,y0+17);g.lineTo(x,y0+(m.on?5:29));g.stroke()}
@@ -96,7 +109,7 @@ function boxInDraw(b){const c=$('bxc');if(!c)return;boxDefaults(b);const port=in
   if(b.hv)TX('⚠ КОРПУС ЩИТА ПОД ТОКОМ',BXA/2+40,22,0,0,F(11),'#ff8a5a');TX('РУБИЛЬНИК',G.sw[0],G.sw[1],0,42,F(8),b.main?'#e0b060':'#8a9aa0')}
  TX('КОРПУС',ga,gd,0,BXP?-20:-20,F(9),'#9aa8ae');TX(b.npe?'НЕТ ЗЕМЛИ':'ЗЕМЛЯ',pa,pd,0,22,F(8),b.npe?'#ff8a6a':'#9ad0a0');
  b.wires.forEach((w,k)=>{const[la,ld]=G.ln[k],m=w.m,y0=BXY.slot,y1=BXY.slotB,mid=(y0+y1)/2;
-  if(m){if(BXP)TX(m.k==='brk'?'АВТОМАТ':'ТУМБЛЕР',la,mid,0,-20,F(7),'#c8d4d8');else TX(m.k==='brk'?'АВТОМАТ':'ТУМБЛЕР',la,y1,0,-4,F(6.5),m.k==='brk'?'#30383c':'#c0c8cc')}
+  if(m){if(m.k!=='rel'){if(BXP)TX(m.k==='brk'?'АВТОМАТ':'ТУМБЛЕР',la,mid,0,-20,F(7),'#c8d4d8');else TX(m.k==='brk'?'АВТОМАТ':'ТУМБЛЕР',la,y1,0,-4,F(6.5),m.k==='brk'?'#30383c':'#c0c8cc')}}
   else{const[X,Y]=bxS(la,BXP?y0+12:mid);scr();g.fillStyle='rgba(20,28,32,.92)';g.beginPath();g.roundRect(X-22,Y-7,44,13,4);g.fill();g.font=F(6.5,600);g.textAlign='center';g.fillStyle='#ffaa80';g.fillText('нет защиты',X,Y+3);sch()}
   const x=w.d>=0?S.dev[w.d]:null,nm=x&&x.k==='turret'?'Пульт '+((x.ti|0)+1):WN(b,w),bad=w.g||w.hp<=0||(m&&m.tr);
   scr();g.font=F(10,600);const fw=BXP?W-(ld+24)-14:sp-8,nm2=bxFit(g,nm,fw);sch();
@@ -105,7 +118,7 @@ function boxInDraw(b){const c=$('bxc');if(!c)return;boxDefaults(b);const port=in
  scr();g.textAlign='start';g.lineCap='butt';
  if(b.spark>0){g.fillStyle='rgba(255,230,140,'+Math.min(.5,b.spark*.4).toFixed(2)+')';g.fillRect(0,0,W,H)}}
 function bxFit(g,s,w){if(g.measureText(s).width<=w)return s;while(s.length>2&&g.measureText(s+'…').width>w)s=s.slice(0,-1);return s.trim()+'…'}
-function wState(w){return w.hp<=0?'сгорел':w.g?'на корпусе!':w.off?(w.d>=0?'снят · тап по концу — в руку':'снят'):w.lz?'гайка откручена':w.m&&!w.m.on?(w.m.tr?'автомат выбит':'выключен'):'подключён'}
+function wState(w){return w.hp<=0?'сгорел':w.g?'на корпусе!':w.off?(w.d>=0?'снят · тап по концу — в руку':'снят'):w.lz?'гайка откручена':w.m&&w.m.k==='rel'&&w.m.on?(w.m.c?'реле: ток':'реле: ждёт'):w.m&&!w.m.on?(w.m.tr?'автомат выбит':'выключен'):'подключён'}
 function bxPt(e){const c=$('bxc'),r=c.getBoundingClientRect(),W=bxDim()[0],X=(e.clientX-r.left)*W/r.width,Y=(e.clientY-r.top)*W/r.width;return BXP?[Y-50,X]:[X,Y]}
 function bxDown(e){const b=S.con;if(!b||S.lid!==b)return;const[x,y]=bxPt(e),G=bxGeo(b);let best=-1,bd=22;
  b.wires.forEach((w,k)=>{if(w.hp<=0)return;const[tx,ty]=bxTop(b,w,k,G),q=hyp(tx-x,ty-y);if(q<bd){bd=q;best=k}});
@@ -139,8 +152,9 @@ function bxTap(b,x,y){const G=bxGeo(b);
  // нижняя клемма: замена сгоревшего провода
  b.wires.forEach((w,k)=>{const[lx,ly]=G.ln[k];if(w.hp<=0&&Math.abs(lx-x)<18&&Math.abs(ly-y)<22){if(rewire(S.P,b,k)){w.g=false;const f=bxFree(b,k);if(f<0)w.off=true;else{w.off=false;w.cl=f;w.lz=true;toast('Новый провод на клемме — закрути гайку')}}}})}
 function bxSlot(b,k,lever){const w=b.wires[k],m=w.m;
- if(!m){const it=['brk','tgl'].find(q=>has(S.P,q));if(!it){toast('Нужен автомат или тумблер в инвентаре');return}if(boxRisk(S.P,b))return;takeOne(S.P,it);w.m={k:it,on:false,tr:0};sfx('click');toast(IT[it].s+' на линии «'+WN(b,w)+'» — включи рычажок');return}
+ if(!m){const it=['brk','tgl','rel'].find(q=>has(S.P,q));if(!it){toast('Нужен автомат, тумблер или реле в инвентаре');return}if(boxRisk(S.P,b))return;takeOne(S.P,it);w.m={k:it,on:false,tr:0};if(it==='rel'){w.m.md=WN(b,w)==='Освещение'?'c':S.dev[w.d]&&S.dev[w.d].k==='pump'?'w':S.dev[w.d]&&S.dev[w.d].k==='o2'?'o':'p';relTick()}sfx('click');toast(IT[it].s+' на линии «'+WN(b,w)+'» — включи рычажок');return}
  if(lever){m.on=!m.on;m.tr=0;sfx('switch');toast(WN(b,w)+': '+(m.on?'включено':'выключено'));return}
+ if(m.k==='rel'&&m.on){const i=RELM.findIndex(q=>q[0]===(m.md||'w')),n=RELM[(i+1)%RELM.length];m.md=n[0];relTick();sfx('click');toast(WN(b,w)+': реле по датчику «'+n[2]+'»');return}
  if(m.on){toast('Сначала выключи '+(m.k==='brk'?'автомат':'тумблер'));return}if(boxRisk(S.P,b))return;if(!give(S.P,mk(m.k))){toast('Некуда положить');return}toast(IT[m.k].s+' снят');w.m=null;sfx('pick')}
 function boxLidTap(d){if(S.lid===d){S.lid=null;openCon(d);return}const h=held(S.P);if(!h||h.k!=='screw'){toast('Возьми отвёртку в руку');return}if(boxDist(S.P,d.px,d.py)>40){toast('Подойди к щиту');return}if(d.cond<=0){toast('Корпус щита сгорел — сначала почини его');return}
  S.lid=d;openCon(d);sfx('switch')}
@@ -197,6 +211,7 @@ function boxGuide(){return`<div class="bguide" id="bguide"${BGI?'':' hidden'}>
 <h3>Перенести прибор на другой щит</h3><p>Открути гайку и стяни провод в сторону — он повиснет. Тап по висящему концу — провод <b>в руке</b> (без автомата в слоте). Иди к другому щиту, сними крышку, тап по <b>свободной клемме</b> шины — провод встанет туда, закрути гайку. Провод тянется по потолку и имеет длину: слишком далеко — выпадет и повиснет обратно. Кнопка вверху экрана «🔌 … бросить» — вернуть провод висеть в прежний щит. Так можно спасти важный прибор, если его щит сгорел или затоплен.</p>
 <h3>Прозвонка</h3><p>В обычном виде щита у каждой линии прибора есть кнопка <b>📎</b> — повесить клипсу прозвонки. Возьми прозвонку в руку (лучше в левую — в правой отвёртка) и веди рукой: на телефоне тяни кнопку действия, на ПК — мышью. Чем ближе рука к кабелю этой линии, тем чаще писк и больше полосок вверху справа. Пищит только провод <b>под током</b>. Так видно, где идёт кабель и от какого он прибора. ✕ на табличке — снять клипсу.</p>
 <h3>Слоты: автомат и тумблер</h3><p>Над каждой линией есть слот. Пустой слот подписан «нет защиты»: провод идёт напрямую, и при перегрузе он греется и горит. До слота провод толстый, после автомата — тонкий: это уже защищённая линия к прибору. Поставь в него предмет из инвентаря (магазин, фабрикатор, находки). <b>Тумблер</b> — просто включает и выключает линию. <b>Автомат</b> сам выбивает при перегрузе и замыкании, спасая провод от пожара. Верх модуля — рычажок, низ — снять (только выключенный). Выбитый автомат мигает красным — взведи рычажком. Инженеры-боты взводят сами.</p>
+<h3>Реле с датчиком</h3><p>Ставится в слот, как автомат. Рычажок сверху — включить реле. Внизу табло датчика: тап — сменить датчик (только при включённом реле; выключенное реле тапом снимается). Линия получает ток, только пока датчик сработал: <b>ВОДА</b> — в отсеке прибора вода (насос смотрит в свои отсеки), <b>O₂</b> — мало кислорода, <b>ТОК</b> — реактор даёт с запасом, <b>ЛЮДИ</b> — в отсеке кто-то есть, <b>ПОЖАР</b> — ток есть, пока нет огня. Зелёный огонёк — замкнуто, жёлтый — ждёт.</p>
 <h3>⏚ Корпус и заземление</h3><p>⏚ — металлический корпус щита. Жёлто-зелёный провод внизу соединяет его с корпусом лодки — это <b>заземление</b>. Если фазный провод коснётся ⏚: с заземлением — короткое замыкание, пожар, провод сгорает (с автоматом — только выбьет). Без заземления пожара нет, но сам щит под током и бьёт всех рядом, а в воде — сильнее.</p>
 <h3>Перегруз</h3><p>Если приборы берут больше, чем выдерживает щит, провода греются: мигают красным, искрят и горят. Отключи лишнее или поставь автоматы.</p>
 <h3>Сгоревший провод</h3><p>Чёрный провод не проводит ток. Нужен <b>провод</b> в инвентаре: тап по нижней клемме линии (или «Заменить» в обычном виде щита). Новый провод встаёт на клемму — закрути гайку.</p>
