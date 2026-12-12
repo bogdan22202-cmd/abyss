@@ -137,7 +137,7 @@ function drawSub(t){
  const sub=S.sub;
  drawExt();
  // корма: винт и рули
- if(S.shape){X.save();const [x,y]=skinEnd(true);X.translate(x-T,y-SCY);drawPropeller(t);X.restore()}else drawPropeller(t);
+ if(S.shape){X.save();const [x,y]=skinEnd(true);X.translate(x,y-PRY);drawPropeller(t);X.restore()}else drawPropeller(t);
  // нос: огни и рули глубины
  X.save();if(S.shape){const [x,y]=skinEnd(false);X.translate(x-NOSE,y-SCY)}X.fillStyle='#fff6c8';X.shadowColor='#fff6c8';X.shadowBlur=14;
  for(const [cy,r] of [[SCY-10,6],[SCY+18,5]]){
@@ -181,7 +181,9 @@ function drawSub(t){
   if(h.ny===-1){const y2=surfAt(h.room,ix);X.lineTo(ix+Math.sin(t*20)*1.5,y2)}else if(h.ny===1){X.lineTo(ix,iy-sp*.4)}else{const ex=ix-h.nx*sp*.6,ey=Math.min(surfAt(h.room,ex),ROOMS[h.room].floor);X.quadraticCurveTo(ix-h.nx*sp*.45,iy-6,ex,ey)}
   X.stroke();X.strokeStyle='rgba(255,255,255,.5)';X.lineWidth=w*.35;X.stroke();X.lineCap='butt'}
  // стены и корпус
+ if(S.shape){X.save();X.beginPath();skinPath(X);X.clip()}
  for(const h of S.hull)drawTile(h,t);
+ if(S.shape){X.restore();shaftMount(X,...skinEnd(true))}
  // двери и люки
  for(const d of S.doors){{const o=d.oa||0,to=d.open?1:0;d.oa=Math.abs(to-o)<.03?to:o+Math.sign(to-o)*.03}const x=d.x*T,y=d.y0*T;
   if(d.lock){const rx=d.v?x+24:x+T+3,ry=d.v?y+(d.y1-d.y0+1)*T*.45:y+6;X.fillStyle='#1a2024';X.fillRect(rx-1,ry-1,7,11);const dn=d.deny>0&&Math.floor(d.deny*8)%2===0;X.fillStyle=d.open||d.broken?'#6effb0':dn?'#ff2020':'#d08020';X.fillRect(rx+1,ry+1,3,3);if(dn){X.save();X.globalCompositeOperation='lighter';const gg=X.createRadialGradient(rx+2.5,ry+2.5,0,rx+2.5,ry+2.5,30);gg.addColorStop(0,'rgba(255,40,30,.75)');gg.addColorStop(1,'rgba(255,0,0,0)');X.fillStyle=gg;X.fillRect(rx-28,ry-28,61,61);X.restore();X.fillStyle='rgba(255,30,30,.18)';d.v?X.fillRect(x,y,T,(d.y1-d.y0+1)*T):X.fillRect(x,y,T,T*.35)}X.fillStyle={cap:'#e0c040',sec:'#4a7ae0',gun:'#5ab05a'}[d.lock];X.fillRect(rx+1,ry+6,3,2)}

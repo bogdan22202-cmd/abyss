@@ -162,7 +162,7 @@ $('info').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 let conT=0;
 function openInv(){if(!S||state!=='play')return;TUTF.inv=1;closeAll();S.con=null;$('sheet').hidden=false;$('sh').innerHTML=`<div class="ch"><h2>Инвентарь</h2><button data-a="x" aria-label="Закрыть">✕</button></div><div id="invb"></div>`;renderInv()}
 function openCon(d){TUTF.con=1;closeAll();S.con=d;if(S.lid&&(S.lid!==d||!held(S.P)||held(S.P).k!=='screw'))S.lid=null;const sh=$('sh');$('sheet').hidden=false;
- const name=d.k==='box'?d.n:DN[d.k];let h=`<div class="ch"><h2>${esc(name)}</h2>${d.tool?'<span class="cst" title="Состояние"><s><i id="gc"></i></s><b id="gcv"></b></span>':''}${d.k==='box'?'<button data-a="binfo" class="ib'+(BGI?' on':'')+'" aria-label="Как устроен щиток">i</button>':''}<button data-a="x" aria-label="Закрыть">✕</button></div>`;if(d.k==='box')h+=boxGuide();
+ const name=d.k==='box'?d.n:(d.bridge||S.tanks.includes(d))?'Балласт · '+S.tanks.length+' цист.':DN[d.k];let h=`<div class="ch"><h2>${esc(name)}</h2>${d.tool?'<span class="cst" title="Состояние"><s><i id="gc"></i></s><b id="gcv"></b></span>':''}${d.k==='box'?'<button data-a="binfo" class="ib'+(BGI?' on':'')+'" aria-label="Как устроен щиток">i</button>':''}<button data-a="x" aria-label="Закрыть">✕</button></div>`;if(d.k==='box')h+=boxGuide();
  if(d.tool)h+=`<p class="note warn" id="rh" hidden></p>`;
  switch(d.k){
   case'nav':if(S.docked)h+=`<button class="big" data-a="undock">⚓ Отстыковаться и отплыть</button><p class="note">${RUN&&SAVE?'Курс: <b>'+esc(SAVE.map.nodes[RUN.dest].name)+'</b> · '+BIO[RUN.b[1]].n:'Курс не проложен — открой карту маршрутов: в диспетчерской или у шлюза станции.'}</p>`;h+=`<div class="cg"><div class="cgl"><div class="navp"><div class="lev" id="lthr" data-k="thr"><span>Тяга</span><div class="tr"><b class="kn"></b></div><em id="vthr"></em></div>
@@ -173,7 +173,7 @@ function openCon(d){TUTF.con=1;closeAll();S.con=d;if(S.lid&&(S.lid!==d||!held(S.
    <div class="row"><button data-a="auto" id="bauto">Автопилот</button><button data-a="zap" title="Электроразряд по корпусу — сбивает присосавшихся тварей">⚡ Разряд</button><button data-a="stop">Стоп</button></div>
    <div class="row trim"><span>Дифферент <b id="vpitch"></b></span><button data-a="tr" data-v="1" id="tr1">Нос ▲</button><button data-a="tr" data-v="0" id="tr0">Авто</button><button data-a="tr" data-v="-1" id="tr-1">Нос ▼</button></div>
    <div id="misl" class="note"></div>
-   <div class="gau"><span>Балласт</span><s><i id="gbal"></i></s><span class="num" id="vbal"></span></div><div class="gau"><span>Винт</span><s><i id="gprop"></i></s><span class="num" id="vprop"></span></div><div class="gau"><span>Купол сонара</span><s><i id="gsdome"></i></s><span class="num" id="vsdome"></span></div><div id="comm">${typeof commHTML==='function'?commHTML():''}</div></div></div>`;break;
+   <button data-a="toTanks">Управление балластом</button><div class="gau"><span>Балласт</span><s><i id="gbal"></i></s><span class="num" id="vbal"></span></div><div class="gau"><span>Винт</span><s><i id="gprop"></i></s><span class="num" id="vprop"></span></div><div class="gau"><span>Купол сонара</span><s><i id="gsdome"></i></s><span class="num" id="vsdome"></span></div><div id="comm">${typeof commHTML==='function'?commHTML():''}</div></div></div>`;break;
   case'reactor':h+=`<div class="cg"><div class="cgl"><div class="gau"><span>Выход / нагрузка</span><s><i id="gout"></i><u id="gload"></u></s><span class="num" id="vout"></span></div>
    <div class="gau"><span>Температура</span><s><i id="gtemp"></i></s><span class="num" id="vtemp"></span></div>
    <div class="gau"><span>Сеть</span><s><i id="gpw"></i></s><span class="num" id="vpw"></span></div>
@@ -194,11 +194,7 @@ function openCon(d){TUTF.con=1;closeAll();S.con=d;if(S.lid&&(S.lid!==d||!held(S.
   case'o2':h+=`<div class="row"><button data-a="o2" id="bo2">Генератор</button><button data-a="vent" id="bvent">Вытяжка</button></div><p class="note">Вытяжка убирает дым из всех отсеков (+6 ед. тока).</p><div id="rlev"></div>`;break;
   case'engine':h+=`<div class="gau"><span>Тяга</span><s><i id="gthr"></i></s><span class="num" id="vthr2"></span></div><p class="note">Изнашивается от работы. Чинится гаечным ключом.</p>`;break;
   case'turret':h+=`<p class="note"><b>${esc(S.turs[d.ti].n)}</b>. Каждое орудие наводится отдельно со своего пульта.</p><div class="gau"><span>Заряд</span><s><i id="gtch"></i></s><span class="num" id="vtch"></span></div><div class="gau"><span>Снарядов</span><s><i id="gam"></i></s><span class="num" id="vam"></span></div><button class="big" data-a="gun">Встать за орудие</button><div id="invb"></div>`;break;
-  case'balA':case'balB':h+=`<div class="cg"><div class="cgl"><div class="balv"><div class="balsub" id="balsub"><div class="tank" id="tk0"><i></i><u></u><b></b><em>Корма</em></div><div class="balmid"><span id="vdep"></span><small id="vtrend"></small></div><div class="tank" id="tk1"><i></i><u></u><b></b><em>Нос</em></div></div><div class="balp"><span>Дифферент</span><b id="vbp"></b></div></div></div>
-   <div class="cgr"><div class="row"><button data-a="bm0" id="bm0">По рулю (авто)</button><button data-a="bm1" id="bm1">Вручную</button></div>
-   <div id="balman"><label>Корма — заполнить до: <b id="vbs0"></b></label><input type="range" id="bs0" min="0" max="100" step="5">
-   <label>Нос — заполнить до: <b id="vbs1"></b></label><input type="range" id="bs1" min="0" max="100" step="5"></div><p class="note" id="balauto">Авто: баки наполняются по команде руля глубины с пульта навигации.</p>
-   <p class="note">Больше воды в баках — лодка тяжелее и погружается, меньше — всплывает. Разница между кормой и носом наклоняет лодку. Насос стоит прямо в баке и качает забортную воду через днище.</p></div></div>`;break;
+  case'balA':case'balB':h+=ballastHTML();break;
   case'bilge':h+=`<div class="cg"><div class="cgl"><div class="bilv"><div class="vtank" id="vtk"><i></i><b id="vbil"></b><span class="mk80"></span></div><div class="bilc"><button class="big" data-a="dump" id="bdump">Сброс за борт</button><p class="note" id="bils"></p></div></div>
    <p class="note">Открой сливной клапан отсека — вода плавно стекает по трубам в цистерну. Когда цистерна наполнится, быстро сбрось её за борт (нужен ток). Клапан можно открыть и прямо на полу отсека (красный вентиль).</p></div>
    <div class="cgr"><div class="row"><button data-a="vall" data-v="1">Открыть все</button><button data-a="vall" data-v="0">Закрыть все</button></div><div class="vgrid">${ROOMS.map((r,i)=>r.bal?'':`<button class="vch" data-a="val" data-i="${i}"><span>${esc(r.n)}</span><s><b></b></s><em></em></button>`).join('')}</div></div></div>`;break;
@@ -218,7 +214,7 @@ function openCon(d){TUTF.con=1;closeAll();S.con=d;if(S.lid&&(S.lid!==d||!held(S.
  const rs=$('rset');if(rs){rs.value=S.sub.set;rs.oninput=()=>{S.sub.set=+rs.value;S.sub.autoR=false}}
  const rr_=$('rrate');if(rr_){rr_.value=d.rate;rr_.oninput=()=>{d.rate=+rr_.value}}
  if(d.k==='nav')navInit();
- for(const k of[0,1]){const sl=$('bs'+k);if(sl){sl.value=S.sub.balSet[k]*100;sl.oninput=()=>{S.sub.balSet[k]=sl.value/100;S.sub.balMan=true}}}
+ if($('tankRows'))tankBind();
  
  renderInv();updCon(true)}
 $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,d=S.con,sub=S.sub;
@@ -237,7 +233,9 @@ $('sh').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');
  if(a==='stop'){sub.thr=0;sub.dvy=0;sub.auto=false}
  if(a==='autoR')sub.autoR=!sub.autoR;
  if(a==='tr')sub.trimSet=+b.dataset.v;
- if(a==='bm0')sub.balMan=false;if(a==='bm1'){sub.balMan=true;sub.balSet=[tankFraction('balA'),tankFraction('balB')];for(const k of[0,1])$('bs'+k).value=sub.balSet[k]*100}
+ if(a==='bm0'||a==='bm1')tankMode(a==='bm1');
+ if(a==='toTanks'&&S.tanks.length){openCon({k:'balA',bridge:true});return}
+ if(a==='toNav'&&d.bridge)return openCon(S.D.nav);
  if(a==='undock'){closeAll();undock();return}
  if(a==='dump'){S.bilge.dump=!S.bilge.dump;if(S.bilge.dump&&S.bilge.w<=0){S.bilge.dump=false;toast('Цистерна пуста')}}
  if(a==='val'){const i=+b.dataset.i;S.bilge.val[i]=!S.bilge.val[i]}
@@ -285,10 +283,7 @@ $('misl').innerHTML=S.mis.length?'<b>Задания:</b> '+S.mis.map(m=>esc(m.ti
    $('rlev').innerHTML=ROOMS.map((r,i)=>r.bal||(d.k==='pump'&&!d.serve.includes(i))?'':`<div class="gau"><span>${esc(r.n)}</span><s><i style="width:${d.k==='pump'?lvlT(i)/r.ht*100:S.rs[i].o2}%;background:${d.k==='pump'?'#4a9cff':S.rs[i].o2<30?'#ff4f4f':'#4fd1c5'}"></i></s><span class="num">${d.k==='pump'?Math.round(lvlT(i)/r.ht*100)+'% воды':Math.round(S.rs[i].o2)+'% O₂'}</span></div>`).join('');break;
   case'engine':g('gthr',Math.abs(sub.thr),Math.round(sub.thr*100)+'%');$('vthr2').textContent=Math.round(sub.thr*100)+'%';break;
   case'turret':{const tu=S.turs[d.ti];g('gtch',tu.ch,Math.round(tu.ch*100)+'%');g('gam',turRounds(tu)/20,turRounds(tu)+'');break}
-  case'balA':case'balB':{for(const k of[0,1]){const ri=k?12:10,dv=S.dev.find(x=>x.k===(k?'balB':'balA')),f=S.rs[ri].w/ROOMS[ri].vol,t=$('tk'+k);t.querySelector('i').style.height=f*100+'%';t.querySelector('b').textContent=Math.round(f*100)+'%'+(dv&&dv.mv?(dv.dir>0?' ▲':' ▼'):'');
-     const u=t.querySelector('u');u.hidden=!sub.balMan;u.style.bottom=sub.balSet[k]*100+'%';t.classList.toggle('bad',!!dv&&(dv.cond<=0||!powered(dv)));$('vbs'+k).textContent=sub.balMan?Math.round(sub.balSet[k]*100)+'%':'авто'}
-   $('balsub').style.transform=`rotate(${clamp(-sub.p*57.3,-14,14)}deg)`;$('vbp').textContent=(sub.p*57.3).toFixed(1)+'°';$('vdep').textContent=Math.round(sub.depth||0)+' м';$('vtrend').textContent=sub.vy>6?'▼ погружается':sub.vy<-6?'▲ всплывает':'держит глубину';
-   $('bm0').classList.toggle('on',!sub.balMan);$('bm1').classList.toggle('on',sub.balMan);$('balman').hidden=!sub.balMan;$('balauto').hidden=sub.balMan;break}
+  case'balA':case'balB':drawBallast();break;
   case'bilge':{const B=S.bilge,f=B.w/B.cap;$('vtk').querySelector('i').style.height=f*100+'%';$('vtk').classList.toggle('hi',f>.8);$('vbil').textContent=Math.round(f*100)+'%';
    $('bdump').classList.toggle('on',B.dump);$('bdump').textContent=B.dump?'Сбрасываю… (стоп)':'Сброс за борт';const nOpen=B.val.filter(Boolean).length;$('bils').textContent=(nOpen?'Открыто клапанов: '+nOpen:'Все клапаны закрыты')+(f>.8?' · цистерна почти полна!':'');
    document.querySelectorAll('.vch').forEach(e=>{const i=+e.dataset.i,lv=S.rs[i].w>.05?lvlT(i)/ROOMS[i].ht:0;e.classList.toggle('on',!!B.val[i]);e.classList.toggle('wet',lv>.02);e.querySelector('s b').style.width=lv*100+'%';e.querySelector('em').textContent=(B.val[i]?'открыт':'закрыт')+(lv>.02?' · '+Math.round(lv*100)+'%':'')});break}

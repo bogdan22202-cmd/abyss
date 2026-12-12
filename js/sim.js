@@ -95,7 +95,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('locker',17,27,{px:ROOMS[17].R-24,cont:{n:12,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw'),mk('cutter'),mk('oxy'),mk('pipe')]}})];
  if(typeof shipStock==='function')shipStock(devList);const dev=typeof shipBlank==='function'&&shipBlank()?blankDevs(dv):devList();if(typeof shipExtra==='function')shipExtra(dev,dv);
  if(typeof shipRI==='function')shipRI(dev,doors);
- const boxes=(typeof shipBlank==='function'&&shipBlank()?[]:[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29],['Щит Д',4,45],['Щит Е',18,45]]).map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:ROOMS[b[1]].top+30,cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
+ const boxes=(typeof shipBlank==='function'&&shipBlank()?[]:[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29],['Щит Д',4,45],['Щит Е',18,45]]).map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:panelY(ROOMS[b[1]]),cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
  if(boxes.length){boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;boxes[4].px=ROOMS[4].R-16;boxes[5].px=ROOMS[18].L+16}boxes.forEach(b=>{const r=ROOMS[b.r];b.px=clamp(b.px,r.L+14,r.R-14)});if(typeof shipBoxes==='function')shipBoxes(boxes);if(typeof shipFeeds==='function')shipFeeds(boxes);
  if(!RUN&&!dock)RUN={b:['shelf','shelf'],len:19000+lvl*2500,dg:1+lvl*.12,dest:-1};
  const L=dock?4000:RUN.len,ter=dock?flatTer(L):routeCave(L,RUN),cy0=dock?SCY:(tAt(ter.C,0)+tAt(ter.F,0))/2;
@@ -106,7 +106,8 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  const crew=(ROOMS.length?SLOTS:[]).map(([sl,ro,pr0,ti],i)=>{const pr=sp(ro,pr0,ti),r=ROOMS[pr],group=SLOTS.filter(q=>sp(q[1],q[2],q[3])===pr),gi=group.findIndex(q=>q[0]===sl),spawnX=group.length>1?r.L+40+gi*(r.wd*T-80)/Math.max(1,group.length-1):r.cx+rnd(-12,12),belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));if(ro==='cap')bag[0]=mk('card_cap');if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12);bag[3]=mk('vest');bag[4]=mk('helmet')}if(ro==='gun')bag[0]=mk('card_gun');
   return{id:i,slot:sl,role:ro,ti:ti===undefined?-1:ti,post:pr,name:sl===me?'Ты':DEFN[i],bot:sl!==me,x:spawnX,y:r.floor,vx:0,vy:0,hp:100,ox:100,belt,bag,hand:0,suit:null,out:false,room:pr,inp:{mx:0,my:0},act:false,face:1,anim:0,order:null,think:Math.random(),task:null,dclose:null,climb:false,cd:0,dead:false,uncon:false,skin:skins[i%skins.length],hair:hairs[(i*5)%hairs.length],sayT:0,sayS:'',st:'',drag:null,dragBy:null,swim:false,under:false,ground:true,lb:newBody(),aff:newAff()}});
  const balanceX=shape&&ROOMS.length?ROOMS.reduce((v,r)=>v+r.cx*r.vol,0)/ROOMS.reduce((v,r)=>v+r.vol,0):SCX;
- S={lvl,L,ter,grid,shape,balanceX,tanks:dev.filter(d=>d.k==="balA"||d.k==="balB"),ra,da,doors,hull,dev,boxes,crew,P:crew.find(c=>!c.bot),
+ const balanceY=shape&&ROOMS.length?ROOMS.reduce((v,r)=>v+(r.top+r.floor)*.5*r.vol,0)/ROOMS.reduce((v,r)=>v+r.vol,0):SCY;
+ S={lvl,L,ter,grid,shape,cornerRadius:shape&&!shipD().square?T+7:0,balanceX,balanceY,tanks:dev.filter(d=>d.k==="balA"||d.k==="balB"),ra,da,doors,hull,dev,boxes,crew,P:crew.find(c=>!c.bot),
   rs:ROOMS.map(r=>({w:r.bal?r.vol*.5:0,o2:100,fire:0,soot:0,smoke:0,off:new Float32Array(r.nc),vel:new Float32Array(r.nc)})),
   sub:{x:dock?0:-SCX,y:cy0-SCY,vx:0,vy:0,p:0,thr:0,dvy:0,auto:false,balMan:false,balSet:[.5,.5],trimSet:0,out:45,set:40,autoR:true,temp:50,load:0,pw:1,ping:-99,hitCd:0,sinkT:0,over:0,depth:2600},
   gi:-1,bilge:{w:0,cap:36,dump:false,val:ROOMS.map(()=>false)},extStand:mk('ext'),
@@ -206,7 +207,7 @@ function balTarget(bt,trim,sg){let a=bt+trim,b=bt-trim;const o=Math.max(0,Math.m
 function waterMoment(tanks){
  const x=S.balanceX;
  let m=S.bilge.w*((S.shape?S.D.bilge.px:16.5*T)-x)/T;
- ROOMS.forEach((r,i)=>{if(tanks||!r.bal)m+=S.rs[i].w*(r.cx-x)/T});
+ ROOMS.forEach((r,i)=>{if(tanks||!r.bal)m+=S.rs[i].w*(S.shape?tankArm(r):(r.cx-x)/T)});
  return m
 }
 function trimFF(){return clamp(waterMoment(false)/700,-.5,.5)}
@@ -379,8 +380,10 @@ function update(dt){
  const CT=S.ctl||(S.ctl=typeof shipCtl==='function'?shipCtl():{engine:true,balA:true,balB:true});
  const ax=(CT.engine?sub.thr:0)*55*ef*(1+.15*UP('eng'))*(.7+.3*extParts().prop.hp/100);sub.vx+=ax*dt;sub.vx-=sub.vx*.7*dt;
  const ff=floodFrac(),dvp=sub.dvy*40,bt=clamp(.5+(dvp-sub.vy)*.025+dvp*.004-ff*1.6,0,1),trim=clamp(sub.p*2.5+trimFF()+(sub.trimSet||0)*.3,-.5,.5);
- for(const d of S.tanks){const k=d.k,ri=d.r,r=ROOMS[ri],rs=S.rs[ri],sg=S.shape?(r.cx<S.balanceX?1:-1):k==='balA'?1:-1;d.mv=0;const e=eff(d);
-  if(e>.1&&CT[k]){const df=(sub.balMan?sub.balSet[k==='balA'?0:1]:balTarget(bt,trim,sg))*r.vol-rs.w;d.dir=Math.sign(df);if(Math.abs(df)>.2){d.mv=1;rs.w+=clamp(df,-4*e*dt,4*e*dt)}}}
+ if(S.shape)tankPlan(bt);
+ for(const d of S.tanks){const k=d.k,ri=d.r,r=ROOMS[ri],rs=S.rs[ri],sg=k==='balA'?1:-1;
+  if(!S.shape)d.goal=(sub[tankKey(d)]??(sub.balMan?sub.balSet[sg>0?0:1]:balTarget(bt,trim,sg)))*r.vol;d.mv=0;const e=eff(d);
+  if(e>.1&&CT[k]){const df=d.goal-rs.w;d.dir=Math.sign(df);if(Math.abs(df)>.2){d.mv=1;rs.w+=clamp(df,-4*e*dt,4*e*dt)}}}
  const bf=tankFraction();
  const ay=70*(bf-.5)+110*ff;sub.vy+=ay*dt;sub.vy-=sub.vy*.8*dt;
  const tp=clamp(waterMoment(true)*.0005,-.2,.2);if(!sub.onFloor)sub.p+=(tp-sub.p)*.5*dt;

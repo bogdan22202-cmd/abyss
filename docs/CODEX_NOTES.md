@@ -1,5 +1,7 @@
 # Заметки для Codex (и любого, кто рисует)
 
+v93 · 2026-12-12 · Codex. js/ballast.js — tankPlan, drawBallast. Индивидуальная цель хранится как sub.level_<индекс отсека>. D.bx[i][2] — высота над полом, panelY общая для игры и редактора. D.square отключает скругление. Проверка node tools/trim-smoke.js [каталог].
+
 v92 · 2026-12-12 · Codex. js/freehull.js, D.blank + D.shape=1, D.add[i][5] — balA/balB либо пусто, физический насос в D.ex. D.ol[0] задаёт станционный выход. Старый blank без shape не мигрировать автоматически. Проверка node tools/free-hull-smoke.js [каталог снимков].
 
 v91 · 2026-12-12 · Codex. Навигация и панель сети в js/blueprint.js. PE.D.rel по wireKeys содержит [первый датчик, второй или пустая строка, 0 для И / 1 для ИЛИ]. При установке relayPreset применяет программу к модулю. packModule/unpackModule расширяют wm без смены ключа сохранения. PE.cut и фильтры не сериализуются. Проверка — node tools/grid-smoke.js с Playwright, необязательный аргумент задаёт каталог снимков.

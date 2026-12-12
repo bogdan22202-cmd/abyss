@@ -576,6 +576,20 @@ body.nocrew #crew{display:none}
  #peSheet section{padding:8px}
  #peSheet button,#peSheet select{font-size:12px;padding:6px}
 }
+
+.tankGrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#trimMap{width:100%;display:block;background:#07151e;border:1px solid #34505d;border-radius:9px}
+#trimStats{font:600 13px/1.45 sans-serif;color:#ffc57a;margin:8px 0}
+.tankGrid .row{flex-wrap:wrap}
+#sheet .tankGrid button{min-height:34px;font-size:12px;padding:5px 8px}
+.tankRow{background:#102630;padding:7px 9px;border-left:3px solid var(--status);border-radius:5px;margin-bottom:6px}
+.tankRow div{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px}
+.tankRow div+div{margin-top:4px}
+.tankRow span{color:var(--status);white-space:nowrap}
+.tankRow output{min-width:38px;text-align:right}
+.tankRow strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheet .tankRow input{flex:1;min-width:50px;width:0;margin:0;accent-color:#58d9c1}
+@media(min-width:680px){.tankGrid{grid-template-columns:1fr 1.15fr}#tankRows{max-height:75vh;overflow-y:auto}.tankRow{padding:5px 8px;margin-bottom:4px}#sheet .tankGrid button{min-height:32px;padding:4px 7px}}
 </style>
 </head>
 <body>
@@ -642,6 +656,7 @@ body.nocrew #crew{display:none}
 <script src="js/data.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/med.js"></script>
+<script src="js/ballast.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/bots.js"></script>
 <script src="js/world.js"></script>

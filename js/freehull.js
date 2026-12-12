@@ -81,13 +81,38 @@ function skinDistance(x,y){
  let best=Infinity;
  for(const r of ROOMS){
   const a=Math.max(r.L-T-x,x-r.R-T),b=Math.max(r.top-T-y,y-r.floor-T);
-  best=Math.min(best,a>0&&b>0?hyp(a,b):Math.max(a,b))
+  const rad=S.cornerRadius;
+  best=Math.min(best,hyp(Math.max(a+rad,0),Math.max(b+rad,0))+Math.min(Math.max(a,b)+rad,0)-rad)
  }
  return best
 }
 
 // Наружные точки для оборудования и световых эффектов.
+function sternMount(rs,doors,preferred){
+ const x=Math.min(...rs.map(r=>r.L))-T;
+ let y=0,score=Infinity;
+ for(const r of rs){
+  if(r.L!==x+T)continue;
+  for(let p=r.top-10;p<=r.floor+10;p+=4){
+   if(doors.some(d=>d.outer&&d.x*T===x&&p>=d.y0*T-9&&p<=(d.y1+1)*T+9))continue;
+   const cost=Math.abs(p-preferred)+(p<r.top||p>r.floor?200:0);
+   if(cost<score){score=cost;y=p}
+  }
+ }
+ return [x,y]
+}
+function shaftMount(g,x,y){
+ g.save();g.translate(x,y);
+ const m=g.createLinearGradient(0,-10,0,10);
+ for(const [p,c] of [[0,'#304450'],[.28,'#acbfbe'],[.46,'#5b777b'],[.77,'#30434c'],[1,'#0e1923']])m.addColorStop(p,c);
+ g.fillStyle=m;g.strokeStyle='#0b171b';g.lineWidth=1.5;
+ g.beginPath();g.moveTo(-21,-5);g.lineTo(3,-10);g.lineTo(19,-10);g.lineTo(19,10);g.lineTo(3,10);g.lineTo(-21,5);g.closePath();g.fill();g.stroke();
+ for(const i of [-17,-6,9]){g.fillRect(i,-8,5,16);g.strokeRect(i,-8,5,16)}
+ g.fillStyle='#d9b56d';for(const a of [-6,6])g.fillRect(10,a-1,3,2);
+ g.restore()
+}
 function skinEnd(left){
+ if(left)return S.stern||(S.stern=sternMount(ROOMS,S.doors,S.D.engine.py-36));
  const r=ROOMS.reduce((a,b)=>left?(a.L<=b.L?a:b):(a.R>=b.R?a:b));
  return [left?r.L-T:r.R+T,(r.top+r.floor)/2]
 }
@@ -112,8 +137,8 @@ function skinSpot(x,y){
  }
  return point
 }
-function skinPath(g){
- for(const r of ROOMS)g.rect(r.L-T,r.top-T,(2+r.wd)*T,(2+r.ht)*T)
+function skinPath(g,rooms=ROOMS,radius=S.cornerRadius){
+ for(const r of rooms)g.roundRect(r.L-T,r.top-T,(2+r.wd)*T,(2+r.ht)*T,radius)
 }
 // Путь снаружи ищем по воде с запасом под высоту водолаза. Пересчёт только при смене цели.
 function swimRoute(b,tx,ty){
