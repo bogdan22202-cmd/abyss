@@ -137,8 +137,14 @@ function skinSpot(x,y){
  }
  return point
 }
+// Скругляем только наружные углы: где к углу примыкает соседний отсек, обшивка идёт ровно.
 function skinPath(g,rooms=ROOMS,radius=S.cornerRadius){
- for(const r of rooms)g.roundRect(r.L-T,r.top-T,(2+r.wd)*T,(2+r.ht)*T,radius)
+ const box=r=>[r.L-T,r.top-T,r.R+T,r.floor+T],B=rooms.map(box);
+ const inside=(x,y,k)=>B.some((b,j)=>j!==k&&x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]);
+ B.forEach((b,k)=>{
+  const [x0,y0,x1,y1]=b,e=3,rad=(x,y,sx,sy)=>radius&&!inside(x+sx*e,y-sy*e,k)&&!inside(x-sx*e,y+sy*e,k)&&!inside(x+sx*e,y+sy*e,k)?radius:0;
+  g.roundRect(x0,y0,x1-x0,y1-y0,[rad(x0,y0,-1,-1),rad(x1,y0,1,-1),rad(x1,y1,1,1),rad(x0,y1,-1,1)])
+ })
 }
 // Путь снаружи ищем по воде с запасом под высоту водолаза. Пересчёт только при смене цели.
 function swimRoute(b,tx,ty){
