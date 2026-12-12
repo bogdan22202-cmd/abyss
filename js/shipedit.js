@@ -388,6 +388,7 @@ function planDown(e){if(!PE)return;const c=$('planc');try{c.setPointerCapture(e.
   if(!PE.rooms[A].bal&&!rfix(A)){PE.drag={t:'split',A,ca:tx,ra:ty,q:null,ok:false,c:null};return}}
  if(tool==='dev'){const best=peDevAt(x,y);if(best>=0){const d=PE.devs[best],p=PE.pos[best];PE.fsel=best;peCatUI();if(!planMovable(d)){peMsg((DN[d.k]||d.k)+' закреплён — его не передвинуть',1);PE.drag={t:'pan',cx:PE.vw.cx,cy:PE.vw.cy,nt:1};return}
   PE.drag={t:'dev',i:best,dx:p.px-x,from:{r:p.r,px:p.px}};peMsg((DN[d.k]||d.k)+' — тащи в нужное место, шаг полблока');return}PE.fsel=-1;peCatUI()}
+ if(e.pointerType!=='mouse'&&['buy','buyc','buym','deco'].includes(tool))PE.hov=[x,y];
  PE.drag={t:'pan',cx:PE.vw.cx,cy:PE.vw.cy}}
 // сколько носа нужно, чтобы отсеки влезли (не короче, чем было до начала протяжки)
 function peNeedLen(rs,L0){let mx=0;for(const r of rs)mx=Math.max(mx,r.x1);return clamp(Math.max(L0,mx-58),0,LENMAX)}
@@ -519,7 +520,7 @@ function peDoorTap(x,y){const sd=PE.doors.find(d=>peNearDoor(d,x,y));if(sd&&sd.o
   '<div id="plantools">'+GROUPS.map(q=>'<button data-g="'+q[0]+'"><i>'+q[1]+'</i><span>'+q[2]+'</span></button>').join('')+'<div id="planzoom"><button data-z="out" title="Отдалить">−</button><button id="planfit" data-z="fit" title="Показать всю лодку">100%</button><button data-z="in" title="Приблизить">+</button></div></div>';
  document.body.appendChild(ov);const c=$('planc');
  c.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('keydown',e=>peKey(e,1),true);addEventListener('keyup',e=>peKey(e,0),true);addEventListener('blur',()=>{if(PE&&PE.keys)PE.keys.clear();peAbortGesture()});
- c.addEventListener('pointerdown',planDown);c.addEventListener('pointermove',planMove);c.addEventListener('pointermove',e=>{if(PE&&e.pointerType==='mouse'){const[x,y]=planPt(e);PE.hov=[x,y]}});c.addEventListener('pointerleave',()=>{if(PE)PE.hov=null});c.addEventListener('pointerup',e=>{planUp(e);peRecord()});
+ c.addEventListener('pointerdown',planDown);c.addEventListener('pointermove',planMove);c.addEventListener('pointermove',e=>{if(PE&&e.pointerType==='mouse'){const[x,y]=planPt(e);PE.hov=[x,y]}});c.addEventListener('pointerleave',()=>{if(PE)PE.hov=null});c.addEventListener('pointerup',e=>{if(PE&&e.pointerType!=='mouse')PE.hov=null});c.addEventListener('pointerup',e=>{planUp(e);peRecord()});
  for(const event of ['lostpointercapture','pointercancel'])c.addEventListener(event,e=>{
   if(PE&&PE.ptr.has(e.pointerId))peAbortGesture()
  });
@@ -529,7 +530,7 @@ function peDoorTap(x,y){const sd=PE.doors.find(d=>peNearDoor(d,x,y));if(sd&&sd.o
  $('planundo').onclick=()=>peStep(-1);$('planredo').onclick=()=>peStep(1);
  c.addEventListener('wheel',e=>{if(!PE)return;e.preventDefault();const r=c.getBoundingClientRect(),k=c.width/r.width;peZoom(e.deltaY<0?1.15:1/1.15,(e.clientX-r.left)*k,(e.clientY-r.top)*k)},{passive:false});
  $('plantools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!PE)return;if(b.dataset.g)peGroup(b.dataset.g);else if(b.dataset.z==='fit')peFit();else peZoom(b.dataset.z==='in'?1.3:1/1.3)});
- $('plancat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!PE)return;if(b.dataset.corner){PE.D.square=!PE.D.square;PE.ver++;peCatUI();return}if(b.dataset.tank!=null){peTank(PE.sel,b.dataset.tank);return}if(peCircuitClick(b.dataset))return;if(b.dataset.len){peLen(+b.dataset.len);return}if(b.dataset.mat){peMat(b.dataset.mat);return}if(b.dataset.ren){peRename(PE.sel);return}if(b.dataset.kit){pePreset(PE.sel,b.dataset.kit);return}if(b.dataset.t){peTool(b.dataset.t);return}if(b.dataset.fdel){if(PE.fsel>=0&&PE.devs[PE.fsel].ex){peDelDev(PE.fsel);PE.fsel=-1;peCatUI()}return}if(b.dataset.dk){PE.dk=b.dataset.dk;peCatUI();peMsg(DECO[PE.dk].n+' — нажми в отсеке, куда поставить');return}if(b.dataset.np){pePropsToggle();return}if(!b.dataset.k)return;PE.buy=b.dataset.k;peCatUI();peMsg(EXK[PE.buy].n+' — нажми в отсеке, куда поставить')});
+ $('plancat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!PE)return;if(b.dataset.corner){PE.D.square=!PE.D.square;PE.ver++;peCatUI();return}if(b.dataset.tank!=null){peTank(PE.sel,b.dataset.tank);return}if(peCircuitClick(b.dataset))return;if(b.dataset.len){peLen(+b.dataset.len);return}if(b.dataset.mat){peMat(b.dataset.mat);return}if(b.dataset.ren){peRename(PE.sel);return}if(b.dataset.kit){pePreset(PE.sel,b.dataset.kit);return}if(b.dataset.dup){peDupRoom(PE.sel);return}if(b.dataset.t){peTool(b.dataset.t);return}if(b.dataset.fdel){if(PE.fsel>=0&&PE.devs[PE.fsel].ex){peDelDev(PE.fsel);PE.fsel=-1;peCatUI()}return}if(b.dataset.dk){PE.dk=b.dataset.dk;peCatUI();peMsg(DECO[PE.dk].n+' — нажми в отсеке, куда поставить');return}if(b.dataset.np){pePropsToggle();return}if(!b.dataset.k)return;PE.buy=b.dataset.k;peCatUI();peMsg(EXK[PE.buy].n+' — нажми в отсеке, куда поставить')});
  $('plano').addEventListener('click',()=>closePlan(true));$('planx').addEventListener('click',()=>{if(PE&&(PE.free&&PE.free.recovered&&!$('plancost').classList.contains('bad')||peSame(PE.initial,peSnapshot())||confirm('Выйти и удалить несохранённые изменения?')))closePlan(false)});
  $('planr').addEventListener('click',()=>{if(!PE||!STOCKPOS)return;const bl=PE.D.blank;PE.D=cloneD(bl?{...BLANKD(),shape:PE.D.shape}:null);setLen(0);PE.cache=null;PE.devs=PE.devs.filter(d=>!d.ex);PE.pos=bl?PE.devs.map(d=>({r:d.r,px:d.px})):STOCKPOS.map(([r,px])=>({r,px}));PE.devs.forEach(d=>{PE.wb.set(d,d.box0);PE.wt.set(d,d.ti0)});PE.tsel=PE.wsel=PE.sel=PE.dsel=null;PE.fsel=-1;PE.wf=null;PE.cut=null;peBuild();peCatUI();peFit();peMsg(bl?'Оставлен пустой корпус':'Восстановлена заводская лодка')});
  addEventListener('resize',()=>{if(PE){peAbortGesture();planResize();peFit()}});
@@ -654,7 +655,7 @@ function peBuyTap(x,y){const k=PE.buy;if(!k){peMsg('Выбери, что куп�
  if(k==='turret'){const ids=peGunIds(),g=ids.find(j=>!peGunCons(j).filter(q=>q!==d).length);PE.wt.set(d,g!==undefined?g:ids[0])}
  peEx();PE.ver++;peMsg(EXK[k].n+' → «'+R.n+'»'+(k==='turret'?' · управляет пушкой '+(PE.wt.get(d)+1):'')+(PE.free?'':' · '+EXK[k].p+' кр')+'. Тащи его инструментом ✋ Двигать, убрать — ✖')}
 // Призрак под курсором: где встанет выбранная вещь (зелёный) или почему нельзя (красный).
-function peGhost(){const h=PE.hov;if(!h||PE.drag||PE.ptr.size)return null;const[x,y]=h,r=roomAt(x,y),R=PE.rooms[r];
+function peGhost(){const h=PE.hov,hold=PE.drag&&PE.drag.t==='pan'&&!PE.down?.moved&&!PE.down?.rb&&PE.ptr.size===1;if(!h||PE.drag&&!hold||PE.ptr.size>1)return null;const[x,y]=h,r=roomAt(x,y),R=PE.rooms[r];
  if(PE.tool==='deco'&&PE.dk&&DECO[PE.dk]){if(peDecoAt(x,y)>=0)return null;const w=DECO[PE.dk].w;if(!R||R.bal)return{bad:R?'В цистерну нельзя':'Только внутри отсека',x,y,w};return{deco:PE.dk,r,R,px:clamp(Math.round(x/12)*12,R.L+w/2,R.R-w/2),w}}
  const k=PE.buy;if(!['buy','buyc','buym'].includes(PE.tool)||!k||!EXK[k])return null;
  const d=exMk(k,Math.max(r,0),0,R||PE.rooms[0]||{box:0,cx:0}),hw=planW(d)/2;
@@ -685,7 +686,7 @@ function peEquipmentIcon(k,v){
 function peCatUI(){const el=$('plancat');if(!el||!PE)return;el.hidden=false;const G=GROUPS.find(q=>q[0]===PE.grp)||GROUPS[0];
  let h=G[3].length>1?G[3].filter(k=>k!=='buym'||PE.D.blank).map(k=>{const q=TOOLS.find(v=>v[0]===k);return'<button data-t="'+k+'" class="sub'+(PE.tool===k?' on':'')+'"><i>'+q[1]+'</i>'+q[2]+'</button>'}).join('')+'<span class="psep"></span>':'';
  const selR=PE.tool==='wall'&&PE.sel!=null&&PE.rooms[PE.sel];
- if(selR){h+='<span class="plen"><b>'+esc(selR.n)+'</b> '+selR.wd+'×'+selR.ht+'</span><button data-ren="1">✎ Название</button><span class="psep"></span><span class="plen">Назначение:</span>';
+ if(selR){h+='<span class="plen"><b>'+esc(selR.n)+'</b> '+selR.wd+'×'+selR.ht+'</span><button data-ren="1">✎ Название</button><button data-dup="1" title="Копия отсека рядом, с мебелью и декором">⧉ Копия</button><span class="psep"></span><span class="plen">Назначение:</span>';
   if(selR.bal)h+='<button data-tank="">↺ Обычный отсек</button>';
   else h+=ROOMKIT.map(q=>'<button data-kit="'+q[0]+'" title="'+esc(q[3].map(k=>EXK[k].n).join(', ')||'только название')+'"><i>'+q[1]+'</i>'+q[2]+'</button>').join('');
   if(PE.D.shape)h+='<button data-tank="balA" class="'+(selR.bal&&PE.D.add[selR.idx]?.[5]==='balA'?'on':'')+'"><i>💧</i>Цистерна балласта 1</button><button data-tank="balB" class="'+(selR.bal&&PE.D.add[selR.idx]?.[5]==='balB'?'on':'')+'"><i>💧</i>Цистерна балласта 2</button>'}
@@ -714,6 +715,17 @@ function pePreset(r,key){const R=PE.rooms[r],K=ROOMKIT.find(q=>q[0]===key);if(!R
   const n=PE.devs.length;PE.buy=k;peBuyTap(Math.min(x,R.R-20),R.floor-8);if(PE.devs.length>n){put.push(EXK[k].n);x=PE.pos[n].px+planW(PE.devs[n])/2+planW(PE.devs[n])/2+8}else skip.push(EXK[k].n+' (не влезла)')}
  PE.buy=keepBuy;for(const dk of K[4]||[]){const w=DECO[dk].w,px=clamp(Math.round((R.R-w/2-6-PE.D.dc.filter(q=>q[1]===r).length*(w+6))/12)*12,R.L+w/2,R.R-w/2);PE.D.dc.push([dk,r,px])}
  PE.cache=null;peEx();PE.ver++;peCatUI();peMsg('«'+PE.rooms[r].n+'»'+(put.length?': поставлено — '+put.join(', '):'')+(skip.length?' · не поставлено: '+skip.join(', '):''),!!skip.length&&!put.length)}
+// Копия отсека рядом (справа, слева, снизу или сверху) — с декором и поставленной мебелью. Машины «одна на лодку» не копируются.
+function peDupRoom(i){const R=PE.rooms[i];if(!R)return;const w=R.x1-R.x0,h=R.y1-R.y0,tries=[[R.x1+2,R.y0],[R.x0-w-2,R.y0],[R.x0,R.y1+2],[R.x0,R.y0-h-2]];
+ for(const [x0,y0] of tries){const q={x0,x1:x0+w,y0,y1:y0+h};if(x0<IX0||x0+w>58+LENMAX)continue;if(!PE.D.shape&&(y0<IY0||y0+h>GH-2))continue;
+  const rs=PE.rooms.concat([mkRoom(Object.assign({n:'?'},q))]);if(peCheckRooms(rs,!!PE.D.shape))continue;
+  const n=PE.rooms.length,L1=peNeedLen(rs,PE.D.len||0);if(L1!==(PE.D.len||0)){PE.D.len=L1;setLen(L1)}
+  PE.D.add.push([R.n.replace(/ \(копия\)$/,'')+' (копия)',q.x0,q.x1,q.y0,q.y1]);const dx=(q.x0-R.x0)*T;
+  for(const d of PE.D.dc.filter(d=>d[1]===i))PE.D.dc.push([d[0],n,d[2]+dx]);
+  let skip=0;PE.devs.slice().forEach((d,j)=>{if(!d.ex||PE.pos[j].r!==i||d.tank)return;const k=d.ek||d.k;if(EXK[k]?.one){skip++;return}const nd=exMk(k,n,PE.pos[j].px+dx,R);PE.devs.push(nd);PE.pos.push({r:n,px:PE.pos[j].px+dx})});
+  PE.cache=null;peBuild();peEx();PE.ver++;peTool('wall');PE.sel=PE.rooms.length-1;peCatUI();
+  peMsg('Копия «'+R.n+'» готова'+(skip?' · машины не скопированы — они одна на лодку':'')+'. Поставь дверь или люк (🚪)');return}
+ peMsg('Рядом нет места для копии — освободи место справа, слева, сверху или снизу',1)}
 function peRename(r){const R=PE.rooms[r];if(!R)return;const v=prompt('Название отсека',R.n);if(v===null)return;const n=v.trim().slice(0,28);if(!n)return;
  peRoomName(r,n);peBuild();peCatUI();peMsg('Отсек называется «'+n+'»')}
 /* ---------- пушки на корпусе ---------- */

@@ -88,18 +88,20 @@ function skinDistance(x,y){
 }
 
 // Наружные точки для оборудования и световых эффектов.
+// Винт ставим на заднюю стенку: не у наружной двери и не там, где к шлюзу подходит стыковочная труба.
 function sternMount(rs,doors,preferred){
- const x=Math.min(...rs.map(r=>r.L))-T;
- let y=0,score=Infinity;
+ const minL=Math.min(...rs.map(r=>r.L)),inSkin=(x,y)=>rs.some(r=>x>r.L-T&&x<r.R+T&&y>r.top-T&&y<r.floor+T);
+ let best=null,score=Infinity;
  for(const r of rs){
-  if(r.L!==x+T)continue;
+  const x=r.L-T;
   for(let p=r.top-10;p<=r.floor+10;p+=4){
-   if(doors.some(d=>d.outer&&d.x*T===x&&p>=d.y0*T-9&&p<=(d.y1+1)*T+9))continue;
-   const cost=Math.abs(p-preferred)+(p<r.top||p>r.floor?200:0);
-   if(cost<score){score=cost;y=p}
+   if(inSkin(x-T*.6,p))continue;
+   if(doors.some(d=>d.outer&&d.x*T===x&&p>=(d.y1+1)*T-112&&p<=(d.y1+1)*T+16))continue;
+   const cost=Math.abs(p-preferred)+(p<r.top||p>r.floor?200:0)+(x-minL+T)*1.5;
+   if(cost<score){score=cost;best=[x,p]}
   }
  }
- return [x,y]
+ return best||[minL-T,preferred]
 }
 function shaftMount(g,x,y){
  g.save();g.translate(x,y);
