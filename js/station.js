@@ -13,44 +13,71 @@ const STK={dock:['Стыковочный шлюз',8],board:['Диспетчер
 const ST_DH=5;// ярус: 4 ряда отсека + перекрытие
 let STBUF=null,STBUF_FOR=null;
 function stRnd(seed){let s=Math.abs(seed|0)%2147483646+1;return()=>(s=s*16807%2147483647)/2147483647}
-// план по типу станции: ярусы сверху вниз; dock ставится отдельно
-function stPlan(ty,R){const sh=a=>{for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
- if(ty==='outpost'||ty==='sos')return[sh(['quarters','corr','gen']),sh(['food','corr','board','med']),sh(['parts','shop','corr'])];
- const spec={yard:['yard','parts'],sci:['sci','lab'],hosp:['ward','hydro'],mine:['mine','fuel'],trade:['trade','store']}[ty]||['store','parts'];
- return[sh(['quarters','corr','crew']),sh(['board','corr',spec[0],'food']),sh(['med','bar','corr','shop','arms']),sh(['gen','hall','corr',spec[1]])]}
-function buildStation(){const n=curNode(),ty=n.type,R=stRnd([...(n.name||'st')].reduce((a,c)=>a*31+c.charCodeAt(0),7)+ty.length);
- const dm=customHull()?'side':dockMode(n),plan=stPlan(ty,R),N=plan.length;
- // стыковочный шлюз: снизу — у сбоку/сверху (лодка ниже или сбоку), на верхнем ярусе — если лодка снизу
- if(dm==='bottom')plan[0].push('dock');else plan[N-1].push('dock');
- const decks=plan.map(list=>{let w=0;const rs=list.map(k=>{const q=STK[k][1]+(k==='corr'?(R()*3|0):(R()*3|0));w+=q+1;return[k,q]});return{rs,w:w-1}});
- const Wmax=Math.max(...decks.map(d=>d.w));
- // ярус со шлюзом прижат к правому краю (там переход), остальные — уступами
- decks.forEach((d,j)=>{const dockDeck=d.rs.some(r=>r[0]==='dock');d.c0=1+(dockDeck?Wmax-d.w:Math.round(R()*(Wmax-d.w)));d.c1=d.c0+d.w-1});
- const W=Wmax+1;// правая обшивка
- ST={n,ty,secs:[],floors:[],decks:[],W,w:W*T,H:(N*ST_DH+1)*T,lads:[],p:mkNPC(SAVE.role==='gun'?'gun':SAVE.role,110,'Ты'),npcs:[],t:0};ST.p.bot=false;
- // ярусы снизу вверх: f=0 нижний
- for(let f=0;f<N;f++){const d=decks[N-1-f],row=1+(N-1-f)*ST_DH;ST.decks.push({f,row,c0:d.c0,c1:d.c1,x0:d.c0*T,x1:(d.c1+1)*T,y0:row*T,fl:(row+4)*T});ST.floors.push((row+4)*T);
-  let cx=d.c0;for(const[k,q]of d.rs){ST.secs.push({k,n:STK[k][0],f,c0:cx,c1:cx+q-1,x0:cx*T,x1:(cx+q)*T,y0:row*T,fl:(row+4)*T});cx+=q+1}}
- ST.floor=ST.floors[0];
- // лестницы между соседними ярусами: в коридорах, 1–2 на пару, в разных местах
- const inRoom=(f,c)=>ST.secs.find(s=>s.f===f&&c>=s.c0&&c<=s.c1);
- for(let f=0;f<N-1;f++){const cand=[];for(const s of ST.secs)if((s.f===f||s.f===f+1)&&s.k==='corr'){const c=Math.floor((s.c0+s.c1)/2);const a=inRoom(f,c),b=inRoom(f+1,c);if(a&&b&&a.k!=='dock'&&b.k!=='dock'&&c>a.c0&&c<a.c1&&c>b.c0&&c<b.c1)cand.push(c)}
-  if(!cand.length){const lo=Math.max(ST.decks[f].c0,ST.decks[f+1].c0)+1,hi=Math.min(ST.decks[f].c1,ST.decks[f+1].c1)-1;for(let c=lo;c<=hi;c++){const a=inRoom(f,c),b=inRoom(f+1,c);if(a&&b&&a.k!=='dock'&&b.k!=='dock'&&c>a.c0+1&&c<a.c1-1&&c>b.c0+1&&c<b.c1-1)cand.push(c)}}
-  // подальше от лестниц соседнего пролёта, чтобы путь шёл зигзагом; вторая — не ближе 8 клеток к первой
-  const prev=ST.lads.filter(l=>l.b===f).map(l=>l.c),score=c=>prev.length?Math.min(...prev.map(q=>Math.abs(q-c))):R()*10;
-  const cs=[...new Set(cand)].sort((x,y)=>score(y)-score(x)),got=[];for(const c of cs){if(got.every(g=>Math.abs(g-c)>=8))got.push(c);if(got.length>=2)break}
-  for(const c of got)ST.lads.push({c,x:c*T+T/2,a:f,b:f+1})}
- ST.lift=ST.lads.length?ST.lads[0].x:ST.w/2;
+// состав отсеков по услугам станции и её типу; dock ставится отдельно
+function stRooms(ty,R,svc){const sh=a=>{for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+ const rs=['board'];const has=k=>svc.includes(k);
+ if(has('shop'))rs.push('shop');if(has('crew'))rs.push('crew');if(has('heal'))rs.push(ty==='hosp'?'ward':'med');if(has('bar'))rs.push('bar');if(has('yard'))rs.push('yard');if(has('sell'))rs.push(ty==='sci'?'sci':'trade');
+ if(ty==='mine')rs.push('mine');if(ty==='sci')rs.push('lab');if(ty==='hosp')rs.push('hydro');
+ const small=ty==='outpost'||ty==='sos';rs.push('quarters','gen','food');if(!small)rs.push('hall');
+ const pool=sh(['parts','store','hydro','fuel','arms','lab','quarters','food'].filter(k=>!rs.includes(k)));const add=small?1+(R()*2|0):3+(R()*2|0);rs.push(...pool.slice(0,add));
+ if(ty==='sos'&&!rs.includes('med'))rs.push('med');
+ return sh(rs)}
+function buildStation(){const n=curNode(),ty=n.type,R=stRnd([...(n.name||'st')].reduce((a,c)=>a*31+c.charCodeAt(0),7)+ty.length+(n.id||0)*101);
+ const dm=customHull()?'side':dockMode(n),svc=nodeSvc(n);
+ for(let tries=0;tries<60;tries++){if(stLayout(n,ty,R,dm,svc,tries>30))break}
+ const N=ST.decks.length;
  const jobs={bar:['med','Бармен','bar'],board:['cap','Диспетчер','mis'],shop:['eng','Торговец','shop'],crew:['sec','Вербовщик','crew'],yard:['mech','Мастер верфи','yard'],med:['med','Доктор','heal'],ward:['med','Врач','heal'],sci:['eng','Учёный','sell'],mine:['mech','Кладовщик','shop'],trade:['eng','Скупщик','sell']};
  const npcX={bar:.62,board:.5,shop:.78,crew:.62,yard:.5,med:.62,ward:.5,sci:.7,mine:.5,trade:.5};
  const lx=(s,fr)=>{let x=s.x0+(s.x1-s.x0)*fr;for(const l of ST.lads)if((l.a===s.f||l.b===s.f)&&Math.abs(l.x-x)<30)x=l.x+(x<l.x?-34:34);return clamp(x,s.x0+14,s.x1-14)};
- for(const s of ST.secs){if(jobs[s.k]&&!ST.npcs.some(c=>c.job===jobs[s.k][2])){const j=jobs[s.k],c=mkNPC(j[0],lx(s,npcX[s.k]||.5),j[1],j[2]);c.face=-1;c.fixed=true;c.f=s.f;ST.npcs.push(c)}}
- {const bs=ST.secs.find(s=>s.k==='bar')||ST.secs.find(s=>s.k==='hall')||ST.secs.find(s=>s.k==='quarters');if(bs){const q=mkNPC('sec',lx(bs,.15),'Незнакомец','quest');q.fixed=true;q.hair='#222';q.f=bs.f;ST.npcs.push(q)}}
- const nw=N>3?5:3;for(let k=0;k<nw;k++){const f=k%N,d=ST.decks[f],c=mkNPC(pick(['eng','mech','med','gun','sec','cap']),rnd(d.x0+T,d.x1-T),pick(['Житель','Шахтёр','Техник','Рабочий','Путник']),null);c.f=f;c.tx=c.x;ST.npcs.push(c)}
- const ds=ST.secs.find(s=>s.k==='dock');ST.dm=dm;ST.df=ds.f;ST.hatch=ds.x0+5*T+T/2;ST.dock={x:ds.x0+48};ST.p.x=ST.hatch;ST.p.f=ds.f;
+ for(const s of ST.secs){const j=jobs[s.k];if(j&&(j[2]==='mis'||svc.includes(j[2]))&&!ST.npcs.some(c=>c.job===j[2])){const c=mkNPC(j[0],lx(s,npcX[s.k]||.5),j[1],j[2]);c.face=-1;c.fixed=true;c.f=s.f;ST.npcs.push(c)}}
+ if(svc.includes('quest')||(SAVE&&SAVE.quest)){const bs=ST.secs.find(s=>s.k==='bar')||ST.secs.find(s=>s.k==='hall')||ST.secs.find(s=>s.k==='quarters');if(bs){const q=mkNPC('sec',lx(bs,.15),'Незнакомец','quest');q.fixed=true;q.hair='#222';q.f=bs.f;ST.npcs.push(q)}}
+ const nw=N+(R()*3|0);for(let k=0;k<nw;k++){const f=k%N,d=ST.decks[f],c=mkNPC(pick(['eng','mech','med','gun','sec','cap']),rnd(d.x0+T,d.x1-T),pick(['Житель','Шахтёр','Техник','Рабочий','Путник']),null);c.f=f;c.tx=c.x;ST.npcs.push(c)}
+ const ds=ST.secs.find(s=>s.k==='dock');ST.dm=dm;ST.df=ds.f;ST.hatch=ds.x0+5*T+T/2;ST.dock={x:ds.x0+48};ST.p.x=ST.hatch;ST.p.f=ds.f;ST.pf=ST.floors[ds.f];
  // где стоит станция относительно лодки: сбоку (кормовой шлюз), сверху (люк в потолке Коридора) или снизу (люк в полу Трюма)
  if(dm==='top'){ST.ox=LX-ST.hatch;ST.oy=-ST.H-150}else if(dm==='bottom'){ST.ox=LX-ST.hatch;ST.oy=GH*T+170}else{ST.ox=-(ST.w+152);ST.oy=5*T-ST.floors[0]}
  STBUF=null;if(typeof outpostSetup==='function')outpostSetup()}
+/* раскладка: ярусы-ряды отсеков; между соседними ярусами — либо общее перекрытие, либо высокая шахта с лестницей,
+   после которой ярусы снова расходятся вбок. Ярус может быть длинным коридором-переходом. false — не нашлось места под лестницу */
+function stLayout(n,ty,R,dm,svc,tight){const small=ty==='outpost'||ty==='sos';const rooms=stRooms(ty,R,svc);
+ const N=Math.min(rooms.length,small?3+(R()*2|0):4+(R()*3|0));
+ // раздать отсеки по ярусам (снизу вверх), в каждый ярус — коридор(ы)
+ const lists=[];for(let f=0;f<N;f++)lists.push([]);rooms.forEach((k,i)=>lists[i<N?i:R()*N|0].push(k));
+ const dockF=dm==='bottom'?N-1:0;
+ for(const L of lists){const nc=L.length>2&&R()<.5?2:1;for(let i=0;i<nc;i++)L.splice(R()*(L.length+1)|0,0,'corr')}
+ // одна галерея — ярус из длинного коридора и пары отсеков на концах
+ if(N>=4){const g=1+(R()*(N-2)|0);if(g!==dockF){const L=lists[g],moved=L.filter(k=>k!=='corr');moved.forEach((k,i)=>lists[(g+1+i)%N===g?(g+2)%N:(g+1+i)%N].push(k));L.length=0;const used=new Set(lists.flat()),fr=a=>{const b=a.filter(k=>!used.has(k));const k=pick2(R,b.length?b:['store']);used.add(k);return k};L.push(fr(['store','parts','hydro','fuel','arms','lab']),'corr',fr(['store','parts','hydro','fuel','arms','lab']))}}
+ // шлюз — с краю: справа при боковом причале, иначе где угодно, но не у самой стены лестницы
+ if(dm==='side')lists[dockF].push('dock');else lists[dockF].splice(R()*(lists[dockF].length+1)|0,0,'dock');
+ const decks=lists.map((L,f)=>{let w=0;const rs=L.map(k=>{let q=STK[k][1]+(R()*3|0);if(k==='corr')q=!tight&&R()<.4?10+(R()*10|0):4+(R()*4|0);w+=q+1;return[k,q]});return{rs,w:w-1}});
+ // промежутки между ярусами: 0 — общее перекрытие, иначе высота шахты в клетках; хотя бы одна шахта
+ const gap=[];for(let f=0;f<N-1;f++)gap.push(R()<.5?0:3+(R()*(tight?3:6)|0));if(N>2&&!gap.some(g=>g>0))gap[R()*(N-1)|0]=3+(R()*5|0);
+ // по горизонтали: от яруса со шлюзом наружу, каждый следующий перекрывает предыдущий не меньше чем на 6 клеток
+ const order=[];if(dockF===0)for(let f=0;f<N;f++)order.push(f);else for(let f=N-1;f>=0;f--)order.push(f);
+ const dk=decks[dockF];dk.c0=0;dk.c1=dk.w-1;
+ for(let i=1;i<N;i++){const d=decks[order[i]],pv=decks[order[i-1]];const sep=gap[Math.min(order[i],order[i-1])]>0;
+  let lo=pv.c0-d.w+6,hi=pv.c1-5;if(!sep){lo=Math.max(lo,pv.c0-Math.round(d.w*.5));hi=Math.min(hi,pv.c1-Math.round(d.w*.5))}// стык без шахты — уступами, не далеко вбок
+  if(dm==='side')hi=Math.min(hi,dk.c1-d.w+1);if(hi<lo)hi=lo;d.c0=lo+Math.round(R()*(hi-lo));if(dm==='side'&&d.c0+d.w-1>dk.c1)d.c0=dk.c1-d.w+1;d.c1=d.c0+d.w-1}
+ const minC=Math.min(...decks.map(d=>d.c0));for(const d of decks){d.c0+=1-minC;d.c1+=1-minC}
+ const Wmax=Math.max(...decks.map(d=>d.c1));const W=Wmax+1;
+ // буфер станции не должен быть огромным (телефоны не тянут гигантские холсты)
+ const rows=[];rows[N-1]=1;for(let f=N-2;f>=0;f--)rows[f]=rows[f+1]+ST_DH+gap[f];
+ if((W*T+T+140)*((rows[0]+5)*T+150)>3.2e6)return false;
+ ST={n,ty,svc,secs:[],floors:[],decks:[],W,w:W*T,H:(rows[0]+5)*T,lads:[],p:mkNPC(SAVE.role==='gun'?'gun':SAVE.role,110,'Ты'),npcs:[],t:0};ST.p.bot=false;
+ for(let f=0;f<N;f++){const d=decks[f],row=rows[f];ST.decks.push({f,row,c0:d.c0,c1:d.c1,x0:d.c0*T,x1:(d.c1+1)*T,y0:row*T,fl:(row+4)*T,gap:f<N-1?gap[f]:0});ST.floors.push((row+4)*T);
+  let cx=d.c0;for(const[k,q]of d.rs){ST.secs.push({k,n:STK[k][0],f,c0:cx,c1:cx+q-1,x0:cx*T,x1:(cx+q)*T,y0:row*T,fl:(row+4)*T});cx+=q+1}}
+ ST.floor=ST.floors[0];
+ // лестницы: в коридорах, иначе в любом общем отсеке; 1–2 на пролёт, подальше от лестниц соседнего пролёта (путь зигзагом)
+ const inRoom=(f,c)=>ST.secs.find(s=>s.f===f&&c>=s.c0&&c<=s.c1);
+ const ok=(f,c,m)=>{const a=inRoom(f,c),b=inRoom(f+1,c);return a&&b&&a.k!=='dock'&&b.k!=='dock'&&c>a.c0+m&&c<a.c1-m&&c>b.c0+m&&c<b.c1-m};
+ for(let f=0;f<N-1;f++){const lo=Math.max(ST.decks[f].c0,ST.decks[f+1].c0),hi=Math.min(ST.decks[f].c1,ST.decks[f+1].c1);let cand=[];
+  for(let c=lo;c<=hi;c++)if(ok(f,c,0)&&(inRoom(f,c).k==='corr'||inRoom(f+1,c).k==='corr'))cand.push(c);
+  if(!cand.length)for(let c=lo;c<=hi;c++)if(ok(f,c,1))cand.push(c);
+  if(!cand.length)return false;
+  const prev=ST.lads.filter(l=>l.b===f).map(l=>l.c),score=c=>(prev.length?Math.min(...prev.map(q=>Math.abs(q-c))):0)+R()*6;
+  const cs=cand.map(c=>[c,score(c)]).sort((x,y)=>y[1]-x[1]).map(q=>q[0]),got=[];for(const c of cs){if(got.every(g=>Math.abs(g-c)>=8))got.push(c);if(got.length>=(gap[f]>0?1:2))break}
+  for(const c of got)ST.lads.push({c,x:c*T+T/2,a:f,b:f+1})}
+ ST.lift=ST.lads[0].x;return true}
+function pick2(R,a){return a[R()*a.length|0]}
 // границы хождения по ярусу
 function stSpan(f){const d=ST.decks[f]||ST.decks[0];return[d.x0+12,d.x1-12]}
 // лестница рядом: вверх с этого яруса (a===f) или вниз (b===f)
@@ -193,7 +220,15 @@ function stProps(g,s,x0,y0,w,h,fl){const k=s.k;
   for(let x=x0+14;x<x0+w-10;x+=34){g.fillStyle='#2a3236';g.fillRect(x,y0+11,3,14)}
   g.fillStyle='rgba(201,162,39,.5)';for(let x=x0+4;x<x0+w-8;x+=14)g.fillRect(x,fl-3,8,2);
   stPanel(g,x0+w/2-10,fl-56,20,24,'#4a5a62','#26323a');g.fillStyle='#e0a940';g.beginPath();g.moveTo(x0+w/2-3,fl-50);g.lineTo(x0+w/2+3,fl-46);g.lineTo(x0+w/2-1,fl-44);g.lineTo(x0+w/2+2,fl-38);g.lineTo(x0+w/2-4,fl-44);g.lineTo(x0+w/2,fl-46);g.fill();
-  stencil(g,'◄  ►',x0+w/2-14,y0+40,9,'rgba(224,169,64,.35)');return}
+  stencil(g,'◄  ►',x0+w/2-14,y0+40,9,'rgba(224,169,64,.35)');
+  if(w>T*9){// длинный переход: рёбра жёсткости, вентиляция, скамьи, огнетушители, номера секций
+   for(let x=x0+T*3,i=1;x<x0+w-T*2;x+=T*3,i++){g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x-3,y0+4,6,fl-y0-4);g.fillStyle='rgba(255,255,255,.06)';g.fillRect(x-3,y0+4,1.5,fl-y0-4);
+    if(Math.abs(x-(x0+w/2))<T*2)continue;
+    if(i%3===0){g.fillStyle='#5a4a3a';g.fillRect(x+10,fl-16,36,4);g.fillStyle='#3a3026';g.fillRect(x+13,fl-12,3,12);g.fillRect(x+40,fl-12,3,12)}
+    else if(i%3===1){g.fillStyle='#b8302a';g.beginPath();g.roundRect(x+12,fl-34,9,20,3);g.fill();g.fillStyle='#2a2a2a';g.fillRect(x+14,fl-38,5,4);g.fillStyle='rgba(255,255,255,.3)';g.fillRect(x+14,fl-31,2,14)}
+    else{g.fillStyle='#1a2226';g.fillRect(x+12,y0+30,22,12);g.fillStyle='#3a464c';for(let k=0;k<4;k++)g.fillRect(x+14,y0+32+k*2.5,18,1.2)}
+    stencil(g,String(s.f+1)+'-'+i,x+8,y0+58,8,'rgba(255,255,255,.12)')}}
+  return}
  if(k==='food'){// продовольствие: стеллажи с мешками и банками, холодильник
   for(const sy of[y0+44,fl-24]){g.fillStyle='#4a3f30';g.fillRect(x0+12,sy,112,3)}g.fillStyle='#3a3026';g.fillRect(x0+12,y0+28,3,fl-y0-28);g.fillRect(x0+121,y0+28,3,fl-y0-28);
   for(let i=0;i<5;i++){g.fillStyle=['#c8b080','#b09a6a','#d0c090'][i%3];g.beginPath();g.roundRect(x0+18+i*20,y0+28,16,16,5);g.fill();g.fillStyle='rgba(0,0,0,.2)';g.fillRect(x0+22+i*20,y0+34,8,1.5)}
@@ -236,7 +271,14 @@ function stProps(g,s,x0,y0,w,h,fl){const k=s.k;
  // склад
  for(let i=0;i<3;i++){crate(g,x0+14+i*30,fl,26,22,['#7a6a4a','#5a6a7a','#6a5a3a'][i]);if(i<2)crate(g,x0+20+i*30,fl-22,20,16,'#7a6a4a')}barrel(g,x0+w-40,fl,'#4a6a9a');barrel(g,x0+w-22,fl,'#6a8a4a')}
 
-function stCellIn(st,x,y){for(const d of st.decks)if(x>=d.c0-1&&x<=d.c1+1&&y>=d.row-1&&y<=d.row+4)return true;return false}
+function stCellIn(st,x,y){for(const d of st.decks)if(x>=d.c0-1&&x<=d.c1+1&&y>=d.row-1&&y<=d.row+4)return true;
+ for(const l of st.lads)if(x>=l.c-1&&x<=l.c+1&&y>=st.decks[l.b].row+4&&y<=st.decks[l.a].row-1)return true;return false}
+// высокая шахта между разошедшимися ярусами: стенки — блоки корпуса, внутри тёмный ствол с лампами
+function stShaft(g,st,l){const x=l.c*T,y0=(st.decks[l.b].row+5)*T,y1=st.decks[l.a].row*T;if(y1<=y0)return;
+ g.fillStyle=G(g,x,0,x+T,0,'#262e32','#3a464c','#262e32');g.fillRect(x,y0,T,y1-y0);
+ for(let y=y0;y<y1;y+=T){g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x,y+T-2,T,2)}
+ g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,y0,3,y1-y0);g.fillRect(x+T-3,y0,3,y1-y0);
+ for(let y=y0+20;y<y1-8;y+=72){g.fillStyle='rgba(255,236,190,.85)';g.fillRect(x+T-6,y,3,8);const r=g.createRadialGradient(x+T-4,y+4,1,x+T-4,y+4,22);r.addColorStop(0,'rgba(255,236,190,.22)');r.addColorStop(1,'rgba(255,236,190,0)');g.fillStyle=r;g.fillRect(x-4,y-18,T+8,44)}}
 function stBuildBuf(){const st=ST,Wp=st.w,Hp=st.H;const c=document.createElement('canvas');c.width=(Wp+T+SB_PAD.l+SB_PAD.r)*ASC;c.height=(Hp+SB_PAD.t+SB_PAD.b)*ASC;const g=c.getContext('2d');g.scale(ASC,ASC);g.translate(SB_PAD.l,SB_PAD.t);
  const top=st.decks[st.decks.length-1],bot=st.decks[0];
  // надстройка на верхнем ярусе: рубка с окнами и антенна
@@ -245,14 +287,15 @@ function stBuildBuf(){const st=ST,Wp=st.w,Hp=st.H;const c=document.createElement
   const ax=top.x1-T*3;st.ant={x:ax,y:ty-96};g.strokeStyle='#8a9aa0';g.lineWidth=3;g.beginPath();g.moveTo(ax,ty);g.lineTo(ax,ty-96);g.moveTo(ax-16,ty-66);g.lineTo(ax+16,ty-66);g.moveTo(ax-10,ty-82);g.lineTo(ax+10,ty-82);g.stroke();g.lineWidth=1.2;g.beginPath();g.moveTo(ax,ty-30);g.lineTo(ax+26,ty);g.moveTo(ax,ty-30);g.lineTo(ax-26,ty);g.stroke();
   g.fillStyle='#2e3a40';g.beginPath();g.ellipse(ax-40,ty-14,16,8,.4,0,7);g.fill();g.strokeStyle='#8a9aa0';g.lineWidth=1.5;g.stroke();g.beginPath();g.moveTo(ax-40,ty-10);g.lineTo(ax-36,ty);g.stroke()}
  // террасы нижних ярусов: прожекторы, вентиляция, баллоны на крыше уступа
- for(const d of st.decks){if(d===top)continue;const up=st.decks[d.f+1];const ry=d.y0-T;
-  for(const [a,b] of [[d.c0-1,up.c0-2],[up.c1+2,d.c1+1]]){if(b-a<2)continue;const x0=a*T+T,x1=b*T;const mid=(x0+x1)/2;
+ for(const d of st.decks){if(d===top)continue;const ry=d.y0-T,runs=[];let a0=null;
+  for(let x=d.c0-1;x<=d.c1+2;x++){const open=x<=d.c1+1&&!stCellIn(st,x,d.row-2)&&!stCellIn(st,x-1,d.row-2)&&!stCellIn(st,x+1,d.row-2);if(open&&a0===null)a0=x;if(!open&&a0!==null){runs.push([a0,x-1]);a0=null}}
+  for(const [a,b] of runs){if(b-a<2)continue;const x0=a*T+T,x1=b*T;const mid=(x0+x1)/2;
    g.fillStyle='#2a3438';g.fillRect(mid-10,ry-14,20,14);g.fillStyle='#3e4a50';g.fillRect(mid-12,ry-16,24,4);for(let k=0;k<3;k++){g.fillStyle='#14191c';g.fillRect(mid-8+k*6,ry-11,3,9)}
    if(x1-x0>T*3){g.fillStyle='#4a565c';g.fillRect(x0+6,ry-24,4,24);g.fillStyle='#ffe9a8';g.beginPath();g.arc(x0+8,ry-26,4,0,7);g.fill()}}}
  // обшивка: блоки по контуру ярусов, внутри — отсеки
  for(const s of st.secs)stRoom(g,s);
  const W1=st.W+2,H1=Math.round(Hp/T);
- const holeAt=new Set();for(const l of st.lads)holeAt.add(l.c+','+(st.decks[l.b].row+4));// люк в перекрытии под верхним ярусом
+ const holeAt=new Set();for(const l of st.lads){for(let y=st.decks[l.b].row+4;y<=st.decks[l.a].row-1;y++)holeAt.add(l.c+','+y);stShaft(g,st,l)}// люк в перекрытии и ствол шахты
  const sideDoor=(x,y)=>st.dm==='side'&&x===st.W&&y>=bot.row+1&&y<=bot.row+3;
  const isRoom=(x,y)=>st.secs.some(s=>x>=s.c0&&x<=s.c1&&y>=s.y0/T&&y<=s.y0/T+3);
  const doorCell=(x,y)=>st.secs.some(s=>x===s.c1+1&&st.secs.some(q=>q.f===s.f&&q.c0===x+1)&&y>=s.y0/T+1&&y<=s.y0/T+3);
@@ -307,7 +350,7 @@ function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=
  if(st.dm!=='bottom')stTruss(st);
  if(st.dm!=='top')for(const lx of[st.decks[0].x0+40,st.decks[0].x1-T*5]){X.fillStyle=lg(lx-12,0,lx+12,0,'#2a363c','#46545a','#1c262b');X.fillRect(lx-12,Hp+6,24,440);X.fillStyle='#14191c';for(let y=Hp+30;y<Hp+440;y+=48)X.fillRect(lx-14,y,28,5)}
  if(st.dm!=='top'){X.strokeStyle='#26323a';X.lineWidth=4;X.beginPath();for(let y=Hp+20;y<Hp+420;y+=60){const a=st.decks[0].x0+40,b=st.decks[0].x1-T*5;X.moveTo(a,y);X.lineTo(b,y+60);X.moveTo(b,y);X.lineTo(a,y+60)}X.stroke();
- X.strokeStyle='#4a5a62';X.lineWidth=6;X.beginPath();X.moveTo(st.w*.45,Hp+8);X.lineTo(st.w*.45,Hp+440);X.stroke();X.strokeStyle='#6a7a82';X.lineWidth=1.5;X.stroke();}
+ X.strokeStyle='#4a5a62';X.lineWidth=6;X.beginPath();X.moveTo((st.decks[0].x0+st.decks[0].x1)/2,Hp+8);X.lineTo((st.decks[0].x0+st.decks[0].x1)/2,Hp+440);X.stroke();X.strokeStyle='#6a7a82';X.lineWidth=1.5;X.stroke();}
  // переход к лодке
  if(tube&&st.dm!=='side')stVTube(st,Hp);
  if(tube&&st.dm==='side'){const tx=Wp-4,tw=160;X.fillStyle=lg(0,fl0-90,0,fl0+8,'#7a8a92','#2e3a40');X.beginPath();X.roundRect(tx,fl0-88,tw,96,10);X.fill();X.strokeStyle='#0b1215';X.lineWidth=2.5;X.stroke();

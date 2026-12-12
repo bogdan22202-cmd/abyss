@@ -8,6 +8,15 @@ const BIO={
  abyss:{amb:.96,n:'Бездна',d:'Темнота и давление: корпус трещит сам. Крупные хищники.',rock:['#141a1e','#020304'],edge:'#2e3e44',bg:['#03070a','#060c10'],sky:[4,8,12],mon:{dart:2,spine:2,crawl:2,levi:.6},dg:.45,ic:'🕳'}};
 const BKEYS=Object.keys(BIO);
 const STYPE={outpost:{n:'Аванпост',ic:'⛺',d:'Маленькая станция: еда, патроны, кислород для резака.'},sos:{n:'Сигнал бедствия',ic:'🆘',d:'Объект подаёт SOS. Что там — узнаешь только на месте.'},trade:{n:'Торговая станция',ic:'🛒',d:'Полный магазин, скупка ценностей.'},yard:{n:'Верфь',ic:'⚙',d:'Улучшения лодки.'},hosp:{n:'Госпиталь',ic:'✚',d:'Дешёвые медикаменты и найм.'},mine:{n:'Шахтёрская станция',ic:'⛏',d:'Дешёвые стержни, провод, снаряды.'},sci:{n:'Научная станция',ic:'🔬',d:'Дорого покупает артефакты.'}};
+// услуги станции: у каждой свой набор, не везде всё. Решается по узлу карты один раз
+const SVC={shop:['🛒','Магазин'],yard:['⚙','Верфь'],sell:['💰','Скупка'],crew:['👥','Вербовщик'],heal:['✚','Доктор'],bar:['🍺','Бар'],quest:['❓','Незнакомец']};
+function nodeSvc(n){if(n.svc)return n.svc;if(n.type==='sos')return n.svc=[];
+ let h=Math.abs(((n.id|0)*2654435761)^((n.name||'').length*40503))>>>0;const r=()=>(h=(h*1103515245+12345)>>>0,(h>>>8)/16777216);
+ const base={outpost:['shop'],trade:['shop','sell','bar'],yard:['yard','shop'],hosp:['heal','crew'],mine:['shop'],sci:['sell','heal']}[n.type]||['shop'];
+ const pool=['shop','crew','heal','bar','quest'].filter(k=>!base.includes(k));for(let i=pool.length-1;i>0;i--){const j=r()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
+ const k=!n.id?pool.length:n.type==='outpost'?1+(r()*2|0):1+(r()*3|0),got=base.concat(pool.slice(0,k));// стартовая станция — со всем
+ return n.svc=Object.keys(SVC).filter(q=>got.includes(q))}
+function svcLine(n){const v=nodeSvc(n);return v.length?v.map(k=>SVC[k][0]+' '+SVC[k][1]).join(' · '):'ничего — станция молчит'}
 let RUN=null;
 const EVN={mines:'💣 минное поле',rockfall:'🪨 обвалы',current:'🌊 течение',distress:'🆘 сигнал бедствия',wreck:'⚓ обломки судов'};
 const wpick=o=>{let s=0;for(const k in o)s+=o[k];let r=Math.random()*s;for(const k in o){r-=o[k];if(r<=0)return k}return Object.keys(o)[0]};
@@ -178,7 +187,8 @@ function drawMap(anim){const c=$('mapc'),M=SAVE.map,dpr2=Math.min(2,devicePixelR
   mapIcon(g,n.type,x,y);if(sosNode(n)){g.strokeStyle=`rgba(255,80,80,${.4+.4*Math.sin(t*4)})`;g.lineWidth=2;g.beginPath();g.arc(x,y,r+6+(anim?Math.sin(t*4)*2:0),0,7);g.stroke()}
   g.font=(can||cur?'700 ':'600 ')+'12px Inter';const tw=g.measureText(n.name).width+10;let ly=y+r+16;const hit=yy=>rects.some(q=>Math.abs(q.x-x)<(q.w+tw)/2&&Math.abs(q.y-yy)<15);if(hit(ly))ly=y-r-9;rects.push({x,y:ly,w:tw});
   g.fillStyle='rgba(2,12,16,.72)';g.beginPath();g.roundRect(x-tw/2,ly-12,tw,16,6);g.fill();g.fillStyle=can||cur?'#f2fbf8':'rgba(220,236,232,.8)';g.textAlign='center';g.fillText(n.name,x,ly);
-  g.font='13px Inter';g.fillText(B.ic,x+r-1,y-r+5);g.globalAlpha=1}
+  g.font='13px Inter';g.fillText(B.ic,x+r-1,y-r+5);
+  if((can||cur||sel)&&n.type!=='sos'){const ic=nodeSvc(n).map(k=>SVC[k][0]).join('');g.font='10px Inter';g.textAlign='right';g.fillText(ic,x-r-4,y+4);g.textAlign='center'}g.globalAlpha=1}
  // края растворяются
  const fade=(x0,y0,x1,y1,rx,ry,rw,rh)=>{const q=g.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,'#020c10');q.addColorStop(1,'rgba(2,12,16,0)');g.fillStyle=q;g.fillRect(rx,ry,rw,rh)};
  fade(0,0,0,26,0,0,w,26);fade(0,h,0,h-26,0,h-26,w,26);fade(w,0,w-36,0,w-36,0,36,h);
@@ -208,7 +218,7 @@ function mapIcon(g,ty,x,y){g.save();g.translate(x,y);g.strokeStyle='#e8f4f2';g.f
 function mapInfo(msg){const el=$('minfo');if(msg){el.innerHTML=`<p class="note">${esc(msg)}</p>`;return}
  if(MSEL===null){el.innerHTML=`<p class="note">Выбери станцию — пульсирующие узлы, в том числе назад. Выше на карте — ближе к поверхности, ниже — глубже: там опаснее, больше крупных хищников и стай. Маршрут между двумя станциями всегда один и тот же.</p>`;$('mgo').disabled=true;return}
  const n=SAVE.map.nodes[MSEL],r=routeOf(n),B=BIO[n.biome],S_=STYPE[n.type];$('mgo').disabled=false;
- el.innerHTML=`<div class="mi"><b>${S_.ic} ${esc(n.name)}</b><span>${S_.n} — ${S_.d}</span>${sosNode(n)?`<span style="color:#ff8a8a">📻 Перехват: «${esc(garble(n.sos.msg,.45))}»</span>`:n.type==='sos'?'<span>Сигнал затих — здесь уже побывали.</span>':''}<span>${B.ic} Биом: <b>${B.n}</b>. ${B.d}</span><span>${n.known?'События: '+(n.ev.length?n.ev.map(e=>EVN[e]).join(', '):'спокойно'):'События: неизвестно — спроси в баре'}</span><span>Глубина станции: <b>${DEPTH(n.y)} м</b> · причал: ${DOCKN[dockMode(n)]}${r.back?' · обратный путь знакомой пещерой':''}</span><span>Путь: ~${Math.round(r.len/16)} м · Опасность: <span class="stars">${'★'.repeat(Math.min(5,Math.round(r.dg*2-1)))}</span></span></div>`}
+ el.innerHTML=`<div class="mi"><b>${S_.ic} ${esc(n.name)}</b><span>${S_.n} — ${S_.d}</span>${sosNode(n)?`<span style="color:#ff8a8a">📻 Перехват: «${esc(garble(n.sos.msg,.45))}»</span>`:n.type==='sos'?'<span>Сигнал затих — здесь уже побывали.</span>':''}${n.type!=='sos'?`<span>Услуги: <b>${svcLine(n)}</b></span>`:''}<span>${B.ic} Биом: <b>${B.n}</b>. ${B.d}</span><span>${n.known?'События: '+(n.ev.length?n.ev.map(e=>EVN[e]).join(', '):'спокойно'):'События: неизвестно — спроси в баре'}</span><span>Глубина станции: <b>${DEPTH(n.y)} м</b> · причал: ${DOCKN[dockMode(n)]}${r.back?' · обратный путь знакомой пещерой':''}</span><span>Путь: ~${Math.round(r.len/16)} м · Опасность: <span class="stars">${'★'.repeat(Math.min(5,Math.round(r.dg*2-1)))}</span></span></div>`}
 /* --- станция, по которой можно ходить --- */
 let ST=null;
 const NPCL=['Слышал, в Бездне пропал ещё один бот…','Цены на стержни опять выросли.','Говорят, у жерл видели огромную тень.','Береги щиты в светящемся лесу.','Моему брату буравчик прогрыз каюту.','Хорошая у вас лодка!','Нужен экипаж — заходи к вербовщику.','Обломки на дне — лёгкие деньги, если не боишься.'];
