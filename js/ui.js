@@ -15,7 +15,8 @@ function jmove(e){let dx=e.clientX-jo.x,dy=e.clientY-jo.y;const d=hyp(dx,dy),m=4
  jo.mx=Math.abs(dx/m)<.18?0:dx/m;jo.my=Math.abs(dy/m)<.25?0:dy/m}
 addEventListener('keydown',e=>{if(state==='play'&&S?.helm&&helmKeys(e)){e.preventDefault();return}keys[e.code]=1;if(state!=='play')return;
  if(e.code==='KeyE'&&!e.repeat)useBtn();if(e.code==='Space'){S.P.act=true;e.preventDefault()}if(e.code==='Escape'){if(!$('pause').hidden)resumeGame();else if(!['sheet','info','ord'].some(i=>!$(i).hidden)&&!(S&&(S.con||S.gun))&&$('station').hidden)openPause();else closeAll()}if(paused)return;if(e.code==='KeyI')openInv();if(e.code==='KeyO')togView();
- if(/^Digit[1-4]$/.test(e.code))S.P.hand=+e.code[5]-1;if(e.code==='Backquote'){S.P.hand=-1;invDirty=1}if(e.code==='KeyQ'){swapHands();invDirty=1}if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=true});
+ if(/^Digit[1-4]$/.test(e.code)&&!e.repeat){const h=+e.code[5]-1;S.P.hand=S.P.hand===h?-1:h;invDirty=1}// повторное нажатие — убрать в карман, руки свободны
+if(e.code==='Backquote'){S.P.hand=-1;invDirty=1}if(e.code==='KeyQ'){swapHands();invDirty=1}if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=true});
 addEventListener('keyup',e=>{keys[e.code]=0;if(state!=='play')return;if(e.code==='Space')S.P.act=false;if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=false});
 function readInput(){let mx=jo.mx,my=jo.my;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;
  if(S.gun||!$('sheet').hidden&&jo.id===null){mx=jo.mx;my=jo.my}
@@ -399,8 +400,12 @@ function drawSubSil(g,R,sc){const sub=S.sub,c=subSil(),q=SUBSIL,s=T/q.k*sc;g.sav
   for(const h of S.hull||[]){if(h.hp>=60)continue;const[a,b]=P((h.x+.5)*T,(h.y+.5)*T),br=h.hp<=0;if(br&&!bl)continue;g.fillStyle=br?'#ff3030':'rgba(255,190,60,.8)';const z=Math.max(br?3:2,T*sc*(br?1:.6));g.fillRect(a-z/2,b-z/2,z,z)}}
  // орудия: где стоят и куда смотрят сейчас; занятое — ярче, стреляющее — вспыхивает
  for(const tu of S.turs||[]){const x=(tu.lx-SCX)*sc,y=(tu.ly-SCY)*sc,L=Math.max(10,R*.09),on=!!tu.man,fire=tu.trig&&tu.bcd>-.1;
-  g.strokeStyle=fire?'#fff2b0':on?'#ffc65a':'rgba(255,198,90,.55)';g.lineWidth=on?2.5:1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(tu.a)*L,y+Math.sin(tu.a)*L);g.stroke();
-  g.fillStyle=g.strokeStyle;g.beginPath();g.arc(x,y,on?3.5:2.5,0,7);g.fill()}
+  // сектор обстрела — бледный веер, сама пушка — купол со стволом
+  const col=fire?'255,242,176':'255,198,90',bs=Math.max(4,R*.028);
+  if(tu.c!=null&&tu.hw){g.fillStyle=`rgba(${col},${on?.1:.05})`;g.beginPath();g.moveTo(x,y);g.arc(x,y,L*1.8,tu.c-tu.hw,tu.c+tu.hw);g.closePath();g.fill()}
+  g.strokeStyle=`rgba(${col},${on?1:.7})`;g.lineWidth=Math.max(2,bs*.55);g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(tu.a)*bs*2.4,y+Math.sin(tu.a)*bs*2.4);g.stroke();g.lineCap='butt';
+  g.fillStyle='#14232a';g.beginPath();g.arc(x,y,bs,0,7);g.fill();g.lineWidth=1.5;g.stroke();if(on){g.fillStyle=`rgba(${col},1)`;g.beginPath();g.arc(x,y,bs*.4,0,7);g.fill()}
+  if(fire){g.fillStyle='rgba(255,242,176,.9)';g.beginPath();g.arc(x+Math.cos(tu.a)*bs*2.8,y+Math.sin(tu.a)*bs*2.8,bs*.6,0,7);g.fill()}}
  g.restore()}
 function drawSonar(cc){const c=cc||$('son');if(!c)return;const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,rng=sonRange(),on=ok(S.helmNav||S.D.nav),vr=rng*SONZ[S.sonZ??2];
  if(!on){const g=c.getContext('2d'),w=c.width,R=w/2;g.setTransform(1,0,0,1,0,0);g.fillStyle='#021c14';g.fillRect(0,0,w,w);g.fillStyle='#5a1a1a';g.font='700 28px Oswald';g.textAlign='center';g.fillText('НЕТ ПИТАНИЯ',R,R);c._t=-9;return}
@@ -436,13 +441,13 @@ const fireB=$('fire');
 fireB.addEventListener('pointerdown',e=>{e.preventDefault();if(S.gun)S.turs[S.gi].trig=true;fireB.classList.add('hold')});
 const fu=()=>{if(S&&S.gi>=0)S.turs[S.gi].trig=false;fireB.classList.remove('hold')};fireB.addEventListener('pointerup',fu);fireB.addEventListener('pointercancel',fu);fireB.addEventListener('pointerleave',fu);
 $('gx').addEventListener('click',exitGun);
-// джойстик прицела орудия: направление от ствола, до упора — огонь
+// джойстик прицела орудия: направление от ствола; стреляет только «Огонь»
 {const gs=$('gstk'),kn=gs.querySelector('i');let gid=null;
  const mv=e=>{const r=gs.getBoundingClientRect(),R=r.width/2,cx=r.left+R,cy=r.top+R;let dx=e.clientX-cx,dy=e.clientY-cy;const l=Math.hypot(dx,dy),m=R*.72;if(l>m){dx*=m/l;dy*=m/l}kn.style.transform=`translate(${dx}px,${dy}px)`;
-  if(!S||!S.gun)return;const tu=S.turs[S.gi];if(l>8)tu.aimT=[tu.pos[0]+dx/Math.hypot(dx,dy)*700,tu.pos[1]+dy/Math.hypot(dx,dy)*700];const edge=l>=m*.96;gs.classList.toggle('edge',edge);tu.stk=edge;tu.trig=edge||fireB.classList.contains('hold')};
+  if(!S||!S.gun)return;const tu=S.turs[S.gi];if(l>8)tu.aimT=[tu.pos[0]+dx/Math.hypot(dx,dy)*700,tu.pos[1]+dy/Math.hypot(dx,dy)*700];const edge=l>=m*.96;gs.classList.toggle('edge',edge);tu.stk=false};// стреляет только кнопка «Огонь», без автострельбы
  gs.addEventListener('pointerdown',e=>{e.preventDefault();gid=e.pointerId;gs.setPointerCapture(gid);mv(e)});
  gs.addEventListener('pointermove',e=>{if(e.pointerId===gid)mv(e)});
- const up=e=>{if(e.pointerId!==gid)return;gid=null;kn.style.transform='';gs.classList.remove('edge');if(S&&S.gun){const tu=S.turs[S.gi];if(tu.stk&&!fireB.classList.contains('hold'))tu.trig=false;tu.stk=false}};
+ const up=e=>{if(e.pointerId!==gid)return;gid=null;kn.style.transform='';gs.classList.remove('edge')};
  gs.addEventListener('pointerup',up);gs.addEventListener('pointercancel',up)}
 // схема лодки в режиме орудия: силуэт, сектора всех орудий, это орудие — зелёное, твари — красные
 function gunMap(){const c=$('gmap');if(!c||!S||!S.gun)return;const g=c.getContext('2d'),w=c.width,h=c.height,tu=S.turs[S.gi],t=S.t;
@@ -489,7 +494,7 @@ function tapWallFixture(p,lx,ly){
  return false;
 }
 cv.addEventListener('pointerdown',e=>{if(!S||state!=='play')return;
- if(S.gun){cv.setPointerCapture(e.pointerId);S.turs[S.gi].aimT=s2w(e.clientX,e.clientY);return}
+ if(S.gun){cv.setPointerCapture(e.pointerId);S.turs[S.gi].aimT=s2w(e.clientX,e.clientY);if(e.pointerType==='mouse'&&e.button===0)S.turs[S.gi].trig=true;return}// мышь: левая кнопка — огонь
  const[wx,wy]=s2w(e.clientX,e.clientY),[lx,ly]=W2L(wx,wy);
  if(tapWallFixture(S.P,lx,ly))return;
  for(const c of S.crew)if(c.bot&&!c.pris&&!c.dead&&!c.out&&Math.abs(c.x-lx)<16&&ly<c.y+4&&ly>c.y-52){const sx=e.clientX,sy=e.clientY;clearTimeout(lpT);lpC=c;lpT=setTimeout(()=>{lpT=null;openRadial(c,sx,sy)},380);return}
@@ -510,6 +515,7 @@ document.addEventListener('pointerdown',e=>{const r=$('radial');if(!r.hidden&&!e
 function onDoor(lx,ly){return S.doors.some(d=>lx>d.x*T-(d.v?6:2)&&lx<(d.x+1)*T+(d.v?6:2)&&ly>d.y0*T-(d.v?2:10)&&ly<(d.y1+1)*T+(d.v?2:10))}
 function aimEnd(e){if(e.pointerId!==aimPid||!S)return;aimPid=null;const p=S.P;p.aimHold=false;p.aim=null;if(!actB.classList.contains('hold'))p.act=false}
 cv.addEventListener('pointerup',aimEnd);cv.addEventListener('pointercancel',aimEnd);
+const gunUp=e=>{if(S&&S.gun&&e.pointerType==='mouse'&&S.gi>=0&&!fireB.classList.contains('hold')&&!keys.KeyF)S.turs[S.gi].trig=false};cv.addEventListener('pointerup',gunUp);cv.addEventListener('pointercancel',gunUp);
 function worldTap(lx,ly){const p=S.P;if(p.dead||p.uncon)return;const far=()=>toast('Подойди ближе','far');
  const reach=(x,y)=>p.out?hyp(L2W(p.x,p.y-20)[0]-L2W(x,y)[0],L2W(p.x,p.y-20)[1]-L2W(x,y)[1])<110:boxDist(p,x,y)<70;
  for(const d of S.doors){const x0=d.x*T-(d.v?10:4),x1=(d.x+1)*T+(d.v?10:4),y0=d.y0*T-(d.v?4:12),y1=(d.y1+1)*T+(d.v?4:12);
@@ -519,7 +525,7 @@ function worldTap(lx,ly){const p=S.P;if(p.dead||p.uncon)return;const far=()=>toa
  for(const d of S.dev)if(Math.abs(lx-d.px)<22&&ly<d.py+4&&ly>d.py-64){if(d.r!==p.room||!reach(d.px,d.py-24))return far();return openCon(d)}
  for(const b of S.boxes)if(Math.abs(lx-b.px)<16&&Math.abs(ly-b.py)<20){if(b.r!==p.room||!reach(b.px,b.py))return far();return openCon(b)}
  for(const it of S.items)if(hyp(lx-it.x,ly-it.y+9)<16){if(!reach(it.x,it.y-6))return far();if(give(p,it.it)){S.items.splice(S.items.indexOf(it),1);invDirty=1;toast('Взято: '+IT[it.it.k].s)}else toast('Инвентарь полон');return}}
-cv.addEventListener('pointermove',e=>{if(!S)return;if(S.gun&&cv.hasPointerCapture(e.pointerId))S.turs[S.gi].aimT=s2w(e.clientX,e.clientY);
+cv.addEventListener('pointermove',e=>{if(!S)return;if(S.gun&&(e.pointerType==='mouse'||cv.hasPointerCapture(e.pointerId)))S.turs[S.gi].aimT=s2w(e.clientX,e.clientY);// мышь ведёт прицел всё время
  if(e.pointerId===aimPid&&S.P.aimHold){const[wx,wy]=s2w(e.clientX,e.clientY),q=W2L(wx,wy);S.P.aim=q;S.P.face=Math.sign(q[0]-S.P.x)||S.P.face;if(held(S.P)&&held(S.P).k==='harp')S.P.act=true}});
 
 /* ----- приказы ----- */
@@ -653,5 +659,12 @@ function loop(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(type
   updCon();if(HPC){hpT-=dt;if(hpT<=0){hpT=.5;if(!ptr)renderHealth()}}}
  audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);if(!S?.helm)draw(now/1000);handSonar();gunMap();requestAnimationFrame(loop)}
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;last=performance.now()});
+
+// предметы, которых больше нет в игре (старое сохранение, переименование), убираются, чтобы окна шкафа и сумки не падали
+function fixItems(){if(!S)return;const ok=t=>!!(t&&IT[t.k]),nz=t=>t&&!IT[t.k]?null:t;
+ for(const d of S.dev||[])if(d.cont&&Array.isArray(d.cont.items))d.cont.items=d.cont.items.filter(ok);
+ for(const c of S.crew||[]){if(c.bag)c.bag=c.bag.map(nz);if(c.belt)c.belt=c.belt.map(nz);c.lh=nz(c.lh||null);c.suit=nz(c.suit||null);if(c.suit&&c.suit.tank&&!IT[c.suit.tank.k])c.suit.tank=null}
+ if(S.items)S.items=S.items.filter(q=>q&&ok(q.it));if(SAVE&&Array.isArray(SAVE.stock))SAVE.stock=SAVE.stock.filter(k=>IT[k])}
+{const wrap=f=>function(...a){try{fixItems()}catch(e){}try{return f.apply(this,a)}catch(e){glog('Окно: '+e.message,'ОШИБКА');toast('Ошибка окна: '+e.message,'uierr')}};openCon=wrap(openCon);openInv=wrap(openInv)}
 
 requestAnimationFrame(loop);

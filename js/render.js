@@ -652,8 +652,10 @@ function calcVis(){DRN=ROOMS.map(()=>false);S.dev.forEach(d=>{if(d.k==='pump')d.
 const seen=c=>c.out?true:seeBody(c.x,c.y,c.room);
 const LM=document.createElement('canvas'),LG=LM.getContext('2d'),LS=.5;
 function lamp(g,x,y,r,a){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(0,0,0,${a})`);q.addColorStop(.55,`rgba(0,0,0,${a*.55})`);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
-function cone(g,x,y,ang,len,spr,a){const q=g.createRadialGradient(x,y,0,x,y,len);q.addColorStop(0,`rgba(0,0,0,${a})`);q.addColorStop(.6,`rgba(0,0,0,${a*.6})`);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;
- g.beginPath();g.moveTo(x,y);g.arc(x,y,len,ang-spr,ang+spr);g.closePath();g.fill();lamp(g,x,y,len*.18,a*.8)}
+const CONE_L=[[.3,.3],[.45,.22],[.6,.2],[.75,.17],[.9,.14],[1.05,.11],[1.2,.08]];
+// луч света: вложенные сектора — яркая середина и мягкие края, без резких треугольников
+function cone(g,x,y,ang,len,spr,a){const q=g.createRadialGradient(x,y,0,x,y,len);q.addColorStop(0,'rgba(0,0,0,1)');q.addColorStop(.55,'rgba(0,0,0,.6)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;
+ const ga=g.globalAlpha;for(const[k,w]of CONE_L){g.globalAlpha=ga*a*w;g.beginPath();g.moveTo(x,y);g.arc(x,y,len*(1.05-k*.15),ang-spr*k,ang+spr*k);g.closePath();g.fill()}g.globalAlpha=ga;lamp(g,x,y,len*.18,a*.8)}
 let wallP=null;
 function lightPass(t,Z,sx,sy,crab,spiderCrab){
  const w=Math.ceil(W*LS),h=Math.ceil(H*LS);if(LM.width!==w||LM.height!==h){LM.width=w;LM.height=h}
@@ -664,7 +666,7 @@ function lightPass(t,Z,sx,sy,crab,spiderCrab){
  {const so=stOff();if(so){const st=so[0],ox=st.ox+so[1],oy=st.oy+so[2];g.fillStyle='rgba(0,0,0,.93)';g.beginPath();g.roundRect(ox-14,oy-110,st.w+28,st.H+124,34);g.fill();if(S.docked){if(st.dm==='top')g.fillRect(ox+st.hatch-50,oy+st.H,100,-st.oy-st.H+4);else if(st.dm==='bottom')g.fillRect(ox+st.hatch-50,GH*T,100,oy-GH*T+4);else g.fillRect(ox+st.w-4,oy+st.floors[0]-90,164,98)}lamp(g,ox+st.w/2,oy+st.H/2,st.w*.9,st.dead?.13:.5);if(st.dead&&S.onSt&&st.p){const pf=st.p.tube?st.p.tube.y:(st.pf||st.floors[st.p.f]);lamp(g,ox+st.p.x+st.p.face*30,oy+pf-36,190,.75)}}}
  // снаружи
  const inMode=!S.view&&!S.gun&&!S.helm&&!S.P.out&&!S.P.dead&&!S.onSt;
- if(inMode){for(const h of S.hull){if(h.rear||!h.win||h.room<0||!VIS[h.room])continue;const[wx,wy]=tileW(h),a=Math.atan2(h.ny,h.nx)+sub.p;cone(g,wx,wy,a,720,.55,.85)}}
+ if(inMode){for(const h of S.hull){if(h.rear||!h.win||h.room<0||!VIS[h.room])continue;const[wx,wy]=tileW(h),a=Math.atan2(h.ny,h.nx)+sub.p;cone(g,wx,wy,a,420,.5,.6)}}
  else{
  lamp(g,sub.x+SCX,sub.y+SCY,900,.38);
  if(pon){const[nx,ny]=L2W(...(S.shape?skinEnd(false):[NOSE-.4*T,SCY+4]));cone(g,nx,ny,sub.p,950,.42,.85*Math.min(1,pw));const[tx,ty]=L2W(19.5*T,-24);if(!S.shape)lamp(g,tx,ty,130,.5);const[ax,ay]=L2W(...(S.shape?skinEnd(true):[-20,SCY]));lamp(g,ax,ay,110,.35)}

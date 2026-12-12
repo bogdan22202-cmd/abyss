@@ -49,9 +49,16 @@ function galRender(){
   const hand=SCAT.find(q=>q[0]==='arms');if(hand)h+='<h3 class="galh">Ручное оружие</h3>'+hand[2].filter(k=>IT[k]).map(k=>galCard(IT[k].n,'',IT[k].d,galImg(ICONURL[k]))).join('');
  }else if(GAL.tab==='world'){
   h='<h3 class="galh">Биомы</h3>'+Object.entries(BIO).map(([k,b])=>galCard(b.ic+' '+b.n,'',b.d,`<div class="galm wide"><img src="assets/painted/biomes/${k}.webp" alt="" loading="lazy"></div>`)).join('');
-  h+='<h3 class="galh">На дне и сводах</h3>'+Object.entries(GAL_PROPS).map(([k,n])=>galCard(n,'','',galImg('assets/painted/world-props/'+k+'.webp'))).join('');
+  const FIND={wreck:'Можно обыскать — лежат ящики и детали.',pod:'Внутри могут быть выжившие.',mine:'Взрывается от удара. Видна на сонаре.'};
+  h+='<h3 class="galh">На дне и сводах</h3>'+Object.entries(GAL_PROPS).filter(([k])=>!FIND[k]).map(([k,n])=>galCard(n,'','',galImg('assets/painted/world-props/'+k+'.webp'))).join('');
+  h+='<h3 class="galh">Находки и угрозы в пути</h3>'+Object.keys(FIND).map(k=>galCard(GAL_PROPS[k],'',FIND[k],galImg('assets/painted/world-props/'+k+'.webp'))).join('');
  }else{
-  h=Object.entries(GAL_FIX).map(([k,n])=>galCard(n,'','',galImg('assets/painted/ship-fixtures/'+k+'.webp'))).join('');
+  // по назначению; переносная аптечка — это предмет (вкладка «Предметы»), здесь её нет
+  const G=[['🧭 Управление и шлюз',['helm','airlock-panel','schematic','intercom','gauge-panel']],['✚ Медицина',['medical-locker','medical-cot','first-aid']],['🍲 Кухня и отдых',['fridge','stove','mess-table','bunk','bookshelf','lamp']],
+   ['🤿 Водолаз и воздух',['dive-locker','oxygen-fill','cylinder','air-vent']],['🔧 Мастерская',['fabricator','workbench','tool-rack','charger','battery-cartridge']],['⚡ Электрика',['breaker-plate','relay-plate','toggle-plate']],
+   ['💧 Трубы и насосы',['small-pump','straight-pipe','valve-body','valve-wheel','drum']],['🧯 Пожар',['extinguisher-bracket','extinguisher-bottle','hose-reel']]];
+  const seen=new Set(['aid-case']);for(const[n,ks]of G){const v=ks.filter(k=>GAL_FIX[k]);if(!v.length)continue;h+=`<h3 class="galh">${n}</h3>`;for(const k of v){seen.add(k);h+=galCard(GAL_FIX[k],'','',galImg('assets/painted/ship-fixtures/'+k+'.webp'))}}
+  const rest=Object.keys(GAL_FIX).filter(k=>!seen.has(k));if(rest.length){h+='<h3 class="galh">Прочее</h3>';for(const k of rest)h+=galCard(GAL_FIX[k],'','',galImg('assets/painted/ship-fixtures/'+k+'.webp'))}
  }
  box.innerHTML=h;box.scrollTop=0;
  if(GAL.cards.length&&!GAL.raf){GAL.last=0;GAL.raf=requestAnimationFrame(galFrame)}

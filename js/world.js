@@ -188,7 +188,9 @@ function drawMap(anim){const c=$('mapc'),M=SAVE.map,dpr2=Math.min(2,devicePixelR
   g.font=(can||cur?'700 ':'600 ')+'12px Inter';const tw=g.measureText(n.name).width+10;let ly=y+r+16;const hit=yy=>rects.some(q=>Math.abs(q.x-x)<(q.w+tw)/2&&Math.abs(q.y-yy)<15);if(hit(ly))ly=y-r-9;rects.push({x,y:ly,w:tw});
   g.fillStyle='rgba(2,12,16,.72)';g.beginPath();g.roundRect(x-tw/2,ly-12,tw,16,6);g.fill();g.fillStyle=can||cur?'#f2fbf8':'rgba(220,236,232,.8)';g.textAlign='center';g.fillText(n.name,x,ly);
   g.font='13px Inter';g.fillText(B.ic,x+r-1,y-r+5);
-  if((can||cur||sel)&&n.type!=='sos'){const ic=nodeSvc(n).map(k=>SVC[k][0]).join('');g.font='10px Inter';g.textAlign='right';g.fillText(ic,x-r-4,y+4);g.textAlign='center'}g.globalAlpha=1}
+  if((can||cur||sel)&&n.type!=='sos'){const v=nodeSvc(n),s=15,gap=2,bw=v.length*(s+gap)-gap+8,by=ly>y?ly+7:y+r+6;// значки услуг — плашкой под названием
+   g.fillStyle='rgba(2,12,16,.85)';g.beginPath();g.roundRect(x-bw/2,by,bw,s+6,7);g.fill();g.strokeStyle=sel?'rgba(255,255,255,.5)':'rgba(224,169,64,.45)';g.lineWidth=1;g.stroke();
+   g.font='12px Inter';g.textAlign='center';g.fillStyle='#ff7a7a';v.forEach((k,i)=>g.fillText(SVC[k][0],x-bw/2+4+i*(s+gap)+s/2,by+s-1));rects.push({x,y:by+10,w:bw})}g.globalAlpha=1}
  // края растворяются
  const fade=(x0,y0,x1,y1,rx,ry,rw,rh)=>{const q=g.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,'#020c10');q.addColorStop(1,'rgba(2,12,16,0)');g.fillStyle=q;g.fillRect(rx,ry,rw,rh)};
  fade(0,0,0,26,0,0,w,26);fade(0,h,0,h-26,0,h-26,w,26);fade(w,0,w-36,0,w-36,0,36,h);
