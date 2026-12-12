@@ -109,7 +109,8 @@ function tubeY(where){const hy=ST.hy??(ST.dm==='top'?0:13*T);return where==='sub
 function startTube(dir){const p=ST.p,a=tubeY('st'),b=tubeY('sub');p.tube={dir,y:(dir==='up')===(ST.dm==='top')?b:a,st:a,sub:b,go:dir==='up'?-1:1};p.x=ST.hatch;p.climb=true;p.lad=null;sfx('latch')}
 // лестница между ярусами: сама, джойстиком; кнопка только начинает подъём/спуск
 function stLadStart(L,d){const p=ST.p;p.lad=L;p.ly=ST.floors[p.f]+(d<0?-1:1);p.ldir=d;p.x=L.x;p.vx=0;p.climb=true;sfx('latch')}
-function updateStation(dt){const p=ST.p;ST.t+=dt;if(typeof outpostTick==='function')outpostTick(dt);
+function updateStation(dt){const p=ST.p,x0=p.x;try{updateStation0(dt)}finally{if(typeof motionStep==='function'&&S&&S.onSt)motionStep(p,p.x-x0,dt,p.tube?p.tube.y:p.lad?p.ly:null)}}
+function updateStation0(dt){const p=ST.p;ST.t+=dt;if(typeof outpostTick==='function')outpostTick(dt);
  if(p.tube){const tb=p.tube,my=Math.abs(J.my)>.25?Math.sign(J.my):tb.go||0;if(Math.abs(J.my)>.25)tb.go=0;
   const lo=Math.min(tb.st,tb.sub),hi=Math.max(tb.st,tb.sub);p.vx=0;p.face=1;p.climb=true;
   if(my){tb.y=clamp(tb.y+my*95*dt,lo,hi);p.anim+=dt*7;p.vy=my*95}else p.vy=0;
@@ -133,7 +134,7 @@ function updateStation(dt){const p=ST.p;ST.t+=dt;if(typeof outpostTick==='functi
   if(Math.abs(c.tx-c.x)<5){if(Math.random()<dt*.4){c.tx=rnd(lo,hi);// иногда жители переходят на другой ярус по лестнице
     const L=ST.lads.find(l=>(l.a===c.f||l.b===c.f)&&Math.abs(l.x-c.x)<8);if(L&&Math.random()<.5)stNpcClimb(c,L)
     else if(Math.random()<.3){const Ls=ST.lads.filter(l=>l.a===c.f||l.b===c.f);if(Ls.length)c.tx=pick(Ls).x}}c.vx=0}
-  else{c.vx=Math.sign(c.tx-c.x)*45;c.face=Math.sign(c.vx)}c.x=clamp(c.x+c.vx*dt,lo,hi);c.anim+=Math.abs(c.vx)*dt*.11;
+  else{c.vx=Math.sign(c.tx-c.x)*45;c.face=Math.sign(c.vx)}{const ox=c.x;c.x=clamp(c.x+c.vx*dt,lo,hi);if(typeof motionStep==='function')motionStep(c,c.x-ox,dt,null)}c.anim+=Math.abs(c.vx)*dt*.11;
   if(Math.random()<dt*.05&&c.sayT<-4)say(c,pick(NPCL))}}
 
 /* ---------- статичный буфер ---------- */

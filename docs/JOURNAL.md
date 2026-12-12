@@ -480,3 +480,18 @@ D.pf [[отсек, x0, x1, h]] — настил на h блоков над по�
 
 ## v119 — из сборки брата (Claude)
 Сборка v90.13 — форк коммита 85e8a74 (наша v90): новые js depth, pressure, pressure13, metal, lighting12, volume13, interiors, motion; ассеты assets/interiors (42 webp), assets/metal (112), sheet0/1, iron, faces, gear, crew, hunters, trench, fire, title. Перенесено только: walkLevels/adjustWalk/walkingCamera (render.js, ключ abyss-walk, по умолчанию 100%), F9 → body.bare (CSS в index.html, labels() молчит), Shift — шаг 55 вместо 115 (sim.js phys, только игрок), fonts/ (OFL) вместо Google Fonts.
+
+## v120 — этап 1: люди брата (Claude)
+js/crew.js — из pressure.js/depth.js/motion.js брата (v90.16): pressureArt, crewArt, metal{helmet,vest,mask}, clothing (координаты /2: атласы ужаты до 627px webp в assets/crew), TORSO=.9 и torsoGarment(), garment/joint/profileHead/fallenRig, workwear/hardhat, motionStep/stepPose/upperPose/bootContact14. render.js: секция «люди» и рэгдолл слиты 3-way (база v90) — наши bedPose, шланг, маяк SOS сохранены; предметы в руке пока наши (этап 4). sim.js phys и station.js updateStation зовут motionStep; старые таймерные звуки шагов из audio.js убраны. Скорость лестницы наша (95), баланс не трогали.
+
+### План по сборке брата (этапы)
+1. ✅ v120 Люди и походка.
+2. Аварийный свет: красный щиток от батареи, лампы (выкл/красные), повреждаемые.
+3. Машины и мебель из его моделей — по группам, с выбором.
+4. Иконки предметов и предметы в руках.
+5. Модели турелей поверх нашего выбора пушек.
+6. Пейзажи биомов и декор дна.
+7. Фоны отсеков: проба на 2–3 отсеках, подгонка под размер.
+8. Станция и картинка меню.
+9. Корпус, переборки, свет ламп.
+10. Хищники и гуманоиды — зона Codex, у брата другой баланс; решает владелец.

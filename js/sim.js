@@ -549,7 +549,7 @@ function update(dt){
 function burst(A,x,y,c,n,sp=120){for(let i=0;i<n;i++){const a=rnd(0,6.28),s=rnd(20,sp);A.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:rnd(.3,.8),c,s:2.5})}}
 
 /* ===== персонаж ===== */
-function phys(c,dt){
+function phys(c,dt){const startX=c.x;
  if(c.stunT>0){c.stunT-=dt;c.inp.mx=c.inp.my=0}
  const i=c.inp,inside=!c.out,sol=inside?solidIn:solidOut;
  let swim=!inside,wade=0;
@@ -572,6 +572,7 @@ function phys(c,dt){
  if(c.drag&&Math.abs(c.vx)>60)c.vx*=.85;
  if(c.look!=null&&!c.bot){const f=Math.cos(c.look);if(Math.abs(f)>.05)c.face=Math.sign(f)}else if(Math.abs(i.mx)>.2)c.face=Math.sign(i.mx);
  c.anim+=(Math.abs(c.vx)+(c.climb||swim?Math.abs(c.vy):0))*dt*.11;
+ if(typeof motionStep==='function')motionStep(c,c.x-startX,dt,c.climb?c.y:null);
  if(inside){const tx=Math.floor(c.x/T),ty=Math.floor((c.y-20)/T),r=S.ra[ty]&&S.ra[ty][tx];if(r>=0)c.room=r;
   if(!c.bot&&S.docked&&typeof ST!=='undefined'&&ST&&ST.dm&&ST.dm!=='side'&&typeof enterSt==='function'){const h=dockH(ST.dm),R=ROOMS[h.r];
    if(R&&c.room===h.r&&Math.abs(c.x-h.x)<(S.shape?16:12)){

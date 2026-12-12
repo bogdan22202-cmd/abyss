@@ -118,16 +118,14 @@ function audioTick(dt){musicTick(dt);if(!AC||!sndOn||!S)return;const t=AC.curren
   if(S.anomIn&&Math.random()<dt*.8)play('static',.08,rnd(.6,1.6),rnd(-.6,.6))}
  if(!S.docked){S._klx=(S._klx||0)-dt;const ff=typeof floodFrac==='function'?floodFrac():0;if(S._klx<=0&&(ff>.18||S.inside.length||S.hijack!=null&&S.hijack!==undefined)){S._klx=ff>.35?3.5:6;sfx('klaxon')}}
  if(inside&&S.rs[p.room].o2<30){S._o2b=(S._o2b||0)-dt;if(S._o2b<=0){S._o2b=1.2;sfx('beep')}}
- if(p.climb&&Math.abs(p.vy)>20){S._rg=(S._rg||0)-dt;if(S._rg<=0){S._rg=.3;sfx('rung')}}
+ 
  for(const c of S.crew){if(c===p||c.dead||c.out)continue;c._st=(c._st||rnd(0,.4))-dt;if(c._st>0)continue;
-  if(c.climb&&Math.abs(c.vy)>20){c._st=.32;playAt('clang',.07,rnd(1.6,2),c.x,c.y-20,c.room)}
-  else if(c.ground&&!c.swim&&Math.abs(c.vx)>40){c._st=Math.abs(c.vx)>110?.3:.4;playAt('step',.14,rnd(.8,1.1),c.x,c.y,c.room)}
-  else if(c.act&&c.using){const it=held(c);if(it&&(it.k==='weld'||it.k==='cutter')&&it.v>0){c._st=rnd(.15,.35);playAt('static',.1,rnd(1.4,1.9),c.using[0],c.using[1],c.room)}}}
+  if(c.act&&c.using){const it=held(c);if(it&&(it.k==='weld'||it.k==='cutter')&&it.v>0){c._st=rnd(.15,.35);playAt('static',.1,rnd(1.4,1.9),c.using[0],c.using[1],c.room)}}}
  for(const m of S.inside){if(m.hp<=0||m.rm)continue;m._st=(m._st||rnd(0,.5))-dt;if(m._st>0)continue;const sp=hyp(m.vx||0,m.vy||0);
   if(sp>30){m._st=m.big?.34:.22;playAt('step',m.big?.16:.09,m.big?rnd(.55,.7):rnd(1.5,1.9),m.x,m.y,m.room)}else m._st=.3;
   if(Math.random()<.04){POS=hearAt(m.x,m.y-10,m.room);if(POS)play('stretch',.25,rnd(1.4,1.8));POS=null}}
   creakT-=dt;if(creakT<=0){creakT=rnd(7,18)*(1-.5*clamp((sub.depth-2600)/400,0,1));sfx('creak')}
- if(inside&&!p.swim&&!p.climb&&p.ground&&Math.abs(p.vx)>40){stepT-=dt;if(stepT<=0){stepT=.36;play('step',.12,rnd(.8,1.1))}}
+ 
  if(p.swim||p.out){bubT-=dt;if(bubT<=0){bubT=rnd(1.5,4);sfx('bub')}}
  if(lastPw>.3&&sub.pw<=.3)sfx('pdown');if(lastPw<.5&&sub.pw>=.5&&S.t>2)sfx('pup');lastPw=sub.pw}
 
