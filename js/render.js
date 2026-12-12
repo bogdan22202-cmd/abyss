@@ -18,7 +18,7 @@ function camTarget(){const sub=S.sub,p=S.P;const base=clamp(Math.min(W,H*1.25)/(
  if(S.onSt&&ST){const z=Math.min(base*.85,H/430);return[ST.ox+ST.p.x,ST.oy+(ST.pf||ST.floors[0])-56,z]}
 
  if(S.gun){const tu=S.turs[S.gi],[bx,by]=tu.pos,a=tu.c+sub.p;return[bx+Math.cos(a)*Math.min(320,W*.6),by+Math.sin(a)*Math.min(260,H*.35),Math.max(.42,Math.min(W/720,H/950))]}
- if(S.view){const v=S.vpan||{x:0,y:0};return[sub.x+SCX+v.x,sub.y+SCY+v.y,Math.min(W/((GW+4)*T),H/(22*T))]}
+ if(S.view){const v=S.vpan||{x:0,y:0};return[sub.x+SCX+v.x,sub.y+SCY+v.y,Math.min(W/((GW+4)*T),H/((GH+8)*T))]}
  const[wx,wy]=L2W(p.x,p.y-30);return[wx,wy,base]}
 function draw(t){
  labelBounds=[];

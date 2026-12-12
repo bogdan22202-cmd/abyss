@@ -34,7 +34,7 @@ function buildStation(){const n=curNode(),ty=n.type,R=stRnd([...(n.name||'st')].
  const nw=N+(R()*3|0);for(let k=0;k<nw;k++){const f=k%N,d=ST.decks[f],c=mkNPC(pick(['eng','mech','med','gun','sec','cap']),rnd(d.x0+T,d.x1-T),pick(['Житель','Шахтёр','Техник','Рабочий','Путник']),null);c.f=f;c.tx=c.x;ST.npcs.push(c)}
  const ds=ST.secs.find(s=>s.k==='dock');ST.dm=dm;ST.df=ds.f;ST.hatch=ds.x0+5*T+T/2;ST.dock={x:ds.x0+48};ST.p.x=ST.hatch;ST.p.f=ds.f;ST.pf=ST.floors[ds.f];
  // где стоит станция относительно лодки: сбоку (кормовой шлюз), сверху (люк в потолке Коридора) или снизу (люк в полу Трюма)
- if(dm==='top'){ST.ox=LX-ST.hatch;ST.oy=-ST.H-150}else if(dm==='bottom'){ST.ox=LX-ST.hatch;ST.oy=GH*T+170}else{ST.ox=-(ST.w+152);ST.oy=5*T-ST.floors[0]}
+ if(dm==='top'){ST.ox=LX-ST.hatch;ST.oy=-ST.H-150}else if(dm==='bottom'){ST.ox=LX-ST.hatch;ST.oy=GH*T+170}else{ST.ox=-(ST.w+152);ST.oy=5*T-ST.floors[0];const D=typeof shipD==='function'&&shipD(),q=D&&D.shape&&D.ol&&D.ol[0];if(q&&q[1]<0){const R=shipRooms(D)[q[0]];if(R){ST.oy=(R.y1+1)*T-ST.floors[0];ST.ox=(R.x0-1)*T-2-(ST.w+156)}}}
  STBUF=null;if(typeof outpostSetup==='function')outpostSetup()}
 /* раскладка: ярусы-ряды отсеков; между соседними ярусами — либо общее перекрытие, либо высокая шахта с лестницей,
    после которой ярусы снова расходятся вбок. Ярус может быть длинным коридором-переходом. false — не нашлось места под лестницу */

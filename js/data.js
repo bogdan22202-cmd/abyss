@@ -10,9 +10,12 @@ function glogSave(){try{localStorage.setItem('abyss-log',JSON.stringify(GLOG))}c
 addEventListener('error',e=>{glog((e.message||'?')+' @ '+(e.filename||'').split('/').pop()+':'+(e.lineno||0),'ОШИБКА');glogSave()});
 addEventListener('unhandledrejection',e=>{glog(String(e.reason&&e.reason.message||e.reason),'ОШИБКА');glogSave()});
 addEventListener('pagehide',glogSave);setInterval(glogSave,15000);
-const T=24,GH=14,LX=19.5*T,LX2=55.5*T,LADS=[19.5*24,55.5*24],SCY=7*T,PRY=SCY+30;// PRY — ось винта: напротив двигателя в машинном
+const T=24,LX=19.5*T,LX2=55.5*T,LADS=[19.5*24,55.5*24],PRY=7*T+30;let GH=14,SCY=7*T;// PRY — ось винта: напротив двигателя в машинном
 // длина корпуса меняется конструктором (удлинение носа): всё, что от неё зависит, пересчитывает setLen
 let GW=61,SCX=30.5*T,HR=GW-2,NOSE=(GW+1)*T;
+// высота: 14 рядов у заводской лодки, у свободной постройки — до HTMAX рядов больше
+const HTMAX=24;
+function setHt(n){n=Math.max(0,Math.min(HTMAX,n|0));if(GH===14+n)return;GH=14+n;SCY=GH*T/2;if(typeof botsLen==='function')botsLen()}
 function setLen(n){n=Math.max(0,n|0);if(GW===61+n)return;GW=61+n;HR=GW-2;NOSE=(GW+1)*T;SCX=GW/2*T;if(typeof lenSync==='function')lenSync();if(typeof botsLen==='function')botsLen()}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a,b)=>a+Math.random()*(b-a),hyp=Math.hypot,pick=a=>a[Math.random()*a.length|0],lerp=(a,b,t)=>a+(b-a)*t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

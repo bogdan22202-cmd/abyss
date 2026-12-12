@@ -1,6 +1,6 @@
 // Сеть в первую очередь: при каждом запуске берём свежую версию с GitHub Pages,
 // без сети — последнюю сохранённую.
-const CACHE = 'abyss-v106';
+const CACHE = 'abyss-v107';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
