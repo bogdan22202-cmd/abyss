@@ -121,7 +121,7 @@ const TOOLS=[['wall','👆','Выбрать','Нажми отсек — появ
  ['dev','👆','Выбрать и двигать','Нажми прибор или мебель — выделится по своему контуру. Тащи — переедет, шаг полблока, в любой отсек. Шлюз, щитки и балласт закреплены.'],
  ['buym','⚙','Машины','Двигатель, реактор, рубка, аккумуляторы, кислород, сточная цистерна — без них лодка не выйдет в рейс. Каждая машина — одна на лодку.'],
  ['buyc','🎛','Приборы и пульты','Выбери прибор или пульт в списке и нажми в отсеке — он встанет на пол. Он сам подключится к щитку отсека.'],
- ['deco','🖼','Декор','Выбери в списке и нажми в отсеке — встанет на фон. Нажми свой декор — уберёшь. «Убрать заводской фон» — чистит отсек от нарисованного убранства.'],
+ ['deco','🖼','Декор','Выбери в списке и нажми в отсеке — встанет на фон. Нажимай сколько угодно — каждый раз ставится ещё один. Убрать — инструментом ✖ Убрать. «Убрать заводской фон» — чистит отсек от нарисованного убранства.'],
  ['buy','＋','Мебель','Выбери предмет в списке и нажми в отсеке — он встанет на пол. Ящики приходят пустыми.'],
  ['olock','🫧','Шлюз наружу','Нажми отсек у левого или правого борта — он станет вторым шлюзом: в борту появится наружная дверь. Нажми ещё раз — уберёшь. В шлюзе нужен «Пульт шлюза» и одна дверь внутрь.'],
  ['door','🚪','Дверь','Нажми на переборку между отсеками (светящиеся точки): сбоку — дверь, сверху/снизу — люк с лестницей. Нажми дверь — уберёшь (кроме шлюза, цистерн и шахт).'],
@@ -134,7 +134,7 @@ const TOOLS=[['wall','👆','Выбрать','Нажми отсек — появ
  ['wire','⚡','Питание','Прибор → щит. Нажми на щит для настройки реле и проверки отключения.'],
  ['bx','🔲','Щиток','Нажми на стену. Высота ограничена досягаемостью от пола. Нажми свой щиток — уберёшь. Приборы без своего провода питаются от ближайшего щитка.'],
  ['ctl','🎛','Управление','Штурвал — голубые линии. Переключай связь кнопками внизу. Пульты — жёлтые линии.'],
- ['del','✖','Убрать','Нажми свой отсек, дверь, люк, лестницу или поставленную мебель — уберёшь. Заводские отсеки не сносятся, у них двигаются переборки.']];
+ ['del','✖','Убрать','Нажми свой отсек, дверь, люк, лестницу, поставленную мебель или декор — уберёшь. Заводские отсеки не сносятся, у них двигаются переборки.']];
 const GROUPS=[['rooms','🧱','Отсеки',['wall','room','del']],['furn','🗄','Оборудование',['dev','buym','buy','buyc','deco','del']],['pass','🚪','Проходы',['door','lad','olock','del']],['hull','🛡','Корпус',['arm','pano']],['guns','🎯','Пушки',['gun','gadd','gdel']],['wires','⚡','Проводка',['wire','bx','ctl']]];
 const HB_MAT=[['n','▫','Обычный'],['h','▣','Усиленный'],['w','◉','Иллюминатор'],['q','▢','Панель']];
 function cloneD(D){D=D||{};const c=v=>JSON.parse(JSON.stringify(v));return{square:!!D.square,shape:D.shape?1:0,ht:D.ht||0,rm:c(D.rm||{}),add:c(D.add||[]),dr:c(D.dr||[]),lad:c(D.lad||[]),sd:c(D.sd||{}),hb:c(D.hb||{}),pg:c(D.pg||{}),ex:c(D.ex||[]),len:D.len||0,nm:c(D.nm||{}),tp:c(D.tp||{}),rel:c(D.rel||{}),wr:c(D.wr||{}),tl:c(D.tl||{}),xd:c(D.xd||[]),tg:c(D.tg||[]),tx:c(D.tx||[]),bx:c(D.bx||[]),bf:c(D.bf||{}),cl:D.cl?c(D.cl):null,dc:c(D.dc||[]),np:c(D.np||[]),ol:c(D.ol||[]),blank:D.blank?1:0}}
@@ -449,12 +449,14 @@ function peTap(x,y){const tool=PE.tool,r=roomAt(x,y);
  if(tool==='bx'){peBxTap(x,y);return}
  if(tool==='wire'||tool==='ctl'){peWireTap(x,y);return}
  if(tool==='lad'){const ul=PE.lads.find(l=>l.q&&Math.abs(l.x-x)<10&&y>l.y0&&y<l.y1);if(ul){PE.D.lad.splice(PE.D.lad.indexOf(ul.q),1);peBuild();peMsg('Лестница убрана');return}
+  if(PE.grp==='furn'){const j=peDecoAt(x,y);if(j>=0){const q=PE.D.dc.splice(j,1)[0];PE.cache=null;peCostUI();peMsg('Убрано: '+(DECO[q[0]]||{n:'декор'}).n);return}peMsg('Нажми на поставленную мебель или декор — уберёшь. Отсеки сносятся в «Отсеки»',1);return}
   const hd=PE.doors.find(d=>!d.v&&peNearDoor(d,x,y));if(hd){if(hd.user)peDelDoor(hd.k);else peDelStock(hd);return}
   const hc=peHatchAt(x,y);if(hc){if(PE.doors.some(d=>(d.a===hc.a&&d.b===hc.b)||(d.a===hc.b&&d.b===hc.a))){peMsg('Между этими отсеками уже есть проход',1);return}PE.D.dr.push(hc);peBuild();peMsg('Люк с лестницей: '+PE.rooms[hc.a].n+' ↕ '+PE.rooms[hc.b].n);return}
   if(r<0){peMsg('Нажми на перекрытие между этажами (светящиеся точки) или внутри отсека',1);return}const R=PE.rooms[r];if(R.bal){peMsg('В цистерну лестницу не поставить',1);return}if(R.ht<3){peMsg('Отсек низкий — лестница не нужна. Нажми на перекрытие (точки), чтобы сделать люк на другой этаж',1);return}const tx=Math.floor(x/T);
   if(PE.lads.some(l=>Math.abs(l.x-(tx+.5)*T)<T&&l.y1>R.top&&l.y0<R.floor)){peMsg('Здесь уже есть лестница',1);return}PE.D.lad.push({r,x:tx});peBuild();peMsg('Лестница во всю высоту «'+R.n+'»');return}
  if(tool==='del'){if(PE.rooms[r]?.bal&&PE.D.shape){peTank(r,'');return}const di=peDevAt(x,y);if(di>=0&&PE.devs[di].ex){peDelDev(di);return}const ud=PE.doors.find(d=>peNearDoor(d,x,y));if(ud){if(ud.ol)peOlDel(ud.k);else if(ud.user)peDelDoor(ud.k);else peDelStock(ud);return}
   const ul=PE.lads.find(l=>l.q&&Math.abs(l.x-x)<10&&y>l.y0&&y<l.y1);if(ul){PE.D.lad.splice(PE.D.lad.indexOf(ul.q),1);peBuild();peMsg('Лестница убрана');return}
+  if(PE.grp==='furn'){const j=peDecoAt(x,y);if(j>=0){const q=PE.D.dc.splice(j,1)[0];PE.cache=null;peCostUI();peMsg('Убрано: '+(DECO[q[0]]||{n:'декор'}).n);return}peMsg('Нажми на поставленную мебель или декор — уберёшь. Отсеки сносятся в «Отсеки»',1);return}
   if(r<0){peMsg('Нажми свой отсек, дверь или лестницу',1);return}if(!PE.rooms[r].user){peMsg('Заводской отсек не сносится — двигай его переборки (👆 Выбрать)',1);return}peDelRoom(r)}}
 // отделить верх или низ отсека A: новый отсек во всю ширину A, между ними перекрытие в 1 блок
 function peSplitH(A,ra,rb){const rs=PE.rooms,R=rs[A];let y0=clamp(Math.min(ra,rb),R.y0,R.y1),y1=clamp(Math.max(ra,rb),R.y0,R.y1);const low=R.y1-y1<=y0-R.y0;if(low)y1=R.y1;else y0=R.y0;
@@ -640,10 +642,10 @@ function shipPick(){const e=shipLib()[SHIPSEL];if(!e||!SAVE)return;SAVE.ship=clo
 
 function pePlan(){const st=[],ps=[];PE.devs.forEach((d,i)=>{if(!d.ex){st.push(d);ps.push(PE.pos[i])}});const K=planKeys(st),P={};st.forEach((d,i)=>{P[K[i]]=[ps[i].r,ps[i].px]});return P}
 function peDecoAt(x,y){for(let j=PE.D.dc.length-1;j>=0;j--){const q=PE.D.dc[j],r=PE.rooms[q[1]],w=DECO[q[0]]?DECO[q[0]].w:30;if(r&&Math.abs(q[2]-x)<w/2+3&&y>r.top&&y<r.floor)return j}return -1}
-function peDecoTap(x,y){const j=peDecoAt(x,y);if(j>=0){const q=PE.D.dc.splice(j,1)[0];PE.cache=null;peCostUI();peMsg('Убрано: '+(DECO[q[0]]||{n:'декор'}).n);return}
+function peDecoTap(x,y){const j=PE.dk?-1:peDecoAt(x,y);if(j>=0){const q=PE.D.dc.splice(j,1)[0];PE.cache=null;peCostUI();peMsg('Убрано: '+(DECO[q[0]]||{n:'декор'}).n);return}
  const r=roomAt(x,y);if(r<0){peMsg('Ставь внутри отсека',1);return}const R=PE.rooms[r];if(R.bal){peMsg('В цистерну декор не поставить',1);return}PE.dsel=r;peCatUI();
  const k=PE.dk;if(!k){peMsg('Отсек «'+R.n+'» выбран. Выбери декор в списке над панелью',1);return}
- const w=DECO[k].w,px=clamp(Math.round(x/12)*12,R.L+w/2,R.R-w/2);PE.D.dc.push([k,r,px]);PE.cache=null;peCostUI();peMsg(DECO[k].n+' → «'+R.n+'». Это только фон — ходить не мешает')}
+ const w=DECO[k].w,px=clamp(Math.round(x/12)*12,R.L+w/2,R.R-w/2);if(PE.D.dc.some(q=>q[0]===k&&q[1]===r&&q[2]===px)){peMsg(DECO[k].n+' здесь уже стоит. Убрать — ✖ Убрать',1);return}PE.D.dc.push([k,r,px]);PE.cache=null;peCostUI();peMsg(DECO[k].n+' → «'+R.n+'». Это только фон — ходить не мешает')}
 function pePropsToggle(){const r=PE.dsel;if(r==null||!PE.rooms[r])return;const L=PE.D.np,i=L.indexOf(r);if(i>=0)L.splice(i,1);else L.push(r);PE.cache=null;peCatUI();peMsg(PE.rooms[r].n+': заводской фон '+(i>=0?'возвращён':'убран'))}
 function peEx(){PE.D.ex=[];PE.devs.forEach((d,i)=>{if(d.ex)PE.D.ex.push([d.ek||d.k,PE.pos[i].r,PE.pos[i].px])});peWires()}
 function peDevAt(x,y,mov){let best=-1,ba=1e12;PE.devs.forEach((d,i)=>{if(mov&&!planMovable(d))return;const b=peBBof(i);if(!b||x<b.x0-3||x>b.x1+3||y<b.y0-3||y>b.y1+3)return;const ar=(b.x1-b.x0)*(b.y1-b.y0);if(ar<ba){ba=ar;best=i}});return best}
@@ -656,7 +658,7 @@ function peBuyTap(x,y){const k=PE.buy;if(!k){peMsg('Выбери, что куп�
  peEx();PE.ver++;peMsg(EXK[k].n+' → «'+R.n+'»'+(k==='turret'?' · управляет пушкой '+(PE.wt.get(d)+1):'')+(PE.free?'':' · '+EXK[k].p+' кр')+'. Тащи его инструментом ✋ Двигать, убрать — ✖')}
 // Призрак под курсором: где встанет выбранная вещь (зелёный) или почему нельзя (красный).
 function peGhost(){const h=PE.hov,hold=PE.drag&&PE.drag.t==='pan'&&!PE.down?.moved&&!PE.down?.rb&&PE.ptr.size===1;if(!h||PE.drag&&!hold||PE.ptr.size>1)return null;const[x,y]=h,r=roomAt(x,y),R=PE.rooms[r];
- if(PE.tool==='deco'&&PE.dk&&DECO[PE.dk]){if(peDecoAt(x,y)>=0)return null;const w=DECO[PE.dk].w;if(!R||R.bal)return{bad:R?'В цистерну нельзя':'Только внутри отсека',x,y,w};return{deco:PE.dk,r,R,px:clamp(Math.round(x/12)*12,R.L+w/2,R.R-w/2),w}}
+ if(PE.tool==='deco'&&PE.dk&&DECO[PE.dk]){const w=DECO[PE.dk].w;if(!R||R.bal)return{bad:R?'В цистерну нельзя':'Только внутри отсека',x,y,w};return{deco:PE.dk,r,R,px:clamp(Math.round(x/12)*12,R.L+w/2,R.R-w/2),w}}
  const k=PE.buy;if(!['buy','buyc','buym'].includes(PE.tool)||!k||!EXK[k])return null;
  const d=exMk(k,Math.max(r,0),0,R||PE.rooms[0]||{box:0,cx:0}),hw=planW(d)/2;
  if(!R)return{bad:'Только внутри отсека',x,y,w:hw*2};if(R.bal)return{bad:'В цистерну нельзя',x,y,w:hw*2};
