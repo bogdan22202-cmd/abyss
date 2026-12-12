@@ -742,6 +742,15 @@ PAINTED.biomeBackLoaded=Promise.all((typeof BIO==='undefined'?[]:Object.keys(BIO
  im.onload=im.onerror=()=>resolve();
  im.src='assets/painted/biomes/'+key+'.webp';
 })));
+// Фон как сквозь толщу воды: картинка режется на полосы, каждая плавно колышется вбок.
+function waterWarp(g,im,width,height){
+ const lo=typeof qCap==='function'&&qCap()<=1,N=lo?14:40,t=performance.now()/1000,amp=Math.min(7,height*.006)*(lo?.6:1);
+ const iw=im.naturalWidth,ih=im.naturalHeight,bh=height/N,sh=ih/N;
+ for(let k=0;k<N;k++){
+  const off=Math.sin(k*.42+t*1.05)*amp+Math.sin(k*.17-t*.63)*amp*.7,sq=1+Math.sin(k*.3+t*.8)*.012;
+  g.drawImage(im,0,k*sh,iw,sh+.5,off-width*(sq-1)/2,k*bh,width*sq+.6,bh+.8)
+ }
+}
 function paintedBiomeStrip(g,im,w,h,x,y,zoom,alpha){
  if(!im||!im.complete||!im.naturalWidth||alpha<=0)return false;
  const height=h*1.36,width=Math.max(w*.96,h*2.6);
@@ -754,7 +763,7 @@ function paintedBiomeStrip(g,im,w,h,x,y,zoom,alpha){
   const a=left+i*width,b=a+width;
   g.save();g.translate(i%2?b:a,top);
   if(i%2)g.scale(-1,1);
-  g.drawImage(im,0,0,width+.6,height);
+  waterWarp(g,im,width,height);
   g.restore();
  }
  g.restore();

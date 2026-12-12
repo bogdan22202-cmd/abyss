@@ -45,7 +45,7 @@ function lookTick(){const p=S.P;if(!p||p.dead||p.uncon||S.gun||S.helm||S.view){i
  if(ast.id===null&&mouseLook&&!aimPid){const[wx,wy]=s2w(mouseLook[0],mouseLook[1]),[ex,ey]=L2W(p.x,p.y-30);p.look=Math.atan2(wy-ey,wx-ex)-(S.sub.p||0)}
  else if(ast.id===null&&!aimPid&&!mouseLook)p.look=null;
  if(aimPid&&p.aim)p.look=Math.atan2(p.aim[1]-(p.y-24),p.aim[0]-p.x);
- if(ast.id!==null&&ast.drag&&p.look!=null){const it=held(p),R=isGun(it)?260:it&&['weld','ext','cutter'].includes(it.k)?44:40;p.aim=[p.x+Math.cos(p.look)*R,p.y-24+Math.sin(p.look)*R];p.aimHold=isGun(it)||!!it}
+ if(ast.id!==null&&ast.drag&&p.look!=null){const it=held(p),R=isGun(it)?260:it&&['weld','ext','cutter','hose'].includes(it.k)?44:40;p.aim=[p.x+Math.cos(p.look)*R,p.y-24+Math.sin(p.look)*R];p.aimHold=isGun(it)||!!it}
  document.body.classList.toggle('armed',isGun(held(p))&&!p.out)}
 useB.addEventListener('click',()=>useBtn());
 $('ov').addEventListener('click',()=>{if(S)togView()});
@@ -68,6 +68,7 @@ function targets(){const p=S.P,L=[];if(p.dead||p.uncon)return L;
   const q=boxDist(p,...extStandPos(room));
   if(q<26&&(S.extStand||inHands(p,'ext')))L.push({d:q,lab:S.extStand?'Взять огнетушитель':'Вернуть огнетушитель',f:()=>useExtStand(p)});
  }
+ hoseTargets(p,L);
  for(const d of S.dev){const q=boxDist(p,d.px,d.py-24);if(q<26&&d.r===p.room)L.push({d:q+2,lab:DN[d.k],f:()=>openCon(d)})}
  for(const b of S.boxes){const q=boxDist(p,b.px,b.py);if(q<26&&b.r===p.room)L.push({d:q+1,lab:b.n,f:()=>openCon(b)})}
  for(const it of S.items){const q=hyp(it.x-p.x,it.y-p.y);if(q<34)L.push({d:q-6,lab:'Взять: '+IT[it.it.k].s,f:()=>{if(give(p,it.it)){S.items.splice(S.items.indexOf(it),1);invDirty=1;sfx('pick')}else toast('Инвентарь полон')}})}
@@ -475,6 +476,7 @@ function turnBilgeValve(i){
 function tapWallFixture(p,lx,ly){
  const r=ROOMS[p.room];
  if(p.dead||p.uncon||p.out||S.onSt||!r)return false;
+ if(hoseTap(p,lx,ly))return true;
  if(p.room===EXT_STAND_ROOM&&hasFactoryProps(p.room)){
   const [x,y]=extStandPos(r);
   if(Math.abs(lx-x)<13&&Math.abs(ly-y)<19){
@@ -499,7 +501,7 @@ cv.addEventListener('pointerdown',e=>{if(!S||state!=='play')return;
  if(tapWallFixture(S.P,lx,ly))return;
  for(const c of S.crew)if(c.bot&&!c.pris&&!c.dead&&!c.out&&Math.abs(c.x-lx)<16&&ly<c.y+4&&ly>c.y-52){const sx=e.clientX,sy=e.clientY;clearTimeout(lpT);lpC=c;lpT=setTimeout(()=>{lpT=null;openRadial(c,sx,sy)},380);return}
  const p=S.P,it=held(p);
- if(it&&(it.k==='weld'||it.k==='ext'||it.k==='shotgun'&&!p.out||FA[it.k]&&!p.out||it.k==='harp'&&!p.out)&&!p.uncon&&!onDoor(lx,ly)){cv.setPointerCapture(e.pointerId);aimPid=e.pointerId;p.aim=[lx,ly];p.aimHold=true;p.act=true;p.face=Math.sign(lx-p.x)||p.face;return}
+ if(it&&(it.k==='weld'||it.k==='ext'||it.k==='hose'||it.k==='shotgun'&&!p.out||FA[it.k]&&!p.out||it.k==='harp'&&!p.out)&&!p.uncon&&!onDoor(lx,ly)){cv.setPointerCapture(e.pointerId);aimPid=e.pointerId;p.aim=[lx,ly];p.aimHold=true;p.act=true;p.face=Math.sign(lx-p.x)||p.face;return}
  worldTap(lx,ly)});
 let aimPid=null,lpT=null,lpC=null;
 cv.addEventListener('pointerup',e=>{if(lpT){clearTimeout(lpT);lpT=null;if(lpC)openRadial(lpC,e.clientX,e.clientY,true)}});

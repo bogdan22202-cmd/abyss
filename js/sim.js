@@ -319,7 +319,7 @@ function useExtStand(c){
 
 /* ===== главный шаг ===== */
 function update(dt){
- S.t+=dt;const sub=S.sub,D=S.D;
+ S.t+=dt;const sub=S.sub,D=S.D;hoseTick(dt);
  // --- электросеть
  const boxLoad=S.boxes.map(()=>0);
  for(const d of S.dev){d.need=0;if(d.box===undefined||!d.on||d.cond<=0||subm(d)||d.shed)continue;
@@ -614,6 +614,7 @@ function action(c,dt){
    d.cond=Math.min(100,d.cond+14*skill(c,tool)*dt);gain(c,'r',dt*1.2);c.using=[d.px,d.k==='box'?d.py:d.py-26];if(Math.random()<.3)spark(c,c.using[0],c.using[1],'#fff3a0')}
   else if(!c.bot&&!S.inside.length)toast(k==='wrench'?'Рядом нет механики для ремонта':'Рядом нет электрики для ремонта','nofx'+k);
   if(!d)melee(c,14);return}
+ if(k==='hose'){hoseUse(c,it,dt);return}
  if(k==='ext'){if(!c.out&&it.v>0){S.rs[c.room].fire=Math.max(0,S.rs[c.room].fire-.45*dt);it.v=Math.max(0,it.v-7*dt);c.using=c.aim||[c.x+c.face*40,c.y-24];{const ax=c.using[0]-c.x,ay=c.using[1]-c.y+26,al=hyp(ax,ay)||1;S.pl.push({x:c.x+c.face*14,y:c.y-26,vx:ax/al*rnd(90,190),vy:ay/al*rnd(90,190)+rnd(-20,20),l:.5,c:'#e8f4ff',s:4})}}else if(!c.bot)toast('Огнетушитель пуст','extE');return}
  if(k==='implant'&&lvOf(c,'m')<3){if(!c.bot)toast('Протез ставит только хирург — медик с навыком медицины ★★★ (или госпиталь на станции)','imp');c.act=false;return}
  if(armsLost(c)>=2&&k&&!FOOD[k]){if(!c.bot)toast('Без рук инструмент не удержать','noarm');c.act=false;return}

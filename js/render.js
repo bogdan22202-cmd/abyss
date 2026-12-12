@@ -158,6 +158,7 @@ function drawSub(t){
   if(DRN[i]){X.fillStyle='#14191b';for(const gx of[r.L+10,r.R-26]){X.fillRect(gx,r.floor-3,16,3);X.fillStyle='#4a5458';for(let k=0;k<4;k++)X.fillRect(gx+1+k*4,r.floor-3,2,3);X.fillStyle='#14191b'}}
   decorDyn(i,r,t);
   if(i===EXT_STAND_ROOM&&hasFactoryProps(i))drawExtStand(r);
+  hoseReelDraw(i,r);
   if(i===5&&hasFactoryProps(i))drawEngineGauges(r);
   X.fillStyle='rgba(224,169,64,.6)';X.font='600 8px Inter';X.fillText(r.n,x0+4,y0+(r.ht<3?11:24));
   if(i===22){const a=.5+.5*Math.sin(t*2.5);X.fillStyle=`rgba(255,60,40,${.35+.4*a})`;X.beginPath();X.arc(r.R-14,y0+9,2.5,0,7);X.fill();if(lit){const q=X.createRadialGradient(x0+w/2+47,y0+12,1,x0+w/2+47,y0+12,60);q.addColorStop(0,'rgba(255,220,150,.22)');q.addColorStop(1,'rgba(255,220,150,0)');X.fillStyle=q;X.fillRect(x0,y0,w,h)}}});
@@ -216,7 +217,7 @@ function drawSub(t){
   const cx=(fa+fb)/2,g=X.createRadialGradient(cx,r.floor,5,cx,r.floor,r.wd*T);g.addColorStop(0,`rgba(255,120,30,${rs.fire*.35})`);g.addColorStop(1,'rgba(255,120,30,0)');X.fillStyle=g;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)});
  if(S.inC){MDEAD=true;for(const c of S.inC)if(seeBody(c.x,c.y,c.room)){if(c.kind==='zom'){X.save();X.translate(c.x,c.y);X.scale(c.f,1);X.fillStyle='rgba(60,80,40,.55)';X.beginPath();X.ellipse(0,-1,20,3,0,0,7);X.fill();X.fillStyle='#4a5a3a';X.beginPath();X.roundRect(-16,-8,24,7,3);X.fill();X.fillStyle='#9ab48a';X.beginPath();X.arc(12,-5,5,0,7);X.fill();X.restore();continue}X.save();drawIn({kind:c.kind,x:c.x,y:c.y,vx:c.f,flash:0,stun:0,bite:0,hp:1,mhp:1},0);X.restore();X.fillStyle='rgba(90,20,30,.55)';X.beginPath();X.ellipse(c.x,c.y-1,16,2.5,0,0,7);X.fill()}MDEAD=false}
  for(const m of S.inside)if(seeBody(m.x,m.y,m.room))drawIn(m,t);
- for(const c of S.crew)if(!c.out&&(c===S.P||seeBody(c.x,c.y,c.room))&&!(c===S.P&&S.onSt))drawChar(c,t);if(typeof cabDraw==='function'){cabDraw(t);tstDraw(t)}
+ hoseDraw();for(const c of S.crew)if(!c.out&&(c===S.P||seeBody(c.x,c.y,c.room))&&!(c===S.P&&S.onSt))drawChar(c,t);if(typeof cabDraw==='function'){cabDraw(t);tstDraw(t)}
  // своё судно известно: без «?», неувиденное просто в темноте (поле зрения — js/vis.js)
  aimMark(t);
  ROOMS.forEach((r,i)=>{const sm=S.rs[i].smoke;if(r.bal||sm<.03)return;const h=r.ht*T,g=X.createLinearGradient(0,r.top,0,r.floor);g.addColorStop(0,`rgba(40,40,42,${Math.min(.92,sm*1.1)})`);g.addColorStop(Math.min(.95,.25+sm*.7),`rgba(50,50,52,${sm*.6})`);g.addColorStop(1,`rgba(60,60,60,${sm*.15})`);X.fillStyle=g;X.fillRect(r.L,r.top,r.wd*T,h)});
@@ -405,7 +406,7 @@ function drawChar(c,t){
  // задняя рука
  let ba1=c.climb?Math.PI-.2-.5*cp:-w*.45+.08,ba2=c.climb?-(.1+1.1*cp):.3+br*.05;
  if(c.swim){ba1=1.2-w*.6;ba2=.4}
- if(it&&!c.climb&&!c.swim&&(it.k==='harp'||it.k==='weld'||it.k==='ext')){ba1=.9;ba2=.7}else if(c.lh&&!c.climb&&!c.swim){if(c.look!=null){ba1=Math.atan2(ldx,ldy);ba2=.1}else{ba1=.55;ba2=.95}}
+ if(it&&!c.climb&&!c.swim&&(it.k==='harp'||it.k==='weld'||it.k==='ext'||it.k==='hose')){ba1=.9;ba2=.7}else if(c.lh&&!c.climb&&!c.swim){if(c.look!=null){ba1=Math.atan2(ldx,ldy);ba2=.1}else{ba1=.55;ba2=.95}}
  {const LA=c.lb&&c.lb.la,[hx2,hy2]=limbX(LA,-2,-32,ba1,8,ba2,8,suit?5.5:4,shade(arm,.75));if(!LA||!LA.lost||LA.imp)cap(hx2,hy2,suit?3:2.4,LA&&LA.imp?'#8a949a':suit?'#555':shade(c.skin,.85));
   if(c.lh&&!c.climb&&(!LA||!LA.lost||LA.imp)){X.save();X.translate(hx2,hy2);X.globalAlpha=.92;
    if(!paintedToolInHand(c.lh,ba1+ba2)){X.rotate(Math.PI/2-(ba1+ba2)+.78);X.drawImage(ICON[c.lh.k],-5,-10,15,15)}
