@@ -53,10 +53,13 @@ function bxNut(g,x,y,loose){g.save();g.translate(x,y);if(loose){g.translate(2,-2
 function bxLug(g,x,y,col){g.fillStyle='#1a1a1a';g.beginPath();g.arc(x,y,12.5,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(x,y,11,0,7);g.fill();g.fillStyle='#b8b0a0';g.beginPath();g.arc(x,y,6,0,7);g.fill()}
 function bxMod(g,x,w,live,t){const y0=BXY.slot,y1=BXY.slotB,m=w.m;
  if(!m){g.setLineDash([3,3]);g.strokeStyle='rgba(160,180,186,.45)';g.lineWidth=1;g.strokeRect(x-18,y0,36,y1-y0);g.setLineDash([]);return}
- if(m.k==='rel'){g.fillStyle='#2f5446';g.beginPath();g.roundRect(x-18,y0,36,y1-y0,4);g.fill();g.strokeStyle='#111';g.lineWidth=1.2;g.stroke();g.fillStyle='#22282c';g.fillRect(x-6,y0+5,12,22);g.fillStyle=m.on?'#3ac060':'#e0e0e0';g.fillRect(x-5,m.on?y0+6:y0+17,10,9);
+ if(!shipFixture(g,MODULE_PLATES[m.k],x-18,y0,36,y1-y0)){
+  g.fillStyle=m.k==='rel'?'#2f5446':m.k==='brk'?'#e8ecee':'#3a3f44';
+  g.beginPath();g.roundRect(x-18,y0,36,y1-y0,4);g.fill();g.strokeStyle='#111';g.lineWidth=1.2;g.stroke()
+ }
+ if(m.k==='rel'){g.fillStyle='#22282c';g.fillRect(x-6,y0+5,12,22);g.fillStyle=m.on?'#3ac060':'#e0e0e0';g.fillRect(x-5,m.on?y0+6:y0+17,10,9);
   g.fillStyle='#0e1612';g.fillRect(x-16,y0+31,32,13);g.fillStyle=m.on?(m.c?'#6effb0':'#e0b040'):'#6a7a72';g.font='700 8px Inter, sans-serif';g.textAlign='center';g.fillText((RELM.find(q=>q[0]===(m.md||'w'))||RELM[0])[1],x,y0+41);g.textAlign='start';
   g.fillStyle=m.on&&m.c&&live?'#6effb0':m.on?'#e0b040':'#55666c';g.beginPath();g.arc(x+12,y0+5,2.5,0,7);g.fill();return}
- g.fillStyle=m.k==='brk'?'#e8ecee':'#3a3f44';g.beginPath();g.roundRect(x-18,y0,36,y1-y0,4);g.fill();g.strokeStyle='#111';g.lineWidth=1.2;g.stroke();
  if(m.k==='brk'){g.fillStyle='#22282c';g.fillRect(x-6,y0+5,12,22);g.fillStyle=m.on?'#3ac060':m.tr?'#e04030':'#e0e0e0';g.fillRect(x-5,m.on?y0+6:y0+17,10,9)}
  else{g.fillStyle='#22282c';g.beginPath();g.arc(x,y0+17,7,0,7);g.fill();g.strokeStyle='#d0d8dc';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(x,y0+17);g.lineTo(x,y0+(m.on?5:29));g.stroke()}
  g.fillStyle=m.on&&live?'#6effb0':m.tr&&Math.sin(t*8)>0?'#ff5a3a':'#55666c';g.beginPath();g.arc(x+12,y0+5,2.5,0,7);g.fill()}

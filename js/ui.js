@@ -64,7 +64,7 @@ function targets(){const p=S.P,L=[];if(p.dead||p.uncon)return L;
   const [x,y]=bilgeValvePos(p.room,room),q=boxDist(p,x,y);
   if(q<20)L.push({d:q+4,lab:S.bilge.val[p.room]?'Закрыть слив':'Открыть слив',f:()=>turnBilgeValve(p.room)});
  }
- if(p.room===EXT_STAND_ROOM){
+ if(p.room===EXT_STAND_ROOM&&hasFactoryProps(p.room)){
   const q=boxDist(p,...extStandPos(room));
   if(q<26&&(S.extStand||inHands(p,'ext')))L.push({d:q,lab:S.extStand?'Взять огнетушитель':'Вернуть огнетушитель',f:()=>useExtStand(p)});
  }
@@ -482,7 +482,7 @@ function turnBilgeValve(i){
 function tapWallFixture(p,lx,ly){
  const r=ROOMS[p.room];
  if(p.dead||p.uncon||p.out||S.onSt||!r)return false;
- if(p.room===EXT_STAND_ROOM){
+ if(p.room===EXT_STAND_ROOM&&hasFactoryProps(p.room)){
   const [x,y]=extStandPos(r);
   if(Math.abs(lx-x)<13&&Math.abs(ly-y)<19){
    if(boxDist(p,x,y)<38)useExtStand(p);

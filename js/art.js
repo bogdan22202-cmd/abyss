@@ -12,21 +12,44 @@ const THEME=r=>({0:['#4a5a60','#33424a'],1:['#5a5048','#433a34'],2:['#4c5a60','#
 function stencil(g,txt,x,y,sz,col){g.save();g.font=`700 ${sz}px Oswald,Inter,sans-serif`;g.fillStyle=col||'rgba(255,255,255,.07)';g.fillText(txt,x,y);g.restore()}
 function paintRoom(g,i,r){g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();PROPI=i;paintRoom0(g,typeof roomSi==='function'?roomSi(i):i,r);g.restore()}
 let PROPI=-1;
-// фоновый декор, который игрок ставит сам (D.dc [ключ, отсек, x]). Рисуется кодом в боковой проекции; x — середина, fl — пол
+// фоновый декор, который игрок ставит сам (D.dc [ключ, отсек, x]). Боковая проекция; x — середина, fl — пол
+function pipeDecor(name,icon,file,height=36){
+ return {n:name,i:icon,w:36,f(g,x,fl){
+  if(!shipFixture(g,file,x-18,fl-18-height/2,36,height)){
+   pipe(g,x-18,fl-18,x+18,fl-18,7,'#4a6a8a');
+  }
+ }};
+}
+function wallDecor(n,i,sprite,w,height){
+ return {n,i,sprite,w,height,f(g,x,fl,wy){
+  g.fillStyle='#263940';g.fillRect(x-w/2,wy,w,height);
+  g.textAlign='center';g.textBaseline='middle';g.font='18px sans-serif';
+  g.fillStyle='#eac888';g.fillText(i,x,wy+height/2)
+ }}
+}
 const DECO={
+ intercom:wallDecor('Переговорный аппарат','☎','intercom',26,33),
+ hoseReel:wallDecor('Катушка со шлангом','🌀','hose-reel',32,34),
+ firstAid:wallDecor('Аптечка (декор)','✚','first-aid',26,28),
+ pipeStraight:pipeDecor('Прямая труба','━','straight-pipe',13),
+ pipeCross:pipeDecor('Крестовина','╋','pipe-cross'),
+ pipeElbow:pipeDecor('Угол','┓','pipe-elbow-left-down'),
+ pipeTee:pipeDecor('Тройник','┳','pipe-tee-left-right-down'),
  bunk:{n:'Койка',i:'🛏',w:48,f:(g,x,fl,wy)=>bunk(g,x-24,fl,48,'#5a6a8a')},
  crates:{n:'Ящики',i:'📦',w:26,f:(g,x,fl)=>{crate(g,x-12,fl,24,20,'#7a6a4a');crate(g,x-9,fl-20,18,14,'#6a5a3a')}},
  barrel:{n:'Бочка',i:'🛢',w:16,f:(g,x,fl)=>barrel(g,x,fl,'#4a6a9a')},
  table:{n:'Стол',i:'🪑',w:44,f:(g,x,fl)=>{g.fillStyle='#4a3a2c';g.fillRect(x-22,fl-20,44,4);g.fillStyle='#2e241a';g.fillRect(x-19,fl-16,3,16);g.fillRect(x+16,fl-16,3,16);g.fillStyle='#e8e0c8';g.fillRect(x-14,fl-24,14,4);g.fillStyle='#7a8a90';g.fillRect(x+6,fl-27,4,7)}},
- shelf:{n:'Полка с книгами',i:'📚',w:40,f:(g,x,fl,wy)=>{g.fillStyle='#3a2a1e';g.fillRect(x-20,wy,40,28);for(let k=0;k<2;k++)for(let s=0;s<7;s++){g.fillStyle=['#8a3a2a','#2a4a6a','#4a6a3a','#6a5a2a'][(k+s)%4];g.fillRect(x-18+s*5.5,wy+3+k*13,4,10)}}},
- tanks:{n:'Баллоны',i:'🧯',w:44,f:(g,x,fl)=>{for(let k=0;k<3;k++){const sx=x-16+k*16;g.fillStyle=G(g,sx-6,0,sx+6,0,'#3a6a9a','#6aa0d0','#2a5a8a');g.beginPath();g.roundRect(sx-6,fl-44,12,44,5);g.fill();g.fillStyle='#ddd';g.fillRect(sx-3,fl-49,6,5)}}},
+ shelf:{sprite:'bookshelf',height:36,n:'Полка с книгами',i:'📚',w:40,f:(g,x,fl,wy)=>{g.fillStyle='#3a2a1e';g.fillRect(x-20,wy,40,28);for(let k=0;k<2;k++)for(let s=0;s<7;s++){g.fillStyle=['#8a3a2a','#2a4a6a','#4a6a3a','#6a5a2a'][(k+s)%4];g.fillRect(x-18+s*5.5,wy+3+k*13,4,10)}}},
+ tanks:{n:'Баллоны',i:'🧯',w:44,f:(g,x,fl)=>{for(let k=0;k<3;k++){const sx=x-16+k*16;if(shipFixture(g,'cylinder',sx-7,fl-49,14,49))continue;g.fillStyle=G(g,sx-6,0,sx+6,0,'#3a6a9a','#6aa0d0','#2a5a8a');g.beginPath();g.roundRect(sx-6,fl-44,12,44,5);g.fill();g.fillStyle='#ddd';g.fillRect(sx-3,fl-49,6,5)}}},
  pipes:{n:'Трубы',i:'〰',w:30,f:(g,x,fl,wy,top)=>{pipe(g,x-10,top+2,x-10,fl,8,'#7a6a4a');pipe(g,x+10,top+2,x+10,fl,6,'#5a7480')}},
  gauges:{n:'Манометры',i:'⏲',w:52,f:(g,x,fl,wy)=>{for(let k=0;k<3;k++){const cx=x-18+k*18,cy=wy+12;g.fillStyle='#ddd';g.beginPath();g.arc(cx,cy,6,0,7);g.fill();g.strokeStyle='#333';g.lineWidth=1;g.stroke();g.strokeStyle='#c33';g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+4*Math.cos(k*1.3-2),cy+4*Math.sin(k*1.3-2));g.stroke()}}},
- board:{n:'Доска со схемой',i:'🗒',w:32,f:(g,x,fl,wy)=>{g.fillStyle='#1e2a24';g.fillRect(x-15,wy,30,22);g.strokeStyle='#6a5a3a';g.lineWidth=2;g.strokeRect(x-15,wy,30,22);g.strokeStyle='rgba(230,230,210,.6)';g.lineWidth=1;for(let k=0;k<4;k++){g.beginPath();g.moveTo(x-11,wy+5+k*4.5);g.lineTo(x-3+(k*7)%12,wy+5+k*4.5);g.stroke()}}},
- vent:{n:'Вентиляция',i:'▤',w:30,f:(g,x,fl,wy)=>{g.fillStyle='#2a3034';g.fillRect(x-14,wy,28,16);g.strokeStyle='#6a767c';g.lineWidth=1.5;for(let k=0;k<4;k++){g.beginPath();g.moveTo(x-11,wy+3+k*3.5);g.lineTo(x+11,wy+3+k*3.5);g.stroke()}}},
+ board:{sprite:'schematic',height:28,n:'Доска со схемой',i:'🗒',w:32,f:(g,x,fl,wy)=>{g.fillStyle='#1e2a24';g.fillRect(x-15,wy,30,22);g.strokeStyle='#6a5a3a';g.lineWidth=2;g.strokeRect(x-15,wy,30,22);g.strokeStyle='rgba(230,230,210,.6)';g.lineWidth=1;for(let k=0;k<4;k++){g.beginPath();g.moveTo(x-11,wy+5+k*4.5);g.lineTo(x-3+(k*7)%12,wy+5+k*4.5);g.stroke()}}},
+ vent:{sprite:'air-vent',height:23,n:'Вентиляция',i:'▤',w:30,f:(g,x,fl,wy)=>{g.fillStyle='#2a3034';g.fillRect(x-14,wy,28,16);g.strokeStyle='#6a767c';g.lineWidth=1.5;for(let k=0;k<4;k++){g.beginPath();g.moveTo(x-11,wy+3+k*3.5);g.lineTo(x+11,wy+3+k*3.5);g.stroke()}}},
  sign:{n:'Знак «Опасно»',i:'⚠',w:56,f:(g,x,fl,wy)=>{stencil(g,'⚠ ОПАСНО',x-28,wy+10,9,'rgba(255,200,60,.55)');g.fillStyle='#c9a227';for(let k=0;k<4;k++)g.fillRect(x-28+k*14,wy+14,7,3)}},
  lamp:{n:'Лампа',i:'💡',w:22,f:(g,x,fl,wy,top)=>{g.strokeStyle='#3a4448';g.lineWidth=1.5;g.beginPath();g.moveTo(x,top);g.lineTo(x,top+14);g.stroke();g.fillStyle='#4a5a60';g.beginPath();g.moveTo(x-10,top+22);g.lineTo(x-4,top+14);g.lineTo(x+4,top+14);g.lineTo(x+10,top+22);g.closePath();g.fill();g.fillStyle='rgba(255,236,180,.9)';g.fillRect(x-6,top+21,12,2)}}};
-function decoDraw(g,k,x,r){const q=DECO[k];if(!q)return;const fl=r.floor-8,wy=Math.max(r.top+6,Math.min(r.top+30,fl-40));g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();try{q.f(g,x,fl,wy,r.top)}finally{g.restore()}}
+function decoDraw(g,k,x,r){const q=DECO[k];if(!q)return;const fl=r.floor-8,wy=Math.max(r.top+6,Math.min(r.top+30,fl-40));g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();try{
+ if(!q.sprite||!shipFixture(g,q.sprite,x-q.w/2,wy,q.w,q.height))q.f(g,x,fl,wy,r.top)
+}finally{g.restore()}}
 function decoPaint(g){const D=typeof shipD==='function'&&shipD();((D&&D.dc)||[]).forEach(q=>{const r=ROOMS[q[1]];if(r&&!r.bal&&DECO[q[0]])decoDraw(g,q[0],q[2],r)})}
 function paintRoom0(g,i,r){const x0=r.L,y0=r.top,w=r.wd*T,h=r.ht*T,th=({5:['#7c8078','#5e655e'],6:['#a0aa9a','#71836e'],8:['#9aa8a3','#687f79'],13:['#8b9790','#61746d'],14:['#8b9790','#61746d'],15:['#a19986','#78715f'],21:['#919785','#687461']}[i]||THEME(i)),fl=r.floor;
  if(r.bal){g.fillStyle=G(g,0,y0,0,fl,'#1a2a2e','#0e171a');g.fillRect(x0,y0,w,h);for(let x=x0+12;x<x0+w;x+=T*1.5){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,y0,5,h);g.fillStyle='rgba(255,255,255,.05)';g.fillRect(x,y0,1.5,h)}
@@ -181,8 +204,18 @@ function paintWalls(g){for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){const q=S.gri
  // лестница
  for(const l of S.lads||[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}])drawLadder(g,l.x,l.y0,l.y1);}
 function buildArt(){INT=document.createElement('canvas');INT.width=NOSE*ASC;INT.height=GH*T*ASC;const g=INT.getContext('2d');g.scale(ASC,ASC);
- ROOMS.forEach((r,i)=>paintRoom(g,i,r));decoPaint(g);paintWalls(g);
- EXT=document.createElement('canvas');EXT.width=(NOSE+EXM*2)*ASC;EXT.height=(GH*T+EXM*2)*ASC;const e=EXT.getContext('2d');e.scale(ASC,ASC);e.translate(EXM,EXM);paintHull(e)}
+ ROOMS.forEach((r,i)=>paintRoom(g,i,r));const panes=panoramaGroups(shipD(),ROOMS);
+ paintPanoramas(g,panes,'inner');
+ // Потолочные светильники находятся перед стеклом.
+ if(panes.length)for(const r of ROOMS){
+  if(panes.some(p=>p.left<r.cx+16&&p.left+p.w>r.cx-16&&p.top<r.top+20&&p.top+p.h>r.top+9)){
+   if(!shipFixture(g,'lamp',r.cx-16,r.top+9,32,11)){
+    g.fillStyle='#22282b';g.fillRect(r.cx-16,r.top+11,32,5)
+   }
+  }
+ }
+ decoPaint(g);paintWalls(g);
+ EXT=document.createElement('canvas');EXT.width=(NOSE+EXM*2)*ASC;EXT.height=(GH*T+EXM*2)*ASC;const e=EXT.getContext('2d');e.scale(ASC,ASC);e.translate(EXM,EXM);paintHull(e);paintPanoramas(e,panes,'outer')}
 function paintHull(g){const x0=HB.cx-HB.hx,y0=HB.cy-HB.hy,w=HB.hx*2,h=HB.hy*2;
  // плавники и рули
  g.fillStyle=G(g,-30,PRY-42,0,PRY+42,'#727367','#454b43','#272f2c');for(const s of[-1,1]){g.beginPath();g.moveTo(5,PRY+s*12);g.quadraticCurveTo(-4,PRY+s*23,-20,PRY+s*38);g.lineTo(-30,PRY+s*36);g.quadraticCurveTo(-21,PRY+s*16,-13,PRY+s*9);g.closePath();g.fill();g.strokeStyle='#171f1d';g.lineWidth=1.5;g.stroke();g.strokeStyle='rgba(189,179,143,.35)';g.lineWidth=.8;g.beginPath();g.moveTo(-17,PRY+s*16);g.lineTo(-25,PRY+s*33);g.stroke()}
@@ -198,13 +231,17 @@ function paintHull(g){const x0=HB.cx-HB.hx,y0=HB.cy-HB.hy,w=HB.hx*2,h=HB.hy*2;
  for(const bx of[ROOMS[RI.bal[0]].L,ROOMS[RI.bal[1]].L]){for(let k=0;k<6;k++){g.fillStyle='#14191b';g.fillRect(bx+20+k*16,y0+h-10,10,4)}}
  g.restore();g.strokeStyle='#0b1215';g.lineWidth=3;g.beginPath();g.roundRect(x0,y0,w,h,HB.r);g.stroke();
  // гидролокатор
+ if(!hullPart(g,"sonar-dome",NOSE-16,SCY-4,33,68)){
  g.fillStyle=G(g,NOSE-60,0,NOSE+16,0,'#3a4a52','#6a7a82');g.beginPath();g.ellipse(NOSE-14,SCY+30,30,34,0,-1.2,1.7);g.fill();g.stroke();
+ }
  // рубка
+ if(!hullPart(g,"tower",17.6*T,-73,6*T,63)){
  g.fillStyle=G(g,0,-40,0,0,'#7a8a92','#4a5a62');g.beginPath();g.moveTo(17.6*T,2);g.lineTo(18.2*T,-34);g.lineTo(22.6*T,-34);g.quadraticCurveTo(23.6*T,-30,23.6*T,2);g.closePath();g.fill();g.strokeStyle='#0b1215';g.lineWidth=2;g.stroke();
  for(let x=18.6*T;x<22.6*T;x+=12)rivet(g,x,-28,.9);g.fillStyle='#22292c';for(let k=0;k<3;k++){g.beginPath();g.arc(18.9*T+k*28,-17,5,0,7);g.fill()}
  g.strokeStyle='#8a9aa0';g.lineWidth=2;g.beginPath();g.moveTo(22*T,-34);g.lineTo(22*T,-62);g.moveTo(21.4*T,-48);g.lineTo(22.6*T,-48);g.moveTo(19*T,-34);g.lineTo(19*T,-50);g.lineTo(19.6*T,-50);g.stroke();
  g.strokeStyle='#9aa8ae';g.lineWidth=1;g.beginPath();g.moveTo(18.2*T,-40);g.lineTo(22.6*T,-40);for(let x=18.2*T;x<=22.6*T;x+=10){g.moveTo(x,-40);g.lineTo(x,-34)}g.stroke();
- g.font='700 16px Oswald,Inter';g.fillStyle='rgba(230,230,220,.28)';g.fillText('БЕЗДНА-7',5*T,y0+h-34);g.font='700 22px Oswald,Inter';g.fillText('07',20*T,-8);
+ }
+ g.font='700 16px Oswald,Inter';g.fillStyle='rgba(230,230,220,.28)';g.fillText('БЕЗДНА-7',5*T,y0+h-34);g.font='700 12px Oswald,Inter';g.fillStyle='rgba(250,240,216,.78)';g.fillText('07',18.63*T,-17);
  // кожух винта
  g.strokeStyle='#303d37';g.lineWidth=4;g.beginPath();g.ellipse(-39,PRY,8,29,0,0,7);g.stroke();g.strokeStyle='#777b62';g.lineWidth=1;g.stroke()}
 function drawExt(){if(!EXT)buildArt();X.drawImage(EXT,-EXM,-EXM,NOSE+EXM*2,GH*T+EXM*2)}

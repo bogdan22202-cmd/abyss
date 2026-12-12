@@ -51,6 +51,8 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   hull.push({x,y,hp:100,room,win:hb?hb==='w'||hb==='q':WINS.includes(x+','+y),sq:hb==='q',hv:hb==='h',nx:x===1?-1:x===HR?1:0,ny:y===0?-1:y===GH-1?1:0,id:'h'+x+'_'+y});
  }
  {const sq=new Set(hull.filter(h=>h.sq).map(h=>h.x+','+h.y)),q=(a,b)=>sq.has(a+','+b);for(const h of hull)if(h.sq)h.sm=(q(h.x-1,h.y)?1:0)|(q(h.x+1,h.y)?2:0)|(q(h.x,h.y-1)?4:0)|(q(h.x,h.y+1)?8:0)}
+ // Задняя стенка не занимает проход. Панели ремонтируются по отдельности.
+ for(const [key,q] of panoramaCells(shipD(),ROOMS))hull.push({...q,hp:100,win:true,rear:true,nx:0,ny:0,id:'pg'+key});
  const dv=(k,r,x,o)=>Object.assign({k,r,x,cond:100,on:true,px:(x+.5)*T,py:ROOMS[r].floor,need:0,pw:0},o||{});
  const rodA=mk('rod'),rodB=mk('rod');rodA.v=70;rodB.v=70;
  const devList=()=>[
@@ -121,9 +123,13 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
 /* ===== утилиты ===== */
 const lvlT=i=>S.rs[i].w/ROOMS[i].wd;
 const EXT_STAND_ROOM=2;
+function hasFactoryProps(i){
+ return (typeof roomSi!=='function'||roomSi(i)===i)&&
+        (typeof propsOff!=='function'||!propsOff(i));
+}
 function extStandPos(r=ROOMS[EXT_STAND_ROOM]){return [r.R-24,r.floor-32]}
 function bilgeValvePos(i,r=ROOMS[i]){
- return [r.R-14,r.floor-(i===13||i===14?26:7)];
+ return [r.R-14,r.floor-((i===13||i===14)&&hasFactoryProps(i)?26:7)];
 }
 function surfAt(i,x){const r=ROOMS[i],base=r.floor-lvlT(i)*T,y=base-(x-r.cx)*Math.tan(S.sub.p);return clamp(y,r.top-2,r.floor)}
 function waveAt(i,x){const r=ROOMS[i],rs=S.rs[i],c=clamp(((x-r.L)/6)|0,0,r.nc-1);return rs.off[c]}
@@ -378,7 +384,7 @@ function update(dt){
  S.rs.forEach((rs,i)=>{if(rs.w<.05)return;const r=ROOMS[i];for(let c=0;c<r.nc;c++)rs.vel[c]+=(c/r.nc-.5)*(ax*.03+(tp-sub.p)*40)*dt*10})
  // --- скалы
  sub.hitCd-=dt;let pu=0,pd=0;const hitT=[];
- for(const h of S.hull){const[wx,wy]=tileW(h),c=tAt(S.ter.C,wx),f=tAt(S.ter.F,wx);
+ for(const h of S.hull){if(h.rear)continue;const[wx,wy]=tileW(h),c=tAt(S.ter.C,wx),f=tAt(S.ter.F,wx);
   if(wy-12<c){pd=Math.max(pd,c-(wy-12));hitT.push(h)}if(wy+12>f){pu=Math.max(pu,wy+12-f);hitT.push(h)}}
  sub.onFloor=false;if(pu>0&&sub.vy>=-5&&Math.abs(sub.vx)<60){const xs=sub.x+SCX-SCX*.8,xn=sub.x+SCX+SCX*.8,sl=clamp(Math.atan2(tAt(S.ter.F,xn)-tAt(S.ter.F,xs),xn-xs),-.5,.5);sub.p+=(sl-sub.p)*Math.min(1,1.2*dt);sub.onFloor=true}
  if(hitT.length){const sp=hyp(sub.vx,sub.vy);

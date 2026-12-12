@@ -791,10 +791,76 @@ function paintedWorldProp(g,name,x,y,h,{flip=1,top=false,alpha=1,width}={}){
  return true;
 }
 
+// Размеры в координатах лодки. Тот же набор изображений используется в каталоге.
+const MODULE_PLATES={brk:'breaker-plate',rel:'relay-plate',tgl:'toggle-plate'};
+const EQUIP_ART={
+ nav:['helm',46,61], airlock:['airlock-panel',30,55],
+ dive:['dive-locker',26,58], med:['medical-locker',28,58],
+ medkit:['aid-case',22,25], o2fill:['oxygen-fill',30,51],
+ fab:['fabricator',50,50], pump:['small-pump',32,25.5]
+};
+function paintedEquipment(d,t,on,e){
+ const a=EQUIP_ART[d.k];
+ if(!a||d.k==='pump'&&!d.small||!paintedReady('ship_'+a[0]))return false;
+ const [file,w,h]=a,live=on&&d.on!==false;
+ const headroom=ROOMS[d.r].ht*T-10,scale=Math.min(1,headroom/h);
+ const lift=d.k==='medkit'?Math.min(28,headroom-h):0;
+ const items=d.cont?d.cont.items:[];
+ X.save();X.translate(0,-8-lift);X.scale(scale,scale);X.translate(0,-h);
+ X.save();
+ if(d.tool&&!live)X.filter='brightness(.63) saturate(.6)';
+ shipFixture(X,file,-w/2,0,w,h);X.restore();
+ function icon(it,x,y,size){
+  const im=it&&ICON[it.k];if(im)X.drawImage(im,x-size/2,y-size/2,size,size)
+ }
+ if(d.k==='nav'){
+  // Сохраняем развёртку, цели и глубину прежнего монитора.
+  X.save();X.translate(0,16.7);X.scale(.79,.68);X.translate(0,51);
+  helmScreen(t,live);X.restore()
+ }else if(d.k==='airlock'){
+  const lock=lockOf(d);
+  X.fillStyle=live?'#103236':'#0a1114';X.fillRect(-5,7.5,15.5,19);
+  if(live){
+   X.fillStyle=lock.od&&lock.od.open?'#ff8c58':'#79d8b7';X.fillRect(-3,10,11,3);
+   X.fillStyle=lock.id&&lock.id.open?'#ff8c58':'#79d8b7';X.fillRect(-3,21,11,3);
+   X.fillStyle=d.drain?'#60dafa':'#395465';X.fillRect(-2,15,9,4)
+  }
+ }else if(d.k==='dive'||d.k==='med'){
+  const pitch=d.k==='med'?8.4:10;
+  items.slice(0,6).forEach((it,i)=>icon(it,i%2?4:-4,19+(i>>1)*pitch,7.6))
+ }else if(d.k==='medkit'){
+  X.fillStyle=items.length?'#72ffc2':'#ff9037';X.fillRect(6,6,2,2)
+ }else if(d.k==='o2fill'){
+  items.slice(0,2).forEach((it,i)=>{
+   const x=-5.8+i*10;
+   X.fillStyle='#325578';X.fillRect(x,20,6,18);
+   const fill=16*clamp((it.v||0)/100,0,1);
+   X.fillStyle='#77dbff';X.fillRect(x+1,37-fill,4,fill)
+  });
+  X.fillStyle=live&&e>0?'#79ffca':'#394247';X.fillRect(.4,44,4,1.5)
+ }else if(d.k==='fab'){
+  if(d.job){
+   icon(d.job,0,25,11);
+   X.fillStyle='#10222a';X.fillRect(-12,32,24,2);
+   X.fillStyle=live?'#5cf6d4':'#b19c74';X.fillRect(-12,32,24*clamp(d.job.t/d.job.T,0,1),2)
+  }
+  items.slice(0,4).forEach((it,i)=>icon(it,-15+10*i,45,9))
+ }else if(d.k==='pump'){
+  const speed=d.serve.some(i=>S.rs[i]&&S.rs[i].w>.01)?9:2;
+  X.save();X.translate(-6,14.6);X.rotate(live?t*speed*e:0);
+  X.fillStyle='#e9bc6d';X.fillRect(-.6,-2.3,1.2,2.4);X.restore();
+  machineWear(d,t,7,14)
+ }
+ X.restore();return true
+}
+
 const SHIP_FIXTURE_FILES=[
+ 'junction-frame',...Object.values(MODULE_PLATES),
  'bunk','medical-cot','workbench','mess-table','cylinder','drum','fridge','stove','charger','lamp',
  'tool-rack','extinguisher-bracket','extinguisher-bottle','gauge-panel','gauge-needle','valve-body','valve-wheel',
- 'straight-pipe','battery-cartridge'
+ 'straight-pipe','battery-cartridge',
+ ...Object.values(EQUIP_ART).map(a=>a[0]),
+ 'bookshelf','schematic','air-vent','intercom','hose-reel','first-aid'
 ];
 PAINTED.shipFixturesLoaded=Promise.all(SHIP_FIXTURE_FILES.map(name=>new Promise(resolve=>{
  const im=new Image();
@@ -810,4 +876,94 @@ function shipFixture(g,name,x,y,w,h){
  if(!paintedReady(key))return false;
  g.drawImage(PAINTED.images[key],x,y,w,h);
  return true;
+}
+
+// Предметы используют один квадратный кадр для Canvas и HTML. До загрузки
+// (или при ошибке) остаются исходные значки из data.js.
+const ITEM_ART=['weld','wrench','screw','wire','tank','fuel','band','tourn','mask',
+ 'hemo','implant','splint','gel','anti','morph','adr','suture','abx','plasma','heat','filter'];
+function installItemIcon(key,im){
+ const c=ICON[key],g=c.getContext('2d'),s=c.width;
+ const scale=s/Math.max(im.naturalWidth,im.naturalHeight);
+ const w=im.naturalWidth*scale,h=im.naturalHeight*scale;
+ g.clearRect(0,0,s,s);
+ g.drawImage(im,(s-w)/2,(s-h)/2,w,h);
+ let url=im.src;
+ if(w!==h){
+  try{url=c.toDataURL()}catch(e){if(e.name!=='SecurityError')throw e}
+ }
+ const old=ICONURL[key];
+ ICONURL[key]=url;
+ for(const img of document.images)if(img.getAttribute('src')===old)img.src=url;
+ if(typeof invDirty!=='undefined')invDirty=1
+}
+PAINTED.itemsLoaded=Promise.all([
+ ...ITEM_ART.map(key=>new Promise(resolve=>{
+  const im=new Image();
+  PAINTED.images['item_'+key]=im;
+  im.onload=()=>{installItemIcon(key,im);resolve()};
+  im.onerror=()=>resolve();
+  im.src='assets/painted/items/'+key+'.webp'
+ })),
+ PAINTED.shipFixturesLoaded.then(()=>{
+  for(const [key,file] of [['med','aid-case'],['ext','extinguisher-bottle']]){
+   if(paintedReady('ship_'+file))installItemIcon(key,PAINTED.images['ship_'+file])
+  }
+ })
+]);
+
+// Наружные детали. Обшивка и рубка кэшируются, винт и свет рисуются каждый кадр.
+const HULL_SURFACES={n:'plate',h:'reinforced',w:'porthole',q:'glass'};
+function hullSurface(g,x,y,type,mask=0){
+ const key='hull_'+HULL_SURFACES[type];
+ if(!paintedReady(key))return false;
+ const im=PAINTED.images[key];
+ g.fillStyle='#20292d';g.fillRect(x,y,T,T);
+ if(type!=='q'||!mask){g.drawImage(im,x,y,T,T);return true}
+ // Стекло продолжается без повторения блика. Кант сохраняет толщину 2 px.
+ function slices(before,after){
+  const spans=[];
+  if(!before)spans.push([0,9,0,2]);
+  spans.push([before?114:9,before?5:110,before?0:2,T-(before?0:2)-(after?0:2)]);
+  if(!after)spans.push([119,9,T-2,2]);
+  return spans
+ }
+ const rows=slices(mask&4,mask&8);
+ for(const [sx,sw,dx,dw] of slices(mask&1,mask&2)){
+  for(const [sy,sh,dy,dh] of rows)g.drawImage(im,sx,sy,sw,sh,x+dx,y+dy,dw,dh)
+ }
+ return true
+}
+PAINTED.hullLoaded=Promise.all([...Object.values(HULL_SURFACES),'tower','sonar-dome','headlamp','shaft','blade','hub'].map(name=>new Promise(resolve=>{
+ const im=new Image();
+ PAINTED.images['hull_'+name]=im;
+ im.onload=im.onerror=()=>resolve();
+ im.src='assets/painted/hull/'+name+'.webp'
+}))).then(()=>{
+ if(typeof EXT!=='undefined')EXT=null;
+ if(typeof TILESPR!=='undefined')for(const key in TILESPR)delete TILESPR[key];
+ if(typeof PE!=='undefined'&&PE){PE.cache=null;if(PE.tool==='arm')peCatUI()}
+});
+function hullPart(g,name,x,y,w,h){
+ const key='hull_'+name;
+ if(!paintedReady(key))return false;
+ g.drawImage(PAINTED.images[key],x,y,w,h);
+ return true
+}
+function paintedPropeller(g,phase){
+ if(!paintedReady('hull_shaft')||!paintedReady('hull_blade')||!paintedReady('hull_hub'))return false;
+ hullPart(g,'shaft',0,-7,44,14);
+ // Лопасти от дальних к ближним, сверху закрываем корни ступицей.
+ const blade=PAINTED.images.hull_blade;
+ const angles=Array.from({length:5},(_,i)=>phase+i*Math.PI*2/5).sort((a,b)=>Math.cos(a)-Math.cos(b));
+ for(const a of angles){
+  const depth=Math.cos(a),rise=Math.sin(a);
+  g.save();
+  g.globalAlpha*=.8+.2*depth;
+  g.transform(1,0,depth*.13,rise,0,0);
+  g.drawImage(blade,-10,0,12,27);
+  g.restore()
+ }
+ hullPart(g,'hub',-7,-6.5,14,13);
+ return true
 }
