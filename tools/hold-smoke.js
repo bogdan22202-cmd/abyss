@@ -17,7 +17,9 @@ try{for(const [width,height] of [[844,390]]){
  await page.mouse.move(x-R*.62,y-R*.62);await page.mouse.up();
  assert.ok(await run(()=>S.sub.thr<-.68&&S.sub.dvy<-.68&&Math.abs(sonSrc('n').bearing+Math.PI/2)<.03));
  assert.ok(low<0&&low>-.4);
- await tap('#hstop');
+ assert.equal(await page.locator('#hstop').count(),0);
+ await page.mouse.move(x-R*.51,y-R*.51);await page.mouse.down();
+ await page.mouse.move(x+6,y-5,{steps:5});await page.mouse.up();
  assert.ok(await run(()=>!S.sub.hold&&!S.sub.thr&&!S.sub.dvy));
  const result=await run(()=>{
   const s=S.sub;

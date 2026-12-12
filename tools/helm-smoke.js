@@ -19,7 +19,7 @@ try{for(const [width,height] of [[844,390],[390,844],[1366,768],[320,568]]){
  await page.waitForTimeout(220);
  await shot('steering');await page.keyboard.press('o');
  assert.ok(await run(()=>S.sub.thr>.6&&S.sub.dvy<-.4&&!S.view&&!S.sub.auto));
- await tap('#hstop');await page.keyboard.press('a');
+ if(width<1000)await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);else await page.keyboard.press('Space');assert.ok(await run(()=>!S.sub.thr&&!S.sub.dvy));await page.keyboard.press('a');
  assert.ok(await run(()=>S.sub.thr<0&&S.sub.dvy===0));
  await tap('#hzin');assert.equal(await run(()=>S.sonZ),1);
  await tap('#hzout');await tap('#hhold');assert.ok(await run(()=>S.sub.hold));

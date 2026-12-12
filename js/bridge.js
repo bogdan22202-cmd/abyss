@@ -28,7 +28,8 @@ function helmKeys(e){
  }
  if(k==='Escape'||k==='KeyE'){if(!e.repeat)exitHelm();return true}
  if(e.repeat&&['Space','KeyP','KeyH','KeyR'].includes(k))return true;
- const id={Space:'hstop',KeyP:'hping',KeyH:'hhold',KeyR:'hauto',Equal:'hzin',Minus:'hzout'}[k];
+ if(k==='Space'){helmCommand(0,0);return true}
+ const id={KeyP:'hping',KeyH:'hhold',KeyR:'hauto',Equal:'hzin',Minus:'hzout'}[k];
  if(id)$(id).click();
  else if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(k))helmCommand(S.sub.thr+(['KeyA','ArrowLeft'].includes(k)?-.1:.1),null);
  else if(['KeyW','KeyS','ArrowUp','ArrowDown'].includes(k))helmCommand(null,S.sub.dvy+(['KeyW','ArrowUp'].includes(k)?-.1:.1));
@@ -96,7 +97,6 @@ function helmVector(g,R){
 (function(){
  const bind=(id,fn)=>$(id).onclick=()=>{if(helmReady()){fn(S.sub);if(S.helm)helmHud()}};
  $('hx').onclick=exitHelm;
- bind('hstop',()=>helmCommand(0,0));
  bind('hauto',s=>{s.auto=!s.auto;s.hold=false;if(!s.auto){s.dvy=0;s.thr=0}});
  bind('hhold',s=>{s.hold=!s.hold;s.holdX=s.x;s.holdY=s.y;s.auto=false;s.thr=s.dvy=0});
  for(const el of document.querySelectorAll('#helm [data-scan]'))el.onclick=()=>{
@@ -122,7 +122,8 @@ function helmVector(g,R){
    if(d>.1&&src.mode==='sector')src.bearing=Math.atan2(y,x)
   }else if(kind==='stick'){
    const scale=Math.max(.72,d);
-   helmCommand(x/scale,y/scale)
+   if(d*r.width/2<=12)helmCommand(0,0);
+   else helmCommand(x/scale,y/scale)
   }else return;
   if(start)helmHud()
  }
