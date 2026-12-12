@@ -266,7 +266,7 @@ $('roles').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('newc').addEventListener('click',()=>{mscreen('mroles');renderRoles();if(typeof shipSelUI==='function')shipSelUI()});
 $('howb').addEventListener('click',()=>mscreen('mhow'));$('back1').addEventListener('click',()=>mscreen('mhome'));$('back2').addEventListener('click',()=>mscreen('mhome'));
 $('snd2').addEventListener('click',()=>{audioInit();setSnd(!sndOn);$('snd2').textContent=sndOn?'🔊 Звук':'🔇 Без звука'});
-$('go').addEventListener('click',()=>{clearRun();RUN=null;if(SAVE&&!$('go').dataset.sure){$('go').dataset.sure=1;$('go').textContent='Точно? Нажми ещё раз';return}delete $('go').dataset.sure;SAVE=freshSave(role,DIFSEL);if(typeof shipPick==='function')shipPick();store();REPORT=null;STAB='mis';openStation()});
+$('go').addEventListener('click',()=>{clearRun();RUN=null;if(SAVE&&!$('go').dataset.sure){$('go').dataset.sure=1;$('go').textContent='Точно? Нажми ещё раз';return}delete $('go').dataset.sure;SAVE=freshSave(role,DIFSEL);if(typeof NEEDSEL!=='undefined')SAVE.need=Object.assign({},NEEDSEL);if(typeof shipPick==='function')shipPick();store();REPORT=null;STAB='mis';openStation()});
 $('cont').addEventListener('click',()=>{if(SAVE&&hasRun()){if(!resumeRun())openStation()}else if(SAVE)openStation()});
 loadSave();if(SAVE&&SAVE.role)role=SAVE.role;showMenu();
 window.__abyss={get S(){return S},get SAVE(){return SAVE},update:dt=>update(dt),newGame:()=>{if(!SAVE){SAVE=freshSave(role)}startRun()},end:(w,y)=>end(w,y)};

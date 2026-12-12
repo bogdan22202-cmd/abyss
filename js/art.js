@@ -36,6 +36,7 @@ const DECO={
  pipeElbow:pipeDecor('Угол','┓','pipe-elbow-left-down'),
  pipeTee:pipeDecor('Тройник','┳','pipe-tee-left-right-down'),
  bunk:{n:'Койка',i:'🛏',w:48,f:(g,x,fl,wy)=>bunk(g,x-24,fl,48,'#5a6a8a')},
+ medcot:{n:'Медицинская койка',i:'✚',w:70,f:(g,x,fl)=>{if(shipFixture(g,'medical-cot',x-35,fl-57,70,57))return;g.fillStyle='#e8eef0';g.fillRect(x-32,fl-20,64,6);g.fillStyle='#8a9aa0';g.fillRect(x-30,fl-14,3,14);g.fillRect(x+27,fl-14,3,14);g.fillStyle='#c8d8e0';g.fillRect(x-32,fl-26,16,6)}},
  crates:{n:'Ящики',i:'📦',w:26,f:(g,x,fl)=>{crate(g,x-12,fl,24,20,'#7a6a4a');crate(g,x-9,fl-20,18,14,'#6a5a3a')}},
  barrel:{n:'Бочка',i:'🛢',w:16,f:(g,x,fl)=>barrel(g,x,fl,'#4a6a9a')},
  table:{n:'Стол',i:'🪑',w:44,f:(g,x,fl)=>{g.fillStyle='#4a3a2c';g.fillRect(x-22,fl-20,44,4);g.fillStyle='#2e241a';g.fillRect(x-19,fl-16,3,16);g.fillRect(x+16,fl-16,3,16);g.fillStyle='#e8e0c8';g.fillRect(x-14,fl-24,14,4);g.fillStyle='#7a8a90';g.fillRect(x+6,fl-27,4,7)}},

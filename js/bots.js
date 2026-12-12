@@ -86,7 +86,9 @@ function personal(b){
  {const lt=lightGear(b);if(lt)return lt}
  if(b.task&&b.task.t==='exweld'&&!b.out&&!findItem(b,'hsonar')){const dv=S.dev.find(d=>d.k==='dive'&&d.cont.items.some(q=>q.k==='hsonar'));if(dv&&bfs(b.room,dv.r,b))return{t:'get',id:'gh'+b.id,r:dv.r,x:dv.px,take:{d:dv,k:'hsonar'},txt:'Беру ручной сонар',say:'Возьму сонар — снаружи пригодится'}}
  {const dr=thirst(b);if(dr)return dr}
+ if(typeof botRest==='function'&&b.sleep!==undefined&&b.sleep<6){const rs=botRest(b);if(rs)return rs}
  if(b.food<8||b.food<30&&!S.inside.length&&!S.mons.some(m=>m.st!=='leave'&&hyp(m.x-S.sub.x-SCX,m.y-S.sub.y-SCY)<1500)||b.eatT>S.t&&b.task&&b.task.t==='eat'){const ml=meal(b);if(ml)return ml}
+ {const rs=typeof botRest==='function'?botRest(b):null;if(rs)return rs}
  return null}
 // свет: в обесточенном отсеке бот берёт налобник (или фонарь в левую руку), при свете — убирает фонарь в сумку
 const isDark=r=>r>=0&&r!==undefined&&ROOMS[r]&&!ROOMS[r].bal&&typeof roomLit==='function'&&!roomLit(r);
@@ -201,6 +203,7 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
  switch(t.t){
   case'eatget':{const fr=t.fr;let i=fr.cont.items.findIndex(q=>q.k==='meal');if(i<0)i=fr.cont.items.findIndex(q=>FOOD[q.k]);b.face=Math.sign(fr.px-b.x)||b.face;if(i<0){b.think=0;break}const it=fr.cont.items[i];
    b.food=Math.min(100,b.food+FOOD[it.k]);if(it.n>1)it.n--;else fr.cont.items.splice(i,1);sfx('pick');const R=ROOMS[MESS];b.eatX=pick([R.L+66,R.L+104,R.L+142]);b.eatT=S.t+rnd(7,12);if(Math.random()<.5)say(b,pick(['Наконец-то еда','Приятного аппетита','Опять сухпаёк…','Консервы — праздник']));b.think=0;break}
+  case'bed':if(!b.bed)bedLie(b,t.bed);break;
   case'eat':b.face=b.x<ROOMS[MESS].L+104?1:-1;break;
   case'charge':{if(t.who!==b){b.think=0;break}const C=t.d.cont;for(const a of[b.belt,b.bag])for(let i=0;i<a.length;i++){const q=a[i];if(q&&q.k==='fuel'&&q.v<25&&C.items.length<C.n){C.items.push(q);a[i]=null}}
    const full=C.items.findIndex(q=>q.v>=95);if(full>=0&&!allInv(b).some(q=>q&&q.k==='fuel'&&q.v>30)&&['mech','eng'].includes(b.role)){const q=C.items.splice(full,1)[0];if(!give(b,q))C.items.push(q)}sfx('click');b.think=0;break}

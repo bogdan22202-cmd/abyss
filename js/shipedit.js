@@ -768,7 +768,7 @@ function peCatUI(){const el=$('plancat');if(!el||!PE)return;el.hidden=false;cons
 
 // Назначение отсека: название и главные вещи. Вещи ставятся, если влезают и их ещё нет на лодке.
 const ROOMKIT=[['bridge','🧭','Рубка',['nav']],['engine','⚙','Машинное',['engine','bat']],['reactor','☢','Реакторная',['reactor']],['life','🫁','Жизнеобеспечение',['o2','purif']],
- ['bilge','🛢','Трюм',['bilge','pump']],['crew','🛏','Кубрик',['locker'],['bunk','bunk']],['galley','🍳','Камбуз',['stove','fridge'],['table']],['med','✚','Лазарет',['med','medkit']],
+ ['bilge','🛢','Трюм',['bilge','pump']],['crew','🛏','Кубрик',['locker'],['bunk','bunk']],['galley','🍳','Камбуз',['stove','fridge'],['table']],['med','✚','Лазарет',['med','medkit'],['medcot']],
  ['store','📦','Склад',['cargo','chest']],['shop','🏭','Мастерская',['fab','trash']],['dive','🤿','Водолазная',['rack','dive','o2fill']],['arms','🎯','Арсенал',['wlocker','magazine']],['corr','↔','Коридор',[]]];
 function peRoomName(r,n){if(r>=nBase(PE.D))PE.D.add[r-nBase(PE.D)][0]=n;else if(n===(PE.D.blank?ROOMS0[BLANK0[r]]:ROOMS0[r]).n)delete PE.D.nm[r];else PE.D.nm[r]=n}
 function pePreset(r,key){const R=PE.rooms[r],K=ROOMKIT.find(q=>q[0]===key);if(!R||!K)return;if(R.bal){peMsg('Сначала верни цистерне вид обычного отсека',1);return}

@@ -475,13 +475,14 @@ function update(dt){
  for(const c of S.crew){if(c.dead)continue;
   c.sayT-=dt;
   if(c.bot&&!c.uncon&&!c.dragBy&&!(c.stunT>0))bot(c,dt);if(c.bot&&typeof botLook==='function')botLook(c,dt);
-  if(c.bot&&!c.out&&!c.uncon&&!c.climb&&c.ground&&!c.inp.mx&&!c.act&&!c.pris){for(const o of S.crew)if(o!==c&&!o.dead&&!o.out&&o.room===c.room&&Math.abs(o.x-c.x)<11&&Math.abs(o.y-c.y)<10){c.inp.mx=(Math.sign(c.x-o.x)||(c.id>o.id?1:-1))*.55;break}}
+  if(c.bot&&!c.out&&!c.uncon&&!c.climb&&c.ground&&!c.inp.mx&&!c.act&&!c.pris&&!c.bed){for(const o of S.crew)if(o!==c&&!o.dead&&!o.out&&o.room===c.room&&Math.abs(o.x-c.x)<11&&Math.abs(o.y-c.y)<10){c.inp.mx=(Math.sign(c.x-o.x)||(c.id>o.id?1:-1))*.55;break}}
   if(!c.bot){c.inp.mx=J.mx;c.inp.my=J.my}
   if(c.uncon){c.inp.mx=c.inp.my=0;c.act=false}
   if(c.downT>0){c.downT-=dt;c.inp.mx=c.inp.my=0;c.act=false;if(c.downT<=0){c.rag=null;if(!c.bot)toast('Поднимаешься на ноги','up')}}
   if(c.dragBy){const b=c.dragBy;if(b.dead||b.uncon||!c.uncon||b.drag!==c){c.dragBy=null;if(b.drag===c)b.drag=null}else{c.x=b.x-b.face*16;c.y=b.y;c.room=b.room;c.out=b.out;c.vx=c.vy=0}}
   if(c.clawBy){const k=c.clawBy;if(k.hp<=0||k.rm||k.hold!==c)c.clawBy=null;else{c.x=k.x;c.y=k.y+22;c.room=k.room;c.vx=c.vy=0;c.inp.mx=c.inp.my=0}}
-  if(!c.dragBy&&!c.clawBy)phys(c,dt);
+  if(typeof restTick==='function')restTick(c,dt);
+  if(!c.dragBy&&!c.clawBy&&!c.bed)phys(c,dt);
   breathe(c,dt);
   hunger(c,dt);
   afflict(c,dt);if(c.stimT>0)c.stimT-=dt;for(const it of c.belt)if(it&&it.k==='baton'&&it.v<100)it.v=Math.min(100,it.v+3*dt);
@@ -598,7 +599,7 @@ function breathe(c,dt){
  else if(c.uncon&&c.ox>35&&c.hp>15&&c.aff.blood>=30&&c.aff.conc<65)c.uncon=false;
  if(!c.uncon&&c.ox>60&&c.hp<100&&!c.out)c.hp=Math.min(100,c.hp+.4*dt);
 }
-function skill(c,k){return armF(c)*skill0(c,k)}
+function skill(c,k){return armF(c)*skill0(c,k)*(typeof sleepK==='function'?sleepK(c):1)}
 function skill0(c,k){return(typeof CHEER!=='undefined'&&CHEER?1.15:1)*skill00(c,k)}
 const XLV=v=>Math.min(5,Math.floor(Math.sqrt((v||0)/40)));const XMAP={weld:'w',m:'r',e:'r',med:'m'};
 function lvOf(c,k){return c.xp?XLV(c.xp[k]):0}
@@ -690,7 +691,7 @@ function hullZap(){const sub=S.sub,B=S.D.bat;if(S.t<(sub.zapT||0)){toast('Раз
  for(const c of S.crew)if(c.out&&!c.dead)hurt(c,25,{burn:20,all:1});toast(n?'Разряд по корпусу! Задето тварей: '+n:'Разряд по корпусу');return true}
 
 /* голод: сытость падает медленно (≈100% за 35 мин рейса), у причала не падает */
-function hunger(c,dt){if(c.food===undefined)c.food=100;if(c.drink===undefined)c.drink=100;if(S.docked||c.dead)return;c.food=Math.max(0,c.food-dt/21);c.drink=Math.max(0,c.drink-dt/15);
+function hunger(c,dt){if(c.food===undefined)c.food=100;if(c.drink===undefined)c.drink=100;if(S.docked||c.dead)return;const nf=typeof needOn!=='function'||needOn('food'),nw=typeof needOn!=='function'||needOn('water');if(!nf)c.food=100;if(!nw)c.drink=100;c.food=Math.max(0,c.food-(nf?dt/21:0));c.drink=Math.max(0,c.drink-(nw?dt/15:0));
  if(c.drink<=0){c.hp-=dt*.12;if(!c.bot)toast('Обезвоживание! Выпей воды — холодильник или опреснитель столовой','thr0')}else if(c.drink<20&&!c.bot)toast('Хочется пить: бутылка воды — в холодильнике или опреснителе','thr1');
  if(c.food<=0){c.hp-=dt*.1;if(!c.bot)toast('Ты голодаешь! Поешь в столовой (холодильник)','hung0')}
  else if(c.food<20&&!c.bot)toast('Ты голоден: возьми паёк в холодильнике столовой','hung1')}

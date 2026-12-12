@@ -382,7 +382,7 @@ function drawChar(c,t){
  const lying=c.dead||c.uncon||c.downT>0;
  if(lying){drawRag(c,t);return}
  c.rag=null;
- X.save();X.translate(c.x,c.y);
+ X.save();X.translate(c.x,c.y);if(c.bed&&typeof bedPose==='function')bedPose(c);
  const ro=ROLES[c.role],suit=c.suit,it=held(c),a=c.aff||{},pt=c.look!=null?Math.atan2(Math.sin(c.look),Math.abs(Math.cos(c.look))):0,ldx=c.look!=null?Math.abs(Math.cos(c.look)):0,ldy=c.look!=null?Math.sin(c.look):0;
  if(c.swim){X.translate(0,-20);X.rotate(clamp(c.vx/160,-1,1)*.9);X.translate(0,20)}
  const low=!c.station&&!c.out&&!c.swim&&!c.climb&&ROOMS[c.room].ht<3;
