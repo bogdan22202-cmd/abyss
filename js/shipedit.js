@@ -73,7 +73,7 @@ const EXK={
  fab:{cat:'m',one:1,n:'Фабрикатор',i:'🏭',p:300,o:R=>({box:R.box,tool:'e',cont:{n:4,items:[]},job:null})},stove:{cat:'m',one:1,n:'Плита',i:'🍳',p:60,o:R=>({box:R.box,tool:'e',job:null})},
  purif:{cat:'m',one:1,n:'Опреснитель',i:'💧',p:120,o:R=>({box:R.box,tool:'m',pt:0,cont:{n:5,acc:['filter','filtd','water'],items:[]}})},magazine:{cat:'m',one:1,n:'Заряжатель',i:'🧨',p:150,o:R=>({box:R.box,tool:'m',cont:{n:10,acc:['ammo'],items:[]}})},
  turret:{cat:'c',n:'Пульт орудия',i:'🎯',p:90,o:R=>({box:R.box,tool:'e',ti:0,cont:{n:2,acc:['ammo'],items:[]}})},
- firectl:{cat:'c',n:'Пульт огня',i:'🎛',p:120,o:R=>({box:R.box,tool:'e'})}};
+ firectl:{cat:'c',hide:1,n:'Пульт огня',i:'🎛',p:120,o:R=>({box:R.box,tool:'e'})}};
 function exMk(k,r,px,R,dv){const o=Object.assign({px,ex:1,ek:k},EXK[k].o(R,r)),kk=EXK[k].kk||k;if('box' in o&&o.box!==-1)o.pwr=1;return dv?dv(kk,r,Math.floor(px/T),o):Object.assign({k:kk,r,x:Math.floor(px/T),cond:100,on:true,py:R.floor,need:0,pw:0},o)}
 function shipExtra(dev,dv){const D=shipD();((D&&D.ex)||[]).forEach(e=>{const[k,r,px]=e,R=ROOMS[r];if(!R||!EXK[k]||!!R.bal!==(EXK[k].cat==="tank"))return;dev.push(exMk(k,r,px,R,dv))})}
 // тип блока наружной брони: 'h' — усиленная, 'w' — иллюминатор, 'n' — простая (убран заводской иллюминатор); null — как с завода
@@ -714,7 +714,7 @@ function peCatUI(){const el=$('plancat');if(!el||!PE)return;el.hidden=false;cons
  else if(PE.tool==='wire')h+=peCircuitTabs();
  else if(PE.tool==='ctl')h+=CTLK.map(k=>'<button data-control="'+k+'" class="'+(peCl(k)?'on':'')+'">'+esc(DN[k]||k)+(peCl(k)?' · вкл':' · выкл')+'</button>').join('');
  else if(PE.tool==='deco'){h+=Object.entries(DECO).filter(([k])=>k!=='firstAid').map(([k,v])=>'<button data-dk="'+k+'" class="'+(PE.dk===k?'on':'')+'">'+(v.sprite&&paintedReady('ship_'+v.sprite)?'<img width="26" height="26" style="object-fit:contain" src="'+PAINTED.images['ship_'+v.sprite].src+'" alt="">':peThumbTag('d:'+k,v.i))+v.n+'</button>').join('');const r=PE.dsel;if(r!=null&&PE.rooms[r]&&!(PE.D.blank&&r>=nBase(PE.D))&&!PE.rooms[r].user&&!PE.rooms[r].bal)h+='<span class="psep"></span><button data-np="1">'+(PE.D.np.includes(r)?'↺ Вернуть заводской фон':'🧽 Убрать заводской фон')+' · '+esc(PE.rooms[r].n)+'</button>'}
- else if(PE.tool==='buy'||PE.tool==='buyc'||PE.tool==='buym')h+=Object.entries(EXK).filter(([k,v])=>(v.cat||'f')===({buy:'f',buyc:'c',buym:'m'})[PE.tool]).map(([k,v])=>'<button data-k="'+k+'" class="'+(PE.buy===k?'on':'')+'">'+peEquipmentIcon(k,v)+v.n+(PE.free?'':' <em>'+v.p+'</em>')+'</button>').join('');
+ else if(PE.tool==='buy'||PE.tool==='buyc'||PE.tool==='buym')h+=Object.entries(EXK).filter(([k,v])=>!v.hide&&(v.cat||'f')===({buy:'f',buyc:'c',buym:'m'})[PE.tool]).map(([k,v])=>'<button data-k="'+k+'" class="'+(PE.buy===k?'on':'')+'">'+peEquipmentIcon(k,v)+v.n+(PE.free?'':' <em>'+v.p+'</em>')+'</button>').join('');
  el.innerHTML=h;peThumbFill(el);el.hidden=!h;peNavUpdate();
  if(el.dataset.tool!==PE.tool){el.dataset.tool=PE.tool;el.scrollLeft=0;
   const active=el.querySelector('.sub.on');if(active)active.scrollIntoView({block:'nearest',inline:'nearest'})

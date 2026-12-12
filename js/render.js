@@ -848,7 +848,7 @@ function gunTerm(d,t,on){const tu=S.turs[d.ti],im=PAINTED.images.cabinet,ratio=i
  // подставка-лоток: на неё ставятся ящики снарядов
  X.fillStyle='#2c3438';X.fillRect(-23,-22,46,3);X.fillRect(-23,-19,3,19);X.fillRect(20,-19,3,19);
  X.drawImage(im,-w/2,top,w,h);const sx=-w*.29,sy=top+h*.153,sw=w*.59,sh=h*.347;X.save();X.beginPath();X.rect(sx,sy,sw,sh);X.clip();X.fillStyle=on?'#041a12':'#0a0d0c';X.fillRect(sx,sy,sw,sh);
- if(on){const cx=sx+sw/2,cy=sy+sh/2,sc=sw*.5/(HB.hx*2),col='#6effb0';X.globalAlpha=.25;X.strokeStyle=col;X.lineWidth=.3;for(let g=1;g<4;g++){X.beginPath();X.moveTo(sx+sw*g/4,sy);X.lineTo(sx+sw*g/4,sy+sh);X.moveTo(sx,sy+sh*g/4);X.lineTo(sx+sw,sy+sh*g/4);X.stroke()}X.globalAlpha=1;
+ if(on&&tu){const cx=sx+sw/2,cy=sy+sh/2,sc=sw*.5/(HB.hx*2),col='#6effb0';X.globalAlpha=.25;X.strokeStyle=col;X.lineWidth=.3;for(let g=1;g<4;g++){X.beginPath();X.moveTo(sx+sw*g/4,sy);X.lineTo(sx+sw*g/4,sy+sh);X.moveTo(sx,sy+sh*g/4);X.lineTo(sx+sw,sy+sh*g/4);X.stroke()}X.globalAlpha=1;
   // силуэт лодки (в рамке экрана лодка всегда ровная)
   const ox=cx-HB.cx*sc,oy=cy-HB.cy*sc;X.strokeStyle='rgba(110,255,176,.8)';X.lineWidth=.6;X.beginPath();X.roundRect(ox+(HB.cx-HB.hx)*sc,oy+(HB.cy-HB.hy)*sc,HB.hx*2*sc,HB.hy*2*sc,HB.r*sc);X.stroke();
   X.strokeStyle='rgba(110,255,176,.25)';X.beginPath();X.moveTo(ox+(HB.cx-HB.hx)*sc+2,oy+GH*T*.5*sc);X.lineTo(ox+(HB.cx+HB.hx)*sc-2,oy+GH*T*.5*sc);X.stroke();
