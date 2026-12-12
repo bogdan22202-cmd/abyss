@@ -287,6 +287,12 @@ svg.body .bp{cursor:pointer}svg.body .bp>*:first-child{stroke:#0b1215;stroke-wid
 .stars{color:var(--brass);letter-spacing:2px}
 .how{background:rgba(6,26,32,.9);border-radius:14px;padding:12px 12px 12px 30px;font-size:13px;line-height:1.45}
 @media(orientation:landscape) and (max-height:560px){.mscreen{padding:10px 0 20px}.mscreen h1{font-size:46px}.rgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.rgrid button{min-height:80px}.msub{bottom:2%;width:46vw}}
+.galtabs{display:flex;flex-wrap:wrap;gap:6px}.galtabs button{flex:1 1 auto;padding:8px 10px;border-radius:10px;border:1px solid #3a5a60;background:rgba(6,26,32,.9);color:#cfe;font:600 13px Inter,sans-serif}.galtabs button.on{background:#1f5a5a;border-color:#7ff3e6;color:#fff}
+.galbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overflow-y:auto;padding-right:4px}
+.galh{grid-column:1/-1;margin:8px 0 0;font:700 17px Oswald,sans-serif;color:var(--brass)}
+.galc{background:rgba(6,26,32,.92);border:1px solid #23414a;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.galm{background:radial-gradient(#24444f,#0b1922);display:flex;align-items:center;justify-content:center;aspect-ratio:16/10}.galm img{max-width:82%;max-height:82%;object-fit:contain}.galm.wide img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:cover}.galm canvas{width:100%;height:100%;display:block}
+.galt{padding:8px 10px 10px;font-size:12.5px;line-height:1.4}.galt b{display:block;font-size:14px;color:#e8f4f2}.galt small{display:block;color:#8fb8b8;margin-top:2px}.galt p{margin:4px 0 0;color:#c4d4d2}
 /* --- скрыть список экипажа --- */
 #crew,#crewt{display:none!important}
 /* --- магазин станции --- */
@@ -606,6 +612,7 @@ body.nocrew #crew{display:none}
 <script src="js/camp.js"></script>
 <script src="js/panorama.js"></script>
 <script src="js/shipedit.js"></script>
+<script src="js/gallery.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window)navigator.serviceWorker.register('sw.js')}catch(e){}</script>
 </body>
 </html>

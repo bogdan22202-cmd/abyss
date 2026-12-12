@@ -252,7 +252,7 @@ const RINFO={cap:{i:'⚓',d:2,t:['Ведёшь лодку: сонар, тяга,
  med:{i:'✚',d:2,t:['Лечение по частям тела','Перевязки, шины, швы, плазма','Вытаскивать раненых'],kit:['med','band','splint']},
  gun:{i:'🎯',d:2,t:['Своё орудие: наводка и огонь','Подносить снаряды','Отбиваться от стай'],kit:['ammo','band']},
  sec:{i:'🛡',d:3,t:['Твари внутри лодки','Шокер оглушает, гарпунник добивает','Охрана отсеков'],kit:['baton','harp','spear']}};
-function mscreen(id){['mhome','mroles','mhow','mships'].forEach(k=>{if($(k))$(k).hidden=k!==id})}
+function mscreen(id){['mhome','mroles','mhow','mships','mres'].forEach(k=>{if($(k))$(k).hidden=k!==id})}
 function showMenu(){state='menu';$('menu').hidden=false;$('res').hidden=true;mscreen('mhome');
  const c=$('cont');if(SAVE&&hasRun()){c.hidden=false;c.innerHTML=`Продолжить рейс<small>идёт рейс ${SAVE.route} · ${ROLES[SAVE.role].n.toLowerCase()}</small>`}else if(SAVE){c.hidden=false;const al=SLOTS.filter(([sl])=>SAVE.crew[sl]&&SAVE.crew[sl].alive).length,fd=SAVE.food?(SAVE.food.ration||0)+(SAVE.food.can||0):null;c.innerHTML=`Продолжить<small>${esc(curNode().name)} · рейс ${SAVE.route} · ${SAVE.money} кр · ${ROLES[SAVE.role].n.toLowerCase()} · экипаж ${al}/${SLOTS.length}${fd!==null?' · еда '+fd:''}</small>`}else c.hidden=true;
  $('md').textContent='';$('snd2').textContent=sndOn?'🔊 Звук':'🔇 Без звука'}
