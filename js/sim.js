@@ -61,7 +61,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('rack',0,2,{px:ROOMS[0].L+19,cont:{n:5,acc:['suit'],items:[mk('suit'),mk('suit'),mk('suit'),mk('suit'),mk('suit')]}}),
   dv('o2fill',0,4,{box:0,tool:'e',cont:{n:2,acc:['tank'],items:[mk('tank'),mk('tank')]}}),
   dv('airlock',0,6,{px:ROOMS[0].R-17,box:0,tool:'e',drain:false}),
-  dv('dive',1,8,{px:ROOMS[1].L+13,cont:{n:8,items:[mk('hsonar'),mk('tank'),mk('tank'),mk('light'),mk('hlamp'),mk('hlamp')]}}),
+  dv('dive',1,8,{px:ROOMS[1].L+13,cont:{n:8,items:[mk('hsonar'),mk('tank'),mk('tank'),mk('light'),mk('hlamp'),mk('hlamp'),mk('sos')]}}),
   dv('locker',1,9,{px:ROOMS[1].L+52,cont:{n:20,items:[mk('mask'),mk('mask'),mk('weld'),mk('wrench'),mk('screw'),mk('ext'),mk('ext'),mk('fuel'),mk('fuel'),mk('wire',4),mk('med',2),mk('band',6),mk('rod'),mk('rod'),mk('ammo'),mk('ammo'),mk('harp'),mk('spear',12),mk('tank')]}}),
   dv('turret',3,26,{box:1,tool:'e',ti:0,cont:{n:3,acc:['ammo'],items:[mk('ammo'),mk('ammo')]}}),
   dv('turret',17,24,{box:3,tool:'e',ti:1,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
@@ -283,6 +283,17 @@ function dmgTile(h,a){if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.r
  if(was>=60&&h.hp<60&&h.room>=0){toast('Пробоина: '+ROOMS[h.room].n,'br'+h.room);shout(h.room,'breach');sfx('alarm')}
  try{if(!S.P.out&&S.P.room===h.room&&navigator.vibrate)navigator.vibrate(40)}catch(e){}}
 const allInv=c=>[...c.belt,...c.bag,c.lh||null];
+// аварийный маяк: включённый в поясе, рюкзаке или левой руке
+function sosOf(c){for(const it of[...c.belt,...c.bag,c.lh])if(it&&it.k==='sos'&&it.on&&it.v>0)return it;return null}
+function sosToggle(c,it){if(!it.on&&it.v<=0){if(!c.bot)toast('Маяк разряжен — перетащи на него аккумулятор','sos0');sfx('deny');return}it.on=!it.on;sfxC('beep',c);if(!c.bot){toast(it.on?'Маяк SOS включён: сонары видят, где ты':'Маяк SOS выключен','sost');invDirty=1}}
+// пенный пистолет: залп заделывает все повреждения корпуса вокруг точки прицела
+function foamShot(c,it){if(it.v<25){if(!c.bot)toast('Баллон пуст — перетащи на пистолет новый баллон с пеной','fm0');sfx('deny');return}
+ let ax=c.aim?c.aim[0]:c.x+c.face*44,ay=c.aim?c.aim[1]:c.y-30;const dx=ax-c.x,dy=ay-(c.y-30),dl=hyp(dx,dy);if(dl>140){ax=c.x+dx/dl*140;ay=c.y-30+dy/dl*140}
+ let n=0;for(const h of S.hull){if(h.hp>=100)continue;if(!c.out&&h.room!==c.room)continue;if(hyp((h.x+.5)*T-ax,(h.y+.5)*T-ay)<68){h.hp=100;n++}}
+ it.v=Math.max(0,it.v-25);c.using=[ax,ay];const vx=ax-c.x,vy=ay-(c.y-30),vl=hyp(vx,vy)||1;
+ for(let i=0;i<26;i++){const s=rnd(170,280);S.pl.push({x:c.x+c.face*14,y:c.y-30,vx:vx/vl*s+rnd(-40,40),vy:vy/vl*s+rnd(-40,40),l:rnd(.35,.7),c:i%3?'#f2e8bc':'#fffbe8',s:rnd(4,7)})}
+ burst(S.pl,ax,ay,'#f4ecc8',22,90);sfxC('fill',c);if(n)gain(c,'w',2);
+ if(!c.bot)toast(n?'Пена схватилась: заделано повреждений — '+n+(it.v<25?'. Баллон пуст':''):'Пена ушла впустую — целься в трещину или пробоину','fmr')}
 function findItem(c,k){for(let i=0;i<4;i++)if(c.belt[i]&&c.belt[i].k===k)return{a:c.belt,i};for(let i=0;i<8;i++)if(c.bag[i]&&c.bag[i].k===k)return{a:c.bag,i};if(c.lh&&c.lh.k===k)return{a:c,i:'lh'};return null}
 // левая рука: c.lh — отдельная ячейка; правая — выбранная ячейка пояса (held). Фонарь светит из любой руки, налобник — из инвентаря.
 const inHands=(c,k)=>{const r=held(c);return r&&r.k===k&&r||c.lh&&c.lh.k===k&&c.lh||null};
@@ -477,6 +488,7 @@ function update(dt){
  if(S.docked&&typeof ST!=='undefined'&&ST&&ST.drain>0)stDrainTick(dt);
   for(const d of S.dev)if(d.k==='charger'){const e=eff(d);if(e>0)for(const q of d.cont.items)q.v=Math.min(100,q.v+4*e*dt)}
  for(const q of S.items)if(q.it.k==='glowl'&&q.it.v>0)q.it.v=Math.max(0,q.it.v-dt);
+ for(const c of S.crew){if(c.dead)continue;const s=sosOf(c);if(s){s.v=Math.max(0,s.v-.12*dt);if(s.v<=0){s.on=false;if(!c.bot)toast('Маяк SOS разрядился','sos0')}}else if(c.bot&&(c.hp<35||c.uncon)){const q=findItem(c,'sos');if(q){const m=q.a[q.i];if(m.v>5&&!m.on){m.on=true;say(c,'Включаю маяк SOS!')}}}}
  for(const c of S.crew){if(c.dead)continue;for(const it of[held(c),c.lh])if(it&&it.k==='glowl'&&it.v>0)it.v=Math.max(0,it.v-dt);for(const it of[held(c),c.lh])if(it&&it.k==='light'&&it.v>0)it.v=Math.max(0,it.v-.3*dt);if(!c.suit&&!inHands(c,'light')){const h=findItem(c,'hlamp');if(h){const q=h.a[h.i];if(q.v>0)q.v=Math.max(0,q.v-.15*dt)}}}
  S.boomT=(S.boomT||0)-dt;if(S.boomT<=0){S.boomT=.5;boomCheck()}
  if(S.hijack!==undefined&&S.hijack!==null){const h=S.crew.find(c=>c.id===S.hijack);if(!h||h.dead||h.uncon||h.pst!=='esc'||h.room!==RI.bridge){S.hijack=null;for(const d of S.doors)if(d.lock==='pris')d.lock=null;radio(null,'Рубка снова наша!','hij2',10)}else{S.sub.thr=0;S.sub.auto=false;S.sub.dvy=0}}
@@ -616,6 +628,8 @@ function action(c,dt){
    d.cond=Math.min(100,d.cond+14*skill(c,tool)*dt);gain(c,'r',dt*1.2);c.using=[d.px,d.k==='box'?d.py:d.py-26];if(Math.random()<.3)spark(c,c.using[0],c.using[1],'#fff3a0')}
   else if(!c.bot&&!S.inside.length)toast(k==='wrench'?'Рядом нет механики для ремонта':'Рядом нет электрики для ремонта','nofx'+k);
   if(!d)melee(c,14);return}
+ if(k==='sos'){c.act=false;sosToggle(c,it);return}
+ if(k==='foamg'){c.act=false;foamShot(c,it);return}
  if(k==='glow'){c.act=false;if(c.out){if(!c.bot)toast('Снаружи химсвет унесёт течением','glo');return}const g={k:'glowl',v:240,n:1};if(it.n>1)it.n--;else{if(c.belt[c.hand]===it)c.belt[c.hand]=null;else if(c.lh===it)c.lh=null}
   const ax=c.aim?c.aim[0]-c.x:c.face*60,ay=c.aim?c.aim[1]-(c.y-30):-20,al=Math.max(1,hyp(ax,ay));S.items.push({it:g,x:c.x+c.face*10,y:c.y-30,vx:ax/al*160,vy:ay/al*160-60});sfx('latch');if(!c.bot){toast('Химсвет горит — около четырёх минут','glw');invDirty=1}return}
  if(k==='hose'){hoseUse(c,it,dt);return}

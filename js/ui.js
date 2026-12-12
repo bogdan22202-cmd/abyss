@@ -92,7 +92,8 @@ function moveItem(a,b){if(a===b)return;const P_=S.P;
  if((a==='su'||b==='su')&&S.P.out){toast('Снаружи скафандр не снять');return}
  if(B){
   if(A.k==='tank'&&B.k==='suit'){const o=B.tank||null;B.tank=A;sS(a,o);toast('Баллон вставлен в скафандр');return}
-  if(A.k==='fuel'&&(B.k==='weld'||B.k==='light'||B.k==='hlamp')){const o=B.v;B.v=A.v;A.v=o;toast((B.k==='weld'?'Сварка':B.k==='hlamp'?'Налобник':'Фонарь')+': аккумулятор '+Math.round(B.v)+'%, старый — '+Math.round(A.v)+'%');sfx('click');invDirty=1;return}
+  if(A.k==='foamc'&&B.k==='foamg'){const o=B.v;B.v=A.v;A.v=o;toast('Пенный пистолет: новый баллон '+Math.round(B.v)+'%'+(A.v<1?' — пустой можно выбросить':''));sfx('click');invDirty=1;return}
+  if(A.k==='fuel'&&(B.k==='weld'||B.k==='light'||B.k==='hlamp'||B.k==='sos')){const o=B.v;B.v=A.v;A.v=o;toast((B.k==='weld'?'Сварка':B.k==='hlamp'?'Налобник':B.k==='sos'?'Маяк SOS':'Фонарь')+': аккумулятор '+Math.round(B.v)+'%, старый — '+Math.round(A.v)+'%');sfx('click');invDirty=1;return}
   if(A.k==='oxy'&&B.k==='cutter'){const m=Math.min(A.v,100-B.v);B.v+=m;A.v-=m;if(A.v<=0)sS(a,null);toast('Резак заправлен: '+Math.round(B.v)+'%');return}
   if(A.k==='rounds'&&FA[B.k]){const cp=FA[B.k].cap,m=Math.min(A.n,cp-B.v);if(m<=0){toast(IT[B.k].n+' уже заряжен');return}B.v+=m;A.n-=m;if(A.n<=0)sS(a,null);toast(IT[B.k].n+' заряжен: '+B.v+'/'+cp);return}
   if(A.k==='shells'&&B.k==='shotgun'){const m=Math.min(A.n,6-B.v);B.v+=m;A.n-=m;if(A.n<=0)sS(a,null);toast('Дробовик заряжен: '+B.v+'/6');return}
@@ -112,7 +113,7 @@ function quick(id){// быстрый перенос при открытом ко
  if(c&&(!c.acc||c.acc.includes(it.k))&&c.items.length<c.n){sS(id,null);c.items.push(it);return}
  return showInfo(id)}
 function slotHTML(id,cls,nm){const it=gS(id),p=S.P;let s='',v='';
- if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(it.k==='glowl')v=it.v>0?Math.ceil(it.v/60)+' мин':'погас';else if(FA[it.k])v=it.v+'/'+FA[it.k].cap;else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug','light','hlamp','cutter','oxy'].includes(it.k))v=Math.round(it.v)+'%';
+ if(it){if(IT[it.k].st)v='×'+it.n;else if(it.k==='harp'||it.k==='shotgun')v=it.v+'/6';else if(it.k==='glowl')v=it.v>0?Math.ceil(it.v/60)+' мин':'погас';else if(FA[it.k])v=it.v+'/'+FA[it.k].cap;else if(it.k==='ammo')v=it.v+'/10';else if(it.k==='suit')v=it.tank?Math.round(it.tank.v)+'%':'нет O₂';else if(['weld','ext','tank','fuel','rod','baton','jug','light','hlamp','cutter','oxy','foamg','foamc'].includes(it.k))v=Math.round(it.v)+'%';else if(it.k==='sos')v=(it.on?'SOS ':'')+Math.round(it.v)+'%';
   const low=['weld','ext','tank','fuel','rod','harp','ammo','light','hlamp','cutter','oxy'].includes(it.k)&&it.v<=(it.k==='harp'||it.k==='ammo'?0:15);
   s=`<img src="${ICONURL[it.k]}" alt=""><small class="${low?'lo':''}">${esc(v)}</small>${nm?`<em>${esc(itN(it,'s'))}</em>`:''}`}
  const sel=id[0]==='b'&&p.hand===+id[1]?' sel':'';
@@ -149,7 +150,7 @@ function tapSlot(id){const p=S.P;if(cont()&&!$('sheet').hidden)return quick(id);
  showInfo(id)}
 function showInfo(id){const it=gS(id),el=$('info');if(!it){el.hidden=true;return}const p=S.P,I=it.arm?Object.assign({},IT[it.k],{n:itN(it,'n'),s:itN(it,'s'),d:itN(it,'d')}):IT[it.k];
  let st='';if(it.k==='suit')st='Баллон: '+(it.tank?Math.round(it.tank.v)+'%':'нет');else if(I.st)st='Количество: '+it.n;else if(it.k==='harp')st='Заряжено: '+it.v+'/6';else if(it.k==='ammo')st='Снарядов: '+it.v;else if(['weld','ext','tank','fuel','rod','baton','jug'].includes(it.k))st='Заполнено: '+Math.round(it.v)+'%';
- const bt=[];if(id[0]!=='b'&&id!=='rh')bt.push(['hand','В правую']);if(id!=='lh')bt.push(['lhand','В левую']);else bt.push(['swap','Поменять руки']);if(it.k==='suit'&&id!=='su')bt.push(['wear','Надеть']);if(id==='su')bt.push(['unwear','Снять']);if(it.k==='med'||it.k==='band')bt.push(['heal','Применить']);bt.push(['drop','Выбросить']);bt.push(['x','Закрыть']);
+ const bt=[];if(id[0]!=='b'&&id!=='rh')bt.push(['hand','В правую']);if(id!=='lh')bt.push(['lhand','В левую']);else bt.push(['swap','Поменять руки']);if(it.k==='suit'&&id!=='su')bt.push(['wear','Надеть']);if(id==='su')bt.push(['unwear','Снять']);if(it.k==='med'||it.k==='band')bt.push(['heal','Применить']);if(it.k==='sos')bt.push(['sos',it.on?'Выключить SOS':'Включить SOS']);bt.push(['drop','Выбросить']);bt.push(['x','Закрыть']);
  el.innerHTML=`<div class="ih"><img src="${ICONURL[it.k]}" alt=""><div><b>${esc(I.n)}</b><small>${esc(st)}</small></div></div><p>${esc(I.d)}</p><div class="row">${bt.map(b=>`<button data-i="${b[0]}">${b[1]}</button>`).join('')}</div>`;el.hidden=false;el.dataset.s=id}
 $('info').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=$('info').dataset.s,p=S.P,a=b.dataset.i;
  if(a==='hand'){const it=gS(id);let j=p.belt.findIndex(s=>!s);if(j<0)j=Math.max(0,p.hand);moveItem(id,'b'+j);p.hand=j}
@@ -158,6 +159,7 @@ $('info').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(a==='unwear')unwear(p);
  if(a==='heal'){let j=p.belt.findIndex(s=>!s);if(id[0]!=='b'){if(j<0)j=p.hand;moveItem(id,'b'+j)}else j=+id[1];p.hand=j;action(p,0)}
  if(a==='drop')dropFloor(id);
+ if(a==='sos'){const it=gS(id);if(it)sosToggle(p,it)}
  $('info').hidden=true;invDirty=1;renderInv()});
 
 /* ----- пульты ----- */
@@ -412,7 +414,7 @@ function drawSonar(cc){const c=cc||$('son');if(!c)return;const sub=S.sub,cx=sub.
  if(!on){const g=c.getContext('2d'),w=c.width,R=w/2;g.setTransform(1,0,0,1,0,0);g.fillStyle='#021c14';g.fillRect(0,0,w,w);g.fillStyle='#5a1a1a';g.font='700 28px Oswald';g.textAlign='center';g.fillText('НЕТ ПИТАНИЯ',R,R);c._t=-9;return}
  const src=sonarCast(rng);
  sonScreen(c,src,cx,cy,vr,{over:(g,R,sc)=>{
-  mineSonar(g,R,cx,cy,sc,1.4);anomSonar(g,R,cx,cy,sc);
+  mineSonar(g,R,cx,cy,sc,1.4);anomSonar(g,R,cx,cy,sc);sosSonar(g,R,cx,cy,sc,vr);
   drawSubSil(g,R,sc);
   g._lb=[[R,R+R*.03,SCX*sc*2,SCY*sc+R*.06]];
   scanOverlay(g,R,sc,src,cx,cy);
@@ -421,6 +423,10 @@ function drawSonar(cc){const c=cc||$('son');if(!c)return;const sub=S.sub,cx=sub.
   // курс: куда сейчас идёт лодка
   const sp=hyp(sub.vx,sub.vy);if(sp>8){const L=Math.min(R*.5,sp*sc*6);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();g.moveTo(R,R);g.lineTo(R+sub.vx/sp*L,R+sub.vy/sp*L);g.stroke();g.setLineDash([])}}})}
 
+// сигналы SOS личных маяков: мигают на сонаре; аномалия рядом с маяком или с сонаром глушит их
+function sosSonar(g,R,cx,cy,sc,rng,skip){if(typeof anomNear==='function'&&anomNear(cx)>.2)return;const on=(S.t%1.4)<.8;
+ for(const c of S.crew){if(c.dead||c===skip||!sosOf(c))continue;const[wx,wy]=L2W(c.x,c.y-30);if(typeof anomNear==='function'&&anomNear(wx)>.2)continue;
+  const dx=wx-cx,dy=wy-cy;if(on){const d=hyp(dx,dy),q=d*sc<R-16?1:(R-16)/(d*sc),px=R+dx*sc*q,py=R+dy*sc*q;g.strokeStyle='rgba(255,90,74,.85)';g.lineWidth=2*(g._k||1);g.beginPath();g.arc(px,py,(6+((S.t*2)%1)*10)*(g._k||1),0,7);g.stroke();sonMark(g,R,sc,dx,dy,'#ff5a4a','SOS · '+c.name,rng)}}}
 /* ----- ручной сонар водолаза: те же волны, ближе; видит и корпус своей лодки ----- */
 const HSR=950;
 function hsBeep(m,d,ca){if(S.t-(S.hsB||0)<.22)return;S.hsB=S.t;const big={levi:3,grab:1.8,jelly:1.6,lurk:1.4,spine:1,crawl:.9,dart:.8,mite:.4}[m.t]||1;tone('sine',2300/Math.sqrt(big),2200/Math.sqrt(big),.07+big*.03,.035,.02+d/2400,false,ca*.6)}
@@ -431,7 +437,7 @@ function handSonar(){const c=$('hsn'),p=S&&S.P;const on=p&&state==='play'&&!p.de
  if(S.hsPing&&S.hsPing!==src.pd){src.pd=S.hsPing;src.lp=S.t;sonWave(src,ox,oy,HSR*1.3,true)}
  sonMarch(src,24,hsBeep);
  for(const m of S.mines||[])if(!m.dead&&hyp(m.x-ox,m.y-oy)<HSR){m.kt=S.t;m.known=1}
- sonScreen(c,src,ox,oy,HSR,{over:(g,R,sc)=>{mineSonar(g,R,ox,oy,sc,1.2);anomSonar(g,R,ox,oy,sc);
+ sonScreen(c,src,ox,oy,HSR,{over:(g,R,sc)=>{mineSonar(g,R,ox,oy,sc,1.2);anomSonar(g,R,ox,oy,sc);sosSonar(g,R,ox,oy,sc,HSR,p);
   const dx=S.sub.x+SCX-ox,dy=S.sub.y+SCY-oy;if(hyp(dx,dy)*sc>R-10)sonMark(g,R,sc,dx,dy,'#bfe6ff','лодка',0);
   g.fillStyle='#e6f4f1';g.beginPath();g.arc(R,R,3.5,0,7);g.fill()}})}
 
