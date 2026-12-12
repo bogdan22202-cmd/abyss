@@ -11,10 +11,10 @@ try{for(const [width,height] of [[844,390],[320,568],[568,320],[390,844],[1366,7
  const rect=await page.locator('#son2').boundingBox();
  await tap('[data-scan=sector]');
  const old=await run(()=>[S.sub.thr,S.sub.dvy]);
- await page.touchscreen.tap(rect.x+.81*rect.width,rect.y+rect.height*.5);
+ await page.touchscreen.tap(rect.x+.82*rect.width,rect.y+rect.height*.18);
  await page.waitForTimeout(300);
  assert.deepEqual(await run(()=>[S.sub.thr,S.sub.dvy]),old);
- assert.ok(await run(()=>Math.abs(sonSrc('n').bearing)<.04));
+ assert.ok(await run(()=>Math.abs(sonSrc('n').bearing+Math.PI/4)<.04));
  await tap('[data-scan=active]');
  assert.equal(await run(()=>sonSrc('n').mode),'active');
  await tap('[data-scan=listen]');
@@ -32,7 +32,7 @@ try{for(const [width,height] of [[844,390],[320,568],[568,320],[390,844],[1366,7
   const passive=s.ping===-40&&src.W.length===0,known=src.tracks.get(a)?.name;
   const low=sonarNoise();s.thr=1;const high=sonarNoise();s.thr=0;
   const nav=S.helmNav;nav.cond=50;const broken=sonarNoise();nav.cond=100;
-  sonarMode('sector');src.bearing=0;src.aiming=false;
+  sonarMode('sector');src.bearing=0;
   S.t+=.1;helmHud();const ray=src.W[0],sector=ray.d[0]>0&&ray.d[ray.N/2]===-1;
   S.t+=.65;helmHud();
   return {first,silent,passive,known,sector,noise:high>low&&broken>low,back:src.tracks.has(b)}
@@ -40,6 +40,8 @@ try{for(const [width,height] of [[844,390],[320,568],[568,320],[390,844],[1366,7
  assert.deepEqual(data,{first:'?',silent:true,passive:true,known:'Буравчик',sector:true,noise:true,back:false});
  assert.deepEqual(await run(()=>[...document.querySelectorAll('.scanModes .lit')].map(e=>e.dataset.scan)),['sector']);
  await shot('sector');
+ await run(()=>{sonSrc('n').bearing=-.55;S.sub.thr=-.5;S.sub.dvy=-.45;helmHud()});
+ await shot('diagonal');
  const size=await run(()=>{const r=$('son2').getBoundingClientRect();return [Math.round(r.width),[...document.querySelectorAll('#helm button,#helm input,#contacts')].filter(el=>{const b=el.getBoundingClientRect();return b.top<0||b.bottom>innerHeight+1||b.left<0||b.right>innerWidth+1||(b.right>r.left+1&&b.left<r.right-1&&b.bottom>r.top+1&&b.top<r.bottom-1)}).map(e=>e.id||e.textContent)]});
  console.log(width,size);assert.deepEqual(size[1],[]);if(width===844)assert.ok(size[0]>350);
  assert.ok(await run(()=>$('contacts').textContent.includes('Буравчик')));

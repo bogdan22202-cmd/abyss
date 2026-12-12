@@ -7,22 +7,25 @@ function enterHelm(d=S.con){
  helmHud()
 }
 function exitHelm(){
- if(S){if(S.son?.n?.aiming)sonarMode('listen');S.helm=false;S.helmNav=null}
+ if(S){S.helm=false;S.helmNav=null}
  $('helm').hidden=true;document.body.classList.remove('hm')
 }
 function helmReady(){return S?.helm&&!paused&&ok(S.helmNav)&&!S.P.dead&&!S.P.uncon}
 function helmCommand(x,y){
  if(!helmReady())return;
  const sub=S.sub;
- sub.auto=false;
+ sub.auto=false;sub.hold=false;
  const axis=v=>Math.abs(v)<.055?0:clamp(v,-1,1);
  if(x!=null)sub.thr=axis(x);
- if(y!=null){sub.hold=false;sub.dvy=axis(y)}
+ if(y!=null)sub.dvy=axis(y)
  helmReadouts()
 }
 function helmKeys(e){
  if(!S?.helm||paused)return false;
  const k=e.code;
+ if((k==='KeyQ'||k==='KeyF')&&sonSrc('n').mode==='sector'){
+  sonSrc('n').bearing+=(k==='KeyQ'?-1:1)*Math.PI/36;return true
+ }
  if(k==='Escape'||k==='KeyE'){if(!e.repeat)exitHelm();return true}
  if(e.repeat&&['Space','KeyP','KeyH','KeyR'].includes(k))return true;
  const id={Space:'hstop',KeyP:'hping',KeyH:'hhold',KeyR:'hauto',Equal:'hzin',Minus:'hzout'}[k];
@@ -38,7 +41,7 @@ function helmReadouts(){
  val('hspeed',(s.vx*3.6/16).toFixed(1)+' км/ч');
  val('hdist',Math.round(Math.max(0,S.L-s.x-SCX)/16)+' м');
  val('htrim',(s.p*57.3).toFixed(1)+'°');
- val('hmode',s.auto?'Автопилот':s.hold?'Держим глубину':'Ручной ход');
+ val('hmode',s.auto?'Автопилот':s.hold?'Держим позицию':'Ручной ход');
  val('hrange',Math.round(sonRange()*SONZ[S.sonZ??2]/16)+' м');
  const src=sonSrc('n'),mode=src.mode||'listen';
  for(const el of document.querySelectorAll('#helm [data-scan]')){
@@ -46,16 +49,16 @@ function helmReadouts(){
   if(el.getAttribute('aria-pressed')!==String(el.dataset.scan===mode))el.setAttribute('aria-pressed',String(el.dataset.scan===mode))
  }
  val('hnoise','Шум '+Math.round(sonarNoise()*100)+'%');
- val('hguide',src.aiming?'Коснись сонара для выбора сектора':mode==='listen'?'Слушаем движение · пинг выдаёт лодку':'Импульс каждые 4 с · слышен тварям');
+ val('hguide',mode==='sector'?'Зелёная точка — луч · янтарная — ход':mode==='listen'?'Тяни точку от центра для хода · пинг слышен тварям':'Круговой пинг каждые 4 с · слышен тварям');
  val('hwarn',s.warn||'');
- val('hping',S.t-s.ping<1.5?(1.5-S.t+s.ping).toFixed(1)+' с':'Пинг');
- $('hping').disabled=src.aiming||S.t-s.ping<1.5;
+ val('hping',S.t-s.ping<1.5?'Пинг\n'+(1.5-S.t+s.ping).toFixed(1)+' с':'Пинг');
+ $('hping').disabled=S.t-s.ping<1.5;
  for(const [id,v] of [['hauto',s.auto],['hhold',s.hold]]){
   $(id).classList.toggle('lit',!!v);$(id).setAttribute('aria-pressed',String(!!v))
  }
  for(const k of ['thr','dvy']){
-  const n=Math.round(s[k]*100),el=$('h'+k);
-  if(+el.value!==n)el.value=n;
+  const n=Math.round(s[k]*100);
+
   val('hv'+k,(k==='dvy'?(n<0?'↑ ':n>0?'↓ ':'')+Math.abs(n):n)+'%')
  }
 }
@@ -69,12 +72,24 @@ function helmHud(){
 }
 function helmVector(g,R){
  if(!S.helm)return;
- const s=S.sub,x=s.thr,y=s.hold?0:s.dvy,k=R*.70/Math.max(1,hyp(x,y));
+ const s=S.sub,src=sonSrc('n'),k=R*.72,x=s.auto||s.hold?0:s.thr*k,y=s.auto||s.hold?0:s.dvy*k;
+ const unit=R/Math.max(1,$('son2').clientWidth/2);
  g.save();g.translate(R,R);
- if(!s.auto&&hyp(x,y)>.04){
-  g.strokeStyle='#ffca73';g.lineWidth=R/115;g.setLineDash([R*.025,R*.021]);
-  g.beginPath();g.moveTo(0,0);g.lineTo(x*k,y*k);g.stroke();
-  g.setLineDash([]);g.beginPath();g.arc(x*k,y*k,R*.031,0,2*Math.PI);g.stroke()
+ function handle(x,y,col,r){
+  g.setLineDash([]);g.fillStyle='#062023';g.strokeStyle=col;g.lineWidth=2*unit;
+  g.beginPath();g.arc(x,y,r*unit,0,Math.PI*2);g.fill();g.stroke();
+  g.fillStyle=col;g.beginPath();g.arc(x,y,(r-3)*unit,0,Math.PI*2);g.fill()
+ }
+ if(hyp(x,y)>1){
+  g.strokeStyle='#ffca73';g.lineWidth=1.8*unit;g.setLineDash([4*unit,3*unit]);
+  g.beginPath();g.moveTo(0,0);g.lineTo(x,y);g.stroke()
+ }
+ handle(x,y,'#ffbf64',8);
+ if(src.mode==='sector'){
+  const a=src.bearing;
+  g.strokeStyle='#6effac';g.lineWidth=unit;g.setLineDash([2*unit,5*unit]);
+  g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a)*R*.91,Math.sin(a)*R*.91);g.stroke();
+  handle(Math.cos(a)*R*.91,Math.sin(a)*R*.91,'#65ff9d',9)
  }
  g.restore()
 }
@@ -83,34 +98,37 @@ function helmVector(g,R){
  $('hx').onclick=exitHelm;
  bind('hstop',()=>helmCommand(0,0));
  bind('hauto',s=>{s.auto=!s.auto;s.hold=false;if(!s.auto){s.dvy=0;s.thr=0}});
- bind('hhold',s=>{s.hold=!s.hold;s.holdY=s.y;s.auto=false;s.dvy=0});
+ bind('hhold',s=>{s.hold=!s.hold;s.holdX=s.x;s.holdY=s.y;s.auto=false;s.thr=s.dvy=0});
  for(const el of document.querySelectorAll('#helm [data-scan]'))el.onclick=()=>{
-  if(!helmReady()||el.dataset.scan!=='sector'&&el.classList.contains('lit'))return;
+  if(!helmReady()||el.classList.contains('lit'))return;
   sonarMode(el.dataset.scan);helmHud()
  };
- bind('hping',()=>{if(!sonSrc('n').aiming)doPing()});bind('hzap',()=>hullZap());
+ bind('hping',()=>{doPing()});bind('hzap',()=>hullZap());
  bind('hpanel',()=>openCon(S.helmNav,true));
  for(const [id,d] of [['hzin',-1],['hzout',1]])bind(id,()=>{S.sonZ=clamp((S.sonZ??2)+d,0,SONZ.length-1)});
- $('hthr').oninput=e=>helmCommand(+e.target.value/100,null);
- $('hdvy').oninput=e=>helmCommand(null,+e.target.value/100);
- const c=$('son2');
- function aim(e){
-  const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;
-  helmCommand(x/.70,y/.70)
- }
- c.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0)return;
-  const r=c.getBoundingClientRect();
-  if(hyp(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)>r.width/2)return;
-  const src=sonSrc('n');
-  if(src.aiming){
-   const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
-   if(hyp(dx,dy)<8)return;
-   src.bearing=Math.atan2(dy,dx);src.aiming=false;src.lp=-9;helmHud();return
+ const c=$('son2'),gestures=new Map();
+ function steer(e,start){
+  if(!helmReady())return;
+  const r=c.getBoundingClientRect(),x=2*(e.clientX-r.left)/r.width-1,y=2*(e.clientY-r.top)/r.height-1;
+  const d=hyp(x,y),src=sonSrc('n');
+  if(start){
+   if(d>1||e.button!==0)return;
+   const kind=src.mode==='sector'&&d>=.81?'beam':'stick';
+   if([...gestures.values()].includes(kind))return;
+   c.setPointerCapture(e.pointerId);gestures.set(e.pointerId,kind)
   }
-  c.setPointerCapture(e.pointerId);aim(e)
- };
- c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))aim(e)};
+  const kind=gestures.get(e.pointerId);
+  if(kind==='beam'){
+   if(d>.1&&src.mode==='sector')src.bearing=Math.atan2(y,x)
+  }else if(kind==='stick'){
+   const scale=Math.max(.72,d);
+   helmCommand(x/scale,y/scale)
+  }else return;
+  if(start)helmHud()
+ }
+ c.onpointerdown=e=>steer(e,true);
+ c.onpointermove=e=>{if(gestures.has(e.pointerId))steer(e,false)};
+ c.onlostpointercapture=c.onpointerup=c.onpointercancel=e=>gestures.delete(e.pointerId);
  c.onwheel=e=>{e.preventDefault();$(e.deltaY<0?'hzin':'hzout').click()};
 })();
 
@@ -122,7 +140,7 @@ function sonarNoise(){
 }
 function sonarMode(mode){
  const src=sonSrc('n');
- src.mode=mode;src.aiming=mode==='sector';src.lp=-9;
+ src.mode=mode;src.bearing??=0;src.lp=-9;
  src.W.length=0;src.pd=S.sub.ping
 }
 function scanContact(src,m,active){
@@ -153,16 +171,16 @@ function helmScan(src,cx,cy,rng){
  const mode=src.mode||'listen';
  if(src.tracks)for(const [m,c] of src.tracks)if(S.t-c.t>7)src.tracks.delete(m);
  if(mode==='listen')hydrophone(src,cx,cy);
- else if(!src.aiming&&S.t-src.lp>=4&&S.t-S.sub.ping>=1.5)doPing();
+ else if(S.t-src.lp>=4&&S.t-S.sub.ping>=1.5)doPing();
  const ping=S.sub.ping;
- if(ping!==src.pd&&S.t-ping<.3&&!src.aiming){
+ if(ping!==src.pd&&S.t-ping<.3){
   src.lp=S.t;src.pd=ping;
   sonWave(src,cx,cy,rng*1.35,true,mode==='sector'?src.bearing:null)
  }
 }
 function scanOverlay(g,R,sc,src,cx,cy){
  g.save();
- if(src.mode==='sector'&&src.bearing!=null&&!src.aiming){
+ if(src.mode==='sector'&&src.bearing!=null){
   g.beginPath();g.moveTo(R,R);g.arc(R,R,R*.99,src.bearing-SON_HALF,src.bearing+SON_HALF);g.closePath();
   g.fillStyle='#67ffd817';g.fill();g.strokeStyle='#7bffe199';g.lineWidth=R*.005;g.stroke()
  }

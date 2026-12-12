@@ -604,19 +604,16 @@ body.hm :is(#joy,#tut,#hsn,#ov){display:none}
 
 #hrange{text-align:center}
 #helm footer{grid-template-columns:repeat(2,minmax(0,1fr))}
-#helm label{grid-column:1/-1}
 #helm .guide{grid-column:1/-1;color:#88c2c4;text-align:center;font-size:.94em}
 @media(max-height:360px){#helm .guide{font-size:10px}#helm footer{gap:3px}}
 @media(max-width:360px){#helm header{font-size:10px}#helm footer{gap:3px}}
 #helm output{float:right;color:#ffcd81}
-#helm input{width:100%;margin:0;display:block;height:clamp(30px,5vmin,54px);accent-color:#ffc478;background:linear-gradient(90deg,transparent 49.6%,#fff9 50%,transparent 50.4%);touch-action:none}
 @media(max-height:520px),(pointer:coarse){#helm small{display:none}}
 @media(max-aspect-ratio:13/10){
  #helm{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto}
  #helm aside{grid-template-columns:repeat(4,1fr);text-align:center;font-size:.85em;border:0;padding:0}
  #helm aside b{font-size:1.42em}
  #helm footer{grid-template-columns:repeat(4,minmax(0,1fr))}
- #helm label{grid-column:span 2;padding-inline:.3em}
  #helm button{padding:.25em .1em;font-size:clamp(10px,3vw,16px)}
  #helm header button{padding-inline:.6em}
 }
@@ -647,7 +644,6 @@ body.hm :is(#joy,#tut,#hsn,#ov){display:none}
 @media(min-aspect-ratio:13/10) and (max-height:480px){
  #helm .guide{font-size:11px;line-height:1.2}
  #helm button{min-height:36px}
- #helm input{height:28px}
  #helm #hx{padding-inline:.6em}
  #helm footer{gap:1.2vh}
 }
@@ -661,7 +657,6 @@ body.hm :is(#joy,#tut,#hsn,#ov){display:none}
 }
 @media(min-aspect-ratio:13/10) and (max-height:350px){
  #helm button{min-height:31px}
- #helm input{height:23px}
  #helm footer{gap:3px}
  #contacts{max-height:30vh}
 }
@@ -679,6 +674,19 @@ body.hm :is(#joy,#tut,#hsn,#ov){display:none}
  #helm footer{grid-area:7/1;gap:1vmin}
  #helm small{display:none}
 }
+
+#helm .scanModes b{grid-column:1/-1;font-size:.9em;letter-spacing:.04em;color:#9cc1c6}
+#helm .command{font-size:.87em;color:#a6c6cd;display:grid;gap:.2em;align-content:end}
+#helm .command output{font-size:1.45em;font-weight:700}
+#helm #hping{font-size:.92em;white-space:pre-line}
+#helm .guide{line-height:1.35}
+#helm #hstop{letter-spacing:.055em}
+@media(max-aspect-ratio:13/10){
+ #helm .scanModes b{display:none}
+ #helm .command{grid-column:span 2;display:flex;justify-content:center;gap:.6em;align-items:center}
+ #helm .command output{font-size:1.12em}
+}
+@media(min-aspect-ratio:13/10) and (max-height:350px){#helm .scanModes b{display:none}}
 </style>
 </head>
 <body>
@@ -700,21 +708,20 @@ body.hm :is(#joy,#tut,#hsn,#ov){display:none}
  <div class="readings"><aside>
   <div>Глубина<b id="hdepth"></b></div><div>Скорость<b id="hspeed"></b></div>
   <div>До станции<b id="hdist"></b></div><div>Дифферент<b id="htrim"></b></div>
-  <small>A / D　 Тяга<br>W / S　 Глубина<br>Пробел　 Стоп<br>P　 Пинг</small>
+  <small>A / D　 Тяга<br>W / S　 Глубина<br>Пробел　 Стоп<br>P　 Пинг<br>Q / F　 Поворот луча</small>
  </aside>
  <div id="contacts" aria-label="Контакты"></div></div>
  <section>
-  <div class="scanModes"><button data-scan="listen">Слушать</button><button data-scan="active">Активный</button><button data-scan="sector">Сектор</button></div>
-  <div class="scope"><canvas id="son2" aria-label="Направление хода и тяга"></canvas><b id="hwarn"></b></div>
-  <div class="scale"><button id="hzout" aria-label="Отдалить">−</button><b id="hrange"></b><button id="hzin" aria-label="Приблизить">+</button><button id="hping" title="Усиленный импульс привлекает тварей">Пинг</button></div>
+  <div class="scanModes"><b>Режим сонара</b><button data-scan="listen">Слушать</button><button data-scan="active">По кругу</button><button data-scan="sector">Луч</button></div>
+  <div class="scope"><canvas id="son2" aria-label="Ход от центра, поворот луча по ободу"></canvas><b id="hwarn"></b></div>
+  <div class="scale"><button id="hzout" aria-label="Отдалить">−</button><b title="Радиус экрана сонара" id="hrange"></b><button id="hzin" aria-label="Приблизить">+</button><button id="hping" title="Усиленный импульс привлекает тварей">Пинг</button></div>
  </section>
  <footer>
   <div class="guide" id="hguide"></div>
-  <label>Тяга <output id="hvthr"></output><input type="range" id="hthr" min="-100" max="100" step="1"></label>
-  <label>Глубина <output id="hvdvy"></output><input type="range" id="hdvy" min="-100" max="100" step="1"></label>
-  <button id="hauto">Автопилот</button><button id="hhold">Держать глубину</button>
-  <button id="hzap">Разряд</button><button id="hpanel">Приборы</button>
-  <button id="hstop">Стоп</button>
+  <div class="command">Тяга <output id="hvthr"></output></div><div class="command">По вертикали <output id="hvdvy"></output></div>
+  <button id="hauto">Автопилот</button><button id="hhold" title="Вернуться к текущим координатам при сносе">Удержание позиции</button>
+  <button id="hzap">Разряд</button><button id="hpanel">Балласт и связь</button>
+  <button id="hstop">Стоп · убрать тягу</button>
  </footer>
 </div>
 <div id="gun" hidden><canvas id="gmap" width="360" height="220"></canvas><div id="ginfo"></div><div id="gstk"><i></i><b>ПРИЦЕЛ</b></div><div id="gsw"><button id="gprev">◀</button><button id="gnext">▶</button></div><div id="ghelp">Прицел — джойстиком справа (до упора — огонь) или пальцем по экрану. «Огонь» — слева.</div><button id="gx">← Отойти</button><button id="fire">ОГОНЬ</button></div>

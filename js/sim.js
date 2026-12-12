@@ -373,7 +373,14 @@ function update(dt){
   if(S.anomIn&&gmin>=600&&slow===1)sub.thr=1;
   if(S.anomIn&&!sub.anomWas)capSay('Входим в аномалию: приборы будут сбоить. Идём полным ходом, держитесь.','anomr',60);if(!S.anomIn&&sub.anomWas)capSay('Вышли из аномалии, приборы в норме.','anomr2',60);sub.anomWas=S.anomIn;
   {const[chx]=typeof curAt==='function'?curAt(cx):[0];if(cvy>60)capSay('Течение тянет ко дну — продуваю балласт.','curd',45);else if(cvy<-60)capSay('Течение несёт к потолку — принимаю балласт.','curu',45);else if(chx<-60)capSay('Встречное течение — даю полный ход.','curh',45)}}
- if(sub.hold&&!sub.auto){if(sub.holdY===undefined)sub.holdY=sub.y;if(!S.helm||!(typeof jo!=='undefined'&&jo.id!==null&&Math.abs(jo.my)>.08))sub.dvy=clamp((sub.holdY-sub.y)/90-sub.vy/110,-1,1)}
+ if(sub.hold&&!sub.auto){
+  // Координаты при включении. Противодействуем сносу только штатными приводами.
+  sub.holdX??=sub.x;sub.holdY??=sub.y;
+  if(ok(N)&&S.hijack==null&&!S.docked){
+   sub.thr=clamp((sub.holdX-sub.x)/65-sub.vx/47,-1,1);
+   sub.dvy=clamp((sub.holdY-sub.y)/90-sub.vy/110,-1,1)
+  }else{sub.thr=sub.dvy=0}
+ }
  {let w='';const dir=sub.vx>=0?1:-1;for(const la of[150,350,650]){const x=cx+dir*(HB.hx+la)*.9;const top=cy-HB.hy-34-tAt(S.ter.C,x),bot=tAt(S.ter.F,x)-(cy+HB.hy);if(top<50&&!w)w='⚠ СКАЛА СВЕРХУ ВПЕРЕДИ — опустись';if(bot<50&&!w)w='⚠ СКАЛА СНИЗУ ВПЕРЕДИ — поднимись'}sub.warn=Math.abs(sub.vx)>8?w:''}
  const E=D.engine,ef=eff(E)*(.35+.65*E.cond/100);
  if(ok(E))E.cond=Math.max(0,E.cond-Math.abs(sub.thr)*.04*dt);

@@ -237,7 +237,7 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
   case'vent':setDoor(t.door,true);t.door.keep=S.t+25;say(b,'Спускаю воду к насосу');b.think=0;break;
   case'craft':if(!t.d.job){const r=REC.find(q=>q[0]===t.k);if(!matTake(b,t.d,r[3])){b.think=0;break}t.d.job={k:r[0],n:r[1],t:0,T:r[2]};say(b,'Запускаю фабрикатор')}b.think=0;break;
   case'ammo':{const C=t.d.cont.items;while(C.length<t.d.cont.n){const a=takeOne(b,'ammo');if(!a)break;C.push(a)}b.think=0;break}
-  case'nav':if(S.helm)break;if(ok(t.d)&&!S.capOff)S.sub.auto=true;if(S.t-S.sub.ping>8&&ok(t.d))doPing();if(ok(t.d)&&zapNeed()&&S.t>(S.sub.zapT||0)&&S.D.bat.charge>=20){if(hullZap()!==false){say(b,'Разряд по корпусу!');radio(b,zapWhy()+' Даю разряд по корпусу — держитесь!','zapr',15)}}break;
+  case'nav':if(S.helm)break;if(ok(t.d)&&!S.capOff&&!S.sub.hold)S.sub.auto=true;if(S.t-S.sub.ping>8&&ok(t.d))doPing();if(ok(t.d)&&zapNeed()&&S.t>(S.sub.zapT||0)&&S.D.bat.charge>=20){if(hullZap()!==false){say(b,'Разряд по корпусу!');radio(b,zapWhy()+' Даю разряд по корпусу — держитесь!','zapr',15)}}break;
   case'opendoor':{const d=t.d;b.face=Math.sign((d.x+.5)*T-b.x)||b.face;if(!d.open&&setDoor(d,true)){say(b,'Открыл!')}b.openReq=null;b.think=0;break}
   case'zap':b.face=Math.sign(t.d.px-b.x)||b.face;if(ok(t.d)&&zapNeed()&&S.t>(S.sub.zapT||0)){if(hullZap()!==false){say(b,'Разряд по корпусу!');radio(b,zapWhy()+' Даю разряд по корпусу — держитесь!','zapr',15)}}b.think=0;break;
   case'junk':{const i=S.items.indexOf(t.fl);if(i>=0&&give(b,t.fl.it)){S.items.splice(i,1);sfx('pick')}b.think=0;break}

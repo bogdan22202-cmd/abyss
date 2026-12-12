@@ -317,7 +317,7 @@ function enterSt(){if(!S||!ST||S.onSt)return;if(ST.drain>0){toast('Идёт от
 function boardSub(fromTube){if(!S||!ST)return;const sd=S.shape||!ST.dm||ST.dm==='side';if(sd&&!S.doors[0].open){toast('Шлюз лодки закрыт');return}S.onSt=false;const P=S.P;P.vx=0;P.vy=0;if(sd){const L=S.locks[0],r=ROOMS[L.r];P.room=L.r;P.x=L.od.x<r.x0?r.L+10:r.R-10;P.y=r.floor}else if(ST.dm==='top'){const R=ROOMS[RI.dockT];P.x=clamp(LX,R.L+12,R.R-12);P.y=fromTube?T+46:R.floor;P.room=RI.dockT;if(fromTube)P.climb=true}else{const R=ROOMS[RI.dockB];P.x=clamp(LX,R.L+12,R.R-12);P.y=R.floor;P.room=RI.dockB}P.face=1;P.out=false;stUI(false);$('station').hidden=true;$('wmap').hidden=true;sfx('door');hud();invDirty=1}
 function undock(){if(!S||!S.docked)return;glog('Отплытие: '+(RUN&&SAVE?SAVE.map.nodes[RUN.dest].name:'?'),'РЕЙС');if(!RUN){toast('Сначала проложи курс: карта — в диспетчерской или у шлюза станции');return}
  if(S.onSt)boardSub();lvl=SAVE.route;role=SAVE.role;CHEER=!!(SAVE&&SAVE.cheer);
- const L=RUN.len,ter=routeCave(L,RUN),cy0=(tAt(ter.C,0)+tAt(ter.F,0))/2;S.L=L;S.ter=ter;S.lvl=lvl;S.sub.x=-SCX;S.sub.y=cy0-SCY;S.sub.vx=0;S.sub.vy=0;
+ const L=RUN.len,ter=routeCave(L,RUN),cy0=(tAt(ter.C,0)+tAt(ter.F,0))/2;S.L=L;S.ter=ter;S.lvl=lvl;S.sub.hold=false;S.sub.x=-SCX;S.sub.y=cy0-SCY;S.sub.vx=0;S.sub.vy=0;
  S.dep={st:ST,dx:S.sub.x,dy:S.sub.y};genSpawns();S.docked=false;S.onSt=false;S.doors[0].open=false;campMissions();
  ST=null;stUI(false);$('station').hidden=true;$('wmap').hidden=true;closeAll();shake=.4;sfx('latch');sfx('rumble');hud();runT=5;
  toast('Отстыковка! Курс: '+SAVE.map.nodes[RUN.dest].name+' · '+BIO[RUN.b[1]].n);if(S.mis.length)toast('Задания: '+S.mis.map(m=>m.title).join('; '))}

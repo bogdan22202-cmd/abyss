@@ -355,6 +355,7 @@ function sonScreen(c,src,ox,oy,rng,opt){const g=c.getContext('2d'),w=c.width,R=w
  if(!SNOISE){SNOISE=document.createElement('canvas');SNOISE.width=SNOISE.height=128;const ng=SNOISE.getContext('2d'),id=ng.createImageData(128,128);for(let i=0;i<id.data.length;i+=4){const v=Math.random()*255;id.data[i]=v*.5;id.data[i+1]=v;id.data[i+2]=v*.7;id.data[i+3]=Math.random()<.5?40:0}ng.putImageData(id,0,0)}
  g.globalAlpha=c.id==="son2"?.32+sonarNoise()*.77:.35;g.fillStyle=g.createPattern(SNOISE,'repeat');g.save();g.translate(Math.random()*128,Math.random()*128);g.fillRect(-128,-128,w+256,w+256);g.restore();g.globalAlpha=1;
  const vg=g.createRadialGradient(R,R,R*.6,R,R,R);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,10,6,.75)');g.fillStyle=vg;g.fillRect(0,0,w,w);
+ if(c.id==='son2')helmVector(g,R);
  g.restore();g.strokeStyle='rgba(110,255,176,.35)';g.lineWidth=2;g.beginPath();g.arc(R,R,R-1.5,0,7);g.stroke()}
 let SNOISE=null;
 // метка за краем: стрелка на ободе и подпись с расстоянием
@@ -406,7 +407,7 @@ function drawSonar(cc){const c=cc||$('son');if(!c)return;const sub=S.sub,cx=sub.
  const src=sonarCast(rng);
  sonScreen(c,src,cx,cy,vr,{over:(g,R,sc)=>{
   mineSonar(g,R,cx,cy,sc,1.4);anomSonar(g,R,cx,cy,sc);
-  drawSubSil(g,R,sc);helmVector(g,R);
+  drawSubSil(g,R,sc);
   g._lb=[[R,R+R*.03,SCX*sc*2,SCY*sc+R*.06]];
   scanOverlay(g,R,sc,src,cx,cy);
   sonMark(g,R,sc,S.L-cx,0,'#ffe9a8','станция',vr);
