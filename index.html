@@ -321,7 +321,7 @@ body.hm #top,body.hm #btns,body.hm #hot,body.hm #me,body.hm #hpbtn,body.hm #snd,
 #sheet button[disabled]{opacity:.35}.big.main.on{color:#ffd8c8!important}.big.main{color:#ffd8c8!important}
 #sthud{position:fixed;left:0;right:0;top:0;z-index:4;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:max(8px,env(safe-area-inset-top)) 10px 6px;background:linear-gradient(#020a0ecc,#020a0e00)}
 #sthud[hidden]{display:none}#sthud>div{flex:1;display:flex;flex-direction:column}#sthud b{font:700 18px Oswald,sans-serif;color:var(--brass)}#sthud span{font:600 13px Oswald,sans-serif;color:#ffd98a}
-#sthud button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#12333d;color:var(--ink);font:600 13px Inter,sans-serif;padding:0 12px}#sthud p{flex-basis:100%;margin:0;font-size:11px;opacity:.65}
+#sthud button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#12333d;color:var(--ink);font:600 13px Inter,sans-serif;padding:0 12px}#sthud p{flex-basis:100%;margin:0;font-size:11px;opacity:.65;transition:opacity .8s}#sthud p.fade{opacity:0;pointer-events:none}body.stdead #stshop{display:none}
 body.stm #top,body.stm #me,body.stm #hpbtn,body.stm #hot,body.stm #act,body.stm #ov,body.stm #snd,body.stm #toast{display:none!important}
 body.stm.stdead #act,body.stm.stdead #me,body.stm.stdead #toast{display:grid!important}body.stm.stdead #me{display:block!important}body.stm.stdead #hot{display:flex!important}
 #wmap{position:fixed;inset:0;z-index:13;background:#020c10;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}#wmap[hidden]{display:none}
@@ -726,7 +726,7 @@ body.hm :is(#joy,#tut,#hsn,#ov){display:none}
 <div id="radial" hidden></div>
 <div id="pick" hidden></div>
 <div id="ko" hidden>Без сознания…</div>
-<div id="sthud" hidden><div><b id="stname"></b><span id="stmoney"></span></div><button id="stmap">🗺 Карта</button><button id="stmenu">Меню</button><p>Ходи джойстиком, лестница — в шахте. Говори с людьми кнопкой справа. «🗺 Карта» — выбрать маршрут и сразу отплыть.</p></div>
+<div id="sthud" hidden><div><b id="stname"></b><span id="stmoney"></span></div><button id="stmap">🗺 Карта</button><button id="stshop">🏪 Аванпост</button><button id="stmenu">Меню</button><p>Ходи джойстиком, лестница — в шахте. Говори с людьми кнопкой справа. «🗺 Карта» — выбрать маршрут и сразу отплыть.</p></div>
 <div id="wmap" hidden><div class="mh"><button class="mbtn sm" id="mback">← Станция</button><h2>Карта маршрутов</h2></div><canvas id="mapc"></canvas><div id="minfo"></div><button class="go" id="mgo" disabled>Плыть сюда</button></div>
 <div id="station" hidden><div class="sh" id="sth"></div><div class="sb" id="stb"></div><div class="sf"><button id="smenu">Меню</button><button class="go" id="sgo">Отплыть</button></div></div>
 <div class="menu" id="menu">

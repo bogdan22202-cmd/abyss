@@ -51,9 +51,10 @@ function infTick(dt){if(!ST||!ST.dead||!ST.inf)return;const p=ST.p;
  for(const c of ST.inf){if(c.hp<=0){if(!c.down){c.down=1;c.dt=0;sfx('thud');toast('Заражённый упал');S.kills=(S.kills||0)+1}c.dt+=dt;continue}
   c.cd-=dt;c.sayT-=dt;c.flash=Math.max(0,(c.flash||0)-dt*3);const same=c.f===p.f&&!p.tube&&!p.lad;
   if(same&&Math.abs(p.x-c.x)<420){const d=p.x-c.x;c.face=Math.sign(d)||c.face;if(Math.abs(d)>22){c.vx=Math.sign(d)*58}else{c.vx=0;if(c.cd<=0){c.cd=1.1;c.punch=.25;hurt(S.P,9,{kind:'bite',bleed:.5,zom:14,kx:d,sever:.03,lv:1});sfx('bite');shake=Math.max(shake,.25);toast('Заражённый кусает!','ibite')}}}
-  else{if(Math.abs(c.tx-c.x)<6){if(Math.random()<dt*.4)c.tx=rnd(T*2,ST.w-T*2);c.vx=0}else c.vx=Math.sign(c.tx-c.x)*28;c.face=Math.sign(c.vx)||c.face;
-   if(c.f!==p.f&&Math.abs(c.x-ST.lift)<20&&Math.random()<dt*.25)c.f=p.f}
-  c.x=clamp(c.x+c.vx*dt,T+12,ST.w-T-12);c.anim+=Math.abs(c.vx)*dt*.11;if(c.sayT<-5&&Math.random()<dt*.15){c.sayS=pick(['Грр…','Хрр…','…ммм…']);c.sayT=2;sfx('groan',Math.abs(c.x-ST.p.x)<300?1:.4)}}}
+  else{// на другом ярусе: идёт к лестнице в сторону игрока и перелезает
+   const L=c.f!==p.f?ST.lads.find(l=>l.a===c.f&&p.f>c.f||l.b===c.f&&p.f<c.f):null;if(L)c.tx=L.x;
+   if(Math.abs(c.tx-c.x)<6){if(L&&Math.random()<dt*.5){c.f=L.a===c.f?L.b:L.a}else if(!L&&Math.random()<dt*.4)c.tx=rnd(...stSpan(c.f));c.vx=0}else c.vx=Math.sign(c.tx-c.x)*28;c.face=Math.sign(c.vx)||c.face}
+  c.x=clamp(c.x+c.vx*dt,...stSpan(c.f));c.anim+=Math.abs(c.vx)*dt*.11;if(c.sayT<-5&&Math.random()<dt*.15){c.sayS=pick(['Грр…','Хрр…','…ммм…']);c.sayT=2;sfx('groan',Math.abs(c.x-ST.p.x)<300?1:.4)}}}
 
 // бой на станции: оружие из руки игрока
 function stAttack(){const p=ST.p,P=S.P;if(!ST.dead||!ST.inf||(P.cd||0)>0)return;const it=held(P),k=it&&it.k;let rng=40,dmg=8,cd=.5,n=1,spr=0;
