@@ -477,3 +477,6 @@ D.sp [[роль, отсек, px]] (cloneD, перенос/снос/делени�
 
 ## v118 — платформы (Claude)
 D.pf [[отсек, x0, x1, h]] — настил на h блоков над полом (2…ht−2), pfList/pfAt/pfLevel/pfFloor/pfDraw в shipedit.js, S.pfs в newGame. Физика в phys: держит только сверху (y до mv ≤ p.y+1, vy≥0, не на лестнице, не в воде), c.onPf; вниз без лестницы — c.dropT=.3. pfShake(шанс) — из dmgTile (a≥15) и столкновения (sp>40). Уровень вещи: PE.pos[i].pf, D.ex[3], план [r,px,pf], декор q[4] (q[3] — флаг пресета). Перенос/снос/деление отсека двигают платформы; неверные выкидываются в peBuild. Боты на платформы не лазят.
+
+## v119 — из сборки брата (Claude)
+Сборка v90.13 — форк коммита 85e8a74 (наша v90): новые js depth, pressure, pressure13, metal, lighting12, volume13, interiors, motion; ассеты assets/interiors (42 webp), assets/metal (112), sheet0/1, iron, faces, gear, crew, hunters, trench, fire, title. Перенесено только: walkLevels/adjustWalk/walkingCamera (render.js, ключ abyss-walk, по умолчанию 100%), F9 → body.bare (CSS в index.html, labels() молчит), Shift — шаг 55 вместо 115 (sim.js phys, только игрок), fonts/ (OFL) вместо Google Fonts.
