@@ -1011,6 +1011,8 @@ function devArt(d,t,on,e){if(paintedEquipment(d,t,on,e))return true;if(typeof pa
   X.fillStyle='#0b1418';X.fillRect(2,-57,10,4);X.fillStyle=f&&f.k==='filter'?(f.v>25?'#6effb0':'#ffb84a'):'#ff4a4a';X.fillRect(3,-56,8*(f&&f.k==='filter'?f.v/100:1),2);
   // кран и полка с бутылками
   X.fillStyle='#9aaab0';X.fillRect(-4,-48,8,3);X.fillRect(-1.5,-46,3,4);if(wk&&d.pt>26){X.fillStyle='rgba(120,200,240,.8)';X.fillRect(-.6,-42,1.2,6)}
+  // тумба на полу: опреснитель стоит на ней, а не висит в воздухе
+  panel(-17,-33,34,33,'#55707a','#2e3e44',3);X.fillStyle='#24323a';X.fillRect(-14,-29,28,1.5);X.fillStyle='#8a9aa0';X.fillRect(-2,-22,4,2);X.fillStyle='#1a2428';X.fillRect(-15,-3,30,3);
   X.fillStyle='#4a5a62';X.fillRect(-18,-36,36,2.5);X.fillStyle='#2c3438';X.fillRect(-16,-34,2,5);X.fillRect(14,-34,2,5);
   for(let i=0;i<Math.min(4,nw);i++){const bx=-15+i*8;X.drawImage(ICON.water,bx-1,-50,10,14)}
   X.fillStyle=on?'#5ab0e0':'#333';X.font='700 4px Inter';X.textAlign='center';X.fillText('H₂O',-6.5,-86.2+30);X.textAlign='start';

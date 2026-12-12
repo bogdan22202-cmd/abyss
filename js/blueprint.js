@@ -2,7 +2,7 @@
 function peNavigator(){
  const canvas=$('planc');
  if(!$('peNav')){
-  canvas.insertAdjacentHTML('beforebegin','<nav id="peNav"></nav><canvas id="peMini"></canvas><dialog id="peSheet"></dialog>');
+  ($('planwrap')||canvas).insertAdjacentHTML('beforebegin','<nav id="peNav"></nav><canvas id="peMini"></canvas><dialog id="peSheet"></dialog>');
   $('peNav').onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    const k=b.dataset.view;

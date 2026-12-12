@@ -15,7 +15,8 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
   function room(x,y,u,v){
    peTool('room');const c=$('planc'),b=c.getBoundingClientRect(),V=peV(),n=PE.rooms.length;
    function send(type,a,d){c.dispatchEvent(new PointerEvent(type,{pointerId:37,clientX:b.left+(V.ox+(a+.5)*T*V.z)/PE.k,clientY:b.top+(V.oy+(d+.5)*T*V.z)/PE.k}))}
-   send('pointerdown',x,y);send('pointermove',u,v);send('pointerup',u,v);
+   // рамка — внешний габарит с обшивкой: тянем на клетку шире внутренности
+   send('pointerdown',x-1,y-1);send('pointermove',u+1,v+1);send('pointerup',u+1,v+1);
    if(PE.rooms.length!==n+1)throw Error($('planh').textContent)
   }
   room(12,4,46,9);room(6,6,10,9);room(48,6,53,9);room(13,11,19,12);room(37,11,45,12);room(22,11,28,12)

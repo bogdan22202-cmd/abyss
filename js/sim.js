@@ -117,7 +117,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  S.lads=typeof shipLads==='function'?shipLads(doors):[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}];
  S.D={};dev.forEach(d=>{if(!S.D[d.k])S.D[d.k]=d});S.locks=typeof shipLocks==='function'?shipLocks():[{r:0,od:S.doors[0],id:S.doors[1],dev:S.D.airlock}];
  boxes.forEach(b=>{b.wires=[{d:-1,hp:100,cl:0}];dev.forEach((d,k)=>{if(d.box===b.i){d.wi=b.wires.length;b.wires.push({d:k,hp:100,cl:b.wires.length})}})});
- S.turs=(typeof turList==='function'?turList(dev):TURP.map((q,i)=>({q,oi:i}))).map((e,i)=>Object.assign({},e.q,{type:(e.oi<4&&typeof SAVE!=='undefined'&&SAVE&&SAVE.tt&&SAVE.tt[e.oi])||'std',i,oi:e.oi,a:e.q.c,ch:1,bcd:0,man:null,aim:null,trig:false,pos:[0,0],dev:dev.find(d=>d.k==='turret'&&d.ti===i)}));S.D.lockerA=dev[0];S.D.lockerB=dev[3];
+ S.turs=(typeof turList==='function'?turList(dev):TURP.map((q,i)=>({q,oi:i}))).map((e,i)=>Object.assign({},e.q,{type:(typeof shipD==='function'&&shipD()?.gt?.[e.oi])||(e.oi<4&&typeof SAVE!=='undefined'&&SAVE&&SAVE.tt&&SAVE.tt[e.oi])||'std',i,oi:e.oi,a:e.q.c,ch:1,bcd:0,man:null,aim:null,trig:false,pos:[0,0],dev:dev.find(d=>d.k==='turret'&&d.ti===i)}));S.D.lockerA=dev[0];S.D.lockerB=dev[3];
  S.adj=ROOMS.map(()=>[]);doors.forEach(d=>{if(d.outer)return;S.adj[d.a].push({d,to:d.b});S.adj[d.b].push({d,to:d.a})});
  S.seen={};S.up=(typeof SAVE!=='undefined'&&SAVE)?SAVE.up:{};
  if(typeof SAVE!=='undefined'&&SAVE){S.crew=S.crew.filter(c=>!c.bot||(SAVE.crew[c.slot]&&SAVE.crew[c.slot].alive));S.crew.forEach(c=>{if(c.bot&&SAVE.crew[c.slot])c.name=SAVE.crew[c.slot].n})}
@@ -344,22 +344,25 @@ function update(dt){
  if(typeof boxShorts==='function')boxShorts(dt);if(typeof cabStep==='function'){cabStep();tstStep(dt)}S.boxes.forEach((b,i)=>{const L=boxLoad[i];b.load=L;if(!b.cap)b.cap=boxCap(i);b.heat=clamp((b.heat||0)+(L>b.cap?(L-b.cap)*.025:-.08)*dt,0,1.05);if(b.heat>.6&&Math.random()<dt*.5&&!(typeof boxTripLoad==='function'&&boxTripLoad(b)))wireDmg(b,2*dt);
   if(b.heat>=1&&b.main){b.main=false;b.heat=.7;b.spark=1;sfx('switch');toast(b.n+': перегрузка — выбило автомат','ovb'+i);radio(null,b.n+' перегружен, автомат выбило. Отключи лишние линии и включи рубильник','ovb'+i,20)}});
  let load=S.dev.reduce((a,d)=>a+d.need,0)+boxLoad.reduce((a,b,i)=>a+S.boxes[i].lights,0);sub.load=load;
- const R=D.reactor,rods=R.cont.items.filter(r=>r.k==='rod'),live=rods.filter(r=>r.v>0).length;
- const rok=R.cond>0&&!subm(R),maxOut=rok?Math.min(140+20*UP('reac'),live*60)*(.5+.5*R.cond/100):0;
+ // несколько машин одного вида: главной считается исправная и сухая, реакторы и аккумуляторы складывают мощность
+ const RS=S.dev.filter(d=>d.k==='reactor'),BS=S.dev.filter(d=>d.k==='bat');
+ for(const k of MULTI){const L=S.dev.filter(d=>d.k===k);if(L.length>1)D[k]=L.find(d=>d.cond>0&&!subm(d)&&d.on!==false)||L[0]}
+ const R=D.reactor,rods=RS.flatMap(q=>q.cont.items.filter(r=>r.k==='rod')),live=rods.filter(r=>r.v>0).length;
+ const rok=RS.some(q=>q.cond>0&&!subm(q)),maxOut=RS.reduce((a,q)=>{if(q.cond<=0||subm(q))return a;const n=q.cont.items.filter(r=>r.k==='rod'&&r.v>0).length;return a+Math.min(140+20*UP('reac'),n*60)*(.5+.5*q.cond/100)},0);
  const tgt=sub.autoR&&rok?load*1.03+1:sub.set*1.2;
  const rate=sub.autoR?80:30;sub.out+=clamp(tgt-sub.out,-rate*dt,rate*dt);sub.out=clamp(sub.out,0,maxOut);
- const B=D.bat;let avail=sub.out;
- if(avail<load&&B.cond>0&&!subm(B)&&B.charge>0){const dis=Math.min(load-avail,30);avail+=dis;B.charge=Math.max(0,B.charge-dis*.08*dt*(1-.2*UP('bat')))}
+ if(BS.length>1)D.bat=BS.filter(q=>q.cond>0&&!subm(q)).sort((a,b)=>b.charge-a.charge)[0]||BS[0];const B=D.bat;let avail=sub.out;
+ for(const q of BS){if(avail>=load)break;if(q.cond>0&&!subm(q)&&q.charge>0){const dis=Math.min(load-avail,30);avail+=dis;q.charge=Math.max(0,q.charge-dis*.08*dt*(1-.2*UP('bat')))}}
  const pw=sub.pw=load>0?Math.min(1,avail/load):1;
- {const cap=maxOut+(B.cond>0&&B.charge>2?30:0);sub.shT=load>cap*1.05&&load>10?(sub.shT||0)+dt:0;if(!sub.shed&&sub.shT>3){sub.shed=true;for(const d of S.dev)if(SHED.includes(d.k))d.shed=true;toast('Не хватает мощности — отключено второстепенное: фабрикатор, зарядка, свет приглушён','shd');radio(null,'Мало тока: автоматика отключила второстепенное','shd',30)}
+ {const cap=maxOut+BS.reduce((a,q)=>a+(q.cond>0&&q.charge>2?30:0),0);sub.shT=load>cap*1.05&&load>10?(sub.shT||0)+dt:0;if(!sub.shed&&sub.shT>3){sub.shed=true;for(const d of S.dev)if(SHED.includes(d.k))d.shed=true;toast('Не хватает мощности — отключено второстепенное: фабрикатор, зарядка, свет приглушён','shd');radio(null,'Мало тока: автоматика отключила второстепенное','shd',30)}
   else if(sub.shed&&cap>load*1.35+20){sub.shed=false;for(const d of S.dev)d.shed=false;toast('Мощности хватает — второстепенное снова включено','shd2')}}
- if(B.need>0&&pw>.95)B.charge=Math.min(100,B.charge+B.rate*.12*dt);
+ if(pw>.95)for(const q of BS)if(q.need>0)q.charge=Math.min(100,q.charge+q.rate*.12*dt);
  const ovl=18+load*.15;sub.over=sub.out-load;
  if(sub.over>ovl){S.boxes.forEach(b=>{if(boxLive(b)){b.cond=Math.max(0,b.cond-(sub.over-ovl)*.02*dt);wireDmg(b,(sub.over-ovl)*.25*dt)}});toast('Перенапряжение! Щиты горят — снизь мощность реактора','ovv')}
- const eq=Math.max(32,45+(sub.out-load)*3.5+S.rs[R.r].fire*40);sub.temp+=(eq-sub.temp)*.25*dt;
+ const eq=Math.max(32,45+(sub.out-load)*3.5/Math.max(1,RS.filter(q=>q.cond>0).length)+S.rs[R.r].fire*40);sub.temp+=(eq-sub.temp)*.25*dt;
  if(live){const burn=sub.out*.0028*dt/live;rods.forEach(r=>{if(r.v>0)r.v=Math.max(0,r.v-burn)})}
  if(live===0)toast('Реактор без топлива! Нужны стержни','fuel');
- if(sub.temp>115){S.rs[R.r].fire=Math.min(1,S.rs[R.r].fire+.07*dt);R.cond=Math.max(0,R.cond-1.5*dt);toast('Перегрев реактора!','heat')}
+ if(sub.temp>115){for(const q of RS){S.rs[q.r].fire=Math.min(1,S.rs[q.r].fire+.07*dt);q.cond=Math.max(0,q.cond-1.5*dt)}toast('Перегрев реактора!','heat')}
  if(sub.temp>175)return end(false,'Реактор взорвался');
  // щиты: вода и искры
  S.boxes.forEach(b=>{const s=surfAt(b.r,b.px)+waveAt(b.r,b.px);b.wet=s<b.py+6;b.spark=Math.max(0,b.spark-dt);
@@ -680,6 +683,7 @@ function melee(c,dmg,stun){if(c.cd>0)return;c.cd=stun?.6:.5;let b=null,bd=48;for
  for(const q of S.crew)if(q.pris&&!q.dead&&q.pst==='esc'&&!c.pris&&!c.out&&!q.out){const dd=hyp(q.x-c.x,q.y-c.y);if(dd<44){c.punch=.2;hurt(q,dmg*.6,{kind:'bite'});const it=held(c);if(stun&&it&&it.v>=10){it.v-=10;q.stunT=2.5;q.will=(q.will||100)-40;burst(S.pl,q.x,q.y-30,'#a8c8ff',14,140);sfx('zap')}else{q.will=(q.will||100)-12;sfx('hit')}if(c.bot)say(c,pick(['Стоять!','На место!','Лежать!']));return}}
  if(c.out){const[wx,wy]=L2W(c.x,c.y-22);for(const m of S.mons){const q=hyp(m.x-wx,m.y-wy);if(q<bd+MT[m.t].r){bd=q;b=m}}}
  c.punch=.2;if(!b&&!c.out)knockMetal(c);if(b){dmg*=1+.1*lvOf(c,'f');b.hp-=dmg;gain(c,'f',b.hp<=0?6:1);b.flash=1;burst(c.out?S.pw:S.pl,b.x,b.y,'#c86bff',6,80);const it=held(c);if(stun&&it&&it.v>=10){it.v-=10;b.stun=b.kind===undefined&&b.t?1.3:b.kind==='crawl'?1.8:3.2;b.zapfx=.4;burst(c.out?S.pw:S.pl,b.x,b.y-6,'#a8c8ff',14,140);sfx('zap')}else sfx('hit')}}
+const MULTI=['engine','nav','o2','bilge','fab','stove','purif','magazine'];
 function hullZap(){const sub=S.sub,B=S.D.bat;if(S.t<(sub.zapT||0)){toast('Разрядник заряжается: '+Math.ceil(sub.zapT-S.t)+' с');return false}if(B.charge<20||B.cond<=0){toast('Мало заряда в аккумуляторе для разряда');return false}
  B.charge-=20;sub.zapT=S.t+20;S.zapFx=.6;shake=Math.max(shake,.35);sfx('discharge');let n=0;
  for(const m of S.mons){const[lx,ly]=W2L(m.x,m.y);if(sdSub(lx,ly)<MT[m.t].r+80){m.hp-=m.t==='levi'?25:40;m.stun=2.5;m.flash=1;n++;if(m.st==='latch'){m.st='go';m.life=-1;m.vx=(m.x-sub.x-SCX)*.5;m.vy=(m.y-sub.y-SCY)*.5}if(m.st==='grab'){m.st='bk';m.stT=6}}}
