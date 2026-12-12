@@ -22,7 +22,7 @@ function buildStation(){const n=curNode(),ty=n.type;
  for(const s of ST.secs){if(jobs[s.k]){const j=jobs[s.k],c=mkNPC(j[0],s.x0+(s.x1-s.x0)*(npcX[s.k]||.5),j[1],j[2]);c.face=-1;c.fixed=true;c.f=s.f;ST.npcs.push(c)}}
  {const bs=ST.secs.find(s=>s.k==='bar');const q=mkNPC('sec',bs.x0+44,'Незнакомец','quest');q.fixed=true;q.hair='#222';q.f=0;ST.npcs.push(q)}
  for(let k=0;k<5;k++){const f=k%2,c=mkNPC(pick(['eng','mech','med','gun','sec','cap']),rnd(T*2,ST.w-T*2),pick(['Житель','Шахтёр','Техник','Рабочий','Путник']),null);c.f=f;c.tx=c.x;ST.npcs.push(c)}
- const ds=ST.secs.find(s=>s.k==='dock');ST.dm=dm;ST.df=ds.f;ST.hatch=ds.x0+5*T;ST.dock={x:ds.x0+48};ST.p.x=ST.hatch;ST.p.f=ds.f;
+ const ds=ST.secs.find(s=>s.k==='dock');ST.dm=dm;ST.df=ds.f;ST.hatch=ds.x0+5*T+T/2;ST.dock={x:ds.x0+48};ST.p.x=ST.hatch;ST.p.f=ds.f;
  // где стоит станция относительно лодки: сбоку (кормовой шлюз), сверху (люк в потолке Коридора) или снизу (люк в полу Трюма)
  if(dm==='top'){ST.ox=LX-ST.hatch;ST.oy=-ST.H-150}else if(dm==='bottom'){ST.ox=LX-ST.hatch;ST.oy=GH*T+170}else{ST.ox=-(ST.w+152);ST.oy=5*T-fl0}
  STBUF=null;if(typeof outpostSetup==='function')outpostSetup()}
@@ -31,8 +31,8 @@ function dockMode(n){if(n.dock)return n.dock;const h=Math.abs(Math.round((n.x||0
  const m=n.type==='mine'?'bottom':n.type==='sci'?'top':['side','top','bottom'][h%3];n.dock=m;return m}
 const DOCKN={side:'боковой шлюз',top:'верхний люк',bottom:'нижний люк'};
 
-function stationTarget(){const p=ST.p;if(p.climbT>0||p.tube)return null;{const o=typeof outpostTarget==='function'&&outpostTarget();if(o)return o}
- if(Math.abs(p.x-ST.lift)<26)return{lab:p.f?'Лестница ↓ вниз':'Лестница ↑ наверх',f:()=>{p.climbT=1;p.climbTo=1-p.f;p.x=ST.lift;sfx('latch')}};
+function stationTarget(){const p=ST.p;if(p.lad||p.tube)return null;{const o=typeof outpostTarget==='function'&&outpostTarget();if(o)return o}
+ if(Math.abs(p.x-ST.lift)<26)return{lab:p.f?'Лестница ↓ вниз':'Лестница ↑ наверх',f:()=>stLadStart(p.f?1:-1)};
  let b=null,bd=60;for(const c of ST.npcs)if(c.job&&c.f===p.f){const d=Math.abs(c.x-p.x);if(d<bd){bd=d;b=c}}
  if(ST.dm==='side'&&p.f===0&&p.x>ST.w-6)return{lab:'⚓ На борт',f:()=>goSub()};
  if(ST.dm!=='side'&&p.f===ST.df&&Math.abs(p.x-ST.hatch)<24)return{lab:ST.dm==='top'?'⚓ На борт: люк ↓':'⚓ На борт: люк ↑',f:()=>goSub()};
@@ -44,17 +44,28 @@ function stationTarget(){const p=ST.p;if(p.climbT>0||p.tube)return null;{const o
 function stDrainTick(dt){if(!ST||!(ST.drain>0))return;ST.drain=Math.max(0,ST.drain-dt*.22);if(Math.random()<dt*3)sfx('empty',.3);if(ST.drain<=0){sfx('latch');toast('Переход осушен — люк открыт');if(S&&S.docked&&ST.dm==='side')S.doors[0].open=true}}
 function goSub(){if(ST.drain>0){toast('Идёт откачка воды из перехода — подожди','drn');return}if(ST.dm==='side'){boardSub();return}startTube(ST.dm==='top'?'down':'up')}
 function tubeY(where){return where==='sub'?(ST.dm==='top'?-ST.oy+T+46:13*T-ST.oy):ST.floors[ST.df]}
-function startTube(dir){const p=ST.p;p.tube={dir,y:dir==='up'?tubeY(ST.dm==='top'?'sub':'st'):tubeY(ST.dm==='top'?'st':'sub'),to:dir==='up'?tubeY(ST.dm==='top'?'st':'sub'):tubeY(ST.dm==='top'?'sub':'st')};p.x=Math.floor(ST.hatch/T)*T+T/2;p.climb=true;sfx('latch')}
+// переход: игрок сам лезет по лестнице джойстиком (вверх/вниз, можно остановиться и вернуться)
+function startTube(dir){const p=ST.p,a=tubeY('st'),b=tubeY('sub');p.tube={dir,y:(dir==='up')===(ST.dm==='top')?b:a,st:a,sub:b,go:dir==='up'?-1:1};p.x=ST.hatch;p.climb=true;p.lad=false;sfx('latch')}
+// лестница в шахте станции: тоже сама, джойстиком; кнопка только начинает подъём/спуск
+function stLadStart(d){const p=ST.p;p.lad=true;p.ly=ST.floors[p.f];p.ldir=d;p.x=ST.lift;p.vx=0;p.climb=true;sfx('latch')}
 function updateStation(dt){const p=ST.p;ST.t+=dt;if(typeof outpostTick==='function')outpostTick(dt);
- if(p.tube){const tb=p.tube,d=tb.to-tb.y,sp=95*dt;p.anim+=dt*7;p.vx=0;p.face=1;if(Math.abs(d)<=sp){p.tube=null;p.climb=false;
-   const toSub=(ST.dm==='top')===(d>0);if(toSub){boardSub(true);return}p.f=ST.df;p.x=ST.hatch;p.vy=0;return}
-  tb.y+=Math.sign(d)*sp;p.vy=Math.sign(d)*95;return}
- ST.pf=p.climbT>0?lerp(ST.floors[p.climbTo],ST.floors[p.f],clamp(p.climbT,0,1)):ST.floors[p.f];
- if(p.climbT>0){p.climbT-=dt;p.vx=0;p.climb=true;p.vy=-30;p.anim+=dt*6;if(p.climbT<=0){p.f=p.climbTo;p.climb=false;p.vy=0}return}
+ if(p.tube){const tb=p.tube,my=Math.abs(J.my)>.25?Math.sign(J.my):tb.go||0;if(Math.abs(J.my)>.25)tb.go=0;
+  const lo=Math.min(tb.st,tb.sub),hi=Math.max(tb.st,tb.sub);p.vx=0;p.face=1;p.climb=true;
+  if(my){tb.y=clamp(tb.y+my*95*dt,lo,hi);p.anim+=dt*7;p.vy=my*95}else p.vy=0;
+  const end=my<0&&tb.y<=lo?lo:my>0&&tb.y>=hi?hi:null;
+  if(end!==null){if(end===tb.sub){p.tube=null;p.climb=false;boardSub(true);return}
+   p.tube=null;p.climb=false;p.f=ST.df;p.x=ST.hatch;p.vy=0}
+  ST.pf=ST.floors[ST.df];return}
+ if(p.lad){const my=Math.abs(J.my)>.25?Math.sign(J.my):p.ldir||0;if(Math.abs(J.my)>.25)p.ldir=0;
+  const top=ST.floors[1],bot=ST.floors[0];p.vx=0;p.x=ST.lift;p.climb=true;
+  if(my){p.ly=clamp(p.ly+my*90*dt,top,bot);p.anim+=dt*6;p.vy=my*90}else p.vy=0;
+  if(my<0&&p.ly<=top){p.lad=false;p.f=1;p.climb=false;p.vy=0;p.ldir=0}else if(my>0&&p.ly>=bot){p.lad=false;p.f=0;p.climb=false;p.vy=0;p.ldir=0}
+  ST.pf=p.lad?p.ly:ST.floors[p.f];if(p.lad)return}
+ ST.pf=ST.floors[p.f];
  const mx=J.mx;p.vx+=(mx*130-p.vx)*Math.min(1,10*dt);const xmin=T+12,xmax=ST.dm==='side'&&p.f===0&&S&&S.docked?ST.w+130:ST.w-T-12;
  if(ST.dm!=='side'&&S&&S.docked&&p.f===ST.df&&Math.abs(p.x-ST.hatch)<20&&(ST.dm==='top'?J.my>.6:J.my<-.6)){goSub();return}
  p.x=clamp(p.x+p.vx*dt,xmin,xmax);if(p.f===0&&p.x>=ST.w+126&&mx>.3&&S&&S.docked){goSub();return}if(Math.abs(mx)>.2)p.face=Math.sign(mx);p.anim+=Math.abs(p.vx)*dt*.11;
- if(Math.abs(p.x-ST.lift)<26&&Math.abs(J.my)>.6&&!p.climbT){const to=J.my<0?1:0;if(to!==p.f){p.climbT=1;p.climbTo=to;p.x=ST.lift;sfx('latch')}}
+ if(Math.abs(p.x-ST.lift)<26&&Math.abs(J.my)>.6&&!p.lad){const d=J.my<0?-1:1;if((d<0&&p.f===0)||(d>0&&p.f===1)){stLadStart(0);p.ly+=d}}
  for(const c of ST.npcs){c.sayT-=dt;if(c.fixed){if(c.f===p.f)c.face=Math.sign(p.x-c.x)||c.face;if(c.f===p.f&&Math.abs(p.x-c.x)<60&&c.sayT<-6&&Math.random()<dt)say(c,pick(['Привет, моряк!','Подходи!','Есть дело.']));continue}
   const lo=T*2,hi=ST.w-T*2;
   if(Math.abs(c.tx-c.x)<5){if(Math.random()<dt*.4)c.tx=rnd(lo,hi);c.vx=0}else{c.vx=Math.sign(c.tx-c.x)*45;c.face=Math.sign(c.vx)}c.x+=c.vx*dt;c.anim+=Math.abs(c.vx)*dt*.11;
@@ -185,14 +196,16 @@ function stDoorway(x,y,hh){X.fillStyle=lg(0,y,0,y+hh,'#3e4a50','#262e32');X.fill
  for(const sx of[x,x+T-4]){X.fillStyle='#1a2024';X.fillRect(sx,y,4,hh);for(let k=0;k<hh;k+=8){X.fillStyle=(k/8)%2?'#1a1a1a':'#c9a227';X.fillRect(sx+1,y+k,2,4)}}}
 /* ---------- кадр ---------- */
 // вертикальный переход к люку лодки
-function stVTube(st,Hp){const x=Math.floor(st.hatch/T)*T+T/2,y0=st.dm==='top'?Hp+8:13*T+T-st.oy,y1=st.dm==='top'?-st.oy+2:-8,a=Math.min(y0,y1),h=Math.abs(y1-y0);
- // глухая герметичная труба: толстые стенки, освещённое нутро, рёбра жёсткости, лестница
- X.fillStyle=lg(x-28,0,x+28,0,'#26323a','#6e7e86','#26323a');X.beginPath();X.roundRect(x-28,a,56,h,6);X.fill();X.strokeStyle='#0b1215';X.lineWidth=2.5;X.stroke();
- X.fillStyle=lg(x-18,0,x+18,0,'#3a4448','#5a666a','#3a4448');X.fillRect(x-18,a,36,h);
- for(let y=a+14;y<a+h;y+=26){X.fillStyle='#1e282c';X.fillRect(x-30,y,60,7);X.fillStyle='rgba(255,255,255,.1)';X.fillRect(x-30,y,60,1.5);X.fillStyle='#14191c';X.fillRect(x-26,y+2,3,3);X.fillRect(x+23,y+2,3,3);X.fillStyle='rgba(0,0,0,.25)';X.fillRect(x-18,y+7,36,4)}
+function stVTube(st,Hp){const x=st.hatch,y0=st.dm==='top'?Hp+8:13*T+T-st.oy,y1=st.dm==='top'?-st.oy+2:-8,a=Math.min(y0,y1),h=Math.abs(y1-y0);
+ // герметичная шахта: стенки из тех же стальных блоков, что у корпуса, внутри — отсек с лестницей
+ X.save();X.beginPath();X.rect(x-48,a,96,h);X.clip();
+ X.fillStyle=lg(x-24,0,x+24,0,'#2c363a','#46525a','#2c363a');X.fillRect(x-24,a,48,h);
+ for(let y=a;y<a+h;y+=T){X.fillStyle='rgba(0,0,0,.18)';X.fillRect(x-24,y+T-2,48,2);X.fillStyle='rgba(255,255,255,.05)';X.fillRect(x-24,y,48,1)}
+ for(let y=a;y<a+h;y+=T){stBlock(X,x-48,y,true);stBlock(X,x+24,y,true)}
+ X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x-24,a,5,h);X.fillRect(x+19,a,5,h);X.restore();
  drawLadder(X,x,a,a+h);
- for(let y=a+30;y<a+h-10;y+=78){X.fillStyle='rgba(255,240,200,.9)';X.fillRect(x+12,y,4,10);const g=X.createRadialGradient(x+14,y+5,1,x+14,y+5,26);g.addColorStop(0,'rgba(255,240,200,.25)');g.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g;X.fillRect(x-18,y-20,36,50)}
- const w=st.drain||0;if(w>0){const wh=h*w,wy=st.dm==='top'?a+h-wh:a+h-wh;X.fillStyle='rgba(40,120,150,.6)';X.fillRect(x-18,wy,36,wh);X.fillStyle='rgba(180,240,255,.5)';X.fillRect(x-18,wy,36,2);
+ for(let y=a+30;y<a+h-10;y+=78){X.fillStyle='rgba(255,240,200,.9)';X.fillRect(x+16,y,4,10);const g=X.createRadialGradient(x+18,y+5,1,x+18,y+5,30);g.addColorStop(0,'rgba(255,240,200,.25)');g.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g;X.fillRect(x-24,y-24,48,58)}
+ const w=st.drain||0;if(w>0){const wh=h*w,wy=st.dm==='top'?a+h-wh:a+h-wh;X.fillStyle='rgba(40,120,150,.6)';X.fillRect(x-24,wy,48,wh);X.fillStyle='rgba(180,240,255,.5)';X.fillRect(x-24,wy,48,2);
   for(let k=0;k<4;k++){const by=wy+((performance.now()/20+k*40)%Math.max(10,wh));X.fillStyle='rgba(200,240,255,.5)';X.beginPath();X.arc(x-10+k*7,a+h-(by-wy),2,0,7);X.fill()}}}
 function stTruss(st){const xs=[st.cols[0][0]*T+60,st.w*.5,st.w-T*5],top=-760,y0=-8;
  X.save();for(const x of xs){X.fillStyle='#1e282c';X.fillRect(x-14,top,4,y0-top);X.fillRect(x+10,top,4,y0-top);X.strokeStyle='#2c383e';X.lineWidth=2.5;X.beginPath();for(let y=y0;y>top;y-=34){X.moveTo(x-12,y);X.lineTo(x+12,y-34);X.moveTo(x+12,y);X.lineTo(x-12,y-34);X.moveTo(x-14,y);X.lineTo(x+14,y)}X.stroke();
@@ -228,7 +241,7 @@ function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=
  {const ax=(st.cols[3][0]+3)*T;X.fillStyle=Math.sin(t*3)>0?'#ff4040':'#401010';X.beginPath();X.arc(ax,-98,3.5,0,7);X.fill()}
  if(typeof outpostDraw==='function')outpostDraw(t);
  // люди
- if(showP){p.y=p.tube?p.tube.y:pf;if(p.climbT>0)p.x=st.lift}
+ if(showP){p.y=p.tube?p.tube.y:pf;if(p.lad)p.x=st.lift}
  const all=showP?[...st.npcs,p]:st.npcs;for(const c of all){if(c!==p)c.y=st.floors[c.f];drawChar(c,t)}
  X.font='600 9px Inter';X.textAlign='center';for(const c of st.npcs){const fy=st.floors[c.f];X.fillStyle=c.job?'#ffd98a':'rgba(220,240,240,.7)';X.fillText(c.name,c.x,fy-58);if(c.sayT>0&&c.sayS){X.font='600 10px Inter';const w=X.measureText(c.sayS).width+12;X.fillStyle='rgba(255,255,255,.95)';rr(c.x-w/2,fy-92,w,18,8);X.fill();X.fillStyle='#10202a';X.fillText(c.sayS,c.x,fy-79);X.font='600 9px Inter'}}
  if(showP){X.fillStyle='#fff';X.fillText('▼',p.x,pf-56)}X.textAlign='start'}

@@ -350,10 +350,16 @@ function drawBox(b,t){X.save();X.translate(b.px,b.py);const dead=b.cond<=0,live=
  X.fillStyle=dead?'#1a1a1a':lg(-14,0,14,0,'#6a7a82','#3a464c');rr(-14,-18,28,34,3);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke();
  X.fillStyle='#14191c';rr(-11,-15,22,22,2);X.fill();
  }
- b.wires.forEach((w,k)=>{const x=-9+k*(18/Math.max(1,b.wires.length-1));X.strokeStyle=w.hp<=0?'#2a1a14':w.hp<35?'#ff8a3a':['#d84a3a','#3a8ad8','#e0c040','#5ac85a','#d0d0d0','#b05ad8','#e08a3a'][k%7];X.lineWidth=1.6;X.beginPath();X.moveTo(x,-14);X.quadraticCurveTo(x+Math.sin(k)*3,-5,x,5);X.stroke();
-  if(w.hp<=0){X.fillStyle='#000';X.fillRect(x-1.5,-6,3,3)}if(live&&w.hp>0&&w.hp<35&&Math.random()<.2)S.pl.push({x:b.px+x,y:b.py-4,vx:rnd(-80,80),vy:rnd(-80,10),l:.25,c:'#ffe066',s:1.6,g:1})});
+ // щиток закрыт: дверца со знаком молнии; провода видны только внутри (открыть — действием)
+ {const bad=b.wires.filter(w=>w.hp<35).length,burnt=b.wires.some(w=>w.hp<=0);
+  X.fillStyle=dead?'#202426':lg(-12,0,9,0,'#7c8a90','#a8b4b8','#66747a');rr(-12,-15,21,24,2);X.fill();X.strokeStyle='#1a2024';X.lineWidth=1;X.stroke();
+  X.fillStyle='rgba(255,255,255,.18)';X.fillRect(-11,-14,19,1.2);X.fillStyle='#2a3034';X.fillRect(-12.5,-12,1.5,3);X.fillRect(-12.5,2,1.5,3);X.fillRect(6,-6,1.6,6);
+  X.fillStyle=dead?'#6a5a20':'#f2c230';X.beginPath();X.moveTo(-1.5,-12.5);X.lineTo(6.5,3.5);X.lineTo(-9.5,3.5);X.closePath();X.fill();X.strokeStyle='#1a1a1a';X.lineWidth=.9;X.stroke();
+  X.fillStyle='#141414';X.beginPath();X.moveTo(-.6,-8.5);X.lineTo(-4,-1.8);X.lineTo(-1.6,-1.8);X.lineTo(-2.8,2.6);X.lineTo(1.8,-3.4);X.lineTo(-.6,-3.4);X.lineTo(1,-8.5);X.closePath();X.fill();
+  if(bad&&!dead){X.fillStyle=(burnt||Math.sin(t*9)>0)?'#ff7a2a':'#5a2a10';X.beginPath();X.arc(-9,-12,1.8,0,7);X.fill();
+   if(live&&Math.random()<.12*bad)S.pl.push({x:b.px+rnd(-11,11),y:b.py+9,vx:rnd(-60,60),vy:rnd(-60,10),l:.25,c:'#ffe066',s:1.5,g:1})}}
  X.fillStyle='#222';X.fillRect(10,-10,4,14);X.fillStyle=b.main?'#d84a3a':'#555';X.save();X.translate(12,-3);X.rotate(b.main?-.6:.6);X.fillRect(-1.5,-9,3,9);X.restore();
- X.fillStyle=live?'#6effb0':'#ff4040';X.beginPath();X.arc(-10,11,2,0,7);X.fill();X.fillStyle='#ffd84a';X.font='700 7px Inter';X.fillText('⚡',-2,14);X.fillStyle=BOXC[b.i]||'#888';X.fillRect(-14,-21,28,4);X.fillStyle='#111';X.font='700 5px Inter';X.textAlign='center';X.fillText(b.n.slice(-1),0,-17.6);X.textAlign='start';
+ X.fillStyle=live?'#6effb0':'#ff4040';X.beginPath();X.arc(-10,12.5,2,0,7);X.fill();X.fillStyle=BOXC[b.i]||'#888';X.fillRect(-14,-21,28,4);X.fillStyle='#111';X.font='700 5px Inter';X.textAlign='center';X.fillText(b.n.slice(-1),0,-17.6);X.textAlign='start';
  if(b.cond<100)bar(0,-24,24,b.cond/100,b.cond<30?'#ff4f4f':'#e0a940');X.restore()}
 
 /* ----- люди ----- */
@@ -655,7 +661,7 @@ function lightPass(t,Z,sx,sy,crab,spiderCrab){
  g.globalCompositeOperation='source-over';g.setTransform(1,0,0,1,0,0);g.fillStyle='rgb(1,4,8)';g.globalAlpha=S.view?.72:biomeAt(sub.x+SCX).amb;g.fillRect(0,0,w,h);g.globalAlpha=1;
  g.globalCompositeOperation='destination-out';
  g.setTransform(LS*Z,0,0,LS*Z,LS*(W/2-cam.x*Z+sx),LS*(H/2-cam.y*Z+sy));
- {const so=stOff();if(so){const st=so[0],ox=st.ox+so[1],oy=st.oy+so[2];g.fillStyle='rgba(0,0,0,.93)';g.beginPath();g.roundRect(ox-14,oy-110,st.w+28,st.H+124,34);g.fill();if(S.docked){if(st.dm==='top')g.fillRect(ox+st.hatch-26,oy+st.H,52,-st.oy-st.H+4);else if(st.dm==='bottom')g.fillRect(ox+st.hatch-26,GH*T,52,oy-GH*T+4);else g.fillRect(ox+st.w-4,oy+st.floors[0]-90,164,98)}lamp(g,ox+st.w/2,oy+st.H/2,st.w*.9,st.dead?.13:.5);if(st.dead&&S.onSt&&st.p){const pf=st.p.tube?st.p.tube.y:(st.pf||st.floors[st.p.f]);lamp(g,ox+st.p.x+st.p.face*30,oy+pf-36,190,.75)}}}
+ {const so=stOff();if(so){const st=so[0],ox=st.ox+so[1],oy=st.oy+so[2];g.fillStyle='rgba(0,0,0,.93)';g.beginPath();g.roundRect(ox-14,oy-110,st.w+28,st.H+124,34);g.fill();if(S.docked){if(st.dm==='top')g.fillRect(ox+st.hatch-50,oy+st.H,100,-st.oy-st.H+4);else if(st.dm==='bottom')g.fillRect(ox+st.hatch-50,GH*T,100,oy-GH*T+4);else g.fillRect(ox+st.w-4,oy+st.floors[0]-90,164,98)}lamp(g,ox+st.w/2,oy+st.H/2,st.w*.9,st.dead?.13:.5);if(st.dead&&S.onSt&&st.p){const pf=st.p.tube?st.p.tube.y:(st.pf||st.floors[st.p.f]);lamp(g,ox+st.p.x+st.p.face*30,oy+pf-36,190,.75)}}}
  // снаружи
  const inMode=!S.view&&!S.gun&&!S.helm&&!S.P.out&&!S.P.dead&&!S.onSt;
  if(inMode){for(const h of S.hull){if(h.rear||!h.win||h.room<0||!VIS[h.room])continue;const[wx,wy]=tileW(h),a=Math.atan2(h.ny,h.nx)+sub.p;cone(g,wx,wy,a,720,.55,.85)}}
