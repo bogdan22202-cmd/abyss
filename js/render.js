@@ -208,6 +208,7 @@ function drawSub(t){
   if(E.sonar.hp<60){X.strokeStyle=`rgba(255,90,60,${.5+.4*Math.sin(S.t*5)})`;X.lineWidth=1.6;X.beginPath();X.moveTo(NOSE-14,SCY-12);X.lineTo(NOSE-6,SCY-2);X.lineTo(NOSE-12,SCY+8);X.moveTo(NOSE-6,SCY-2);X.lineTo(NOSE+2,SCY+2);X.stroke()}}
  for(const d of S.dev)drawDev(d,t);
  for(const b of S.boxes)drawBox(b,t);
+ if(typeof eDraw==='function')eDraw(t);
  drawDebris();
  for(const it of S.items)if(seeAt(it.x,it.y-9)){
   if(it.it.k==='ext'&&shipFixture(X,'extinguisher-bottle',it.x-5,it.y-18,10,18))continue;
@@ -309,7 +310,7 @@ function drawDev(d,t){const x=d.px,y=d.py,on=ok(d),e=eff(d);X.save();X.translate
  if(d.k==='bilge')X.scale(1,.78);
  if(d.k==='turret'&&ROOMS[d.r].ht<3){X.translate(0,-7);X.scale(.8,.55)}
  if(d.k==='balA'||d.k==='balB'){X.translate(0,-8);X.scale(.9,.65)}
- if(!devArt(d,t,on,e))switch(d.k){
+ if(d.k==='ebox')eBoxDraw(d,t);else if(!devArt(d,t,on,e))switch(d.k){
 
   case'o2fill':X.fillStyle=lg(0,-56,0,0,'#5a6e78','#36454c');rr(-14,-56,28,46,3);X.fill();X.stroke();d.cont.items.forEach((it,k)=>{X.fillStyle='#2a5ab8';rr(-10+k*11,-50,8,30,3);X.fill();X.fillStyle='#7ab8ff';X.fillRect(-9+k*11,-21-27*it.v/100,6,27*it.v/100)});X.fillStyle=e>0?'#6effb0':'#433';X.fillRect(-3,-16,6,3);break;
   case'airlock':screen(-10,-54,20,24,on,'#4fd1c5');X.fillStyle=d.drain?'#4fd1c5':'#334';X.fillRect(-7,-51,5,4);X.fillStyle=lockOf(d).od.open?'#ff6b6b':'#334';X.fillRect(2,-51,5,4);X.fillStyle='#4fd1c5';X.fillRect(-7,-38,14*(S.rs[lockOf(d).r].w/ROOMS[lockOf(d).r].vol),3);break;
@@ -722,7 +723,7 @@ function lightPass(t,Z,sx,sy,crab,spiderCrab){
   if(LP&&LP[i]&&fire>0){const[lx]=lampAt(r);lamp(g,lx,r.floor-10,r.wd*T*.6+140,Math.min(.8,fire))}
   if(r.bal){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
   else if(roomLit(i)){const fl=pw<.7?(Math.random()<.15?.35:1):1,a=Math.min(1,pw*1.1)*fl;g.fillStyle=`rgba(0,0,0,${.86*a})`;g.fillRect(r.L,r.top,r.wd*T,r.ht*T);for(let x=r.L+T*1.5;x<r.R;x+=T*3)cone(g,x,r.top+12,Math.PI/2,r.ht*T*1.3,1.1,.8*a)}
-  else{const bl=.5+.5*Math.sin(t*3+i);if(!LOS){g.fillStyle='rgba(0,0,0,.14)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T)}lamp(g,r.R-14,r.top+14,LOS?38:70,(LOS?.24:.4)*bl)}
+  else{if(!LOS){g.fillStyle='rgba(0,0,0,.14)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T)}if(typeof eRoom==='function'&&eRoom(i)){const L=S.elamps[i],fl=.92+.08*Math.sin(t*2.1+i);lamp(g,L.px,L.py+6,LOS?110:150,(LOS?.42:.55)*fl);lamp(g,L.px-r.wd*T*.35,r.floor-20,r.wd*T*.4,(LOS?.18:.25)*fl)}}
   if(fire>0)lamp(g,r.cx,r.floor-10,r.wd*T*.7,Math.min(.95,fire*1.2));
   for(const d of S.dev)if(d.r===i&&ok(d)&&d.box!==undefined)lamp(g,d.px,d.py-44,LOS&&!roomLit(i)?22:34,LOS&&!roomLit(i)?.22:.4);
   if(d_reactor_glow(i))lamp(g,S.D.reactor.px,S.D.reactor.py-40,90,.55);
@@ -743,7 +744,7 @@ function lightPass(t,Z,sx,sy,crab,spiderCrab){
  X.save();X.translate(sub.x+SCX,sub.y+SCY);X.rotate(sub.p);X.translate(-SCX,-SCY);if(LOS)X.clip(LOS.path);
  ROOMS.forEach((r,i)=>{if(!VIS[i]||r.bal)return;const fire=S.rs[i].fire;
   if(fire>0){const q=X.createRadialGradient(r.cx,r.floor,4,r.cx,r.floor,r.wd*T*.7);q.addColorStop(0,`rgba(255,110,20,${fire*.45})`);q.addColorStop(1,'rgba(255,110,20,0)');X.fillStyle=q;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
-  if(!roomLit(i)){const bl=.5+.5*Math.sin(t*3+i);X.fillStyle=`rgba(255,20,20,${(LOS?.03:.08)*bl})`;X.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
+  if(!roomLit(i)){if(typeof eRoom==='function'&&eRoom(i)){const L=S.elamps[i],fl=.9+.1*Math.sin(t*2.1+i);X.save();X.beginPath();X.rect(r.L,r.top,r.wd*T,r.ht*T);X.clip();const q=X.createRadialGradient(L.px,L.py,2,L.px,L.py,r.wd*T*.8+60);q.addColorStop(0,`rgba(255,40,24,${.34*fl})`);q.addColorStop(.5,`rgba(220,20,14,${.14*fl})`);q.addColorStop(1,'rgba(200,10,10,0)');X.fillStyle=q;X.fillRect(r.L,r.top,r.wd*T,r.ht*T);X.restore()}}
   else{X.save();X.beginPath();X.rect(r.L,r.top,r.wd*T,r.ht*T);X.clip();const cool=i===9||i===4,col=cool?'140,212,216':'255,209,142';const pool=X.createRadialGradient(r.cx,r.top+16,3,r.cx,r.top+16,r.ht*T*1.15);pool.addColorStop(0,`rgba(${col},.18)`);pool.addColorStop(1,`rgba(${col},0)`);X.fillStyle=pool;X.fillRect(r.L,r.top,r.wd*T,r.ht*T);for(const d of S.dev)if(d.r===i&&ok(d)){const q=X.createRadialGradient(d.px,d.py-40,2,d.px,d.py-40,36);q.addColorStop(0,'rgba(96,218,195,.11)');q.addColorStop(1,'rgba(96,218,195,0)');X.fillStyle=q;X.fillRect(d.px-36,d.py-76,72,72)}X.restore()}});
  if(VIS[6]&&d_reactor_glow(6)){const R=S.D.reactor,h=clamp((sub.temp-40)/120,0,1),q=X.createRadialGradient(R.px,R.py-40,4,R.px,R.py-40,80);q.addColorStop(0,`rgba(${80+h*175|0},${255-h*160|0},120,.22)`);q.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=q;X.fillRect(R.px-80,R.py-120,160,160)}
  for(const c of S.crew){const it=held(c);if(!c.out&&!c.dead&&VIS[c.room]&&c.act&&c.using&&it&&it.k==='weld'&&it.v>0){const[x,y]=c.using;const q=X.createRadialGradient(x,y,2,x,y,62);q.addColorStop(0,`rgba(95,192,255,${.22+.05*Math.sin(t*49+c.id)})`);q.addColorStop(1,'rgba(60,140,255,0)');X.save();const r=ROOMS[c.room];X.beginPath();X.rect(r.L,r.top,r.wd*T,r.ht*T);X.clip();X.fillStyle=q;X.fillRect(x-62,y-62,124,124);X.restore()}}

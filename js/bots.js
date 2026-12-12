@@ -22,6 +22,7 @@ function buildTasks(){
  S.boxes.forEach(b=>{const bad=b.wires.filter(w=>w.hp<60).length;if(bad&&b.cond>0)add({t:'rewire',id:'rw'+b.i,d:b,r:b.r,x:b.px,pr:38+b.wires.filter(w=>w.hp<=0).length*12,max:1,need:'wire',need2:'screw',txt:'Меняю проводку: '+b.n})});
  S.boxes.forEach(b=>{if(b.cond>0&&(b.heat||0)<.3&&b.wires.some(w=>w.m&&w.m.tr&&!w.m.on&&!w.g))add({t:'trip',id:'tp'+b.i,d:b,r:b.r,x:b.px,pr:30,max:1,txt:'Взвожу автомат: '+b.n})});
  S.boxes.forEach(b=>{if(b.cond<75)add({t:'box',id:'b'+b.i,d:b,r:b.r,x:b.px,pr:35+(100-b.cond)*.7,max:1,need:'screw',need2:b.cond<=0?'wire':null,txt:'Чиню '+b.n})});
+ (S.elamps||[]).forEach(L=>{if(L&&L.cond<60)add({t:'box',id:'el'+L.i,d:L,r:L.r,x:L.px,pr:22+(100-L.cond)*.3,max:1,need:'screw',txt:'Чиню аварийную лампу'})});
  for(const c of S.crew){if(c.dead||c.out)continue;if(c.pris&&(c.pst!=='cell'||(!c.uncon&&c.hp>55&&bleedSum(c)<=0)))continue;
   if(c.uncon&&!safeRoom(c.room)){add({t:'rescue',id:'c'+c.id,c,r:c.room,x:c.x,pr:95,max:1,txt:'Вытаскиваю '+c.name})}
   else{const nd=treatPlan(c);if(nd)add({t:'heal',id:'c'+c.id,c,r:c.room,x:c.x,pr:nd[1],max:1,need:nd[0],txt:nd[2]+(c===S.P?'тебя':c.name)})}}

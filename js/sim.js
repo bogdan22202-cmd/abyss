@@ -92,7 +92,8 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('pump',22,58,{px:ROOMS[22].R-18,box:5,tool:'m',serve:[22,21,20],small:1}),
   dv('locker',20,53,{cont:{n:14,items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo'),mk('shells',12),mk('shells',12),mk('rounds',30),mk('rounds',30),mk('spear',12),mk('spear',12)]}}),
   dv('locker',20,57,{cont:{n:10,items:[mk('ammo'),mk('ammo'),mk('shotgun'),mk('smg'),mk('pistol'),mk('harp'),mk('baton')]}}),
-  dv('locker',17,27,{px:ROOMS[17].R-24,cont:{n:12,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw'),mk('cutter'),mk('oxy'),mk('pipe')]}})];
+  dv('locker',17,27,{px:ROOMS[17].R-24,cont:{n:12,items:[mk('rod'),mk('ammo'),mk('ammo'),mk('med',2),mk('weld'),mk('wrench'),mk('screw'),mk('cutter'),mk('oxy'),mk('pipe')]}}),
+  dv('ebox',6,11,{tool:'e'})];
  if(typeof shipStock==='function')shipStock(devList);const dev=typeof shipBlank==='function'&&shipBlank()?blankDevs(dv):devList();if(typeof shipExtra==='function')shipExtra(dev,dv);
  if(typeof shipRI==='function')shipRI(dev,doors);
  const boxes=(typeof shipBlank==='function'&&shipBlank()?[]:[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29],['Щит Д',4,45],['Щит Е',18,45]]).map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:panelY(ROOMS[b[1]]),cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
@@ -274,7 +275,7 @@ function extParts(){if(S.shape&&!S.ext){
 }if(!S.ext)S.ext={prop:{n:'Гребной винт',x:-1,y:7,nx:-1,ny:0,hp:100,ext:1},sonar:{n:'Купол сонара',x:GW,y:7,nx:1,ny:0,hp:100,ext:1}};return S.ext}
 function extHit(h,a){const E=extParts();for(const[k,cond]of[['prop',h.x<=3],['sonar',h.x>=HR-2]]){if(!cond)continue;if(a<10)continue;const q=E[k],was=q.hp;q.hp=Math.max(0,q.hp-a*.06);if(was>=50&&q.hp<50)radio(null,q.n+' повреждён'+(k==='prop'?' — тяга падает':' — сонар видит хуже')+'. Нужен ремонт снаружи','ext'+k,30)}}
 function pfShake(ch){for(const c of S.crew)if(c.onPf&&!c.dead&&Math.random()<ch){c.dropT=.5;c.vx+=rnd(-90,90);if(c===S.P)toast('Тряхнуло — слетел с платформы!','pfs')}}
-function dmgTile(h,a){if(a>=15&&S.pfs&&S.pfs.length)pfShake(.5);if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:h.hv?.55:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
+function dmgTile(h,a){if(typeof eHit==='function')eHit(h,a);if(a>=15&&S.pfs&&S.pfs.length)pfShake(.5);if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:h.hv?.55:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
  for(let i=0;i<8;i++)S.pw.push({x:wx,y:wy,vx:rnd(-80,80),vy:rnd(-80,80),l:.6,c:'#c8d4d8',s:2});
  if(h.room>=0){const ix=(h.x+.5)*T-h.nx*10,iy=(h.y+.5)*T-h.ny*10;S.pl.push({x:ix,y:iy,vx:-h.nx*80,vy:-h.ny*80,l:.4,c:'#e8f0f0',s:3,g:1});
   const n=Math.min(10,a/3|0);for(let k=0;k<n;k++)S.pl.push({x:ix,y:iy,vx:-h.nx*rnd(60,220)+rnd(-90,90),vy:-h.ny*rnd(60,220)+rnd(-120,40),l:rnd(.4,.9),c:'#9aa8ae',s:rnd(1.5,3.5),g:1,shard:1});
@@ -366,6 +367,7 @@ function update(dt){
  if(live===0)toast('Реактор без топлива! Нужны стержни','fuel');
  if(sub.temp>115){for(const q of RS){S.rs[q.r].fire=Math.min(1,S.rs[q.r].fire+.07*dt);q.cond=Math.max(0,q.cond-1.5*dt)}toast('Перегрев реактора!','heat')}
  if(sub.temp>175)return end(false,'Реактор взорвался');
+ if(typeof eStep==='function')eStep(dt);
  // щиты: вода и искры
  S.boxes.forEach(b=>{const s=surfAt(b.r,b.px)+waveAt(b.r,b.px);b.wet=s<b.py+6;b.spark=Math.max(0,b.spark-dt);
   if(b.wet&&b.cond>0){b.cond=Math.max(0,b.cond-2*dt);if(b.main)wireDmg(b,10*dt);b.spark=.3;toast('Короткое замыкание: '+b.n,'sc'+b.i)}
@@ -615,7 +617,7 @@ function skill00(c,k){return(1+.08*lvOf(c,XMAP[k]||'r'))*skill000(c,k)}
 function skill000(c,k){if(k==='weld'||k==='m')return c.role==='mech'?1.7:1;if(k==='e')return c.role==='eng'?1.7:1;if(k==='med')return c.role==='med'?1.8:1;return 1}
 function nearFix(c,reach,tool){let b=null,bd=reach;if(c.out)return null;
  for(const d of S.dev){if(d.tool!==tool||d.cond>=100)continue;const q=boxDist(c,d.px,d.py-20);if(q<bd){bd=q;b=d}}
- if(tool==='e')for(const x of S.boxes){if(x.cond>=100)continue;const q=boxDist(c,x.px,x.py);if(q<bd){bd=q;b=x}}return b}
+ if(tool==='e')for(const x of S.boxes.concat((S.elamps||[]).filter(Boolean))){if(x.cond>=100)continue;const q=boxDist(c,x.px,x.py);if(q<bd){bd=q;b=x}}return b}
 function nearTile(c,reach){let b=null,bd=reach;for(const h of S.hull){if(h.hp>=100)continue;if(!c.out&&h.room!==c.room)continue;const q=boxDist(c,(h.x+.5)*T,(h.y+.5)*T)-12;if(q<bd){bd=q;b=h}}return b}
 function spark(c,x,y,col){(c.out?S.pw:S.pl).push(c.out?(()=>{const[wx,wy]=L2W(x,y);return{x:wx,y:wy,vx:rnd(-90,90),vy:rnd(-90,30),l:.3,c:col,s:2}})():{x,y,vx:rnd(-90,90),vy:rnd(-90,30),l:.3,c:col,s:2,g:1})}
 function action(c,dt){
@@ -636,7 +638,7 @@ function action(c,dt){
  if(k==='wrench'||k==='screw'){const tool=k==='wrench'?'m':'e',d=nearFix(c,42,tool);
   if(d){const live=d.k==='box'?boxLive(d)&&S.sub.out>1:(tool==='e'&&powered(d)&&S.sub.out>1);if(live&&tool==='e'&&Math.random()<shockP(c,d.wet)*dt*(d.k==='box'?1:.35)){shockHit(c,c.role==='eng'?'':'Ты не электрик — сначала обесточь');return}
    if(d.k==='box'&&d.cond<=0){const w=takeOne(c,'wire');if(!w){if(!c.bot)toast('Корпус щита сгорел — нужен провод','nw');return}d.cond=25;toast(d.n+': корпус щита восстановлен')}
-   d.cond=Math.min(100,d.cond+14*skill(c,tool)*dt);gain(c,'r',dt*1.2);c.using=[d.px,d.k==='box'?d.py:d.py-26];if(Math.random()<.3)spark(c,c.using[0],c.using[1],'#fff3a0')}
+   d.cond=Math.min(100,d.cond+14*skill(c,tool)*dt);gain(c,'r',dt*1.2);c.using=[d.px,d.k==='box'||d.k==='elamp'?d.py:d.k==='ebox'?d.py-44:d.py-26];if(Math.random()<.3)spark(c,c.using[0],c.using[1],'#fff3a0')}
   else if(!c.bot&&!S.inside.length)toast(k==='wrench'?'Рядом нет механики для ремонта':'Рядом нет электрики для ремонта','nofx'+k);
   if(!d)melee(c,14);return}
  if(k==='sos'){c.act=false;sosToggle(c,it);return}

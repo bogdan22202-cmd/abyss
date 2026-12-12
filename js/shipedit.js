@@ -73,6 +73,7 @@ const EXK={
  fab:{cat:'m',n:'Фабрикатор',i:'🏭',p:300,o:R=>({box:R.box,tool:'e',cont:{n:4,items:[]},job:null})},stove:{cat:'m',n:'Плита',i:'🍳',p:60,o:R=>({box:R.box,tool:'e',job:null})},
  purif:{cat:'m',n:'Опреснитель',i:'💧',p:120,o:R=>({box:R.box,tool:'m',pt:0,cont:{n:5,acc:['filter','filtd','water'],items:[]}})},magazine:{cat:'m',n:'Заряжатель',i:'🧨',p:150,o:R=>({box:R.box,tool:'m',cont:{n:10,acc:['ammo'],items:[]}})},
  turret:{cat:'c',n:'Пульт орудия',i:'🎯',p:90,o:R=>({box:R.box,tool:'e',ti:0,cont:{n:2,acc:['ammo'],items:[]}})},
+ ebox:{cat:'c',n:'Аварийный щиток',i:'🟥',p:80,o:()=>({tool:'e'})},
  firectl:{cat:'c',hide:1,n:'Пульт огня',i:'🎛',p:120,o:R=>({box:R.box,tool:'e'})}};
 function exMk(k,r,px,R,dv){const o=Object.assign({px,ex:1,ek:k},EXK[k].o(R,r)),kk=EXK[k].kk||k;if('box' in o&&o.box!==-1)o.pwr=1;return dv?dv(kk,r,Math.floor(px/T),o):Object.assign({k:kk,r,x:Math.floor(px/T),cond:100,on:true,py:R.floor,need:0,pw:0},o)}
 function shipExtra(dev,dv){const D=shipD();((D&&D.ex)||[]).forEach(e=>{const[k,r,px]=e,R=ROOMS[r];if(!R||!EXK[k]||!!R.bal!==(EXK[k].cat==="tank"))return;const d=exMk(k,r,px,R,dv);if(e[3]&&pfAt(pfList(ROOMS,D),r,px,e[3])){d.py=pfFloor(R,e[3]);d.pf=e[3]}dev.push(d)})}
