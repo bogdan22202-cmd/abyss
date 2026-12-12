@@ -586,13 +586,16 @@ body.hm :is(#joy,#tut,#hsn,#ov){display:none}
 #helm header b{letter-spacing:.14em;color:#70fadd}
 #hmode{margin:auto;color:#ffcf83}
 #helm button{font:inherit;color:inherit;background:linear-gradient(#163941,#10262f);border:1px solid #36616b;border-radius:9px;padding:.28em .5em;min-width:0;min-height:clamp(38px,6vmin,64px);touch-action:manipulation}
-#helm button:active,#helm button.lit,#helm #hping{background:#78efcc;color:#062828}
+#helm button:active:not([data-scan]),#helm button.lit,#helm #hping{background:#78efcc;color:#062828}
 #helm #hstop{background:#ffbf67;color:#321d08;grid-column:1/-1;text-transform:uppercase;letter-spacing:.13em}
 #helm aside,#helm footer{align-self:center;display:grid;gap:clamp(5px,1.6vmin,22px)}
 #helm aside{color:#8caeb9;padding-left:1vw;border-left:2px solid #2a6065}
 #helm aside b{display:block;margin-top:.15em;font:600 clamp(17px,3.8vmin,42px) Oswald,sans-serif;color:#eefefd}
 #helm small{line-height:1.8;border-top:1px solid #274953;padding-top:.7em}
-#helm section{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:1.8vmin;min-height:0}
+#hnoise{color:#9ec2c9}
+#helm .scanModes{display:flex;justify-content:center;gap:1vmin}
+#helm .scanModes button{min-width:26%;padding:.2em .35em}
+#helm section{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.45vmin;min-height:0}
 #helm .scope{container-type:size;display:flex;justify-content:center;align-items:center;position:relative}
 #son2{width:min(97cqw,97cqh);height:min(97cqw,97cqh);border-radius:50%;box-shadow:0 0 0 2px #69b2a4,0 0 0 5px #143a3c,0 0 34px #2bdbbc20;touch-action:none;cursor:crosshair}
 #hwarn:not(:empty){position:absolute;bottom:12%;color:#ffb8a4;background:#300d0ae0;padding:.4em;border-radius:6px;pointer-events:none}
@@ -603,7 +606,8 @@ body.hm :is(#joy,#tut,#hsn,#ov){display:none}
 #helm footer{grid-template-columns:repeat(2,minmax(0,1fr))}
 #helm label{grid-column:1/-1}
 #helm .guide{grid-column:1/-1;color:#88c2c4;text-align:center;font-size:.94em}
-@media(max-height:360px){#helm .guide{display:none}}
+@media(max-height:360px){#helm .guide{font-size:10px}#helm footer{gap:3px}}
+@media(max-width:360px){#helm header{font-size:10px}#helm footer{gap:3px}}
 #helm output{float:right;color:#ffcd81}
 #helm input{width:100%;margin:0;display:block;height:clamp(30px,5vmin,54px);accent-color:#ffc478;background:linear-gradient(90deg,transparent 49.6%,#fff9 50%,transparent 50.4%);touch-action:none}
 @media(max-height:520px),(pointer:coarse){#helm small{display:none}}
@@ -634,18 +638,19 @@ body.hm :is(#joy,#tut,#hsn,#ov){display:none}
 <div id="info" hidden></div>
 <img id="ghost" hidden alt="">
 <canvas id="hsn" width="260" height="260" hidden></canvas><div id="helm" hidden>
- <header><b>◉ &nbsp;СОНАР</b><strong id="hmode"></strong><button id="hx">Выйти ×</button></header>
+ <header><b>◉ &nbsp;СОНАР</b><span id="hnoise"></span><strong id="hmode"></strong><button id="hx">Выйти ×</button></header>
  <aside>
   <div>Глубина<b id="hdepth"></b></div><div>Скорость<b id="hspeed"></b></div>
   <div>До станции<b id="hdist"></b></div><div>Дифферент<b id="htrim"></b></div>
   <small>A / D　 Тяга<br>W / S　 Глубина<br>Пробел　 Стоп<br>P　 Пинг</small>
  </aside>
  <section>
+  <div class="scanModes"><button data-scan="listen">Слушать</button><button data-scan="active">Активный</button><button data-scan="sector">Сектор</button></div>
   <div class="scope"><canvas id="son2" aria-label="Направление хода и тяга"></canvas><b id="hwarn"></b></div>
   <div class="scale"><button id="hzout" aria-label="Отдалить">−</button><b id="hrange"></b><button id="hzin" aria-label="Приблизить">+</button><button id="hping" title="Усиленный импульс привлекает тварей">Пинг</button></div>
  </section>
  <footer>
-  <div class="guide">Укажи направление на сонаре</div>
+  <div class="guide" id="hguide"></div>
   <label>Тяга <output id="hvthr"></output><input type="range" id="hthr" min="-100" max="100" step="1"></label>
   <label>Глубина <output id="hvdvy"></output><input type="range" id="hdvy" min="-100" max="100" step="1"></label>
   <button id="hauto">Автопилот</button><button id="hhold">Держать глубину</button>

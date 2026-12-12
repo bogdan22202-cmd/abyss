@@ -300,12 +300,19 @@ let SDOT=null;function sonDot(){if(SDOT)return SDOT;const c=document.createEleme
  gr.addColorStop(0,'rgba(235,255,225,1)');gr.addColorStop(.25,'rgba(150,255,190,.85)');gr.addColorStop(.6,'rgba(60,220,150,.25)');gr.addColorStop(1,'rgba(40,200,140,0)');g.fillStyle=gr;g.fillRect(0,0,24,24);return SDOT=c}
 // источник сонара: {P:[] свежие эхо, W:[] волны, seq, lp:время последнего тихого импульса}
 function sonSrc(k){S.son=S.son||{};return S.son[k]||(S.son[k]={P:[],W:[],seq:0,lp:-9,pd:0})}
-function sonWave(src,ox,oy,rng,big){const N=big?640:480,d=new Float32Array(N).fill(40);src.W.push({ox,oy,t0:S.t,rng,spd:rng/(big?1.7:1.25),N,d,big,hit:new Set()})}
+function sonWave(src,ox,oy,rng,big,bearing=null){const N=big?640:480,d=new Float32Array(N).fill(40);
+ if(bearing!=null)for(let i=0;i<N;i++)if(Math.cos(i/N*Math.PI*2-bearing)<Math.cos(SON_HALF))d[i]=-1;
+ src.W.push({ox,oy,bearing,t0:S.t,rng,spd:rng/(big?1.7:1.25),N,d,big,hit:new Set()})}
 // продвинуть волны: каждый луч шагает до текущего радиуса фронта; первая поверхность даёт эхо и гасит луч
 function sonMarch(src,step,own){for(let wi=src.W.length-1;wi>=0;wi--){const w=src.W[wi],rad=Math.min(w.rng,(S.t-w.t0)*w.spd);
   for(let i=0;i<w.N;i++){let dd=w.d[i];if(dd<0||dd>=rad)continue;const a=i/w.N*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
    for(;dd<rad;dd+=step){const x=w.ox+ca*dd,y=w.oy+sa*dd;let hit=null;
-    for(const m of S.mons){if(hyp(m.x-x,m.y-y)<MT[m.t].r+18){const calm=m.t==='lurk'&&hyp(m.vx||0,m.vy||0)<25;if(calm){hit='rock';break}hit='mon';if(!w.hit.has(m)){w.hit.add(m);const h=sonHit(m,x,y);h.big=w.big;h.s=++src.seq;src.P.push(h);if(own)own(m,dd,ca)}break}}
+    for(const m of S.mons){if(hyp(m.x-x,m.y-y)<MT[m.t].r+18){const calm=m.t==='lurk'&&hyp(m.vx||0,m.vy||0)<25;if(calm){hit='rock';break}hit='mon';if(!w.hit.has(m)){w.hit.add(m);const h=sonHit(m,x,y);
+     if(src===S.son.n){
+      const c=scanContact(src,m,true);if(!c)break;
+      if(!c.known){h.k='unknown';h.r=10}
+     }
+     h.big=w.big;h.s=++src.seq;src.P.push(h);if(own)own(m,dd,ca)}break}}
     if(hit==='mon'){dd=-1;break}
     if(!hit&&src===S.son.h){const[lx,ly]=W2L(x,y);if(sdSub(lx,ly)<0)hit='sub'}
     if(!hit&&(y<tAt(S.ter.C,x)||y>tAt(S.ter.F,x)))hit='rock';
@@ -340,12 +347,13 @@ function sonScreen(c,src,ox,oy,rng,opt){const g=c.getContext('2d'),w=c.width,R=w
  g.globalCompositeOperation='lighter';g.drawImage(ph,0,0);g.globalCompositeOperation='source-over';
  // фронты волн
  for(const wv of src.W){const rr=Math.min(wv.rng,(S.t-wv.t0)*wv.spd)*sc,px=R+(wv.ox-ox)*sc,py=R+(wv.oy-oy)*sc,fa=1-rr/(wv.rng*sc),bw=wv.big?R*.16:R*.09;
+  g.save();if(wv.bearing!=null){g.beginPath();g.moveTo(px,py);g.arc(px,py,rr+3,wv.bearing-SON_HALF,wv.bearing+SON_HALF);g.closePath();g.clip()}
   if(rr>bw){const gr=g.createRadialGradient(px,py,rr-bw,px,py,rr);gr.addColorStop(0,'rgba(110,255,176,0)');gr.addColorStop(1,`rgba(110,255,176,${(wv.big?.22:.09)*fa})`);g.fillStyle=gr;g.beginPath();g.arc(px,py,rr,0,7);g.arc(px,py,rr-bw,0,7,true);g.fill()}
-  g.strokeStyle=`rgba(190,255,215,${(wv.big?.9:.4)*fa})`;g.lineWidth=wv.big?2.5:1.2;g.beginPath();g.arc(px,py,rr,0,7);g.stroke()}
+  g.strokeStyle=`rgba(190,255,215,${(wv.big?.9:.4)*fa})`;g.lineWidth=wv.big?2.5:1.2;g.beginPath();g.arc(px,py,rr,0,7);g.stroke();g.restore()}
  g._lb=[];if(opt&&opt.over)opt.over(g,R,sc);
  // зерно и стекло
  if(!SNOISE){SNOISE=document.createElement('canvas');SNOISE.width=SNOISE.height=128;const ng=SNOISE.getContext('2d'),id=ng.createImageData(128,128);for(let i=0;i<id.data.length;i+=4){const v=Math.random()*255;id.data[i]=v*.5;id.data[i+1]=v;id.data[i+2]=v*.7;id.data[i+3]=Math.random()<.5?40:0}ng.putImageData(id,0,0)}
- g.globalAlpha=.35;g.fillStyle=g.createPattern(SNOISE,'repeat');g.save();g.translate(Math.random()*128,Math.random()*128);g.fillRect(-128,-128,w+256,w+256);g.restore();g.globalAlpha=1;
+ g.globalAlpha=c.id==="son2"?.32+sonarNoise()*.77:.35;g.fillStyle=g.createPattern(SNOISE,'repeat');g.save();g.translate(Math.random()*128,Math.random()*128);g.fillRect(-128,-128,w+256,w+256);g.restore();g.globalAlpha=1;
  const vg=g.createRadialGradient(R,R,R*.6,R,R,R);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,10,6,.75)');g.fillStyle=vg;g.fillRect(0,0,w,w);
  g.restore();g.strokeStyle='rgba(110,255,176,.35)';g.lineWidth=2;g.beginPath();g.arc(R,R,R-1.5,0,7);g.stroke()}
 let SNOISE=null;
@@ -369,8 +377,7 @@ function sonMark(g,R,sc,dx,dy,col,lab,rng){const d=hyp(dx,dy),inR=d*sc<R-16,q=in
  g.fillStyle='rgba(0,16,10,.7)';g.fillRect(tx-tw/2-4,ty-fs+1,tw+8,fs+5);g.fillStyle=col;g.textAlign='center';g.fillText(t,tx,ty)}
 function sonRange(){return 2600*(1+.3*UP('sonar'))*(.4+.6*extParts().sonar.hp/100)}
 function sonarCast(rng){const src=sonSrc('n'),sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;if(src.lt===S.t)return src;src.lt=S.t;
- if(S.t-src.lp>2.4){src.lp=S.t;sonWave(src,cx,cy,rng,false)}
- if(sub.ping&&sub.ping!==src.pd&&S.t-sub.ping<.3){src.pd=sub.ping;src.lp=S.t;sonWave(src,cx,cy,rng*1.35,true)}
+ helmScan(src,cx,cy,rng);
  sonMarch(src,36);S.sonP=src.P;return src}
 const SONZ=[.5,.75,1,1.35];
 // силуэт лодки для сонара — по сетке корпуса (любая форма, когда появится редактор), кэш по сетке
@@ -401,6 +408,7 @@ function drawSonar(cc){const c=cc||$('son');if(!c)return;const sub=S.sub,cx=sub.
   mineSonar(g,R,cx,cy,sc,1.4);anomSonar(g,R,cx,cy,sc);
   drawSubSil(g,R,sc);helmVector(g,R);
   g._lb=[[R,R+R*.03,SCX*sc*2,SCY*sc+R*.06]];
+  scanOverlay(g,R,sc,src,cx,cy);
   sonMark(g,R,sc,S.L-cx,0,'#ffe9a8','станция',vr);
   for(const m of[...campMarkers(),...worldMarkers()])sonMark(g,R,sc,m.x-cx,m.y-cy,m.c,m.lab,vr);
   // курс: куда сейчас идёт лодка

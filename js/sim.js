@@ -867,7 +867,10 @@ function monEvent(){const L=Math.max(0,Math.round(((RUN?RUN.dg:1)-1)*4)),r=Math.
  else if(r<.82){for(let k=0;k<2+(L>1?1:0);k++)spawnAt('jelly',side+rnd(-.5,.5),rnd(700,1000));toast('Сонар: скопление разрядниц по курсу — береги щиты');sfx('tension')}
  else if(Math.random()<.45){spawnAt('pry',side+rnd(-.5,.5),1300);toast('Сонар: крупная цель кружит, ищет окна…');sfx('big')}
  else{spawnAt('levi',side+rnd(-.4,.4),1600);toast('Сонар: огромная цель идёт на перехват!');sfx('big');shout(4,'leviathan')}}
-function attractPing(){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;let n=0;{let nw=0,big=0;for(const m of S.mines||[])if(!m.dead&&hyp(m.x-cx,m.y-cy)<2600*(1+.3*UP('sonar'))){if(!m.known){nw++;if(m.s===3)big++}m.known=1;m.kt=S.t}if(nw)capSay('Сонар: '+nw+' '+(nw===1?'мина':nw<5?'мины':'мин')+' рядом'+(big?', среди них большая':'')+'. Отметил на экране.','minep',10,'')}for(const m of S.mons){if(hyp(m.x-cx,m.y-cy)<5200){m.life=Math.max(m.life,40);if(m.st==='leave'&&m.hp>m.mhp*.3)m.st='go';n++}}
+function attractPing(){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;
+ const beam=S.helm&&S.son?.n?.mode==='sector'?S.son.n.bearing:null;
+ const inScan=m=>beam==null||Math.cos(Math.atan2(m.y-cy,m.x-cx)-beam)>=Math.cos(SON_HALF);
+ let n=0;{let nw=0,big=0;for(const m of S.mines||[])if(!m.dead&&inScan(m)&&hyp(m.x-cx,m.y-cy)<2600*(1+.3*UP('sonar'))){if(!m.known){nw++;if(m.s===3)big++}m.known=1;m.kt=S.t}if(nw)capSay('Сонар: '+nw+' '+(nw===1?'мина':nw<5?'мины':'мин')+' рядом'+(big?', среди них большая':'')+'. Отметил на экране.','minep',10,'')}for(const m of S.mons){if(hyp(m.x-cx,m.y-cy)<5200){m.life=Math.max(m.life,40);if(m.st==='leave'&&m.hp>m.mhp*.3)m.st='go';n++}}
  if(Math.random()<.12&&cx>800){const t=pick(['spine','dart','crawl']);for(let k=0;k<2;k++)spawnAt(t,rnd(0,6.28),rnd(1300,1600));toast('Пинг привлёк внимание…','pinga')}}
 
 /* ===== замена проводов ===== */

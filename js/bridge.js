@@ -7,7 +7,7 @@ function enterHelm(d=S.con){
  helmHud()
 }
 function exitHelm(){
- if(S){S.helm=false;S.helmNav=null}
+ if(S){if(S.son?.n?.aiming)sonarMode('listen');S.helm=false;S.helmNav=null}
  $('helm').hidden=true;document.body.classList.remove('hm')
 }
 function helmReady(){return S?.helm&&!paused&&ok(S.helmNav)&&!S.P.dead&&!S.P.uncon}
@@ -40,9 +40,16 @@ function helmReadouts(){
  val('htrim',(s.p*57.3).toFixed(1)+'°');
  val('hmode',s.auto?'Автопилот':s.hold?'Держим глубину':'Ручной ход');
  val('hrange',Math.round(sonRange()*SONZ[S.sonZ??2]/16)+' м');
+ const src=sonSrc('n'),mode=src.mode||'listen';
+ for(const el of document.querySelectorAll('#helm [data-scan]')){
+  el.classList.toggle('lit',el.dataset.scan===mode);
+  if(el.getAttribute('aria-pressed')!==String(el.dataset.scan===mode))el.setAttribute('aria-pressed',String(el.dataset.scan===mode))
+ }
+ val('hnoise','Шум '+Math.round(sonarNoise()*100)+'%');
+ val('hguide',src.aiming?'Коснись сонара для выбора сектора':mode==='listen'?'Слушаем движение · пинг выдаёт лодку':'Импульс каждые 4 с · слышен тварям');
  val('hwarn',s.warn||'');
  val('hping',S.t-s.ping<1.5?(1.5-S.t+s.ping).toFixed(1)+' с':'Пинг');
- $('hping').disabled=S.t-s.ping<1.5;
+ $('hping').disabled=src.aiming||S.t-s.ping<1.5;
  for(const [id,v] of [['hauto',s.auto],['hhold',s.hold]]){
   $(id).classList.toggle('lit',!!v);$(id).setAttribute('aria-pressed',String(!!v))
  }
@@ -77,7 +84,11 @@ function helmVector(g,R){
  bind('hstop',()=>helmCommand(0,0));
  bind('hauto',s=>{s.auto=!s.auto;s.hold=false;if(!s.auto){s.dvy=0;s.thr=0}});
  bind('hhold',s=>{s.hold=!s.hold;s.holdY=s.y;s.auto=false;s.dvy=0});
- bind('hping',()=>doPing());bind('hzap',()=>hullZap());
+ for(const el of document.querySelectorAll('#helm [data-scan]'))el.onclick=()=>{
+  if(!helmReady()||el.dataset.scan!=='sector'&&el.classList.contains('lit'))return;
+  sonarMode(el.dataset.scan);helmHud()
+ };
+ bind('hping',()=>{if(!sonSrc('n').aiming)doPing()});bind('hzap',()=>hullZap());
  bind('hpanel',()=>openCon(S.helmNav,true));
  for(const [id,d] of [['hzin',-1],['hzout',1]])bind(id,()=>{S.sonZ=clamp((S.sonZ??2)+d,0,SONZ.length-1)});
  $('hthr').oninput=e=>helmCommand(+e.target.value/100,null);
@@ -91,8 +102,79 @@ function helmVector(g,R){
   if(!e.isPrimary||e.button!==0)return;
   const r=c.getBoundingClientRect();
   if(hyp(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)>r.width/2)return;
+  const src=sonSrc('n');
+  if(src.aiming){
+   const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+   if(hyp(dx,dy)<8)return;
+   src.bearing=Math.atan2(dy,dx);src.aiming=false;src.lp=-9;helmHud();return
+  }
   c.setPointerCapture(e.pointerId);aim(e)
  };
  c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))aim(e)};
  c.onwheel=e=>{e.preventDefault();$(e.deltaY<0?'hzin':'hzout').click()};
 })();
+
+// Гидрофон и импульсный сонар рубки. Храним только последние измеренные координаты.
+const SON_HALF=Math.PI/6;
+function sonarNoise(){
+ const e=S.D.engine,drive=e?Math.abs(S.sub.thr)*eff(e):0;
+ return clamp(.42*drive+(100-extParts().sonar.hp)*.004+(100-S.helmNav.cond)*.002,0,.88)
+}
+function sonarMode(mode){
+ const src=sonSrc('n');
+ src.mode=mode;src.aiming=mode==='sector';src.lp=-9;
+ src.W.length=0;src.pd=S.sub.ping
+}
+function scanContact(src,m,active){
+ const noise=sonarNoise(),d=hyp(m.x-S.sub.x-SCX,m.y-S.sub.y-SCY);
+ if(d>sonRange()*(active?1.35:1)*(1-noise*(active?.38:.85)))return null;
+ const tracks=src.tracks||(src.tracks=new Map());
+ let c=tracks.get(m);
+ if(!c||S.t-c.t>7)c={score:0};
+ c.score+= (active?2:1)*(1-noise*.7);
+ c.x=m.x;c.y=m.y;c.t=S.t;c.known=c.score>=4;c.name=c.known?MN[m.t]:'?';
+ tracks.set(m,c);
+ return c
+}
+function hydrophone(src,cx,cy){
+ if(S.t-(src.listenAt??-9)<1)return;
+ src.listenAt=S.t;
+ let nearest=Infinity,pan=0;
+ for(const m of S.mons){
+  const speed=hyp(m.vx||0,m.vy||0),d=hyp(m.x-cx,m.y-cy);
+  if(m.hp<=0||speed<25||d>sonRange()*Math.min(1,.25+speed/200+MT[m.t].r/130))continue;
+  const c=scanContact(src,m,false);if(!c)continue;
+  src.P.push({x:m.x,y:m.y,t:S.t,k:c.known?m.t:'unknown',s:++src.seq});
+  if(d<nearest){nearest=d;pan=(m.x-cx)/Math.max(1,d)}
+ }
+ if(nearest<Infinity)tone('sine',220,145,.15,.045*(1-sonarNoise()),0,false,pan)
+}
+function helmScan(src,cx,cy,rng){
+ const mode=src.mode||'listen';
+ if(src.tracks)for(const [m,c] of src.tracks)if(S.t-c.t>7)src.tracks.delete(m);
+ if(mode==='listen')hydrophone(src,cx,cy);
+ else if(!src.aiming&&S.t-src.lp>=4&&S.t-S.sub.ping>=1.5)doPing();
+ const ping=S.sub.ping;
+ if(ping!==src.pd&&S.t-ping<.3&&!src.aiming){
+  src.lp=S.t;src.pd=ping;
+  sonWave(src,cx,cy,rng*1.35,true,mode==='sector'?src.bearing:null)
+ }
+}
+function scanOverlay(g,R,sc,src,cx,cy){
+ g.save();
+ if(src.mode==='sector'&&src.bearing!=null&&!src.aiming){
+  g.beginPath();g.moveTo(R,R);g.arc(R,R,R*.99,src.bearing-SON_HALF,src.bearing+SON_HALF);g.closePath();
+  g.fillStyle='#67ffd817';g.fill();g.strokeStyle='#7bffe199';g.lineWidth=R*.005;g.stroke()
+ }
+ const items=[];
+ for(const c of src.tracks?.values()||[]){
+  const d=hyp(c.x-cx,c.y-cy);
+  if(S.t-c.t<4.5&&d*sc<R*.96)items.push({c,d})
+ }
+ items.sort((a,b)=>a.d-b.d);
+ for(const {c,d} of items.slice(0,4)){
+  const name=c.name+' '+Math.round(d/16)+'м';
+  sonMark(g,R,sc,c.x-cx,c.y-cy,c.known?'#ff9380':'#ffe697',name,Infinity)
+ }
+ g.restore()
+}
