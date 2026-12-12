@@ -115,7 +115,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   mons:[],corpses:[],gibs:[],inside:[],debris:[],shots:[],lshots:[],pw:[],pl:[],items:[],msgs:[],spawns:[],con:null,view:false,gun:false,t:0,over:false,capOff:false,tasks:[]};
  if(dock){S.evT=1e9;S.vents=[];S.wrecks=[];S.mines=[];S.rocks=[];S.falls=[];S.currents=[];S.pod=null;S.samples=[];S.presT=1e9}else genSpawns();
  if(typeof applyPlan==='function')applyPlan(dev);if(typeof applyWires==='function')applyWires(dev,boxes.length);
- S.lads=typeof shipLads==='function'?shipLads(doors):[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}];
+ S.pfs=typeof shipPfs==='function'?shipPfs():[];S.lads=typeof shipLads==='function'?shipLads(doors):[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}];
  S.D={};dev.forEach(d=>{if(!S.D[d.k])S.D[d.k]=d});S.locks=typeof shipLocks==='function'?shipLocks():[{r:0,od:S.doors[0],id:S.doors[1],dev:S.D.airlock}];
  boxes.forEach(b=>{b.wires=[{d:-1,hp:100,cl:0}];dev.forEach((d,k)=>{if(d.box===b.i){d.wi=b.wires.length;b.wires.push({d:k,hp:100,cl:b.wires.length})}})});
  S.turs=(typeof turList==='function'?turList(dev):TURP.map((q,i)=>({q,oi:i}))).map((e,i)=>Object.assign({},e.q,{type:(typeof shipD==='function'&&shipD()?.gt?.[e.oi])||(e.oi<4&&typeof SAVE!=='undefined'&&SAVE&&SAVE.tt&&SAVE.tt[e.oi])||'std',i,oi:e.oi,a:e.q.c,ch:1,bcd:0,man:null,aim:null,trig:false,pos:[0,0],dev:dev.find(d=>d.k==='turret'&&d.ti===i)}));S.D.lockerA=dev[0];S.D.lockerB=dev[3];
@@ -273,7 +273,8 @@ function extParts(){if(S.shape&&!S.ext){
  S.ext={prop:part(true,'Гребной винт'),sonar:part(false,'Купол сонара')}
 }if(!S.ext)S.ext={prop:{n:'Гребной винт',x:-1,y:7,nx:-1,ny:0,hp:100,ext:1},sonar:{n:'Купол сонара',x:GW,y:7,nx:1,ny:0,hp:100,ext:1}};return S.ext}
 function extHit(h,a){const E=extParts();for(const[k,cond]of[['prop',h.x<=3],['sonar',h.x>=HR-2]]){if(!cond)continue;if(a<10)continue;const q=E[k],was=q.hp;q.hp=Math.max(0,q.hp-a*.06);if(was>=50&&q.hp<50)radio(null,q.n+' повреждён'+(k==='prop'?' — тяга падает':' — сонар видит хуже')+'. Нужен ремонт снаружи','ext'+k,30)}}
-function dmgTile(h,a){if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:h.hv?.55:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
+function pfShake(ch){for(const c of S.crew)if(c.onPf&&!c.dead&&Math.random()<ch){c.dropT=.5;c.vx+=rnd(-90,90);if(c===S.P)toast('Тряхнуло — слетел с платформы!','pfs')}}
+function dmgTile(h,a){if(a>=15&&S.pfs&&S.pfs.length)pfShake(.5);if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:h.hv?.55:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
  for(let i=0;i<8;i++)S.pw.push({x:wx,y:wy,vx:rnd(-80,80),vy:rnd(-80,80),l:.6,c:'#c8d4d8',s:2});
  if(h.room>=0){const ix=(h.x+.5)*T-h.nx*10,iy=(h.y+.5)*T-h.ny*10;S.pl.push({x:ix,y:iy,vx:-h.nx*80,vy:-h.ny*80,l:.4,c:'#e8f0f0',s:3,g:1});
   const n=Math.min(10,a/3|0);for(let k=0;k<n;k++)S.pl.push({x:ix,y:iy,vx:-h.nx*rnd(60,220)+rnd(-90,90),vy:-h.ny*rnd(60,220)+rnd(-120,40),l:rnd(.4,.9),c:'#9aa8ae',s:rnd(1.5,3.5),g:1,shard:1});
@@ -427,7 +428,7 @@ function update(dt){
   if(wy-12<c){pd=Math.max(pd,c-(wy-12));hitT.push(h)}if(wy+12>f){pu=Math.max(pu,wy+12-f);hitT.push(h)}}
  sub.onFloor=false;if(pu>0&&sub.vy>=-5&&Math.abs(sub.vx)<60){const xs=sub.x+SCX-SCX*.8,xn=sub.x+SCX+SCX*.8,sl=clamp(Math.atan2(tAt(S.ter.F,xn)-tAt(S.ter.F,xs),xn-xs),-.5,.5);sub.p+=(sl-sub.p)*Math.min(1,1.2*dt);sub.onFloor=true}
  if(hitT.length){const sp=hyp(sub.vx,sub.vy);
-  if(sub.hitCd<=0&&sp>10){sub.hitCd=.6;S.rockN=(S.rockN||0)+1;if(sp>40)for(const c of S.crew)if(!c.dead&&!c.out&&!c.climb){const f=Math.min(1,sp/160);if(c.rag){for(const q of c.rag.p)q.ox+=Math.sign(sub.vx||1)*f*6}else{c.vx-=Math.sign(sub.vx||1)*f*220;c.vy=Math.min(c.vy,-f*120);c.knock=.2+f*.3;if(f>.6){c.downT=1;c.rag=null}}}hitT.slice(0,6).forEach(h=>dmgTile(h,sp*.45));shake=.5;toast('Удар о скалу!','rock');sfx('rock')}
+  if(sub.hitCd<=0&&sp>10){sub.hitCd=.6;S.rockN=(S.rockN||0)+1;if(sp>40&&S.pfs&&S.pfs.length)pfShake(Math.min(.9,sp/120));if(sp>40)for(const c of S.crew)if(!c.dead&&!c.out&&!c.climb){const f=Math.min(1,sp/160);if(c.rag){for(const q of c.rag.p)q.ox+=Math.sign(sub.vx||1)*f*6}else{c.vx-=Math.sign(sub.vx||1)*f*220;c.vy=Math.min(c.vy,-f*120);c.knock=.2+f*.3;if(f>.6){c.downT=1;c.rag=null}}}hitT.slice(0,6).forEach(h=>dmgTile(h,sp*.45));shake=.5;toast('Удар о скалу!','rock');sfx('rock')}
   sub.y+=pd-pu;if(pd>0&&sub.vy<0)sub.vy=-sub.vy*.3;if(pu>0&&sub.vy>0)sub.vy=-sub.vy*.3;sub.vx*=1-1.5*dt}
  // --- вода
  const depth=sub.depth=2600+(sub.y+SCY)/16,pf=1+Math.max(0,depth-2600)/500;
@@ -563,7 +564,11 @@ function phys(c,dt){
  else{const sp=(wade?75:115)*slowF(c);if(c.knock>0){c.knock-=dt;c.vx+=(0-c.vx)*Math.min(1,(c.ground?7:.6)*dt)}else c.vx+=(i.mx*sp-c.vx)*Math.min(1,12*dt);c.vy=Math.min(c.vy+900*dt,600)}
  // струи из пробоин
  if(inside)for(const h of S.hull){if(!h.leak||h.room!==c.room)continue;const ix=(h.x+.5)*T,iy=(h.y+.5)*T,d=hyp(ix-c.x,iy-(c.y-20));if(d<70){const f=h.leak*(1-d/70)*900*(c.suit?.5:1);c.vx-=h.nx*f*dt;c.vy-=h.ny*f*dt}}
- const vy0=c.vy;mv(c,dt,sol,7,38);if(c.ground&&vy0>540&&!c.swim&&!c.climb){hurt(c,15,{kind:'fall',frac:.6})}
+ if(c.onPf&&i.my>.5&&!onL&&!swim)c.dropT=.3;if(c.dropT>0)c.dropT-=dt;
+ const vy0=c.vy,y0=c.y;mv(c,dt,sol,7,38);c.onPf=null;
+ // платформа-решётка: держит только сверху, сквозь неё проходят по лестнице или спрыгивают
+ if(inside&&!swim&&!c.climb&&!(c.dropT>0)&&c.vy>=0&&S.pfs&&S.pfs.length)for(const p of S.pfs)if(p.r===c.room&&c.x>p.L-5&&c.x<p.R+5&&y0<=p.y+1&&c.y>=p.y){c.y=p.y;c.vy=0;c.ground=true;c.onPf=p;break}
+ if(c.ground&&vy0>540&&!c.swim&&!c.climb){hurt(c,15,{kind:'fall',frac:.6})}
  if(c.drag&&Math.abs(c.vx)>60)c.vx*=.85;
  if(c.look!=null&&!c.bot){const f=Math.cos(c.look);if(Math.abs(f)>.05)c.face=Math.sign(f)}else if(Math.abs(i.mx)>.2)c.face=Math.sign(i.mx);
  c.anim+=(Math.abs(c.vx)+(c.climb||swim?Math.abs(c.vy):0))*dt*.11;
