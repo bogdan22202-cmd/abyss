@@ -49,11 +49,11 @@ function sosDone(){if(ST&&ST.dead&&ST.n&&ST.n.sos)ST.n.sos.done=1;if(typeof stor
 function infTick(dt){if(!ST||!ST.dead||!ST.inf)return;const p=ST.p;
  for(const tr of ST.traps||[]){tr.cd-=dt;if(tr.f===p.f&&Math.abs(tr.x-p.x)<16&&!p.tube&&tr.cd<=0){tr.cd=1;hurt(S.P,7,{burn:10,all:1});sfx('zap');shake=Math.max(shake,.2);toast('Под током! Пол искрит — обходи','trap')}}
  for(const c of ST.inf){if(c.hp<=0){if(!c.down){c.down=1;c.dt=0;sfx('thud');toast('Заражённый упал');S.kills=(S.kills||0)+1}c.dt+=dt;continue}
-  c.cd-=dt;c.sayT-=dt;c.flash=Math.max(0,(c.flash||0)-dt*3);const same=c.f===p.f&&!p.tube&&!p.lad;
+  c.cd-=dt;c.sayT-=dt;c.flash=Math.max(0,(c.flash||0)-dt*3);if(c.cl){stNpcClimbTick(c,dt,40);continue}const same=c.f===p.f&&!p.tube&&!p.lad;
   if(same&&Math.abs(p.x-c.x)<420){const d=p.x-c.x;c.face=Math.sign(d)||c.face;if(Math.abs(d)>22){c.vx=Math.sign(d)*58}else{c.vx=0;if(c.cd<=0){c.cd=1.1;c.punch=.25;hurt(S.P,9,{kind:'bite',bleed:.5,zom:14,kx:d,sever:.03,lv:1});sfx('bite');shake=Math.max(shake,.25);toast('Заражённый кусает!','ibite')}}}
   else{// на другом ярусе: идёт к лестнице в сторону игрока и перелезает
    const L=c.f!==p.f?ST.lads.find(l=>l.a===c.f&&p.f>c.f||l.b===c.f&&p.f<c.f):null;if(L)c.tx=L.x;
-   if(Math.abs(c.tx-c.x)<6){if(L&&Math.random()<dt*.5){c.f=L.a===c.f?L.b:L.a}else if(!L&&Math.random()<dt*.4)c.tx=rnd(...stSpan(c.f));c.vx=0}else c.vx=Math.sign(c.tx-c.x)*28;c.face=Math.sign(c.vx)||c.face}
+   if(Math.abs(c.tx-c.x)<6){if(L&&Math.random()<dt*.5)stNpcClimb(c,L);else if(!L&&Math.random()<dt*.4)c.tx=rnd(...stSpan(c.f));c.vx=0}else c.vx=Math.sign(c.tx-c.x)*28;c.face=Math.sign(c.vx)||c.face}
   c.x=clamp(c.x+c.vx*dt,...stSpan(c.f));c.anim+=Math.abs(c.vx)*dt*.11;if(c.sayT<-5&&Math.random()<dt*.15){c.sayS=pick(['Грр…','Хрр…','…ммм…']);c.sayT=2;sfx('groan',Math.abs(c.x-ST.p.x)<300?1:.4)}}}
 
 // бой на станции: оружие из руки игрока
@@ -62,7 +62,7 @@ function stAttack(){const p=ST.p,P=S.P;if(!ST.dead||!ST.inf||(P.cd||0)>0)return;
  else if(k==='shotgun'){if(it.v<=0){toast('Дробовик пуст','sg0');return}it.v--;rng=200;dmg=13;n=6;cd=.9;spr=1;sfx('gun')}
  else if(k==='pipe'){dmg=18}else if(k==='baton'){dmg=14}else if(k==='wrench'){dmg=12}else if(k==='cutter'&&it.v>0){dmg=26;it.v=Math.max(0,it.v-2);rng=34}
  P.cd=cd;p.punch=.2;invDirty=1;
- for(let q=0;q<n;q++){let best=null,bd=rng+(spr?rnd(-30,0):0);for(const c of ST.inf){if(c.hp<=0||c.f!==p.f)continue;const d=(c.x-p.x)*p.face;if(d>-6&&d<bd){bd=d;best=c}}
+ for(let q=0;q<n;q++){let best=null,bd=rng+(spr?rnd(-30,0):0);for(const c of ST.inf){if(c.hp<=0||c.f!==p.f||c.cl)continue;const d=(c.x-p.x)*p.face;if(d>-6&&d<bd){bd=d;best=c}}
   if(best){best.hp-=dmg*(1+.1*lvOf(P,'f'));best.flash=1;best.x+=p.face*(rng>60?3:8);burst(S.pl,ST.ox+best.x,ST.oy+ST.floors[best.f]-26,'#7a2a2a',6,70);gain(P,'f',best.hp<=0?6:1)}}
  if(rng<=40&&!ST.inf.some(c=>c.hp>0&&c.f===p.f&&Math.abs(c.x-p.x)<rng))sfx(k==='pipe'||k==='baton'||k==='wrench'?'clang':'thud',.35)}
 
@@ -90,8 +90,8 @@ function outpostDraw(t){if(!ST||!ST.dead)return;const fl=f=>ST.floors[f];
  for(const c of ST.crates){const y=fl(c.f);X.fillStyle=c.done?'#4a3e2a':'#7a6a4a';X.fillRect(c.x-11,y-16,22,16);X.strokeStyle=OL;X.lineWidth=1.2;X.strokeRect(c.x-11,y-16,22,16);X.beginPath();X.moveTo(c.x-11,y-16);X.lineTo(c.x+11,y);X.stroke();
   if(!c.done){X.fillStyle=`rgba(255,220,120,${.4+.3*Math.sin(t*3+c.x)})`;X.beginPath();X.arc(c.x,y-20,2.2,0,7);X.fill()}else{X.fillStyle='#2a2216';X.fillRect(c.x-10,y-17,20,3)}}
  for(const s of ST.secs){const a=Math.sin(t*2.2+s.x0)>.2?.5:.15;X.fillStyle=`rgba(255,40,30,${a*.18})`;X.fillRect(s.x0,s.y0,s.x1-s.x0,s.fl-s.y0);X.fillStyle=`rgba(255,60,40,${a})`;X.beginPath();X.arc(s.x0+18,s.y0+20,3,0,7);X.fill()}
- for(const c of ST.inf){const y=fl(c.f);if(c.hp<=0){X.save();X.translate(c.x,y);X.fillStyle='rgba(60,80,40,.55)';X.beginPath();X.ellipse(0,-1,20,3,0,0,7);X.fill();X.fillStyle='#4a5a3a';X.beginPath();X.roundRect(-16,-8,24,7,3);X.fill();X.fillStyle=c.skin;X.beginPath();X.arc(12,-5,5,0,7);X.fill();X.restore();continue}
-  c.y=y;X.save();if(c.flash>0)X.globalAlpha=.6;X.translate(c.x,y);X.rotate(Math.sin(t*3+c.x)*.06+.1*c.face);X.translate(-c.x,-y);drawChar(c,t);X.restore();
+ for(const c of ST.inf){const y=stNpcY(c);if(c.hp<=0){X.save();X.translate(c.x,y);X.fillStyle='rgba(60,80,40,.55)';X.beginPath();X.ellipse(0,-1,20,3,0,0,7);X.fill();X.fillStyle='#4a5a3a';X.beginPath();X.roundRect(-16,-8,24,7,3);X.fill();X.fillStyle=c.skin;X.beginPath();X.arc(12,-5,5,0,7);X.fill();X.restore();continue}
+  c.y=y;X.save();if(c.flash>0)X.globalAlpha=.6;X.translate(c.x,y);if(!c.cl)X.rotate(Math.sin(t*3+c.x)*.06+.1*c.face);X.translate(-c.x,-y);drawChar(c,t);X.restore();
   X.fillStyle='#ff3030';X.beginPath();X.arc(c.x+c.face*4,y-40,1.4,0,7);X.fill();
   if(c.hp<70){X.fillStyle='rgba(0,0,0,.5)';X.fillRect(c.x-14,y-60,28,3);X.fillStyle='#8ac850';X.fillRect(c.x-14,y-60,28*c.hp/70,3)}
   if(c.sayT>0&&c.sayS){X.font='600 9px Inter';X.textAlign='center';X.fillStyle='rgba(200,255,180,.85)';X.fillText(c.sayS,c.x,y-66);X.textAlign='start'}}}

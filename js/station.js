@@ -82,6 +82,11 @@ function pick2(R,a){return a[R()*a.length|0]}
 function stSpan(f){const d=ST.decks[f]||ST.decks[0];return[d.x0+12,d.x1-12]}
 // лестница рядом: вверх с этого яруса (a===f) или вниз (b===f)
 function stLadNear(p,dir){let best=null,bd=26;for(const l of ST.lads){if(dir<0&&l.a!==p.f)continue;if(dir>0&&l.b!==p.f)continue;if(!dir&&l.a!==p.f&&l.b!==p.f)continue;const d=Math.abs(l.x-p.x);if(d<bd){bd=d;best=l}}return best}
+// люди станции тоже лезут по лестницам, а не перескакивают с яруса на ярус
+function stNpcClimb(c,L){c.cl={L,y:ST.floors[c.f],to:L.a===c.f?L.b:L.a};c.x=L.x;c.vx=0;c.climb=true}
+function stNpcClimbTick(c,dt,sp){const k=c.cl,ty=ST.floors[k.to],d=ty-k.y;k.y+=Math.sign(d)*Math.min(Math.abs(d),sp*dt);c.anim+=sp*dt*.11;c.x=k.L.x;
+ if(Math.abs(ty-k.y)<.5){c.f=k.to;c.cl=null;c.climb=false;c.tx=c.x+(Math.random()<.5?-40:40)}}
+function stNpcY(c){return c.cl?c.cl.y:ST.floors[c.f]}
 // тип причала у станции: задан в узле карты или выбирается по типу и номеру узла
 function dockMode(n){if(n.dock)return n.dock;const h=Math.abs(Math.round((n.x||0)*7+(n.y||0)*13+(n.name||'').length*5));
  const m=n.type==='mine'?'bottom':n.type==='sci'?'top':['side','top','bottom'][h%3];n.dock=m;return m}
@@ -123,9 +128,10 @@ function updateStation(dt){const p=ST.p;ST.t+=dt;if(typeof outpostTick==='functi
  p.x=clamp(p.x+p.vx*dt,xmin,xmax);if(p.f===ST.df&&p.x>=ST.w+126&&mx>.3&&S&&S.docked){goSub();return}if(Math.abs(mx)>.2)p.face=Math.sign(mx);p.anim+=Math.abs(p.vx)*dt*.11;
  if(Math.abs(J.my)>.6&&!p.lad){const d=J.my<0?-1:1,L=stLadNear(p,d);if(L)stLadStart(L,d)}
  for(const c of ST.npcs){c.sayT-=dt;if(c.fixed){if(c.f===p.f)c.face=Math.sign(p.x-c.x)||c.face;if(c.f===p.f&&Math.abs(p.x-c.x)<60&&c.sayT<-6&&Math.random()<dt)say(c,pick(['Привет, моряк!','Подходи!','Есть дело.']));continue}
+  if(c.cl){stNpcClimbTick(c,dt,60);continue}
   const[lo,hi]=stSpan(c.f);
   if(Math.abs(c.tx-c.x)<5){if(Math.random()<dt*.4){c.tx=rnd(lo,hi);// иногда жители переходят на другой ярус по лестнице
-    const L=ST.lads.find(l=>(l.a===c.f||l.b===c.f)&&Math.abs(l.x-c.x)<8);if(L&&Math.random()<.5){c.f=L.a===c.f?L.b:L.a;c.tx=clamp(c.x,...stSpan(c.f))}
+    const L=ST.lads.find(l=>(l.a===c.f||l.b===c.f)&&Math.abs(l.x-c.x)<8);if(L&&Math.random()<.5)stNpcClimb(c,L)
     else if(Math.random()<.3){const Ls=ST.lads.filter(l=>l.a===c.f||l.b===c.f);if(Ls.length)c.tx=pick(Ls).x}}c.vx=0}
   else{c.vx=Math.sign(c.tx-c.x)*45;c.face=Math.sign(c.vx)}c.x=clamp(c.x+c.vx*dt,lo,hi);c.anim+=Math.abs(c.vx)*dt*.11;
   if(Math.random()<dt*.05&&c.sayT<-4)say(c,pick(NPCL))}}
@@ -374,6 +380,6 @@ function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=
  if(typeof outpostDraw==='function')outpostDraw(t);
  // люди
  if(showP){p.y=p.tube?p.tube.y:pf;if(p.lad)p.x=p.lad.x}
- const all=showP?[...st.npcs,p]:st.npcs;for(const c of all){if(c!==p)c.y=st.floors[c.f];drawChar(c,t)}
- X.font='600 9px Inter';X.textAlign='center';for(const c of st.npcs){const fy=st.floors[c.f];X.fillStyle=c.job?'#ffd98a':'rgba(220,240,240,.7)';X.fillText(c.name,c.x,fy-58);if(c.sayT>0&&c.sayS){X.font='600 10px Inter';const w=X.measureText(c.sayS).width+12;X.fillStyle='rgba(255,255,255,.95)';rr(c.x-w/2,fy-92,w,18,8);X.fill();X.fillStyle='#10202a';X.fillText(c.sayS,c.x,fy-79);X.font='600 9px Inter'}}
+ const all=showP?[...st.npcs,p]:st.npcs;for(const c of all){if(c!==p)c.y=stNpcY(c);drawChar(c,t)}
+ X.font='600 9px Inter';X.textAlign='center';for(const c of st.npcs){const fy=stNpcY(c);X.fillStyle=c.job?'#ffd98a':'rgba(220,240,240,.7)';X.fillText(c.name,c.x,fy-58);if(c.sayT>0&&c.sayS){X.font='600 10px Inter';const w=X.measureText(c.sayS).width+12;X.fillStyle='rgba(255,255,255,.95)';rr(c.x-w/2,fy-92,w,18,8);X.fill();X.fillStyle='#10202a';X.fillText(c.sayS,c.x,fy-79);X.font='600 9px Inter'}}
  if(showP){X.fillStyle='#fff';X.fillText('▼',p.x,pf-56)}X.textAlign='start'}
