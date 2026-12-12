@@ -124,7 +124,8 @@ function updateStation0(dt){const p=ST.p;ST.t+=dt;if(typeof outpostTick==='funct
   if(my<0&&p.ly<=top){p.lad=null;p.f=L.b;p.climb=false;p.vy=0;p.ldir=0}else if(my>0&&p.ly>=bot){p.lad=null;p.f=L.a;p.climb=false;p.vy=0;p.ldir=0}
   ST.pf=p.lad?p.ly:ST.floors[p.f];if(p.lad)return}
  ST.pf=ST.floors[p.f];
- const mx=J.mx;p.vx+=(mx*130-p.vx)*Math.min(1,10*dt);const[xmin,xm]=stSpan(p.f),xmax=ST.dm==='side'&&!ST.mir&&p.f===ST.df&&S&&S.docked?ST.w+130:xm,xmn=ST.dm==='side'&&ST.mir&&p.f===ST.df&&S&&S.docked?-130:xmin;
+ p.crouch=!!(keys.KeyC||J.my>.6&&!stLadNear(p,1)&&!(ST.dm!=='side'&&S&&S.docked&&p.f===ST.df&&Math.abs(p.x-ST.hatch)<20));p.crouchK=(p.crouchK||0)+((p.crouch?1:0)-(p.crouchK||0))*Math.min(1,10*dt);
+ const mx=J.mx;p.vx+=(mx*(p.crouch?50:130)-p.vx)*Math.min(1,10*dt);const[xmin,xm]=stSpan(p.f),xmax=ST.dm==='side'&&!ST.mir&&p.f===ST.df&&S&&S.docked?ST.w+130:xm,xmn=ST.dm==='side'&&ST.mir&&p.f===ST.df&&S&&S.docked?-130:xmin;
  if(ST.dm!=='side'&&S&&S.docked&&p.f===ST.df&&Math.abs(p.x-ST.hatch)<20&&(ST.dm==='top'?J.my>.6:J.my<-.6)){goSub();return}
  p.x=clamp(p.x+p.vx*dt,xmn,xmax);if(ST.dm==='side'&&p.f===ST.df&&S&&S.docked&&(ST.mir?p.x<=-126&&mx<-.3:p.x>=ST.w+126&&mx>.3)){goSub();return}if(Math.abs(mx)>.2)p.face=Math.sign(mx);p.anim+=Math.abs(p.vx)*dt*.11;
  if(Math.abs(J.my)>.6&&!p.lad){const d=J.my<0?-1:1,L=stLadNear(p,d);if(L)stLadStart(L,d)}
@@ -146,6 +147,7 @@ function stPort(g,x,y,r){g.fillStyle='#1a2226';g.beginPath();g.arc(x,y,r+3,0,7);
  g.fillStyle='rgba(180,230,255,.25)';g.beginPath();g.arc(x-r*.35,y-r*.35,r*.3,0,7);g.fill()}
 function stRoom(g,s){const x0=s.x0,y0=s.y0,w=s.x1-s.x0,h=s.fl-s.y0,fl=s.fl,th=STHEME[s.k]||STHEME.store;
  g.save();g.beginPath();g.rect(x0,y0,w,h);g.clip();
+ if(typeof broStRoom==='function'&&broStRoom(g,s,x0,y0,w,h,fl)){g.restore();return}
  g.fillStyle=G(g,0,y0,0,fl,th[0],th[1]);g.fillRect(x0,y0,w,h);
  const pw=T*2;for(let x=x0,k=0;x<x0+w;x+=pw,k++){const px=x+1,pw2=Math.min(pw,x0+w-x)-2;g.fillStyle='rgba(255,255,255,.06)';g.fillRect(px,y0+16,pw2,1.2);g.fillRect(px,y0+16,1.2,h-26);g.fillStyle='rgba(0,0,0,.26)';g.fillRect(px+pw2-1.2,y0+16,1.2,h-26);
   g.fillStyle='rgba(0,0,0,.16)';g.fillRect(px,y0+16+(h-26)*.55,pw2,1.5);for(const[a,b]of[[px+3,y0+19],[px+pw2-3,y0+19],[px+3,fl-13],[px+pw2-3,fl-13]])rivet(g,a,b,1.1);

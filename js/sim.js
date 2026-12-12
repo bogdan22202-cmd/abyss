@@ -555,15 +555,17 @@ function phys(c,dt){const startX=c.x;
  if(c.stunT>0){c.stunT-=dt;c.inp.mx=c.inp.my=0}
  const i=c.inp,inside=!c.out,sol=inside?solidIn:solidOut;
  let swim=!inside,wade=0;
- if(inside){const s=surfAt(c.room,c.x)+waveAt(c.room,c.x);swim=s<c.y-18;c.under=s<c.y-44;wade=s<c.y-2?1:0;
+ if(inside){const s=surfAt(c.room,c.x)+waveAt(c.room,c.x),cy=ROOMS[c.room]?Math.min(c.y,ROOMS[c.room].floor):c.y;swim=s<cy-18;c.under=s<cy-44;wade=s<cy-2?1:0;
   if(!c.wasWet&&s<c.y-4&&c.vy>120){disturb(c.room,c.x,c.vy*.25);if(c===S.P)sfx('splash')}c.wasWet=s<c.y-4;
   if(wade&&Math.abs(c.vx)>20&&Math.random()<dt*6)disturb(c.room,c.x,(Math.random()-.5)*20)}else c.under=true;
  c.swim=swim;
  let lx=LX,onL=false;if(inside)for(const l of S.lads||[]){if(Math.abs(c.x-l.x)<12&&c.y>l.y0+2&&c.y-20<l.y1){lx=l.x;onL=true;break}}
  if(!onL)c.climb=false;
+ // присесть: C, или вниз (S, джойстик), когда рядом нет лестницы и под ногами не решётка
+ c.crouch=!c.bot&&inside&&!swim&&!c.climb&&c.ground&&!(c.knock>0)&&typeof keys!=='undefined'&&(keys.KeyC||i.my>.6&&!onL&&!c.onPf);c.crouchK=(c.crouchK||0)+((c.crouch?1:0)-(c.crouchK||0))*Math.min(1,10*dt);
  if(swim){c.climb=false;const sp=c.suit?95:110;c.vx+=(i.mx*sp-c.vx)*Math.min(1,5*dt);c.vy+=(i.my*sp-c.vy)*Math.min(1,5*dt);c.vy+=(c.suit?25:8)*dt}
  else if(onL&&!(c.knock>0)&&(c.climb||Math.abs(i.my)>.35)){c.climb=true;c.vx=i.mx*55;c.vy=i.my*95;if(Math.abs(i.mx)<.3)c.x+=(lx-c.x)*Math.min(1,10*dt);else{const ft=Math.round(c.y/T)*T;if(c.y>ft&&c.y-ft<10&&!hitBox(c.x-7,ft-38,c.x+7,ft-.01,sol)){c.y=ft;c.vy=0}}}
- else{const sp=(wade?75:!c.bot&&typeof keys!=='undefined'&&(keys.ShiftLeft||keys.ShiftRight)?55:115)*slowF(c);if(c.knock>0){c.knock-=dt;c.vx+=(0-c.vx)*Math.min(1,(c.ground?7:.6)*dt)}else c.vx+=(i.mx*sp-c.vx)*Math.min(1,12*dt);c.vy=Math.min(c.vy+900*dt,600)}
+ else{const sp=(wade?75:c.crouch?45:!c.bot&&typeof keys!=='undefined'&&(keys.ShiftLeft||keys.ShiftRight)?55:115)*slowF(c);if(c.knock>0){c.knock-=dt;c.vx+=(0-c.vx)*Math.min(1,(c.ground?7:.6)*dt)}else c.vx+=(i.mx*sp-c.vx)*Math.min(1,12*dt);c.vy=Math.min(c.vy+900*dt,600)}
  // струи из пробоин
  if(inside)for(const h of S.hull){if(!h.leak||h.room!==c.room)continue;const ix=(h.x+.5)*T,iy=(h.y+.5)*T,d=hyp(ix-c.x,iy-(c.y-20));if(d<70){const f=h.leak*(1-d/70)*900*(c.suit?.5:1);c.vx-=h.nx*f*dt;c.vy-=h.ny*f*dt}}
  if(c.onPf&&i.my>.5&&!onL&&!swim)c.dropT=.3;if(c.dropT>0)c.dropT-=dt;

@@ -107,10 +107,13 @@ function stepPose(c,low,t){
  if(low){l.y-=.7;r.y-=.7}
  const limit=f=>f.y-Math.sqrt(Math.max(0,21.74**2-f.x**2))
  let drop=Math.max(limit(l),limit(r),move*(.64+.65*run-(.58+run*1.45)*Math.cos(tau*(cycle-.77))))
- const lean=(.036+.145*run)*move+.009*breath
+ const ck=grip>0?0:clamp(c.crouchK||0,0,1)
+ if(ck>.01){drop+=8.5*ck;l.x+=2.2*ck;r.x-=2.2*ck}
+ const lean=(.036+.145*run)*move+.009*breath+.1*ck
  const sway=.35*Math.sin(tau*phase)*move
  let ba=.075+arm*(.42+.27*run)-run*move*.41,bb=.36+move*(.15+run*.85)
- let aa=-.12-arm*(.42+.27*run)-run*move*.4,ab=.39+move*(.14+run*.9)
+ let aa=-.12-arm*(.42+.27*run)-run*move*.4-.3*ck,ab=.39+move*(.14+run*.9)+.3*ck
+ ba-=.25*ck;bb+=.3*ck
  let shift=0
  if(grip>0){
   const scale=low?1:1.115

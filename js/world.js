@@ -259,10 +259,10 @@ function murkTex(){const c=document.createElement('canvas');c.width=c.height=512
 function waterBack(t,Z){if(!MURK)MURK=murkTex();const dt=Math.min(.1,Math.max(0,t-(WT||t)));WT=t;
  const[cvx,cvy]=curAt(cam.x),an=anomNear(cam.x);
  for(let L=0;L<3;L++){const k=[.35,.6,1][L];WDR[L][0]+=(cvx*k+Math.sin(t*.13+L)*3)*dt;WDR[L][1]+=(cvy*k+[5,8,11][L])*dt}
- if(!MURKP)MURKP=X.createPattern(MURK,'repeat');X.save();for(const[f,a]of(qCap()<=1?[[.15,1]]:[[.15,1],[.32,.7]])){const ox=-(cam.x*f*Z)+WDR[0][0]*f*2+Math.sin(t*.07)*40*a,oy=-(cam.y*f*Z)+WDR[0][1]*f*2,mx=((ox%512)+512)%512,my=((oy%512)+512)%512;X.globalAlpha=.5*a;X.save();X.translate(mx,my);X.fillStyle=MURKP;X.fillRect(-mx,-my,W,H);X.restore()}X.restore();
+ if(!MURKP)MURKP=X.createPattern(MURK,'repeat');X.save();for(const[f,a]of(qCap()<=1?[[.15,1]]:[[.15,1],[.32,.7]])){const ox=-(cam.x*f*1.5)+WDR[0][0]*f*2+Math.sin(t*.07)*40*a,oy=-(cam.y*f*1.5)+WDR[0][1]*f*2,mx=((ox%512)+512)%512,my=((oy%512)+512)%512;X.globalAlpha=.5*a;X.save();X.translate(mx,my);X.fillStyle=MURKP;X.fillRect(-mx,-my,W,H);X.restore()}X.restore();
  const vio=an>0?`rgba(200,140,255,`:`rgba(180,230,235,`;
  for(let L=0;L<2;L++){const ps=[.25,.45][L],al=[.22,.32][L];X.fillStyle=vio+al+')';
-  for(const s of WSN[L]){const px=((s.x*W-cam.x*Z*ps+WDR[L][0]*Z*ps)%W+W)%W,py=((s.y*H-cam.y*Z*ps+WDR[L][1]*Z*ps)%H+H)%H,r=s.s*(1+L*.6);
+  for(const s of WSN[L]){const px=((s.x*W-cam.x*1.5*ps+WDR[L][0]*1.5*ps)%W+W)%W,py=((s.y*H-cam.y*1.5*ps+WDR[L][1]*1.5*ps)%H+H)%H,r=s.s*(1+L*.6);
    if(an>.3&&Math.sin(t*9+s.ph*7)>.93){X.fillStyle=`rgba(230,190,255,${.5*an})`;X.fillRect(px-r,py-r,r*2.4,r*2.4);X.fillStyle=vio+al+')'}else X.fillRect(px,py,r,r)}}}
 // ближняя взвесь — в мире, перед тьмой (видна только в свете прожектора и ламп), не внутри лодки
 function waterNear(t,Z,sx,sy){const[cvx,cvy]=curAt(cam.x),sp=hyp(cvx,cvy),an=anomNear(cam.x);

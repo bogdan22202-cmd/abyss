@@ -35,9 +35,9 @@ function draw(t){
  const sk=S?biomeAt(S.sub.x+SCX).sky:[6,40,50];
  X.fillStyle=lg(0,0,0,H,`rgb(${sk[0]},${sk[1]},${sk[2]})`,'#010507');X.fillRect(0,0,W,H);
  if(!S)return;
- const[tx,ty,z]=camTarget();cam.x+=(tx-cam.x)*.15;cam.y+=(ty-cam.y)*.15;cam.z+=(z-cam.z)*.1;
+ const[tx,ty,z]=camTarget();cam.x+=(tx-cam.x)*.15;cam.y+=(ty-cam.y)*.15;cam.z+=(z-cam.z)*.1;cam.wz=(cam.wz||1)+((walkingCamera()?walkLevels[walkIndex]||1:1)-(cam.wz||1))*.1;
  const Z=cam.z,sx=shake>0?rnd(-1,1)*shake*12:0,sy=shake>0?rnd(-1,1)*shake*12:0;
- const paintedBack=!S.docked&&paintedBiomeBack(X,W,H,cam.x,cam.y,Z,RUN,S.L);
+ const paintedBack=typeof cmpBack==='function'?cmpBack(Z):!S.docked&&paintedBiomeBack(X,W,H,cam.x,cam.y,Z,RUN,S.L);
  waterBack(t,Z);
  X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));
  const vx0=cam.x-W/2/Z-80,vx1=cam.x+W/2/Z+80,vy0=cam.y-H/2/Z-80,vy1=cam.y+H/2/Z+80;
@@ -158,10 +158,10 @@ function drawSub(t){
  X.restore();
  // интерьер
  const pw=sub.pw;
- drawInt();
+ drawInt();if(typeof cmpRooms==='function')cmpRooms();
  ROOMS.forEach((r,i)=>{const x0=r.L,y0=r.top,w=r.wd*T,h=r.ht*T,lit=r.bal||roomLit(i);
   if(!r.bal){if(lit){const g=X.createRadialGradient(r.cx,y0+16,2,r.cx,y0+16,h*1.2);g.addColorStop(0,'rgba(255,240,200,.14)');g.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g;X.fillRect(x0,y0,w,h);X.fillStyle='rgba(255,250,225,.9)';X.fillRect(r.cx-13,y0+15,26,2.5)}
-   else{X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x0,y0,w,h);if(Math.sin(t*3+i)>0){X.fillStyle='rgba(255,40,40,.12)';X.fillRect(x0,y0,w,h)}}}
+   else{X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x0,y0,w,h)}}
   if(S.rs[i].soot>.02){X.fillStyle=`rgba(12,9,6,${S.rs[i].soot*.55})`;X.fillRect(x0,y0,w,h);const g=X.createLinearGradient(0,y0,0,y0+h*.6);g.addColorStop(0,`rgba(0,0,0,${S.rs[i].soot*.5})`);g.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=g;X.fillRect(x0,y0,w,h*.6)}
   if(!r.bal)drawBilgeValve(i,r,t);
   if(DRN[i]){X.fillStyle='#14191b';for(const gx of[r.L+10,r.R-26]){X.fillRect(gx,r.floor-3,16,3);X.fillStyle='#4a5458';for(let k=0;k<4;k++)X.fillRect(gx+1+k*4,r.floor-3,2,3);X.fillStyle='#14191b'}}
@@ -750,7 +750,8 @@ function lightPass(t,Z,sx,sy,crab,spiderCrab){
  for(const c of S.crew){const it=held(c);if(!c.out&&!c.dead&&VIS[c.room]&&c.act&&c.using&&it&&it.k==='weld'&&it.v>0){const[x,y]=c.using;const q=X.createRadialGradient(x,y,2,x,y,62);q.addColorStop(0,`rgba(95,192,255,${.22+.05*Math.sin(t*49+c.id)})`);q.addColorStop(1,'rgba(60,140,255,0)');X.save();const r=ROOMS[c.room];X.beginPath();X.rect(r.L,r.top,r.wd*T,r.ht*T);X.clip();X.fillStyle=q;X.fillRect(x-62,y-62,124,124);X.restore()}}
  X.restore();X.globalCompositeOperation='source-over';X.setTransform(dpr,0,0,dpr,0,0)}
 const d_reactor_glow=i=>i===6&&S.sub.out>1&&ok(S.D.reactor)&&S.D.reactor.on!==false;
-function bgLayers(x0,x1,paintedBack){const BB=biomeAt(cam.x);for(const[f,col]of[[.35,BB.bg[0]],[.6,BB.bg[1]]]){X.save();const ox=cam.x*(1-f),oy=cam.y*(1-f)*.6;X.translate(ox,oy);
+// дальние слои: сдвиг медленнее камеры (параллакс), и при масштабе колесом увеличиваются слабее — чем дальше, тем меньше
+function bgLayers(x0,x1,paintedBack){const BB=biomeAt(cam.x),wz=cam.wz||1;for(const[f,col]of[[.35,BB.bg[0]],[.6,BB.bg[1]]]){X.save();const ox=cam.x*(1-f),oy=cam.y*(1-f)*.6,k=Math.pow(wz,f-1);X.translate(cam.x,cam.y);X.scale(k,k);X.translate(-cam.x,-cam.y);X.translate(ox,oy);x0=cam.x-(cam.x-x0)/k;x1=cam.x+(x1-cam.x)/k;
   if(!paintedBack||f>.5){
    if(paintedBack)X.globalAlpha=.65;
    for(const top of[1,0]){const A=top?S.ter.C:S.ter.F;X.beginPath();const a=x0-ox,b=x1-ox;X.moveTo(a,top?-1e4:1e4);for(let x=Math.floor(a/80)*80;x<=b+80;x+=80){const y=tAt(A,x*1.7+f*900)+(top?-1:1)*(120-f*80)+Math.sin(x*.05+f*7)*18;X.lineTo(x,y-oy*0)}X.lineTo(b+80,top?-1e4:1e4);X.closePath();X.fillStyle=col;X.fill()}
