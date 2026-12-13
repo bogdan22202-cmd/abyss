@@ -600,7 +600,7 @@ function peDoorTap(x,y){const sd=PE.doors.find(d=>peNearDoor(d,x,y));if(sd&&sd.o
 /* ---------- меню: бесплатный конструктор и библиотека своих лодок ---------- */
 const LKEY='abyss-ships';let SHIPSEL=-1,STOCKIMG=null,SBX=null;
 function shipLib(){try{const L=JSON.parse(localStorage.getItem(LKEY));return Array.isArray(L)?L:[]}catch(e){return[]}}
-function shipLibPut(L){try{localStorage.setItem(LKEY,JSON.stringify(L));return true}catch(e){return false}}
+function shipLibPut(L){try{localStorage.setItem(LKEY,JSON.stringify(L));if(typeof cloudChanged==="function")cloudChanged();return true}catch(e){return false}}
 // песочница: на время собираем лодку по проекту, не трогая кампанию
 function sbxEnter(D,plan){SBX={SAVE,S,R:ROOMS.slice(),paused,RI};paused=true;SAVE={ship:D||null,plan:plan||{},up:{},crew:{},money:0,sbx:1};newGame({dock:true})}
 function sbxLeave(){if(!SBX)return;SAVE=SBX.SAVE;S=SBX.S;setRooms(SBX.R);RI=SBX.RI;{const D=shipD();setLen((D&&D.len)||0);setHt(D&&D.shape?D.ht||0:0)}paused=SBX.paused;SBX=null;if(typeof wallP!=='undefined')wallP=null;if(typeof INT!=='undefined'){INT=null;EXT=null}}

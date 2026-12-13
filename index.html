@@ -699,6 +699,13 @@ body.hm :is(#joy,#tut,#hsn,#ov){display:none}
 /* управление «Компьютер»: без экранного джойстика и круглых кнопок (клавиатура и мышь) */
 body.pcm #joy,body.pcm #btns{display:none!important}
 body.bare :is(#btns,#hot,#joy,#top,#me,#hpbtn,#crew,#crewt,#fs,#snd,#pz,#radio,#tut,#toast,#cabb,#tstb,#sthud){visibility:hidden!important}
+.cloudPair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cloudPair div{background:#05191fcb;border:1px solid #38616a;border-radius:12px;padding:12px;color:#81dfcd;font-weight:700}
+.cloudPair strong{display:block;color:#e7f4f5;font:500 14px/1.55 Inter,sans-serif;white-space:pre-line;margin-top:6px}
+#cloudStatus{color:#f8cc82;text-align:center;font-size:14px}
+#mcloud [hidden]{display:none}
+#mcloud button:disabled{opacity:.55}
+@media(max-height:450px){#mcloud{padding:0;gap:6px}#mcloud .mbtn{min-height:38px;padding:6px}.cloudPair div{padding:6px 10px}}
 </style>
 </head>
 <body>
@@ -757,9 +764,23 @@ body.bare :is(#btns,#hot,#joy,#top,#me,#hpbtn,#crew,#crewt,#fs,#snd,#pz,#radio,#
   <button class="mbtn primary" id="cont" hidden></button>
   <button class="mbtn" id="newc">Новая кампания</button>
   <button class="mbtn" id="howb">Как играть</button>
-  <div class="mrow"><button class="mbtn sm" id="fs2">⛶ На весь экран</button><button class="mbtn sm" id="snd2">🔊 Звук</button></div>
+  <div class="mrow"><button class="mbtn sm" id="cloudOpen">☁ Облако</button><button class="mbtn sm" id="fs2">⛶ Экран</button><button class="mbtn sm" id="snd2">🔊 Звук</button></div>
   <p id="md" class="mnote"></p>
  </div>
+ <section class="mscreen" id="mcloud" hidden aria-label="Облачные сохранения">
+  <div class="mhead"><button class="mbtn sm" id="cloudBack">‹ Назад</button><h2>Google Drive</h2></div>
+  <div class="cloudPair">
+   <div>На устройстве<strong id="cloudLocal"></strong></div>
+   <div>В облаке<strong id="cloudRemote"></strong></div>
+  </div>
+  <div id="cloudStatus" role="status"></div>
+  <button class="mbtn primary" id="cloudLogin">Войти через Google</button>
+  <button class="mbtn primary" id="cloudUpload" hidden>Сохранить в облако</button>
+  <button class="mbtn" id="cloudLoad" hidden>Загрузить из облака</button>
+  <div class="mrow"><button class="mbtn sm" id="cloudCheck" hidden>Обновить</button><button class="mbtn sm" id="cloudExit" hidden>Выйти</button></div>
+  <button class="mbtn sm" id="cloudUndo" hidden>Вернуть предыдущую копию устройства</button>
+  <div class="mnote">Кампания, текущий рейс и библиотека лодок. Перенос вручную. Игра запрашивает доступ только к своей скрытой папке.</div>
+ </section>
  <div class="mscreen wide" id="mroles" hidden>
   <div class="mhead"><button class="mbtn sm" id="back1">← Назад</button><h2>Кем ты будешь?</h2></div>
   <p class="mnote">Ты займёшь место одного из 12 членов экипажа. Остальных ведут боты.</p>
@@ -814,6 +835,7 @@ body.bare :is(#btns,#hot,#joy,#top,#me,#hpbtn,#crew,#crewt,#fs,#snd,#pz,#radio,#
 <script src="js/freehull.js"></script>
 <script src="js/shipedit.js"></script>
 <script src="js/gallery.js"></script>
+<script src="js/cloud.js"></script>
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window)navigator.serviceWorker.register('sw.js')}catch(e){}</script>
 </body>
 </html>

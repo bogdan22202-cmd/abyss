@@ -1,5 +1,7 @@
 # Заметки для Codex (и любого, кто рисует)
 
+v139 · Codex. Облако в js/cloud.js. Область drive.appdata, OAuth Testing. При смене домена требуется добавить origin в Google Auth Platform. node tools/cloud-smoke.js работает без реального аккаунта.
+
 v138 · 2026-12-13 · Codex. ✅ Проверка v127 в docs/REPORTS.md. В js/art.js см. LAMP_ART, roomLamps и drawRoomLamps. В чертеже лампы и кабели хранятся в dc, прямоугольное окно — материал v. Поставить подвес можно нажатием на нижний отсек. Проверка и снимок — node tools/room-light-smoke.js с путём к папке снимков. Для конусов см. передачу Claude в REPORTS.md.
 
 v98 · 2026-12-12 · Codex. Удалён #hstop. Центр и пробел вызывают helmCommand(0,0) напрямую. tools/hold-smoke.js проверяет перетаскивание с небольшим промахом и возврат к позиции.

@@ -27,7 +27,7 @@ let CHEER=false,SAVE=null,STAB='mis',REPORT=null,CART={},SC='food';
 const SCAT=[['food','🍞 Провизия',['ration','can','water','filter']],['tool','🔧 Инструменты',['weld','wrench','screw','tst','ext','foamg','foamc','light','glow','jug']],['med','✚ Медицина',['band','tourn','hemo','suture','splint','gel','med','anti','abx','plasma','morph','adr','heat']],['arms','🔫 Оружие',['pistol','smg','shotgun','harp','baton']],['ammo','📦 Боеприпасы',['rounds','shells','spear','ammo']],['gear','🤿 Снаряжение',['suit','tank','mask','sos','vest','helmet']],['parts','⚙ Запчасти и топливо',['rod','fuel','wire','brk','tgl','rel']],['outp','⛏ Аванпост',['oxy','cutter']]];
 const PACK={glow:5,spear:6,band:3,ration:5,can:3,rounds:30,shells:12};
 function loadSave(){try{const t=localStorage.getItem(SKEY);if(t)SAVE=fixSave(JSON.parse(t))}catch(e){SAVE=null}}
-function store(){try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}}
+function store(){try{localStorage.setItem(SKEY,JSON.stringify(SAVE));if(typeof cloudChanged==='function')cloudChanged()}catch(e){}}
 const stName=r=>STN[(r-1)%STN.length]+(r>STN.length?' '+(Math.floor((r-1)/STN.length)+1):'');
 function genBoard(r,ty){if(ty==='sos')return[];const L=[],used={};const types={outpost:['cargo','hunt','rescue'],trade:['cargo','cargo','hunt','rescue','relic','prison'],sci:['relic','relic','rescue','hunt'],hosp:['rescue','rescue','cargo','relic'],mine:['cargo','cargo','prison','hunt'],yard:['hunt','hunt','cargo','rescue','prison']}[ty||'trade'];
  while(L.length<3){const t=pick(types);if(used[t]&&t!=='cargo')continue;used[t]=1;const id=Math.random().toString(36).slice(2,8);
@@ -252,7 +252,7 @@ const RINFO={cap:{i:'⚓',d:2,t:['Ведёшь лодку: сонар, тяга,
  med:{i:'✚',d:2,t:['Лечение по частям тела','Перевязки, шины, швы, плазма','Вытаскивать раненых'],kit:['med','band','splint']},
  gun:{i:'🛡',d:2,t:['Шокер и пистолет-пулемёт: твари и беглецы внутри','Орудие на корпусе: наводка и огонь','Подносить снаряды'],kit:['baton','smg','ammo']},
  sec:{i:'🛡',d:3,t:['Твари внутри лодки','Шокер оглушает, гарпунник добивает','Охрана отсеков'],kit:['baton','harp','spear']}};
-function mscreen(id){['mhome','mroles','mhow','mships','mres'].forEach(k=>{if($(k))$(k).hidden=k!==id})}
+function mscreen(id){['mhome','mcloud','mroles','mhow','mships','mres'].forEach(k=>{if($(k))$(k).hidden=k!==id})}
 function showMenu(){state='menu';$('menu').hidden=false;$('res').hidden=true;mscreen('mhome');
  const c=$('cont');if(SAVE&&hasRun()){c.hidden=false;c.innerHTML=`Продолжить рейс<small>идёт рейс ${SAVE.route} · ${ROLES[SAVE.role].n.toLowerCase()}</small>`}else if(SAVE){c.hidden=false;const al=SLOTS.filter(([sl])=>SAVE.crew[sl]&&SAVE.crew[sl].alive).length,fd=SAVE.food?(SAVE.food.ration||0)+(SAVE.food.can||0):null;c.innerHTML=`Продолжить<small>${esc(curNode().name)} · рейс ${SAVE.route} · ${SAVE.money} кр · ${ROLES[SAVE.role].n.toLowerCase()} · экипаж ${al}/${SLOTS.length}${fd!==null?' · еда '+fd:''}</small>`}else c.hidden=true;
  $('md').textContent='';$('snd2').textContent=sndOn?'🔊 Звук':'🔇 Без звука'}
@@ -279,9 +279,9 @@ function snapRun(){if(!S||S.over||state!=='play'||S.docked||!RUN)return;try{cons
   crew:S.crew.map(c=>({id:c.id,x:c.x,y:c.y,room:c.room,hp:c.hp,ox:c.ox,belt:c.belt,bag:c.bag,gear:c.gear||null,lh:c.lh||null,hand:c.hand,suit:c.suit,out:c.out,lk:c.lk||0,dead:c.dead,uncon:c.uncon,lb:c.lb,aff:c.aff,order:c.order,holdR:c.holdR,holdX:c.holdX,face:c.face,food:c.food,drink:c.drink})),
   items:S.items.map(i=>({it:i.it,x:i.x,y:i.y})),mons:S.mons.map(m=>({t:m.t,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,boss:m.boss,life:m.life})),inside:S.inside.filter(m=>m.kind!=='claw').map(m=>({kind:m.kind,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,room:m.room})),
   spawns:S.spawns,mis:S.mis,npc:S.npc?Object.assign({},S.npc,{fol:null,st:S.npc.st==='follow'?'wait':S.npc.st}):null,relic:S.relic,bilge:S.bilge,extStand:S.extStand,turs:S.turs.map(t=>({a:t.a,ch:t.ch,heat:t.heat||0})),evT:S.evT,bossDead:S.bossDead};
- localStorage.setItem(RKEY,JSON.stringify(o))}catch(e){}}
+ localStorage.setItem(RKEY,JSON.stringify(o));if(typeof cloudChanged==='function')cloudChanged()}catch(e){}}
 function hasRun(){try{return!!localStorage.getItem(RKEY)}catch(e){return false}}
-function clearRun(){try{localStorage.removeItem(RKEY)}catch(e){}}
+function clearRun(){try{if(hasRun()){localStorage.removeItem(RKEY);if(typeof cloudChanged==='function')cloudChanged()}}catch(e){}}
 function resumeRun(){let o;try{o=JSON.parse(localStorage.getItem(RKEY))}catch(e){o=null}if(!o||!o.run||!o.ter||!o.L){clearRun();return false}
  role=o.role;lvl=o.lvl;RUN=o.run||null;newGame();S.L=o.L;S.ter=o.ter;S.t=o.t;Object.assign(S.sub,o.sub);
  o.rs.forEach((r,i)=>Object.assign(S.rs[i],r));o.hull.forEach((hp,i)=>{if(S.hull[i])S.hull[i].hp=hp});o.doors.forEach((d,i)=>{const q=S.doors[i];if(q){q.open=d[0];q.hp=d[1];q.broken=d[2]}});
