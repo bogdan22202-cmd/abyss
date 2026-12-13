@@ -287,3 +287,20 @@ function mineSonar(g,R,ox,oy,sc,fs){for(const m of S.mines||[]){if(m.dead||!m.kn
  if(M.prox){g.setLineDash([4,4]);g.beginPath();g.arc(px,py,Math.max(rr+6,(M.prox+M.r)*sc),0,7);g.stroke();g.setLineDash([])}
  if(m.s===3){g.font=`700 ${Math.round(13*fs)}px Inter`;g.textAlign='center';g.fillText('МИНА',px,py-rr-6*fs)}}}
 
+// вода спереди (как толща воды перед камерой): блики-каустика и крупная размытая взвесь, вне лодки, поверх тьмы — очень слабо
+let CAUS=null,CAUSP=null,FMOTE=null;
+function causTex(){const n=256,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),im=g.createImageData(n,n),k=Math.PI*2/n;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x*k,v=y*k,a=Math.sin(3*u+2*Math.sin(2*v))+Math.sin(2*v+2*Math.sin(3*u+v))+.6*Math.sin(5*u-4*v+Math.sin(u)),r=Math.pow(Math.max(0,1-Math.abs(a)*.5),4),i=(y*n+x)*4;
+  im.data[i]=170;im.data[i+1]=235;im.data[i+2]=245;im.data[i+3]=r*255}
+ g.putImageData(im,0,0);return c}
+function waterFront(t,Z,sx,sy){if(S.onSt)return;if(!CAUS){CAUS=causTex();CAUSP=X.createPattern(CAUS,'repeat')}
+ if(!FMOTE)FMOTE=Array.from({length:14},()=>({x:Math.random(),y:Math.random(),r:rnd(5,13),ph:rnd(0,7),a:rnd(.05,.12)}));
+ const[cvx,cvy]=curAt(cam.x);
+ X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));X.save();clipOutSub();X.setTransform(dpr,0,0,dpr,0,0);
+ X.globalCompositeOperation='screen';
+ // два слоя каустики плывут навстречу — «колыхание» толщи воды
+ for(const[s,vx,vy,al]of[[1.6,9,5,.03],[2.3,-6,8,.022]]){const ox=-cam.x*Z*1.2+t*vx+WDR[2][0]*.6,oy=-cam.y*Z*1.2+t*vy;X.save();X.globalAlpha=al;X.translate(((ox%(256*s))+256*s)%(256*s)-256*s,((oy%(256*s))+256*s)%(256*s)-256*s);X.scale(s,s);X.fillStyle=CAUSP;X.fillRect(0,0,W/s+512,H/s+512);X.restore()}
+ // крупная размытая взвесь у самой камеры (параллакс больше единицы)
+ for(const m of FMOTE){const px=((m.x*W-cam.x*Z*1.8+WDR[2][0]*2+cvx*t*.5)%(W+60)+W+60)%(W+60)-30,py=((m.y*H-cam.y*Z*1.8+WDR[2][1]*2+Math.sin(t*.4+m.ph)*12)%(H+60)+H+60)%(H+60)-30,r=m.r*Math.max(.7,Z*.8);
+  const g=X.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,`rgba(190,235,240,${m.a})`);g.addColorStop(1,'rgba(190,235,240,0)');X.fillStyle=g;X.fillRect(px-r,py-r,r*2,r*2)}
+ X.restore();X.setTransform(dpr,0,0,dpr,0,0)}

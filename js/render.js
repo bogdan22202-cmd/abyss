@@ -79,7 +79,7 @@ function draw(t){
  if(tu.aim){X.strokeStyle='rgba(255,90,90,.5)';X.lineWidth=1.5/Z;X.setLineDash([8/Z,6/Z]);X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(tu.aim[0],tu.aim[1]);X.stroke();X.setLineDash([]);X.beginPath();X.arc(tu.aim[0],tu.aim[1],14/Z,0,7);X.stroke()}}
  X.setTransform(dpr,0,0,dpr,0,0);
  if(!S.docked)waterNear(t,Z,sx,sy);
- lightPass(t,Z,sx,sy,crab,spiderCrab);screenFX(t);if(typeof anomFX==='function')anomFX(t);
+ lightPass(t,Z,sx,sy,crab,spiderCrab);if(typeof waterFront==='function'&&!S.docked)waterFront(t,Z,sx,sy);screenFX(t);if(typeof anomFX==='function')anomFX(t);
  X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));for(const c of S.crew)if(!c.dead&&(c===S.P||seen(c))&&!(c===S.P&&S.onSt))labels(c);X.setTransform(dpr,0,0,dpr,0,0);
 }
 function terrain(x0,x1,y0,y1){
@@ -194,6 +194,7 @@ function drawSub(t){
  if(S.shape){X.save();X.beginPath();skinPath(X);X.clip()}
  for(const h of S.hull)drawTile(h,t);
  if(S.shape){X.restore();shaftMount(X,...skinEnd(true))}
+ if(typeof cmpLamps==='function')cmpLamps(t);
  // двери и люки
  for(const d of S.doors){{const o=d.oa||0,to=d.open?1:0;d.oa=Math.abs(to-o)<.03?to:o+Math.sign(to-o)*.03}const x=d.x*T,y=d.y0*T;
   if(d.lock){const rx=d.v?x+24:x+T+3,ry=d.v?y+(d.y1-d.y0+1)*T*.45:y+6;X.fillStyle='#1a2024';X.fillRect(rx-1,ry-1,7,11);const dn=d.deny>0&&Math.floor(d.deny*8)%2===0;X.fillStyle=d.open||d.broken?'#6effb0':dn?'#ff2020':'#d08020';X.fillRect(rx+1,ry+1,3,3);if(dn){X.save();X.globalCompositeOperation='lighter';const gg=X.createRadialGradient(rx+2.5,ry+2.5,0,rx+2.5,ry+2.5,30);gg.addColorStop(0,'rgba(255,40,30,.75)');gg.addColorStop(1,'rgba(255,0,0,0)');X.fillStyle=gg;X.fillRect(rx-28,ry-28,61,61);X.restore();X.fillStyle='rgba(255,30,30,.18)';d.v?X.fillRect(x,y,T,(d.y1-d.y0+1)*T):X.fillRect(x,y,T,T*.35)}X.fillStyle={cap:'#e0c040',sec:'#4a7ae0',gun:'#5ab05a'}[d.lock];X.fillRect(rx+1,ry+6,3,2)}
@@ -235,7 +236,7 @@ function drawSub(t){
  X.strokeStyle='#dfe6e8';X.lineWidth=2;for(const s of S.lshots){X.beginPath();X.moveTo(s.x,s.y);X.lineTo(s.x-s.vx*.04,s.y-s.vy*.04);X.stroke()}
  parts(S.pl);
  // орудия
- for(const tu of S.turs)drawTurret(tu,S.t);
+ for(const tu of S.turs)drawTurret(tu,S.t,typeof cmpGunParts==='function'?cmpGunParts(tu):undefined);
  for(const c of S.crew)if(c.out&&!c.dead){const[ax,ay]=lockAnc(c),ex=c.x,ey=c.y-22,d=hyp(ex-ax,ey-ay),sag=Math.max(0,TETHER-d)*.35+10;X.strokeStyle='rgba(20,16,8,.8)';X.lineWidth=3.5;X.beginPath();X.moveTo(ax,ay);X.quadraticCurveTo((ax+ex)/2,Math.max(ay,ey)+sag,ex,ey);X.stroke();X.strokeStyle=d>TETHER*.93?'#ff6b4a':'#e0b030';X.lineWidth=1.8;X.stroke()}
  for(const c of S.crew)if(c.out&&!c.eaten)drawChar(c,t);if(typeof rescueDraw==='function')rescueDraw(t);
  // дыхание наружу и пузыри
@@ -402,11 +403,12 @@ function drawChar(c,t){
  if(!low&&!c.out&&!c.swim){X.translate(0,-1.25);X.scale(1.115,1.115)}
  const crouch=low?9:!c.swim&&!c.climb&&c.act&&c.using&&c.using[1]>c.y-22?5:0;if(crouch)X.translate(0,crouch);
  X.scale(c.face,1);const pose=!c.swim&&!c.out?stepPose(c,low,t):null
+ if(pose&&pose.crawl){X.fillStyle='rgba(0,0,0,.3)';X.beginPath();X.ellipse(2,1,27,2.2,0,0,7);X.fill();X.translate(-19,-1.5);X.rotate(1.38)}
  const mv=Math.abs(c.vx)>12||(c.climb||c.swim)&&Math.abs(c.vy)>8,w=Math.sin(c.anim*1.3)*(mv?1:0),br=Math.sin(t*2+c.id)*.6;
  const body=suit?'#bb7042':CREW_PALETTE[c.role]||ro.c,pants=suit?'#6b5144':c.role==='med'?'#50676d':'#303f49',arm=body;
  // Контактная тень и снаряжение за телом; координаты скелета остаются прежними.
  // тень: всегда на полу; в прыжке и падении бледнеет и сжимается, в шаге тянется, присев — шире
- if(!c.swim&&!c.climb){const R_=!c.out&&ROOMS[c.room],dy=R_?clamp(R_.floor-c.y,0,80):0,k=1-dy/80,sp=Math.min(1,Math.abs(c.vx)/120),w=(10.5+sp*3.5+(c.crouchK||0)*2.5)*(.55+.45*k);if(k>.05){X.fillStyle=`rgba(0,0,0,${(.3-sp*.06)*k})`;X.beginPath();X.ellipse(1-sp*2,1+dy,w,1.6+.6*k,0,0,7);X.fill()}}
+ if(!c.swim&&!c.climb&&!(pose&&pose.crawl)){const R_=!c.out&&ROOMS[c.room],dy=R_?clamp(R_.floor-c.y,0,80):0,k=1-dy/80,sp=Math.min(1,Math.abs(c.vx)/120),w=(10.5+sp*3.5+(c.crouchK||0)*2.5)*(.55+.45*k);if(k>.05){X.fillStyle=`rgba(0,0,0,${(.3-sp*.06)*k})`;X.beginPath();X.ellipse(1-sp*2,1+dy,w,1.6+.6*k,0,0,7);X.fill()}}
  if(!crewArt.naturalWidth&&suit){panel(-15,-37,9,24,'#7f9297','#344950',3);X.fillStyle='#d1b471';X.fillRect(-15,-29,9,3);X.strokeStyle='#272e30';X.lineWidth=2;X.beginPath();X.moveTo(-10,-36);X.quadraticCurveTo(-17,-49,-5,-49);X.stroke()}
  else if(!pressureArt.gear.naturalWidth&&!suit&&(c.role==='eng'||c.role==='mech')){panel(-8,-35,5,17,'#695944','#343630',2);X.fillStyle='#95a6a5';X.fillRect(-7,-38,2,7)}
  // ноги
@@ -425,7 +427,7 @@ function drawChar(c,t){
  // задняя рука
  X.save();upperPose(X,pose)
  let ba1=pose?pose.ba:1.2-w*.6,ba2=pose?pose.bb:.4
- if(it&&!c.climb&&!c.swim&&(it.k==='harp'||it.k==='weld'||it.k==='ext'||it.k==='hose')){ba1=.9;ba2=.7}else if(c.lh&&!c.climb&&!c.swim){if(c.look!=null){ba1=Math.atan2(ldx,ldy);ba2=.1}else{ba1=.55;ba2=.95}}
+ if(pose&&pose.crawl){}else if(it&&!c.climb&&!c.swim&&(it.k==='harp'||it.k==='weld'||it.k==='ext'||it.k==='hose')){ba1=.9;ba2=.7}else if(c.lh&&!c.climb&&!c.swim){if(c.look!=null){ba1=Math.atan2(ldx,ldy);ba2=.1}else{ba1=.55;ba2=.95}}
  {const LA=c.lb&&c.lb.la,[hx2,hy2]=limbX(LA,-1.6,-37,ba1,8.5,ba2,9,suit?5.5:4,shade(arm,.75));if((!pressureArt.gear.naturalWidth||LA?.imp)&&(!LA||!LA.lost||LA.imp))cap(hx2,hy2,suit?3:2.4,LA&&LA.imp?'#8a949a':suit?'#555':shade(c.skin,.85));
   if(c.lh&&!c.climb&&(!LA||!LA.lost||LA.imp)){X.save();X.translate(hx2,hy2);X.globalAlpha=.92;
    if(!paintedToolInHand(c.lh,ba1+ba2)){X.rotate(Math.PI/2-(ba1+ba2)+.78);X.drawImage(ICON[c.lh.k],-5,-10,15,15)}
@@ -496,7 +498,7 @@ function drawChar(c,t){
  X.restore();X.translate(0,hb*.5);
  // передняя рука и предмет
  let a1,a2;
- if(c.climb&&pose){a1=pose.aa;a2=pose.ab}
+ if((c.climb||pose&&pose.crawl)&&pose){a1=pose.aa;a2=pose.ab}
  else if(c.swim){a1=1.3+w*.6;a2=.3}
  else if(act&&c.using){const dx=(c.using[0]-c.x)*c.face-2,dy=c.using[1]-c.y+32;a1=Math.atan2(dx,dy);a2=0}
  else if(c.punch>0){a1=1.57;a2=0}
@@ -771,7 +773,7 @@ function bgLayers(x0,x1,paintedBack){const BB=biomeAt(cam.x),wz=cam.wz||1;for(co
 }
 // всё, что снаружи (твари, фон), не должно рисоваться поверх корпуса
 function clipOutSub(){X.beginPath();X.rect(cam.x-2e4,cam.y-2e4,4e4,4e4);const P=[[-6,-2],[NOSE+4,-2],[NOSE+4,GH*T+2],[-6,GH*T+2]].map(([x,y])=>L2W(x,y));X.moveTo(P[0][0],P[0][1]);for(let i=P.length-1;i>0;i--)X.lineTo(P[i][0],P[i][1]);X.closePath();X.clip('evenodd')}
-function aimMark(t){const p=S.P;if(!p.aimHold||!p.aim)return;const[x,y]=p.aim,it=held(p);X.save();X.strokeStyle=it&&it.k==='weld'?'rgba(140,220,255,.9)':'rgba(255,255,255,.8)';X.lineWidth=1.5;X.beginPath();X.arc(x,y,9+Math.sin(t*10),0,7);X.moveTo(x-14,y);X.lineTo(x-5,y);X.moveTo(x+5,y);X.lineTo(x+14,y);X.moveTo(x,y-14);X.lineTo(x,y-5);X.moveTo(x,y+5);X.lineTo(x,y+14);X.stroke();
+function aimMark(t){const p=S.P;if(!p.aimHold||!p.aim)return;const[x,y]=p.aim,it=held(p);X.save();X.strokeStyle=it&&it.k==='weld'?'rgba(140,220,255,.9)':'rgba(255,255,255,.8)';/* кружок прицела не рисуем (владелец: большой и некрасивый) — рука просто целится туда */
  if(it&&it.k==='weld'&&p.using&&it.v>0){const hx=p.x+p.face*16,hy=p.y-30;X.strokeStyle='rgba(160,230,255,.9)';X.lineWidth=2.5;X.shadowColor='#8ff';X.shadowBlur=12;X.beginPath();X.moveTo(hx,hy);const n=5;for(let k=1;k<=n;k++)X.lineTo(hx+(p.using[0]-hx)*k/n+rnd(-2,2),hy+(p.using[1]-hy)*k/n+rnd(-2,2));X.stroke();X.shadowBlur=0}X.restore()}
 
 /* ----- повреждения корпуса ----- */
@@ -792,9 +794,10 @@ function drawTile(h,t,raw){
   }
   X.restore();return
  }
+if(!raw&&h.hp>=100&&!h.sq&&typeof CMP!=='undefined'&&CMP.hull==='bro'){rib13(X,h.x*T,h.y*T,h.win?'view':h.hv?'armor':'skin',(h.x+3*h.y)%6,!h.win&&Math.abs(h.nx)>Math.abs(h.ny));return}
 if(!raw&&h.hp>=100){X.drawImage(tileSpr(h.sq?3:h.win?1:h.hv?2:0,h.sq?h.sm:0),h.x*T,h.y*T,T,T);return}
  const x=h.x*T,y=h.y*T,f=h.hp/100,sd=h.x*13+h.y*7,cx=x+T/2,cy=y+T/2;
- const painted=h.hp>0&&hullSurface(X,x,y,h.sq?'q':h.win?'w':h.hv?'h':'n',h.sq?h.sm:0);
+ const painted=h.hp>0&&(!h.sq&&typeof CMP!=='undefined'&&CMP.hull==='bro'?(rib13(X,x,y,h.win?'view':h.hv?'armor':'skin',(h.x+3*h.y)%6,!h.win&&Math.abs(h.nx)>Math.abs(h.ny)),true):hullSurface(X,x,y,h.sq?'q':h.win?'w':h.hv?'h':'n',h.sq?h.sm:0));
  if(painted){
   if(f===1)return;
   if(!h.win&&!h.sq){
