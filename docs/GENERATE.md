@@ -1,0 +1,30 @@
+# Что сгенерировать картинками (для владельца, через ChatGPT)
+
+Это вещи, которые в игре нарисованы кодом и которых нет у брата. Остальное (41 предмет и 12 машин/дверей) берём из набора брата.
+
+## Как генерировать
+Каждую вещь — отдельной картинкой. Общий текст (вставлять в начало каждого запроса):
+
+> Game item sprite for a 2D side-view submarine survival game. Single object, centered, full object visible, plain TRANSPARENT background (PNG with alpha), no shadow on the ground, no text, no frame. Strict side view (orthographic profile), object lying horizontally unless noted. Hand-painted illustrative game style with clear readable silhouette at 48 px, worn but maintained industrial look: painted steel, dark rubber, small brass details, subtle scratches. Not photo, not glossy 3D, not flat vector. Square canvas 1024×1024, object fills ~80%.
+
+Предметы — квадрат 1024 (в игре 128×128). Машина (сточная цистерна) — вид спереди, ширина ~1.6 высоты.
+
+## Список
+| Ключ (имя файла) | Что | Добавка к запросу |
+|---|---|---|
+| harp | Гарпунное ружьё | underwater speargun, long barrel, loaded barbed spear tip at the front, pistol grip, rubber bands |
+| spear | Гарпуны | bundle of three steel harpoon spears with barbed tips, tied with cord |
+| baton | Шокер-дубинка | police stun baton, black rubber grip, metal shaft with two electrode prongs at the tip, faint blue spark |
+| shotgun | Дробовик | pump-action shotgun, short barrel, wooden stock and fore-end, dark steel |
+| shells | Патроны (дробь) | four red shotgun shells with brass bases standing in a row |
+| sos | Аварийный маяк | orange emergency distress beacon, rugged handheld, short antenna, red lamp on top, "SOS" stencil allowed |
+| foamg | Пенный пистолет | repair foam gun, chunky nozzle, yellow canister slot on top, trigger grip |
+| foamc | Баллон с пеной | small yellow pressurized foam canister with valve nozzle |
+| glow | Химсвет | unlit chemical glow stick, pale green translucent tube with black cap and loop, lying diagonally |
+| glowl | Горящий химсвет | the same glow stick activated, bright green glowing core (glow inside the tube only, transparent background) |
+| pistol | Пистолет | compact 9 mm service pistol, dark steel, muzzle pointing RIGHT |
+| smg | Пистолет-пулемёт | compact submachine gun, folding stock, straight magazine, muzzle pointing RIGHT |
+| rounds | Патроны 9 мм | small olive ammo box, open, brass 9 mm rounds visible |
+| bilge | Сточная цистерна (машина) | front view of a horizontal cylindrical bilge waste tank on two saddle legs, pipe going up from the top, small level window and valve, steel grey-blue paint; leave a small EMPTY dark rectangle on the front for a level gauge |
+
+Готовые файлы класть в `assets/painted/items/<ключ>.webp` (машину — `assets/painted/bilge.webp`) или просто прислать в чат — Claude подключит.
