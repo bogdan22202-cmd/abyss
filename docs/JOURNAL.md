@@ -493,7 +493,7 @@ js/crew.js — из pressure.js/depth.js/motion.js брата (v90.16): pressure
 3. ⏳ Машины и мебель из его моделей — по группам, с выбором (assets/metal брата, metal.js: 112 картинок, ещё не перенесено).
 4. ⏳ Иконки предметов и предметы в руках (тот же assets/metal, kit14.js — аптечка).
 5. ✅ v133 Пушки брата (с кронштейном) по умолчанию.
-6. ⏳ Пейзажи биомов и декор дна (expedition.js: scene0-9, flora0-29, sea/tower; seabed15, scene15).
+6. ✅ v134 декор дна (flora). ⏳ Пейзажи биомов (expedition.js: scene0-9, flora0-29, sea/tower; seabed15, scene15).
 7. ✅ v122–v125 Фоны отсеков брата (assets/bro/rooms).
 8. ✅ v122 Станция. Картинку меню (title.png) владелец не брал.
 9. ✅ v127/v133 свет ламп (конус и пыль). ❓ Корпус и переборки — в сравнении N, владельцу корпус брата не нравится, окна нравятся. ⏳ Светильники в рисунке отсека (lighting12 fixturePlan) — лампы-объекты, у Codex.
@@ -548,3 +548,6 @@ targets(): у приборов, ящиков и предметов есть ра
 
 ## v133 (Claude)
 CMP.gun='alt' по умолчанию, строки gun и lamps убраны из CMP_OPT. lightPass: при CMP.lamps==='bro' и высоте отсека ≥60 — равномерно .5, плюс трапеция-конус под лампой (.95→.55) и пятно на полу; пыль volume13 при cam.z>.8. Аванпост: lamp st.w*.65/.2; amb≥.95 и на станции. Дуло: в drawChar M0 (матрица лодки) → c._mz=[x,y,t] по точке (z*.72,-z*.18) иконки; muzzleAt(c,a0) в sim.js (свежая ≤.25 с, иначе у груди), для FA и дробовика. silhouette: запас P=max(w,h)*.9+24. Затопление: sub.sunk + рация вместо end(); при гибели бота, если игрок мёртв и живых нет — end. TOAST_TECH + «опытнее». SET.ui (s/m/l/xl → zoom HUD, UIZ) и SET.ctl (auto/pc/touch → body.pcm прячет #joy,#btns), applyUI(). Аудио: UWF lowpass между MG и компрессором; underTick: 520 Гц под водой (P.swim||P.out), splash при смене, bub1-3 раз в 2–4 с.
+
+## v134 (Claude)
+Этап 6 (часть): js/flora.js — seabedFlora(g,x0,x1,layer) из seabed15 брата (expedition.js); картинки assets/flora/flora0–29.webp (2,1 МБ), наборы по биомам FLORA_BIO. Вызов первым в drawBiomeProps (render.js). CMP.flora 'on'/'off' в N. Пейзажи брата (scene0–9) не перенесены. Твари брата (sea/kin) не переносим: это неподвижные картинки поверх наших пяти поведений; сравнение с «костями» — видео владельцу 13.12.

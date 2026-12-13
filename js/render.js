@@ -1266,6 +1266,7 @@ function eachBiomeProp(x0,x1,layer,visit){
  }
 }
 function drawBiomeProps(x0,x1,layer=null){
+ if(typeof seabedFlora==='function')seabedFlora(X,x0,x1,layer);
  eachBiomeProp(x0,x1,layer,(name,x,y,h,flip,top)=>{
   paintedWorldProp(X,name,x,y,h,{flip,top,alpha:layer ? .32 : 1});
  });
