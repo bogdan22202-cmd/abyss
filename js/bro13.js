@@ -135,6 +135,23 @@ function shadow13(g,x,y,px,py,feet,w,a){
  g.fillStyle=shade;g.beginPath();g.moveTo(-w*.34,0);g.quadraticCurveTo(0,-6,w*.34,0)
  g.lineTo(w,feet-py);g.lineTo(-w,feet-py);g.fill();g.restore()
 }
+// точки света: центр стекла светильников Codex (LAMP_ART в art.js, r.fixtures строит buildArt) — v140
+function fixPt13(k,x,top){const a=LAMP_ART[k];return[x,top+(k==='lampCage'?5:1)+a.height*a.cy]}
+function lampPts13(i){const r=ROOMS[i];if(!r||!r.fixtures||typeof LAMP_ART==='undefined')return null;return r.fixtures.filter(f=>LAMP_ART[f.k]).map(f=>fixPt13(f.k,f.x,r.top))}
+// станция: та же лампа, что ставит stRoom в station.js (вид и доля ширины оттуда же)
+function stLamp13(s){if(typeof LAMP_ART==='undefined'||s.k==='shaft')return null;const w=s.x1-s.x0;
+ const k=['dock','yard','mine','gen'].includes(s.k)?'lampStrip':['ward','med','quarters'].includes(s.k)?'lampDome':'lampCage';if(w<LAMP_ART[k].w)return null;
+ const off=({board:.45,shop:.66,med:.68,bar:.74,crew:.56,hall:.5,dock:.39})[s.k]||.5;return fixPt13(k,s.x0+w*off,s.y0)}
+// конусы под лампами помещений станции (рисуется поверх буфера станции)
+function stCones13(st,t){if(typeof CMP!=='undefined'&&CMP.st!=='bro')return;
+ for(const s of st.secs){const q=stLamp13(s);if(!q)continue;const h=s.fl-s.y0;if(h<=64)continue;
+  // как на лодке: помещение в полутени, под лампой вырезан светлый конус (тень строится один раз)
+  const w=s.x1-s.x0;if(!s._sh||s._sh.w!==w){const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);const g=c.getContext('2d');
+   g.fillStyle='rgba(2,5,10,.5)';g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-out';const mx=q[0]-s.x0,ly=q[1]-s.y0,fl=h-3,sp=(fl-ly)*.79;
+   const gr=g.createLinearGradient(0,ly,0,fl);gr.addColorStop(0,'rgba(0,0,0,.95)');gr.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=gr;g.beginPath();g.moveTo(mx-9,ly);g.lineTo(mx+9,ly);g.lineTo(mx+sp,fl);g.lineTo(mx-sp,fl);g.closePath();g.fill();
+   const pool=g.createRadialGradient(mx,fl,0,mx,fl,sp*.9);pool.addColorStop(0,'rgba(0,0,0,.5)');pool.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=pool;g.fillRect(0,0,w,h);s._sh=c;c.w=w}
+  X.drawImage(s._sh,s.x0,s.y0,w,h);
+  volume13({x:s.x0,y:s.y0,w,h,id:s.k,visible:true,lights:[],fix:[q]},t,[],st.dead?0:1,0)}}
 function volume13(p,t,people,power,smoke=0){
  if(!p.visible||!p.lights)return
  const {x,y,w,h,id}=p,base=zone13[id]||brass13
@@ -145,12 +162,10 @@ function volume13(p,t,people,power,smoke=0){
   if(!ship||low)return
   lights.push([x+w-14,y+14,hazard13,.18+.72*(.5+.5*Math.sin(t*3+p.room)),.15])
  }else{
-  if(ship&&!low)lights.push([mid,y+16,base,ceilingPower(p.room,t,power),0])
-  if(!ship&&h>64&&id!=='shaft'){
-   const offset=({board:.45,shop:.66,med:.68,bar:.74,crew:.56,hall:.5,dock:.39})[id]||.5
-   const a=x+w*offset
-   lights.push([a,y+7,base,.92+.04*Math.sin(t*2+a),.09*Math.cos(x),true])
-  }
+  // конус из каждого светильника отсека; нет светильника — нет конуса (v140)
+  const pts=p.fix||(ship?lampPts13(p.room):null)||(ship?[[mid,y+16]]:[])
+  if(ship&&!low)for(const [fx,fy] of pts)lights.push([fx,fy,base,ceilingPower(p.room,t,power)*(pts.length>1?.85:1),0])
+  if(!ship&&h>64)for(const [fx,fy] of pts)lights.push([fx,fy,base,.92+.04*Math.sin(t*2+fx),0])
   for(const L of p.lights){
    if(!['d','c','w','r'].includes(L.k))continue
    const color=L.k==='r'?hazard13:L.k==='c'?med13:L.k==='d'?brass13:base
@@ -185,12 +200,6 @@ function volume13(p,t,people,power,smoke=0){
    }
   }
   X.restore()
-  if(bar){
-   X.fillStyle='#04080d';X.fillRect(lx-16,ly-4,32,5)
-   X.fillStyle='#657074';X.fillRect(lx-15,ly-3.4,30,.6)
-   X.fillStyle=col;X.fillRect(lx-12,ly-2,24,2)
-   X.fillStyle='#fffdeb';X.fillRect(lx-11.5,ly-1.6,23,1.25)
-  }
   X.save();X.globalCompositeOperation='screen'
   radiance12(lx,ly,bar?37:19,bar?13:12,col,a*.61)
   radiance12(lx,ly,bar?51:22,1.8,col,a*.46)

@@ -371,6 +371,7 @@ function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=
   X.fillStyle=lg(0,fl0-78,0,fl0,'#3a464c','#232c30');X.fillRect(tx+4,fl0-78,tw-8,78);for(let x=tx+10;x<tx+tw-6;x+=14){X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x,fl0-78,3,78);X.fillStyle='rgba(255,255,255,.06)';X.fillRect(x+3,fl0-78,1,78)}
   for(const rx of[tx+30,tx+tw-30]){X.fillStyle='#2a3236';X.fillRect(rx-4,fl0-92,8,104)}X.fillStyle='#5a5446';X.fillRect(tx+4,fl0-5,tw-8,5);X.fillStyle='rgba(255,240,200,.5)';X.fillRect(tx+50,fl0-76,24,2);X.fillRect(tx+96,fl0-76,24,2)}
  X.drawImage(STBUF,-SB_PAD.l,-SB_PAD.t,Wp+T+SB_PAD.l+SB_PAD.r,Hp+SB_PAD.t+SB_PAD.b);
+ if(typeof stCones13==='function')stCones13(st,t);
  // двери переборок (открыты) и наружная дверь шлюза
  for(const s of st.secs){if(!st.secs.some(q=>q.f===s.f&&q.c0===s.c1+2))continue;const dx=(s.c1+1)*T,y=s.y0+T;stDoorway(dx,y,3*T);drawDoorV({oa:1,i:20+s.c1+s.f*7,hp:100},dx,y,3*T,t)}
  if(st.dm==='side')drawDoorV({oa:tube&&!(st.drain>0)?1:0,i:9},st.mir?st.decks[0].x0-T:st.W*T,st.decks[0].y0+T,3*T,t);
