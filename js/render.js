@@ -438,7 +438,7 @@ function drawChar(c,t){
    X.restore()}}
  if(suit&&!crewArt.naturalWidth){X.fillStyle='#6a7a80';rr(-11,-36,6,18,3);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke()}
  const rigReady=pressureArt.gear.naturalWidth&&pressureArt.faces.naturalWidth
- const vest14=!suit&&c.belt&&findItem(c,'vest'),helmet14=!suit&&c.belt&&findItem(c,'helmet')
+ const vest14=!suit&&c.belt&&worn(c,'vest'),helmet14=!suit&&c.belt&&worn(c,'helmet')
  if(rigReady&&vest14)torsoGarment(2)
  else if(rigReady&&crewArt.naturalWidth&&(suit||c.role==="eng"&&c.skin!=="#9ab48a")){}else if(!suit&&rigReady)torsoGarment(({cap:0,med:1,sec:2,gun:2})[c.role]??8)
  else{
@@ -467,7 +467,7 @@ function drawChar(c,t){
  X.save();X.translate(0,-5);X.scale(.94,1);const T_=lb.torso;if(T_.bl>0&&!suit){X.fillStyle='rgba(150,10,10,.75)';X.beginPath();X.arc(-1,-27,2+T_.bl*1.2,0,7);X.arc(3,-23,1.5+T_.bl,0,7);X.fill()}
  {const bm=burnMax(c);if(bm>20){X.fillStyle=`rgba(30,15,5,${Math.min(.7,bm/100)})`;X.beginPath();X.arc(-3,-30,4,0,7);X.arc(3,-22,3,0,7);X.fill()}}
  if(T_.bd>0&&!suit){X.fillStyle='#f4f0e8';X.fillRect(-6.5,-30,13,3)}
- if(!suit&&!rigReady&&c.belt&&findItem(c,'vest')&&metal.vest)X.drawImage(metal.vest,-6.7,-35,13.4,16)
+ if(!suit&&!rigReady&&c.belt&&worn(c,'vest')&&metal.vest)X.drawImage(metal.vest,-6.7,-35,13.4,16)
  X.restore();X.restore();{SHINMARK=lb.ll;const LL=c.lb&&c.lb.ll,[fx,fy]=limbX(LL,1,-23,la1,11.2,-la2,10.6,suit?6:4.5,pants,pose?.rollL);SHINMARK=null;if(!LL||!LL.lost)legMark(lb.ll,1,la1,fx,fy);if(!c.swim&&(!LL||!LL.lost||LL.imp))boot(fx,fy,LL&&LL.imp?'#5a6268':suit?'#444':'#26262a')}
  // голова
  upperPose(X,pose);const hb=pose?(pose.drop-(pose.cdrop||0))*.62:Math.abs(w)*.8;X.translate(0,-hb*.5);X.save();if(pt&&!c.climb){X.translate(0,-40);X.rotate(clamp(pt,-.7,.7)*.75);X.translate(0,40)}if(!rigReady&&!suit){X.translate(0,-42);X.scale(.88,.9);X.translate(0,42)}

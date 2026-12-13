@@ -19,7 +19,7 @@ const tAt=(A,x)=>{const f=(x+2000)/100,i=clamp(Math.floor(f),0,A.length-2),t=cla
 const WINS0=['N,2','N,7','42,0','49,0','11,0','24,0','35,0','1,7','20,13','25,13','14,13','31,13','N,3','4,0','54,0','54,13'],WINS=[HR+',2',HR+',7','42,0','49,0','11,0','24,0','35,0','1,7','20,13','25,13','14,13','31,13',HR+',3','4,0','54,0','54,13'];
 const UP=k=>(S&&S.up&&S.up[k])||0;
 const TURP=[{n:'Верхнее орудие',lx:26.5*T,ly:-6,c:-Math.PI/2,hw:Math.PI/2-.06},{n:'Нижнее орудие',lx:24.5*T,ly:GH*T+6,c:Math.PI/2,hw:Math.PI/2-.06},{n:'Носовое орудие',lx:NOSE+8,ly:SCY+60,c:0,hw:1.35},{n:'Кормовое орудие',lx:-8,ly:SCY+96,c:Math.PI,hw:1.35}];
-const START={cap:[['light'],['pistol'],['rounds',12]],eng:[['screw'],['wrench'],['wire',2],['tst']],mech:[['weld'],['wrench'],['fuel']],med:[['med',2],['band',3],['splint']],gun:[['baton'],['smg'],['rounds',30],['ammo'],['band',2]],sec:[['baton'],['smg'],['rounds',30],['band',2]]};
+const START={cap:[['light'],['pistol'],['rounds',12]],eng:[['screw'],['wrench'],['wire',2],['tst']],mech:[['weld'],['wrench'],['fuel']],med:[['med',2],['band',3],['splint']],gun:[['baton'],['smg'],['rounds',30],['ammo']],sec:[['baton'],['smg'],['rounds',30],['band',2]]};
 // броня охраны — в рюкзаке с начала рейса
 function flatTer(L){const N=Math.ceil((L+5000)/100)+1;return{C:new Array(N).fill(-4000),F:new Array(N).fill(4000),chunks:[]}}
 function genSpawns(){const L=S.L,dg=RUN.dg*DF().m;S.spawns=[];for(let x=1500;x<L-900;x+=rnd(1050,1700)/dg){const g=[],n=1+Math.random()*(1+dg*.8)|0,mw0=BIO[x<L*.5?RUN.b[0]:RUN.b[1]].mon,dp=RUN.deep||0,mw=Object.assign({},mw0,{levi:(mw0.levi||0)+(dp>.6?(dp-.6)*1.6:0)});for(let k=0;k<n;k++){const t=wpick(mw);g.push(t==='levi'&&k>0?'dart':t)}
@@ -104,8 +104,8 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  const skins=['#e8c39e','#c99a6e','#f1d2b4','#8d5a3b','#e0b48c','#d8a880','#f0c8a8','#a06a48','#e2bc94'],hairs=['#2a1a10','#6a3a1a','#d8b060','#111','#8a2a1a','#3a2a1a','#c0a070','#222','#5a3018'];
  const me=(typeof SAVE!=='undefined'&&SAVE&&SAVE.slot&&SAVE.crew[SAVE.slot]&&SAVE.crew[SAVE.slot].alive!==0)?SAVE.slot:(role==='gun'?'g0':role);
  const sp=(ro,pr,ti)=>typeof slotPost==='function'?slotPost(ro,pr,ti,dev):pr;
- const crew=(ROOMS.length?SLOTS:[]).map(([sl,ro,pr0,ti],i)=>{const pr=sp(ro,pr0,ti),r=ROOMS[pr],group=SLOTS.filter(q=>sp(q[1],q[2],q[3])===pr),gi=group.findIndex(q=>q[0]===sl),spawnX=group.length>1?r.L+40+gi*(r.wd*T-80)/Math.max(1,group.length-1):r.cx+rnd(-12,12),belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));if(ro==='cap')bag[0]=mk('card_cap');if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12);bag[3]=mk('vest');bag[4]=mk('helmet')}if(ro==='gun')bag[0]=mk('card_gun');
-  return{id:i,slot:sl,role:ro,ti:ti===undefined?-1:ti,post:pr,name:sl===me?'Ты':DEFN[i],bot:sl!==me,x:spawnX,y:r.floor,vx:0,vy:0,hp:100,ox:100,belt,bag,hand:0,suit:null,out:false,room:pr,inp:{mx:0,my:0},act:false,face:1,anim:0,order:null,think:Math.random(),task:null,dclose:null,climb:false,cd:0,dead:false,uncon:false,skin:skins[i%skins.length],hair:hairs[(i*5)%hairs.length],sayT:0,sayS:'',st:'',drag:null,dragBy:null,swim:false,under:false,ground:true,lb:newBody(),aff:newAff()}});
+ const crew=(ROOMS.length?SLOTS:[]).map(([sl,ro,pr0,ti],i)=>{const pr=sp(ro,pr0,ti),r=ROOMS[pr],group=SLOTS.filter(q=>sp(q[1],q[2],q[3])===pr),gi=group.findIndex(q=>q[0]===sl),spawnX=group.length>1?r.L+40+gi*(r.wd*T-80)/Math.max(1,group.length-1):r.cx+rnd(-12,12),belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));const gear={h:null,v:null,f:null};if(ro==='gun'||ro==='sec'){gear.h=mk('helmet');gear.v=mk('vest')}if(ro==='gun')bag[3]=mk('band',2);if(ro==='cap')bag[0]=mk('card_cap');if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12);bag[3]=mk('vest');bag[4]=mk('helmet')}if(ro==='gun')bag[0]=mk('card_gun');
+  return{id:i,slot:sl,role:ro,ti:ti===undefined?-1:ti,post:pr,name:sl===me?'Ты':DEFN[i],bot:sl!==me,x:spawnX,y:r.floor,vx:0,vy:0,hp:100,ox:100,belt,bag,gear,hand:0,suit:null,out:false,room:pr,inp:{mx:0,my:0},act:false,face:1,anim:0,order:null,think:Math.random(),task:null,dclose:null,climb:false,cd:0,dead:false,uncon:false,skin:skins[i%skins.length],hair:hairs[(i*5)%hairs.length],sayT:0,sayS:'',st:'',drag:null,dragBy:null,swim:false,under:false,ground:true,lb:newBody(),aff:newAff()}});
  if(typeof crewSpawn==='function')crewSpawn(crew);
  const balanceX=shape&&ROOMS.length?ROOMS.reduce((v,r)=>v+r.cx*r.vol,0)/ROOMS.reduce((v,r)=>v+r.vol,0):SCX;
  const balanceY=shape&&ROOMS.length?ROOMS.reduce((v,r)=>v+(r.top+r.floor)*.5*r.vol,0)/ROOMS.reduce((v,r)=>v+r.vol,0):SCY;
@@ -285,7 +285,9 @@ function dmgTile(h,a){if(typeof eHit==='function')eHit(h,a);if(a>=15&&S.pfs&&S.p
  shake=Math.max(shake,!S.P.out&&S.P.room===h.room?.4:.15);
  if(was>=60&&h.hp<60&&h.room>=0){toast('Пробоина: '+ROOMS[h.room].n,'br'+h.room);shout(h.room,'breach');sfx('alarm')}
  try{if(!S.P.out&&S.P.room===h.room&&navigator.vibrate)navigator.vibrate(40)}catch(e){}}
-const allInv=c=>[...c.belt,...c.bag,c.lh||null];
+const allInv=c=>[...c.belt,...c.bag,c.lh||null,...(c.gear?[c.gear.h,c.gear.v,c.gear.f]:[])];
+// надето ли (ячейки снаряжения «голова / тело / ноги»); боты по-старому — достаточно иметь при себе
+function worn(c,k){const g=c.gear;return!!g&&[g.h,g.v,g.f].some(q=>q&&q.k===k)||!!c.bot&&!!findItem(c,k)}
 // аварийный маяк: включённый в поясе, рюкзаке или левой руке
 function sosOf(c){for(const it of[...c.belt,...c.bag,c.lh])if(it&&it.k==='sos'&&it.on&&it.v>0)return it;return null}
 function sosToggle(c,it){if(!it.on&&it.v<=0){if(!c.bot)toast('Маяк разряжен — перетащи на него аккумулятор','sos0');sfx('deny');return}it.on=!it.on;sfxC('beep',c);if(!c.bot){toast(it.on?'Маяк SOS включён: сонары видят, где ты':'Маяк SOS выключен','sost');invDirty=1}}

@@ -19,7 +19,7 @@ function knock(c,dmg,kx,kind){if(c.out||kind==='fall'||dmg<5)return;const dir=kx
  c.vx=dir*(90+f*200);c.vy=Math.min(c.vy,-(60+f*170));c.knock=.25+f*.35;c.climb=false;if(f>.55&&!c.dead){c.downT=.9+f*.6;c.rag=null}}
 // защита: скафандр (боевой — сильнее), бронежилет и каска в инвентаре
 function armorK(c,part,o){let k=1;if(o&&(o.kind==='fall'||o.all&&o.burn&&!o.kind))return k;if(c.suit)k*=c.suit.arm?.5:.8;
- if(typeof findItem==='function'){if(part==='head'){if(findItem(c,'helmet'))k*=.5}else if(findItem(c,'vest'))k*=.66}return k}
+ if(typeof findItem==='function'){if(part==='head'){if(worn(c,'helmet'))k*=.5}else if(worn(c,'vest'))k*=.66}return k}
 function hurt(c,dmg,o){if(c.dead)return;o=o||{};dmg*=DF().d;const part=o.part||pickPart(o.kind);dmg*=armorK(c,part,o);c.hp-=dmg;knock(c,dmg,o.kx,o.kind);const a=c.aff,L=c.lb[part];
  L.w=Math.min(100,L.w+dmg*1.6);if(o.bleed)L.bl=Math.min(3,L.bl+o.bleed);
  if(o.sever&&LOSTN[part]&&!L.lost&&!c.dead&&Math.random()<o.sever*(L.w>60?1.6:1)){const lv=o.lv||(Math.random()<.5?1:Math.random()<.6?2:3);L.lost=lv;L.imp=0;L.tq=0;L.fr=0;L.sp=0;L.bl=3;c.hp-=8;toast((c.bot?c.name:'Ты')+': откушена '+LOSTN[part][lv]+'!');sfx('bite');if(typeof radio==='function'&&c.bot)radio(c,'Мне оторвало '+LOSTN[part][lv]+'! Нужен жгут!','lost'+c.id,10)}

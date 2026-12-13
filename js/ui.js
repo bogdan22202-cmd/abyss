@@ -82,10 +82,10 @@ function useBtn(){if(S&&S.onSt&&ST){if(!$('station').hidden||!$('wmap').hidden)r
 /* ----- инвентарь ----- */
 let invDirty=1,drag=null,ptr=0;
 function cont(){return S.con&&S.con.cont}
-function gS(id){const p=S.P,n=+id.slice(1);switch(id[0]){case'b':return p.belt[n];case'g':return p.bag[n];case's':return id==='su'?p.suit:null;case'l':return p.lh||null;case'r':return p.hand>=0?p.belt[p.hand]:null;case't':return p.suit&&p.suit.tank||null;case'c':return cont()?cont().items[n]||null:null}}
-function sS(id,it){const p=S.P,n=+id.slice(1);switch(id[0]){case'b':p.belt[n]=it;break;case'g':p.bag[n]=it;break;case's':p.suit=it;break;case'l':p.lh=it;break;case'r':{if(p.hand<0){if(!it)break;let j=p.belt.findIndex(s=>!s);p.hand=j<0?0:j}p.belt[p.hand]=it;break}case't':if(p.suit)p.suit.tank=it;break;
+function gS(id){const p=S.P,n=+id.slice(1);switch(id[0]){case'b':return p.belt[n];case'g':return p.bag[n];case's':return id==='su'?p.suit:null;case'l':return p.lh||null;case'r':return p.hand>=0?p.belt[p.hand]:null;case't':return p.suit&&p.suit.tank||null;case'c':return cont()?cont().items[n]||null:null;case'h':case'v':case'f':return p.gear&&p.gear[id[0]]||null}}
+function sS(id,it){const p=S.P,n=+id.slice(1);switch(id[0]){case'b':p.belt[n]=it;break;case'g':p.bag[n]=it;break;case's':p.suit=it;break;case'h':case'v':case'f':(p.gear||(p.gear={h:null,v:null,f:null}))[id[0]]=it;break;case'l':p.lh=it;break;case'r':{if(p.hand<0){if(!it)break;let j=p.belt.findIndex(s=>!s);p.hand=j<0?0:j}p.belt[p.hand]=it;break}case't':if(p.suit)p.suit.tank=it;break;
  case'c':{const a=cont().items;if(!it){if(n<a.length)a.splice(n,1)}else if(n<a.length)a[n]=it;else a.push(it);break}}}
-function acc(id,it){if(!it)return true;if(id==='su')return it.k==='suit'&&!S.P.out;if(id==='tk')return it.k==='tank'&&!!S.P.suit;if(id[0]==='c'){const c=cont();return!!c&&(!c.acc||c.acc.includes(it.k))}return true}
+function acc(id,it){if(!it)return true;if(id==='hd')return['helmet','mask'].includes(it.k);if(id==='vb')return it.k==='vest';if(id==='ft')return it.k==='boots';if(id==='su')return it.k==='suit'&&!S.P.out;if(id==='tk')return it.k==='tank'&&!!S.P.suit;if(id[0]==='c'){const c=cont();return!!c&&(!c.acc||c.acc.includes(it.k))}return true}
 function moveItem(a,b){if(a===b)return;const P_=S.P;
  if((a==='rh'||b==='rh')&&P_.hand<0){const o=a==='rh'?b:a;if(o[0]==='b'){P_.hand=+o[1];toast('В правой руке: '+(P_.belt[P_.hand]?IT[P_.belt[P_.hand].k].s:'пусто'));return}const j=P_.belt.findIndex(s=>!s);P_.hand=j<0?0:j}
  if((a==='rh'&&b==='b'+P_.hand)||(b==='rh'&&a==='b'+P_.hand))return;
@@ -127,7 +127,7 @@ function swapHands(){const p=S.P;if(!p.lh&&!held(p)){toast('Руки пусты'
 function invHTML(){const p=S.P,c=cont(),N=(ids,cls)=>ids.map(i=>slotHTML(i,cls,1)).join('');
  const me=`<div class="lbl">Руки <small>левая · правая</small></div><div class="slots g eq"><label>${slotHTML('lh','eqs',1)}<i>Левая</i></label><label>${slotHTML('rh','eqs',1)}<i>Правая</i></label></div><div class="lbl">Пояс <small>в правой руке: ${esc(held(p)?IT[held(p).k].s:'пусто')}</small></div><div class="slots g">${N(['b0','b1','b2','b3'])}</div>`+
   `<div class="lbl">Рюкзак</div><div class="slots g">${N(['g0','g1','g2','g3','g4','g5','g6','g7'])}</div>`+
-  `<div class="lbl">Снаряжение</div><div class="slots g eq"><label>${slotHTML('su','eqs',1)}<i>Скафандр</i></label><label>${slotHTML('tk','eqs',1)}<i>Баллон</i></label></div>`;
+  `<div class="lbl">Снаряжение</div><div class="slots g eq"><label>${slotHTML('su','eqs',1)}<i>Скафандр</i></label><label>${slotHTML('tk','eqs',1)}<i>Баллон</i></label><label>${slotHTML('hd','eqs',1)}<i>Голова</i></label><label>${slotHTML('vb','eqs',1)}<i>Тело</i></label><label>${slotHTML('ft','eqs',1)}<i>Ноги</i></label></div>`;
  if(!c)return`<div class="inv2 solo"><div class="pan">${me}</div></div><p class="note">Нажми — описание и действия. Перетаскивай между ячейками: баллон → на скафандр, горючее → на сварку, гарпуны → на ружьё. За пределы панели — выбросить.</p>`;
  const nm=S.con.k==='reactor'?'Гнёзда реактора':S.con.k==='turret'?'Снаряды орудия':S.con.k==='o2fill'?'Заправка баллонов':DN[S.con.k];const ids=[];for(let i=0;i<c.n;i++)ids.push('c'+i);
  return`<div class="inv2"><div class="pan pc"><h4>${S.con.k==='locker'||S.con.k==='med'?'Содержимое':esc(nm)} <small>${c.items.length}/${c.n}${c.acc?' · только: '+c.acc.map(k=>IT[k].s).join(', '):''}</small></h4><div class="slots g">${N(ids,'cs')}</div>${['reactor','turret','magazine'].includes(S.con.k)?'':`<button class="wide" data-a="takeall" ${c.items.length?'':'disabled'}>⇩ Забрать всё</button>`}</div>`+
@@ -151,13 +151,15 @@ function tapSlot(id){const p=S.P;if(cont()&&!$('sheet').hidden)return quick(id);
  showInfo(id)}
 function showInfo(id){const it=gS(id),el=$('info');if(!it){el.hidden=true;return}const p=S.P,I=it.arm?Object.assign({},IT[it.k],{n:itN(it,'n'),s:itN(it,'s'),d:itN(it,'d')}):IT[it.k];
  let st='';if(it.k==='suit')st='Баллон: '+(it.tank?Math.round(it.tank.v)+'%':'нет');else if(I.st)st='Количество: '+it.n;else if(it.k==='harp')st='Заряжено: '+it.v+'/6';else if(it.k==='ammo')st='Снарядов: '+it.v;else if(['weld','ext','tank','fuel','rod','baton','jug'].includes(it.k))st='Заполнено: '+Math.round(it.v)+'%';
- const bt=[];if(id[0]!=='b'&&id!=='rh')bt.push(['hand','В правую']);if(id!=='lh')bt.push(['lhand','В левую']);else bt.push(['swap','Поменять руки']);if(it.k==='suit'&&id!=='su')bt.push(['wear','Надеть']);if(id==='su')bt.push(['unwear','Снять']);if(it.k==='med'||it.k==='band')bt.push(['heal','Применить']);if(it.k==='sos')bt.push(['sos',it.on?'Выключить SOS':'Включить SOS']);bt.push(['drop','Выбросить']);bt.push(['x','Закрыть']);
+ const bt=[];if(id[0]!=='b'&&id!=='rh')bt.push(['hand','В правую']);if(id!=='lh')bt.push(['lhand','В левую']);else bt.push(['swap','Поменять руки']);if(it.k==='suit'&&id!=='su')bt.push(['wear','Надеть']);if(id==='su')bt.push(['unwear','Снять']);const GS={helmet:'hd',mask:'hd',vest:'vb',boots:'ft'}[it.k];if(GS&&id!==GS)bt.push(['gwear','Надеть']);if(['hd','vb','ft'].includes(id))bt.push(['gun','Снять']);if(it.k==='med'||it.k==='band')bt.push(['heal','Применить']);if(it.k==='sos')bt.push(['sos',it.on?'Выключить SOS':'Включить SOS']);bt.push(['drop','Выбросить']);bt.push(['x','Закрыть']);
  el.innerHTML=`<div class="ih"><img src="${ICONURL[it.k]}" alt=""><div><b>${esc(I.n)}</b><small>${esc(st)}</small></div></div><p>${esc(I.d)}</p><div class="row">${bt.map(b=>`<button data-i="${b[0]}">${b[1]}</button>`).join('')}</div>`;el.hidden=false;el.dataset.s=id}
 $('info').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=$('info').dataset.s,p=S.P,a=b.dataset.i;
  if(a==='hand'){const it=gS(id);let j=p.belt.findIndex(s=>!s);if(j<0)j=Math.max(0,p.hand);moveItem(id,'b'+j);p.hand=j}
  if(a==='lhand')moveItem(id,'lh');if(a==='swap')swapHands();
  if(a==='wear'){const it=gS(id);if(p.out){toast('Снаружи нельзя');return}const o=p.suit;p.suit=it;sS(id,o)}
  if(a==='unwear')unwear(p);
+ if(a==='gwear'){const it=gS(id),GS={helmet:'hd',mask:'hd',vest:'vb',boots:'ft'}[it.k],o=gS(GS);sS(GS,it);sS(id,o);toast('Надето: '+IT[it.k].s)}
+ if(a==='gun'){const it=gS(id);if(it&&give(p,it)){sS(id,null);toast('Снято: '+IT[it.k].s)}else toast('Нет места')}
  if(a==='heal'){let j=p.belt.findIndex(s=>!s);if(id[0]!=='b'){if(j<0)j=p.hand;moveItem(id,'b'+j)}else j=+id[1];p.hand=j;action(p,0)}
  if(a==='drop')dropFloor(id);
  if(a==='sos'){const it=gS(id);if(it)sosToggle(p,it)}
@@ -672,7 +674,7 @@ document.addEventListener('visibilitychange',()=>{paused=document.hidden;last=pe
 // предметы, которых больше нет в игре (старое сохранение, переименование), убираются, чтобы окна шкафа и сумки не падали
 function fixItems(){if(!S)return;const ok=t=>!!(t&&IT[t.k]),nz=t=>t&&!IT[t.k]?null:t;
  for(const d of S.dev||[])if(d.cont&&Array.isArray(d.cont.items))d.cont.items=d.cont.items.filter(ok);
- for(const c of S.crew||[]){if(c.bag)c.bag=c.bag.map(nz);if(c.belt)c.belt=c.belt.map(nz);c.lh=nz(c.lh||null);c.suit=nz(c.suit||null);if(c.suit&&c.suit.tank&&!IT[c.suit.tank.k])c.suit.tank=null}
+ for(const c of S.crew||[]){if(c.bag)c.bag=c.bag.map(nz);if(c.belt)c.belt=c.belt.map(nz);c.lh=nz(c.lh||null);if(c.gear)for(const q of['h','v','f'])c.gear[q]=nz(c.gear[q]||null);c.suit=nz(c.suit||null);if(c.suit&&c.suit.tank&&!IT[c.suit.tank.k])c.suit.tank=null}
  if(S.items)S.items=S.items.filter(q=>q&&ok(q.it));if(SAVE&&Array.isArray(SAVE.stock))SAVE.stock=SAVE.stock.filter(k=>IT[k])}
 {const wrap=f=>function(...a){try{fixItems()}catch(e){}try{return f.apply(this,a)}catch(e){glog('Окно: '+e.message,'ОШИБКА');toast('Ошибка окна: '+e.message,'uierr')}};openCon=wrap(openCon);openInv=wrap(openInv)}
 
