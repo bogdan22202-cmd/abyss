@@ -812,7 +812,7 @@ function peRename(r){const R=PE.rooms[r];if(!R)return;const v=prompt('Назва
  peRoomName(r,n);peBuild();peCatUI();peMsg('Отсек называется «'+n+'»')}
 /* ---------- точки появления экипажа ---------- */
 // D.sp [[роль, отсек, px]]: люди роли появляются на своих точках вперемешку; 'any' — для ролей без своих точек
-const SPR=[['cap','Капитан','#5a8ae8'],['eng','Инженер','#e0b030'],['mech','Механик','#e07030'],['med','Медик','#e8eef0'],['gun','Стрелок','#7ab040'],['sec','Охранник','#8a94b0'],['any','Любой','#9affc8']];
+const SPR=[['cap','Капитан','#5a8ae8'],['eng','Инженер','#e0b030'],['mech','Механик','#e07030'],['med','Медик','#e8eef0'],['gun','Стрелок','#7ab040'],['sec','Стрелок (пост)','#8a94b0'],['any','Любой','#9affc8']];
 function peSpawnAt(x,y){return PE.D.sp.findIndex(q=>{const r=PE.rooms[q[1]];return r&&Math.abs(q[2]-x)<12&&y>r.floor-46&&y<r.floor+6})}
 function peSpawnTap(x,y){const j=peSpawnAt(x,y);if(j>=0){const q=PE.D.sp.splice(j,1)[0];PE.ver++;peCatUI();peMsg('Точка «'+(SPR.find(v=>v[0]===q[0])||[0,'?'])[1]+'» убрана');return}
  const r=roomAt(x,y);if(r<0||PE.rooms[r].bal){peMsg('Ставь на пол сухого отсека',1);return}const R=PE.rooms[r],k=PE.spr||'cap',px=clamp(Math.round(x/12)*12,R.L+10,R.R-10);

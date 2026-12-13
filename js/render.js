@@ -702,9 +702,9 @@ function lightPass(t,Z,sx,sy,crab,spiderCrab){
 if(S.docked){if(st.dm==='top')g.fillRect(ox+st.hatch-50,oy+st.H,100,-st.oy-st.H+4);else if(st.dm==='bottom')g.fillRect(ox+st.hatch-50,GH*T,100,oy-GH*T+4);else g.fillRect(ox+st.w-4,oy+st.floors[0]-90,164,98)}lamp(g,ox+st.w/2,oy+st.H/2,st.w*.9,st.dead?.13:.5);if(st.dead&&S.onSt&&st.p){const pf=st.p.tube?st.p.tube.y:(st.pf||st.floors[st.p.f]);lamp(g,ox+st.p.x+st.p.face*30,oy+pf-36,190,.75)}}}
  // снаружи
  const inMode=!S.view&&!S.gun&&!S.helm&&!S.P.out&&!S.P.dead&&!S.onSt;
- if(inMode){for(const h of S.hull){if(h.rear||!h.win||h.room<0||!VIS[h.room])continue;const[wx,wy]=tileW(h),a=Math.atan2(h.ny,h.nx)+sub.p;cone(g,wx,wy,a,420,.5,.6)}}
+ if(inMode){for(const h of S.hull){if(h.rear||!h.win||h.room<0||!VIS[h.room])continue;const[wx,wy]=tileW(h),a=Math.atan2(h.ny,h.nx)+sub.p;cone(g,wx,wy,a,300,.5,.38)}}
  else{
- lamp(g,sub.x+SCX,sub.y+SCY,900,.38);
+ lamp(g,sub.x+SCX,sub.y+SCY,900,.22);
  if(pon){const[nx,ny]=L2W(...(S.shape?skinEnd(false):[NOSE-.4*T,SCY+4]));cone(g,nx,ny,sub.p,950,.42,.85*Math.min(1,pw));const[tx,ty]=L2W(19.5*T,-24);if(!S.shape)lamp(g,tx,ty,130,.5);const[ax,ay]=L2W(...(S.shape?skinEnd(true):[-20,SCY]));lamp(g,ax,ay,110,.35)}
  const vx0=cam.x-W/2/Z-100,vx1=cam.x+W/2/Z+100;
  if(crab&&crab.x>vx0-240&&crab.x<vx1+240&&colossalCrabReady())lamp(g,crab.x+crab.face*60,CRAWL_GND(crab.x)-152,160,.44);
@@ -732,7 +732,7 @@ if(S.docked){if(st.dm==='top')g.fillRect(ox+st.hatch-50,oy+st.H,100,-st.oy-st.H+
   if(LP&&LP[i]&&roomLit(i)){const[lx,ly]=lampAt(r),a=Math.min(1,pw*1.1);lamp(g,lx,ly+r.ht*T*.45,r.wd*T*.5+190,.7*a)}
   if(LP&&LP[i]&&fire>0){const[lx]=lampAt(r);lamp(g,lx,r.floor-10,r.wd*T*.6+140,Math.min(.8,fire))}
   if(r.bal){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T)}
-  else if(roomLit(i)){const fl=pw<.7?(Math.random()<.15?.35:1):1,a=Math.min(1,pw*1.1)*fl;g.fillStyle=`rgba(0,0,0,${.86*a})`;g.fillRect(r.L,r.top,r.wd*T,r.ht*T);for(let x=r.L+T*1.5;x<r.R;x+=T*3)cone(g,x,r.top+12,Math.PI/2,r.ht*T*1.3,1.1,.8*a)}
+  else if(roomLit(i)){const fl=pw<.7?(Math.random()<.15?.35:1):1,a=Math.min(1,pw*1.1)*fl;g.fillStyle=`rgba(0,0,0,${(CMP.lamps==='bro'?.72:.86)*a})`;g.fillRect(r.L,r.top,r.wd*T,r.ht*T);for(let x=r.L+T*1.5;x<r.R;x+=T*3)cone(g,x,r.top+12,Math.PI/2,r.ht*T*1.3,1.1,.8*a)}
   else{if(!LOS){g.fillStyle='rgba(0,0,0,.14)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T)}if(typeof eRoom==='function'&&eRoom(i)){const L=S.elamps[i],fl=.92+.08*Math.sin(t*2.1+i);lamp(g,L.px,L.py+6,LOS?110:150,(LOS?.42:.55)*fl);lamp(g,L.px-r.wd*T*.35,r.floor-20,r.wd*T*.4,(LOS?.18:.25)*fl)}}
   if(fire>0)lamp(g,r.cx,r.floor-10,r.wd*T*.7,Math.min(.95,fire*1.2));
   for(const d of S.dev)if(d.r===i&&ok(d)&&d.box!==undefined)lamp(g,d.px,d.py-44,LOS&&!roomLit(i)?22:34,LOS&&!roomLit(i)?.22:.4);
