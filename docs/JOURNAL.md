@@ -539,3 +539,6 @@ drawChar: GA — поза огнестрела (smg/pistol/shotgun): угол п
 
 ## v130 (Claude)
 c.gear={h,v,f}: ячейки инвентаря hd/vb/ft (gS/sS по id[0] h/v/f, acc: helmet|mask / vest / boots). worn(c,k) в sim.js — надето; у ботов достаточно findItem. allInv включает gear (противогаз на голове работает). Охранники (gun/sec) стартуют с каской и бронежилетом. Сохранение — gear в crew (camp.js), нормализация в ui.js. START.gun — 4 предмета, бинты в bag[3].
+
+## v131 (Claude)
+targets(): у приборов, ящиков и предметов есть рамка o (devRect по DEVW/DEVH, по умолчанию 34×46). Наведённое (HOVL — мышь через s2w→W2L, на телефоне точка тапа) берётся первым (d−300) и доступно до 120 px. interactMark(t) после aimMark рисует контуры. Тап (не мышь) по рамке верхней цели вызывает её f(). CMP.gun по умолчанию std (TURRET_PARTS), drawTurret без parts берёт cmpGunParts, иконки на верфи — по выбранному набору. S.gunZ (0.5–2.5) умножает масштаб камеры пульта, крутится колесом.

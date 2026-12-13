@@ -18,7 +18,7 @@ const walkLevels=[.8,1,1.2,1.4,1.65,1.9,2.2,2.55,3];let walkIndex=1;
 try{const k=Number(localStorage.getItem('abyss-walk')??1);if(Number.isInteger(k)&&walkLevels[k])walkIndex=k}catch(e){}
 function adjustWalk(d){walkIndex=d?clamp(walkIndex+d,0,walkLevels.length-1):1;try{localStorage.setItem('abyss-walk',String(walkIndex))}catch(e){}hint('Масштаб · '+Math.round(walkLevels[walkIndex]*100)+'%')}
 function walkingCamera(){return S&&state==='play'&&!paused&&!S.gun&&!S.helm&&!S.view&&!S.pick&&!S.con&&['sheet','info','ord'].every(id=>!$(id)||$(id).hidden)&&!(typeof PE!=='undefined'&&PE&&!PE.test)}
-addEventListener('wheel',e=>{if(!e.deltaY||!['c','joy','knob',''].includes(e.target.id)||!walkingCamera())return;e.preventDefault();adjustWalk(-Math.sign(e.deltaY))},{passive:false});
+addEventListener('wheel',e=>{if(e.deltaY&&S&&S.gun&&state==='play'&&!paused){e.preventDefault();S.gunZ=clamp((S.gunZ||1)*(e.deltaY<0?1.15:1/1.15),.5,2.5);return}if(!e.deltaY||!['c','joy','knob',''].includes(e.target.id)||!walkingCamera())return;e.preventDefault();adjustWalk(-Math.sign(e.deltaY))},{passive:false});
 addEventListener('keydown',e=>{const n={Equal:1,Minus:-1,NumpadAdd:1,NumpadSubtract:-1,Home:0}[e.code];if(n===undefined||e.ctrlKey||e.altKey||e.metaKey||e.repeat||!walkingCamera()||e.target.closest&&e.target.closest('input,textarea,[contenteditable]'))return;e.preventDefault();adjustWalk(n)});
 // F9 — спрятать интерфейс (для скриншотов и обзора), Esc или F9 — вернуть
 addEventListener('keydown',e=>{if(e.repeat)return;const b=document.body.classList;if(e.code==='F9'&&(b.contains('bare')||S&&state==='play'&&!paused)){b.toggle('bare');e.preventDefault()}if(e.code==='Escape')b.remove('bare')});
@@ -26,7 +26,7 @@ function camTarget(){const sub=S.sub,p=S.P;const base=clamp(Math.min(W,H*1.25)/(
  if(S.onSt&&ST&&ST.p.tube){const z=Math.min(base*.85,H/430)*wz;return[ST.ox+ST.p.x,ST.oy+ST.p.tube.y-40,z]}
  if(S.onSt&&ST){const z=Math.min(base*.85,H/430)*wz;return[ST.ox+ST.p.x,ST.oy+(ST.pf||ST.floors[0])-56,z]}
 
- if(S.gun){const tu=S.turs[S.gi],[bx,by]=tu.pos,a=tu.c+sub.p;return[bx+Math.cos(a)*Math.min(320,W*.6),by+Math.sin(a)*Math.min(260,H*.35),Math.max(.42,Math.min(W/720,H/950))]}
+ if(S.gun){const tu=S.turs[S.gi],[bx,by]=tu.pos,a=tu.c+sub.p;return[bx+Math.cos(a)*Math.min(320,W*.6),by+Math.sin(a)*Math.min(260,H*.35),Math.max(.42,Math.min(W/720,H/950))*(S.gunZ||1)]}
  if(S.view){const v=S.vpan||{x:0,y:0};return[sub.x+SCX+v.x,sub.y+SCY+v.y,Math.min(W/((GW+4)*T),H/((GH+8)*T))]}
  const[wx,wy]=L2W(p.x,p.y-30);return[wx,wy,base*wz]}
 function draw(t){
@@ -137,6 +137,7 @@ function drawPropeller(t){
  for(const a of blades){const sy=Math.sin(a),cx=Math.cos(a),reach=26*sy,bend=4+cx*3;X.fillStyle=lg(-12,0,6,0,'#493c27',cx>0?'#ad9560':'#74623e','#57472d');X.strokeStyle='#2b2a20';X.lineWidth=.65;X.beginPath();X.moveTo(-2,sy*3);X.bezierCurveTo(-3-bend,reach*.35,-12,reach*.85,-7,reach);X.quadraticCurveTo(-2+cx*2,reach*1.08,3,reach*.81);X.quadraticCurveTo(7,reach*.36,3,sy*3);X.closePath();X.fill();X.stroke()}
  X.fillStyle=lg(0,-6,0,6,'#bea578','#8c7449','#4b402b');X.beginPath();X.moveTo(7,-6);X.lineTo(-1,-6);X.quadraticCurveTo(-12,0,-1,6);X.lineTo(7,6);X.closePath();X.fill();X.strokeStyle='#383629';X.lineWidth=1;X.stroke();X.fillStyle='#544c35';X.beginPath();X.ellipse(6,0,2,5,0,0,7);X.fill();X.restore()}
 function drawTurret(tu,t,parts){
+ if(parts===undefined&&typeof cmpGunParts==='function')parts=cmpGunParts(tu);
  if(parts===undefined&&paintedTurret(tu,t,ALT_TURRET_PARTS[tu.type]))return;
  if(parts!==null&&paintedTurret(tu,t,parts))return;
  X.save();X.translate(tu.lx,tu.ly);X.fillStyle=lg(0,-14,0,14,'#6a7a82','#3a4a52');X.beginPath();X.arc(0,0,15,tu.c-Math.PI/2,tu.c+Math.PI/2);X.closePath();X.fill();X.strokeStyle=OL;X.lineWidth=2;X.stroke();
@@ -231,7 +232,7 @@ function drawSub(t){
  for(const m of S.inside)if(seeBody(m.x,m.y,m.room))drawIn(m,t);
  hoseDraw();for(const c of S.crew)if(!c.out&&(c===S.P||seeBody(c.x,c.y,c.room))&&!(c===S.P&&S.onSt))drawChar(c,t);if(typeof cabDraw==='function'){cabDraw(t);tstDraw(t)}
  // своё судно известно: без «?», неувиденное просто в темноте (поле зрения — js/vis.js)
- aimMark(t);
+ aimMark(t);if(typeof interactMark==='function')interactMark(t);
  ROOMS.forEach((r,i)=>{const sm=S.rs[i].smoke;if(r.bal||sm<.03)return;const h=r.ht*T,g=X.createLinearGradient(0,r.top,0,r.floor);g.addColorStop(0,`rgba(40,40,42,${Math.min(.92,sm*1.1)})`);g.addColorStop(Math.min(.95,.25+sm*.7),`rgba(50,50,52,${sm*.6})`);g.addColorStop(1,`rgba(60,60,60,${sm*.15})`);X.fillStyle=g;X.fillRect(r.L,r.top,r.wd*T,h)});
  X.strokeStyle='#dfe6e8';X.lineWidth=2;for(const s of S.lshots){X.beginPath();X.moveTo(s.x,s.y);X.lineTo(s.x-s.vx*.04,s.y-s.vy*.04);X.stroke()}
  parts(S.pl);

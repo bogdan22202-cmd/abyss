@@ -70,13 +70,23 @@ function targets(){const p=S.P,L=[];if(p.dead||p.uncon)return L;
  }
  if(p.bed)L.push({d:-3,lab:'Встать',f:()=>bedUp(p)});else if(typeof bedNear==='function'){const bd=bedNear(p);if(bd)L.push({d:Math.abs(p.x-bd.x)-bd.w/2+3,lab:bd.med?'Лечь на медкойку':'Лечь отдохнуть',f:()=>bedLie(p,bd)})}
  hoseTargets(p,L);
- for(const d of S.dev){const q=boxDist(p,d.px,d.py-24);if(q<26&&d.r===p.room)L.push({d:q+2,lab:DN[d.k],f:()=>openCon(d)})}
- for(const b of S.boxes){const q=boxDist(p,b.px,b.py);if(q<26&&b.r===p.room)L.push({d:q+1,lab:b.n,f:()=>openCon(b)})}
- for(const it of S.items){const q=hyp(it.x-p.x,it.y-p.y);if(q<34)L.push({d:q-6,lab:'Взять: '+IT[it.it.k].s,f:()=>{if(give(p,it.it)){S.items.splice(S.items.indexOf(it),1);invDirty=1;sfx('pick')}else toast('Инвентарь полон')}})}
+ // наведённое мышью (или тапнутое) берётся первым и чуть дальше обычного; o — рамка для зелёного контура
+ for(const d of S.dev){const q=boxDist(p,d.px,d.py-24),o=devRect(d),hv=hovIn(o);if((q<26||hv&&q<120)&&d.r===p.room)L.push({d:hv?q-300:q+2,lab:DN[d.k],o,f:()=>openCon(d)})}
+ for(const b of S.boxes){const q=boxDist(p,b.px,b.py),o=[b.px-11,b.py-14,22,28],hv=hovIn(o);if((q<26||hv&&q<120)&&b.r===p.room)L.push({d:hv?q-300:q+1,lab:b.n,o,f:()=>openCon(b)})}
+ for(const it of S.items){const q=hyp(it.x-p.x,it.y-p.y),o=[it.x-9,it.y-12,18,13];if(q<34)L.push({d:hovIn(o)?q-300:q-6,o,lab:'Взять: '+IT[it.it.k].s,f:()=>{if(give(p,it.it)){S.items.splice(S.items.indexOf(it),1);invDirty=1;sfx('pick')}else toast('Инвентарь полон')}})}
  if(p.drag)L.push({d:-1,lab:'Отпустить '+p.drag.name,f:()=>{p.drag.dragBy=null;p.drag=null}});
  else for(const c of S.crew)if(c!==p&&c.uncon&&!c.dead&&!c.out&&hyp(c.x-p.x,c.y-p.y)<36)L.push({d:hyp(c.x-p.x,c.y-p.y),lab:'Тащить '+c.name,f:()=>{p.drag=c;c.dragBy=p}});
  return L.sort((a,b)=>a.d-b.d)}
 let curT=null;
+// рамка прибора для контура и наведения
+function devRect(d){const w=DEVW[d.k]||34,h=DEVH[d.k]||46;return[d.px-w/2,d.py-h,w,h]}
+const DEVW={reactor:64,engine:70,turret:34,nav:40,fab:44,o2:40,pump:44,bat:30,locker:30,bunk:60,purif:36},DEVH={reactor:70,engine:52,nav:52,fab:56,o2:54,pump:36,bat:50,locker:56,bunk:30,purif:40};
+let HOVL=null;const hovIn=o=>!!HOVL&&HOVL[0]>=o[0]-3&&HOVL[0]<=o[0]+o[2]+3&&HOVL[1]>=o[1]-3&&HOVL[1]<=o[1]+o[3]+3;
+// зелёный контур у того, с чем можно взаимодействовать (рисуется в координатах лодки)
+function interactMark(t){HOVL=null;if(mouseLook&&S&&!S.P.out){const[wx,wy]=s2w(mouseLook[0],mouseLook[1]);HOVL=W2L(wx,wy)}
+ if(S.gun||S.helm||S.view||S.P.out||S.P.dead)return;const A=targets(),top=A[0],L=A.filter(q=>q.o);if(!L.length)return;
+ X.save();X.lineWidth=1.2;for(const q of L){const[x,y,w,h]=q.o,on=q===top;X.strokeStyle=on?`rgba(120,255,150,${.75+.2*Math.sin(t*5)})`:'rgba(120,255,150,.32)';X.shadowColor='#5f8';X.shadowBlur=on?8:0;X.beginPath();X.roundRect(x,y,w,h,4);X.stroke()}
+ X.restore()}
 function useBtn(){if(S&&S.onSt&&ST){if(!$('station').hidden||!$('wmap').hidden)return;const t=stationTarget();if(t)t.f();return}if(!S||state!=='play')return;if(S.gun){exitGun();return}if(S.helm){exitHelm();return}if(!$('sheet').hidden&&S.con){closeAll();return}const t=targets()[0];if(t){t.f();invDirty=1}}
 
 /* ----- инвентарь ----- */
@@ -508,6 +518,7 @@ cv.addEventListener('pointerdown',e=>{if(!S||state!=='play')return;
  if(S.gun){cv.setPointerCapture(e.pointerId);S.turs[S.gi].aimT=s2w(e.clientX,e.clientY);if(e.pointerType==='mouse'&&e.button===0)S.turs[S.gi].trig=true;return}// мышь: левая кнопка — огонь
  const[wx,wy]=s2w(e.clientX,e.clientY),[lx,ly]=W2L(wx,wy);
  if(tapWallFixture(S.P,lx,ly))return;
+ if(e.pointerType!=='mouse'){HOVL=[lx,ly];const tt=targets()[0];if(tt&&tt.o&&hovIn(tt.o)){tt.f();invDirty=1;HOVL=null;return}HOVL=null}
  for(const c of S.crew)if(c.bot&&!c.pris&&!c.dead&&!c.out&&Math.abs(c.x-lx)<16&&ly<c.y+4&&ly>c.y-52){const sx=e.clientX,sy=e.clientY;clearTimeout(lpT);lpC=c;lpT=setTimeout(()=>{lpT=null;openRadial(c,sx,sy)},380);return}
  const p=S.P,it=held(p);
  if(it&&(it.k==='weld'||it.k==='ext'||it.k==='hose'||it.k==='shotgun'&&!p.out||FA[it.k]&&!p.out||it.k==='harp'&&!p.out)&&!p.uncon&&!onDoor(lx,ly)){cv.setPointerCapture(e.pointerId);aimPid=e.pointerId;p.aim=[lx,ly];p.aimHold=true;p.act=true;p.face=Math.sign(lx-p.x)||p.face;return}

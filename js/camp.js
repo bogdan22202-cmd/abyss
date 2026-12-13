@@ -155,7 +155,7 @@ function reportHTML(R){const st=R.stats||{},mm=Math.floor((st.t||0)/60),ss=Strin
   <div class="rtiles">${tiles}</div>${sec('Оплата',grp.pay)}${sec('Задания',grp.mis)}${sec('Потери',grp.loss)}${sec('Заметки',grp.note)}${chs}</div>`}
 function stationPanel(tab){STAB=tab;$('station').hidden=false;renderStation()}
 function turretShopIcon(type){
- return `<img src="${TURRET_ASSETS}alternate/${type}/icon.webp" alt="" width="36" height="22" style="object-fit:contain;vertical-align:middle;margin-right:4px" onerror="this.onerror=()=>{this.hidden=true};this.src='${TURRET_ASSETS}${type}/icon.webp'">`;
+ return `<img src="${TURRET_ASSETS}${typeof CMP!=='undefined'&&CMP.gun==='alt'?'alternate/':''}${type}/icon.webp" alt="" width="36" height="22" style="object-fit:contain;vertical-align:middle;margin-right:4px" onerror="this.onerror=()=>{this.hidden=true};this.src='${TURRET_ASSETS}${type}/icon.webp'">`;
 }
 function renderStation(){const s=SAVE,el=$('stb');
  const nn=curNode();$('sth').innerHTML=`<div><h2>${STYPE[nn.type].ic} ${esc(nn.name)}</h2><small>${STYPE[nn.type].n} · ${BIO[nn.biome].n} · рейс ${s.route} · ${DIFFV[s.diff].n.toLowerCase()} · репутация «${FACT[nn.type]}»: ${repOf(nn.type)>0?'+':''}${repOf(nn.type)}</small></div><button id="sclose" data-s="close">✕ На станцию</button><b class="money">${s.money} кр</b>`;
