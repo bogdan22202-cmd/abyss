@@ -299,8 +299,8 @@ function waterFront(t,Z,sx,sy){if(S.onSt)return;if(!CAUS){CAUS=causTex();CAUSP=X
  X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));X.save();clipOutSub();X.setTransform(dpr,0,0,dpr,0,0);
  X.globalCompositeOperation='screen';
  // два слоя каустики плывут навстречу — «колыхание» толщи воды
- for(const[s,vx,vy,al]of[[1.6,9,5,.03],[2.3,-6,8,.022]]){const ox=-cam.x*Z*1.2+t*vx+WDR[2][0]*.6,oy=-cam.y*Z*1.2+t*vy;X.save();X.globalAlpha=al;X.translate(((ox%(256*s))+256*s)%(256*s)-256*s,((oy%(256*s))+256*s)%(256*s)-256*s);X.scale(s,s);X.fillStyle=CAUSP;X.fillRect(0,0,W/s+512,H/s+512);X.restore()}
+ for(const[s,vx,vy,al]of[[1.6,9,5,.03],[2.3,-6,8,.022]]){const ox=-cam.x*1.8+t*vx+WDR[2][0]*.6,oy=-cam.y*1.8+t*vy;X.save();X.globalAlpha=al;X.translate(((ox%(256*s))+256*s)%(256*s)-256*s,((oy%(256*s))+256*s)%(256*s)-256*s);X.scale(s,s);X.fillStyle=CAUSP;X.fillRect(0,0,W/s+512,H/s+512);X.restore()}
  // крупная размытая взвесь у самой камеры (параллакс больше единицы)
- for(const m of FMOTE){const px=((m.x*W-cam.x*Z*1.8+WDR[2][0]*2+cvx*t*.5)%(W+60)+W+60)%(W+60)-30,py=((m.y*H-cam.y*Z*1.8+WDR[2][1]*2+Math.sin(t*.4+m.ph)*12)%(H+60)+H+60)%(H+60)-30,r=m.r*Math.max(.7,Z*.8);
+ for(const m of FMOTE){const px=((m.x*W-cam.x*2.6+WDR[2][0]*2+cvx*t*.5)%(W+60)+W+60)%(W+60)-30,py=((m.y*H-cam.y*2.6+WDR[2][1]*2+Math.sin(t*.4+m.ph)*12)%(H+60)+H+60)%(H+60)-30,r=m.r;
   const g=X.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,`rgba(190,235,240,${m.a})`);g.addColorStop(1,'rgba(190,235,240,0)');X.fillStyle=g;X.fillRect(px-r,py-r,r*2,r*2)}
  X.restore();X.setTransform(dpr,0,0,dpr,0,0)}

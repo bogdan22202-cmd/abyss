@@ -520,3 +520,6 @@ stepPose: limp 1/2 — сломана правая/левая (pose.right ↔ lb
 - aimMark: кружок и перекрестие убраны, остался только луч сварки.
 - js/bro13.js: rib13, beam13, volume13, mist13, radiance12, ceilingPower перенесены из сборки брата. compare.js: CMP.hull/walls/lamps/gun. drawTile и paintWalls рисуют rib13 при выборе «брата», cmpLamps вызывает volume13 по отсекам, cmpGunParts отдаёт ALT, TURRET_PARTS или null (старая пушка кодом).
 - Пушки у брата те же, что у нас (рисунки Codex, набор alternate). «Первые рисованные» — его же набор TURRET_PARTS, который до сих пор не был включён.
+
+## v126 (Claude)
+waterFront: сдвиг слоёв от камеры без множителя Z (как у waterBack в v122), размер пятен взвеси не зависит от масштаба.
