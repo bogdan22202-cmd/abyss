@@ -27,4 +27,18 @@
 | rounds | Патроны 9 мм | small olive ammo box, open, brass 9 mm rounds visible |
 | bilge | Сточная цистерна (машина) | front view of a horizontal cylindrical bilge waste tank on two saddle legs, pipe going up from the top, small level window and valve, steel grey-blue paint; leave a small EMPTY dark rectangle on the front for a level gauge |
 
+### Добавлено после разбора листов (v136)
+| Ключ | Что | Добавка к запросу |
+|---|---|---|
+| pkg | Опечатанный пакет → опечатанная коробка | small sealed cardboard/metal parcel box with wax seal and paper tag, strapped with tape |
+| valu | Ценный груз | small sturdy wooden crate with metal corners and a lock, valuable cargo |
+| bbox | Чёрный ящик | flight-recorder style orange "black box" data recorder with handle and connectors |
+| ration | Сухпаёк | military ration pack, olive foil pouch with a printed label area (no text) |
+| bread | Хлеб (новый, к испорченному хлебу брата) | loaf of dark bread, fresh, side view — match the style of the moldy bread icon |
+| filter | Фильтр чистый (пара к забитому брата) | clean water filter cartridge, cylindrical, white pleated core visible, same shape as the clogged one |
+| flask | Фляга (капитану) | dented metal canteen flask with screw cap and strap ring |
+| can_side | Консерва вид сбоку (в руку) | tin can strictly side view, red label band |
+| hose_hand | Шланг в руке | coiled dark rubber fire hose with a polished BRASS nozzle |
+| gloves | Резиновые перчатки электрика | thick yellow dielectric rubber gloves, pair |
+
 Готовые файлы класть в `assets/painted/items/<ключ>.webp` (машину — `assets/painted/bilge.webp`) или просто прислать в чат — Claude подключит.

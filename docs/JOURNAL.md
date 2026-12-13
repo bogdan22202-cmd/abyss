@@ -554,3 +554,7 @@ CMP.gun='alt' по умолчанию, строки gun и lamps убраны и
 
 ## v135 (Claude)
 flora.js: floraSway(g,im,w,h,t,s,i) — картинка режется на 14 полос, смещение полосы amp·u²·(волна+течение), u — высота от корня; FLORA_SOFT — мягкость по виду (ламинария 1, кораллы .2). Только i<15 (растения), декор 15–29 неподвижен. assets/raw/bro-creatures/{sea,kin}/*.webp + README (имена, роль у брата) — не подключено, эскизы для Codex.
+
+## v136 (Claude)
+js/brodev.js: broDev(d,t,on,e) вызывается первым в devArt (render.js) — balA/balB→metal/smallpump (масштаб drawDev .9/.65 отменяется), purif→purif + мерное стекло nw/8 и полоска фильтра, trash, magazine→weapons, chest→supplyBox. broLadder — хук в начале drawLadder (art.js): секция ladder.webp (y 15..265) повторяется. Пробы в N: CMP.doors (broDoorLeaf в drawDoorV, broHatchLid в drawHatch), CMP.suit (cmpSuit). Значки: BRO_IT (25) ставятся через installItemIcon после PAINTED.itemsLoaded; наши копии — ICON0, handIcon(k) отдаёт наш рисунок для meal/hlamp/helmet в руках. Картинки — assets/metal (34 шт., 1,4 МБ). Решено владельцем по листам: firectl, ebox, medkit на стене, двери, ext, ammo, brk, valu, bbox, pkg, hullkit, crate, art, light, cutter, ration, water, batd — наши.
+

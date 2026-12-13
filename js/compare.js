@@ -3,12 +3,14 @@
    Наше или из сборки брата — переключается на лету, выбор запоминается.
    Фон моря/станции, фоны трёх отсеков лодки (кубрик, реактор, рубка), помещения станции. */
 // решено владельцем (v123): фон — наш нарисованный; кубрик, реактор и помещения станции — брата; рубка брата не подошла
-const CMP={bg:'ours',rooms:'bro',st:'bro',hull:'ours',walls:'ours',lamps:'bro',gun:'alt',flora:'on'};
+const CMP={bg:'ours',rooms:'bro',st:'bro',hull:'ours',walls:'ours',lamps:'bro',gun:'alt',flora:'on',doors:'ours',suit:'ours'};
 // здесь только текущие сравнения (решённые убираются): [ключ, название, [[значение, подпись]...]]
 const CMP_OPT=[
  ['hull','Корпус снаружи',[['ours','Наш'],['bro','Брата']]],
  ['walls','Переборки внутри',[['ours','Наши'],['bro','Брата']]],
- ['flora','Растения и декор на дне (брата)',[['on','Есть'],['off','Нет']]]];
+ ['flora','Растения и декор на дне (брата)',[['on','Есть'],['off','Нет']]],
+ ['doors','Двери и люки (проба)',[['ours','Наши'],['bro','Брата']]],
+ ['suit','Скафандр в инвентаре (проба)',[['ours','Наш'],['bro','Брата']]]];
 // решено владельцем (v133): пушки брата (с кронштейном) и свет брата (конус и пыль) — всегда
 const BRO={};
 function broImg(p){let i=BRO[p];if(!i){i=BRO[p]=new Image();i.onload=()=>{if(p.startsWith('rooms/'))STBUF=null};i.src='assets/bro/'+p+'.webp'}return i.complete&&i.naturalWidth?i:null}
@@ -34,7 +36,7 @@ function cmpPanel(){let p=$('cmp');if(p){p.remove();return}
  p=document.createElement('div');p.id='cmp';
  p.style.cssText='position:fixed;left:50%;top:10%;transform:translateX(-50%);z-index:80;background:rgba(10,16,20,.95);border:1px solid #3a5058;border-radius:12px;padding:14px 18px;color:#dfe6e8;font:14px Inter,sans-serif;min-width:330px;box-shadow:0 8px 30px rgba(0,0,0,.5)';
  const draw=()=>{p.innerHTML='<div style="font:600 16px Oswald,Inter;color:#e0a940;margin-bottom:8px">Сравнение: наше или брата</div>'+(CMP_OPT.length?'':'<div style="opacity:.8">Сейчас сравнивать нечего — всё решено. Новое сравнение появится здесь.</div>')+CMP_OPT.map(([k,n,vs])=>'<div style="margin:9px 0 4px">'+n+'</div><div>'+vs.map(([v,l])=>`<button data-k="${k}" data-v="${v}" style="margin:0 6px 0 0;padding:6px 12px;border-radius:7px;border:1px solid ${CMP[k]===v?'#e0a940':'#3a5058'};background:${CMP[k]===v?'#4a3a1a':'#18242a'};color:#eee;font:13px Inter;cursor:pointer">${l}</button>`).join('')+'</div>').join('')+'<div style="margin-top:12px;opacity:.6;font-size:12px">N — закрыть.</div><button onclick="this.parentNode.remove()" style="margin-top:8px;padding:6px 14px;border-radius:7px;border:1px solid #3a5058;background:#18242a;color:#eee">Закрыть</button>';
-  p.querySelectorAll('button').forEach(b=>b.onclick=()=>{CMP[b.dataset.k]=b.dataset.v;if(b.dataset.k==='st')STBUF=null;if(b.dataset.k==='hull'||b.dataset.k==='walls'){INT=EXT=null}draw()})};
+  p.querySelectorAll('button').forEach(b=>b.onclick=()=>{CMP[b.dataset.k]=b.dataset.v;if(b.dataset.k==='st')STBUF=null;if(b.dataset.k==='hull'||b.dataset.k==='walls'){INT=EXT=null}if(b.dataset.k==='suit')cmpSuit();draw()})};
  draw();document.body.appendChild(p)}
 addEventListener('keydown',e=>{if(e.code!=='KeyN'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.closest&&e.target.closest('input,textarea,[contenteditable]'))return;e.preventDefault();cmpPanel()});
 

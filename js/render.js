@@ -436,7 +436,7 @@ function drawChar(c,t){
  if(GA&&it.k!=='pistol'){const r=bendTo(GA[2]+Math.sin(GA[4])*5+1.6,GA[3]+Math.cos(GA[4])*5+37,8.5,9,GUNSIDE);ba1=r[0];ba2=r[1]}
  {const LA=c.lb&&c.lb.la,[hx2,hy2]=limbX(LA,-1.6,-37,ba1,8.5,ba2,9,suit?5.5:4,shade(arm,.75));if((!pressureArt.gear.naturalWidth||LA?.imp)&&(!LA||!LA.lost||LA.imp))cap(hx2,hy2,suit?3:2.4,LA&&LA.imp?'#8a949a':suit?'#555':shade(c.skin,.85));
   if(c.lh&&!c.climb&&(!LA||!LA.lost||LA.imp)){X.save();X.translate(hx2,hy2);X.globalAlpha=.92;
-   if(!paintedToolInHand(c.lh,ba1+ba2)){X.rotate(Math.PI/2-(ba1+ba2)+.78);X.drawImage(ICON[c.lh.k],-5,-10,15,15)}
+   if(!paintedToolInHand(c.lh,ba1+ba2)){X.rotate(Math.PI/2-(ba1+ba2)+.78);X.drawImage(handIcon(c.lh.k),-5,-10,15,15)}
    X.restore()}}
  if(suit&&!crewArt.naturalWidth){X.fillStyle='#6a7a80';rr(-11,-36,6,18,3);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke()}
  const rigReady=pressureArt.gear.naturalWidth&&pressureArt.faces.naturalWidth
@@ -517,7 +517,7 @@ function drawChar(c,t){
  const LRA=c.lb&&c.lb.ra,[hx,hy]=limbX(LRA,-1,-37,a1,8.5,a2,9,suit?5.5:4,arm);if((!pressureArt.gear.naturalWidth||LRA?.imp)&&(!LRA||!LRA.lost||LRA.imp))cap(hx,hy,suit?3:2.5,LRA&&LRA.imp?'#8a949a':suit?'#5a5a5a':c.skin);
  if(lb.ra.fr||lb.ra.bd>0||lb.ra.bl>0){X.strokeStyle=lb.ra.fr&&lb.ra.sp?'#e8dcc0':lb.ra.bd>0?'#f4f0e8':'#b02020';X.lineWidth=lb.ra.sp?3:2;X.beginPath();X.moveTo(2+Math.sin(a1)*8,-37+Math.cos(a1)*8.5);X.lineTo(hx,hy);X.stroke()}
  if(it&&!c.climb){const A=a1+a2;X.save();X.translate(hx,hy);
-  if(GUN){const z=it.k==='pistol'?10:it.k==='smg'?13:15;X.rotate(Math.PI/2-A);X.drawImage(ICON[it.k],-z*.3,-z*.55,z,z);/* точка дула в координатах лодки — отсюда вылетает пуля */const mp=M0.inverse().transformPoint(X.getTransform().transformPoint(new DOMPoint(z*.72,-z*.18)));c._mz=[mp.x,mp.y,S.t]}else if(it.k==='baton'){X.rotate(Math.PI/2-A+2.36);X.drawImage(ICON[it.k],-13,-13,17,17)}else if(!paintedToolInHand(it,A)){X.rotate(Math.PI/2-A+.78);X.drawImage(ICON[it.k],-6,-12,18,18)}
+  if(GUN){const z=it.k==='pistol'?10:it.k==='smg'?13:15;X.rotate(Math.PI/2-A);X.drawImage(ICON[it.k],-z*.3,-z*.55,z,z);/* точка дула в координатах лодки — отсюда вылетает пуля */const mp=M0.inverse().transformPoint(X.getTransform().transformPoint(new DOMPoint(z*.72,-z*.18)));c._mz=[mp.x,mp.y,S.t]}else if(it.k==='baton'){X.rotate(Math.PI/2-A+2.36);X.drawImage(ICON[it.k],-13,-13,17,17)}else if(!paintedToolInHand(it,A)){X.rotate(Math.PI/2-A+.78);X.drawImage(handIcon(it.k),-6,-12,18,18)}
   X.restore();
   const tx=hx+Math.sin(A)*12,ty=hy+Math.cos(A)*12;
   if(c.act&&it.k==='weld'&&it.v>0){X.fillStyle='#c6f6ff';X.beginPath();X.arc(tx,ty,1.6,0,7);X.fill();if(c.using)weldArc((c.using[0]-c.x)*c.face,c.using[1]-c.y-crouch,t,c.id)}
@@ -1041,7 +1041,7 @@ function paintedUtility(d,t,on){
 }
 function helmScreen(t,on){crt(-22,-66,44,30,on,'#03241a',()=>{const cx=-12,cy=-51;X.strokeStyle='rgba(110,255,176,.5)';X.lineWidth=.8;X.beginPath();X.arc(cx,cy,12,0,7);X.stroke();const a=t*2;X.beginPath();X.moveTo(cx,cy);X.lineTo(cx+Math.cos(a)*12,cy+Math.sin(a)*12);X.stroke();X.fillStyle='#6effb0';for(const m of S.mons){const dx=(m.x-S.sub.x-SCX)/220,dy=(m.y-S.sub.y-SCY)/220;if(hyp(dx,dy)<12)X.fillRect(cx+dx-1,cy+dy-1,2,2)}
    X.strokeStyle='#ffb84a';X.beginPath();for(let i=0;i<20;i++){const xx=2+i,yy=-51+Math.sin(t*2+i*.5)*4*(.4+Math.abs(S.sub.thr));i?X.lineTo(xx,yy):X.moveTo(xx,yy)}X.stroke();X.fillStyle='#6effb0';X.font='6px Inter';X.fillText(Math.round(S.sub.depth)+'м',2,-41)});}
-function devArt(d,t,on,e){if(paintedEquipment(d,t,on,e))return true;if(typeof paintedFurniture==='function'&&paintedFurniture(d,t,on))return true;const k=d.k;if((typeof paintedMachine==='function'&&paintedMachine(d,t,on,e))||machineryArt(d,t,on,e)||paintedUtility(d,t,on))return true;
+function devArt(d,t,on,e){if(typeof broDev==='function'&&broDev(d,t,on,e))return true;if(paintedEquipment(d,t,on,e))return true;if(typeof paintedFurniture==='function'&&paintedFurniture(d,t,on))return true;const k=d.k;if((typeof paintedMachine==='function'&&paintedMachine(d,t,on,e))||machineryArt(d,t,on,e)||paintedUtility(d,t,on))return true;
  if(k==='purif'){const C=d.cont.items,f=C.find(q=>q.k==='filter'||q.k==='filtd'),nw=C.reduce((a,q)=>a+(q.k==='water'?q.n:0),0),wk=d.work&&e>0;
   // трубы к потолку и к борту
   X.strokeStyle='#5f7c86';X.lineWidth=3;X.beginPath();X.moveTo(-6,-88);X.lineTo(-6,-96);X.moveTo(8,-80);X.lineTo(8,-96);X.stroke();
@@ -1174,6 +1174,7 @@ function drawDoorV(d,x,y,hh){
  }
  if(dh>0){
   X.save();X.beginPath();X.rect(x+5,y,w,dh);X.clip();
+  if(typeof broDoorLeaf==='function'&&broDoorLeaf(x,sy,hh)){X.restore();X.restore();return}
   X.fillStyle=lg(x+5,0,x+19,0,d.tank?'#606551':'#556965',d.outer?'#c7a56a':'#9eaca4','#485a58');X.fillRect(x+5,sy,w,hh);
   X.fillStyle='#26312f';X.fillRect(x+5,sy,1.5,hh);X.fillRect(x+17.5,sy,1.5,hh);
   X.fillStyle='rgba(231,239,218,.24)';X.fillRect(x+7,sy+2,1,hh-4);
@@ -1228,7 +1229,7 @@ function drawHatch(d,x,y){
  else{// крышка: уезжает вправо, в паз
   X.save();X.beginPath();X.rect(x,y,T,T);X.clip();
   const px=x+gw;
-  if(o<1){X.fillStyle=lg(0,y+3,0,y+T-3,'#c2b180','#86764c','#4c4736');X.fillRect(px,y+3,T,T-6);X.strokeStyle='#312d23';X.lineWidth=1;X.strokeRect(px+.5,y+3.5,T-1,T-7);
+  if(o<1&&typeof broHatchLid==='function'&&broHatchLid(px,y));else if(o<1){X.fillStyle=lg(0,y+3,0,y+T-3,'#c2b180','#86764c','#4c4736');X.fillRect(px,y+3,T,T-6);X.strokeStyle='#312d23';X.lineWidth=1;X.strokeRect(px+.5,y+3.5,T-1,T-7);
    X.fillStyle='#dfc58b';X.fillRect(px+2,y+5,T-4,1);X.fillStyle='#473b2b';X.fillRect(px+1,y+T-6,T-2,1.5);
    X.save();X.translate(px+T/2,y+T/2);X.scale(1,.62);wheel(0,0,5,o*7,'#d2b77e');X.restore()}
   if(o>0){X.fillStyle='rgba(0,0,0,.55)';X.fillRect(px-2,y+3,2,T-6)}

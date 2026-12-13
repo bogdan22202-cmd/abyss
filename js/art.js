@@ -99,6 +99,7 @@ function crate(g,x,y,w,h,col,kind){
  g.fillStyle='#c2ac7e';g.fillRect(x+w*.43,top+h*.35,w*.24,Math.max(2,h*.16));
 }
 function drawLadder(g,x,top,bottom){
+ if(typeof broLadder==='function'&&broLadder(g,x,top,bottom))return;
  const h=bottom-top;
  g.save();
  g.fillStyle='rgba(8,14,17,.42)';g.fillRect(x-13,top,26,h);
