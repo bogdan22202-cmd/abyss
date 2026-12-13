@@ -373,7 +373,7 @@ function update(dt){
  if(live===0)toast('Реактор без топлива! Нужны стержни','fuel');
  if(sub.temp>115){for(const q of RS){S.rs[q.r].fire=Math.min(1,S.rs[q.r].fire+.07*dt);q.cond=Math.max(0,q.cond-1.5*dt)}toast('Перегрев реактора!','heat')}
  if(sub.temp>175)return end(false,'Реактор взорвался');
- if(typeof eStep==='function')eStep(dt);if(typeof ventStep==='function')ventStep(dt);
+ if(typeof eStep==='function')eStep(dt);if(typeof ventStep==='function')ventStep(dt);if(typeof alarmStep==='function')alarmStep(dt);
  // щиты: вода и искры
  S.boxes.forEach(b=>{const s=surfAt(b.r,b.px)+waveAt(b.r,b.px);b.wet=s<b.py+6;b.spark=Math.max(0,b.spark-dt);
   if(b.wet&&b.cond>0){b.cond=Math.max(0,b.cond-2*dt);if(b.main)wireDmg(b,10*dt);b.spark=.3;toast('Короткое замыкание: '+b.n,'sc'+b.i)}

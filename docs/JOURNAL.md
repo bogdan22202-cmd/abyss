@@ -586,3 +586,6 @@ botrun eng 600: 11 рейсов с вентиляцией и 8 без — раз
 ## v140 (Claude)
 Передача Codex v138 выполнена. bro13.js: fixPt13/lampPts13(i) — центр стекла по r.fixtures и LAMP_ART (формула из передачи); volume13 берёт p.fix или lampPts13, ветка bar (плоская полоска) удалена. render.js lightPass (свет брата): вырез конуса по каждой точке lampPts13; блик LOS-лампы — от первого светильника. Станция: stLamp13 повторяет выбор лампы из stRoom (station.js) — при смене вида/доли ширины там поменять и тут; stCones13 вызывается одной строкой после буфера станции; тень помещения с вырезом конуса кэшируется в s._sh.
 
+
+## v141 (Claude)
+Сирена тревоги: js/alarm.js, картинка assets/metal/alarm.webp (из сборки брата), выключенная — затемнение кодом (source-atop). S.alarms[i]={px,py,on,mute,why}; место alarmXY — правее середины потолка, мимо r.fixtures (LAMP_ART), вентиляции и аварийной лампы. alarmWhy: пожар>тварь>пробоина(не rear, hp<70)>вода(>8% объёма)>воздух(o2<35). Питание roomLit||eLive. Хуки одной строкой с typeof: sim (alarmStep после ventStep), render (alarmDraw после ventDraw; alarmLight в lightPass рядом с огнём), ui (alarmTargets после ventTargets). Заглушка не сохраняется — сбрасывается с концом тревоги. Файлы Codex не трогал.

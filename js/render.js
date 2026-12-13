@@ -213,7 +213,7 @@ function drawSub(t){
   if(E.sonar.hp<60){X.strokeStyle=`rgba(255,90,60,${.5+.4*Math.sin(S.t*5)})`;X.lineWidth=1.6;X.beginPath();X.moveTo(NOSE-14,SCY-12);X.lineTo(NOSE-6,SCY-2);X.lineTo(NOSE-12,SCY+8);X.moveTo(NOSE-6,SCY-2);X.lineTo(NOSE+2,SCY+2);X.stroke()}}
  for(const d of S.dev)drawDev(d,t);
  for(const b of S.boxes)drawBox(b,t);
- if(typeof eDraw==='function')eDraw(t);if(typeof ventDraw==='function')ventDraw(t);
+ if(typeof eDraw==='function')eDraw(t);if(typeof ventDraw==='function')ventDraw(t);if(typeof alarmDraw==='function')alarmDraw(t);
  drawDebris();
  for(const it of S.items)if(seeAt(it.x,it.y-9)){
   if(it.it.k==='glowl'&&it.it.v>0){const f=Math.min(1,it.it.v/40),fl=.92+.08*Math.sin(S.t*7+it.x),h=X.createRadialGradient(it.x,it.y-6,1,it.x,it.y-6,(110*f+10)*fl);h.addColorStop(0,`rgba(140,255,150,${.42*f})`);h.addColorStop(.35,`rgba(110,255,130,${.16*f})`);h.addColorStop(1,'rgba(110,255,130,0)');X.fillStyle=h;X.fillRect(it.x-125,it.y-131,250,250)}
@@ -754,7 +754,7 @@ if(S.docked){if(st.dm==='top')g.fillRect(ox+st.hatch-50,oy+st.H,100,-st.oy-st.H+
   else if(roomLit(i)){const fl=pw<.7?(Math.random()<.15?.35:1):1,a=Math.min(1,pw*1.1)*fl;if(CMP.lamps==='bro'&&r.ht*T>=60){/* свет брата: комната полутёмная, под лампой — яркий объёмный конус */g.fillStyle=`rgba(0,0,0,${.5*a})`;g.fillRect(r.L,r.top,r.wd*T,r.ht*T);const fl=r.floor-3,P=(typeof lampPts13==='function'&&lampPts13(i))||[[r.L+r.wd*T*.5,r.top+16]];/* конус из каждого светильника Codex (v140) */for(const[mx,ly]of P){const sp=(fl-ly)*.79;const q=g.createLinearGradient(0,ly,0,fl);q.addColorStop(0,`rgba(0,0,0,${.95*a})`);q.addColorStop(1,`rgba(0,0,0,${.55*a})`);g.fillStyle=q;g.beginPath();g.moveTo(mx-9,ly);g.lineTo(mx+9,ly);g.lineTo(mx+sp,fl);g.lineTo(mx-sp,fl);g.closePath();g.fill();lamp(g,mx,fl,sp*.9,.35*a)}}
   else{g.fillStyle=`rgba(0,0,0,${.86*a})`;g.fillRect(r.L,r.top,r.wd*T,r.ht*T);for(let x=r.L+T*1.5;x<r.R;x+=T*3)cone(g,x,r.top+12,Math.PI/2,r.ht*T*1.3,1.1,.8*a)}}
   else{if(!LOS){g.fillStyle='rgba(0,0,0,.14)';g.fillRect(r.L,r.top,r.wd*T,r.ht*T)}if(typeof eRoom==='function'&&eRoom(i)){const L=S.elamps[i],fl=.92+.08*Math.sin(t*2.1+i);/* аварийный — тусклый (владелец v132) */lamp(g,L.px,L.py+6,LOS?80:100,(LOS?.26:.32)*fl);lamp(g,L.px-r.wd*T*.35,r.floor-20,r.wd*T*.3,(LOS?.07:.1)*fl)}}
-  if(fire>0)lamp(g,r.cx,r.floor-10,r.wd*T*.7,Math.min(.95,fire*1.2));
+  if(fire>0)lamp(g,r.cx,r.floor-10,r.wd*T*.7,Math.min(.95,fire*1.2));if(typeof alarmLight==='function')alarmLight(g,i,t);
   for(const d of S.dev)if(d.r===i&&ok(d)&&d.box!==undefined)lamp(g,d.px,d.py-44,LOS&&!roomLit(i)?22:34,LOS&&!roomLit(i)?.22:.4);
   if(d_reactor_glow(i))lamp(g,S.D.reactor.px,S.D.reactor.py-40,90,.55);
   for(const b of S.boxes)if(b.r===i&&b.spark>0)lamp(g,b.px,b.py,60,.8);
