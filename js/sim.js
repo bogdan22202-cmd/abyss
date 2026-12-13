@@ -50,7 +50,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++)if(grid[y][x]===1&&da[y][x]<0){
   let room=-1;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=ra[y+dy]&&ra[y+dy][x+dx];if(q>=0){room=q;break}}
   const hb=typeof shipHull==='function'?shipHull(x,y):null;
-  hull.push({x,y,hp:100,room,win:hb?hb==='w'||hb==='q':!shape&&WINS.includes(x+','+y),sq:hb==='q',hv:hb==='h',...(shape?skinVector(grid,x,y):{nx:x===1?-1:x===HR?1:0,ny:y===0?-1:y===GH-1?1:0}),id:'h'+x+'_'+y});
+  hull.push({x,y,hp:100,room,rectWin:hb==='v',win:hb?hb==='w'||hb==='q'||hb==='v':!shape&&WINS.includes(x+','+y),sq:hb==='q',hv:hb==='h',...(shape?skinVector(grid,x,y):{nx:x===1?-1:x===HR?1:0,ny:y===0?-1:y===GH-1?1:0}),id:'h'+x+'_'+y});
  }
  {const sq=new Set(hull.filter(h=>h.sq).map(h=>h.x+','+h.y)),q=(a,b)=>sq.has(a+','+b);for(const h of hull)if(h.sq)h.sm=(q(h.x-1,h.y)?1:0)|(q(h.x+1,h.y)?2:0)|(q(h.x,h.y-1)?4:0)|(q(h.x,h.y+1)?8:0)}
  // Задняя стенка не занимает проход. Панели ремонтируются по отдельности.

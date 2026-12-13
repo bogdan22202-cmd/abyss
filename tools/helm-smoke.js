@@ -33,8 +33,8 @@ try{for(const [width,height] of [[844,390],[390,844],[1366,768],[320,568]]){
  await page.waitForTimeout(220);assert.ok(await run(()=>!S.helm));
  await run(()=>freeOpen(-1,false));
  await tap('[data-g=hull]');
- await page.waitForFunction(()=>document.querySelectorAll('.pmat').length===4&&[...document.querySelectorAll('.pmat')].every(i=>i.naturalWidth>0));
- for(const mat of ['h','n','w','q']){await tap('[data-mat='+mat+']');assert.equal(await run(()=>PE.mat),mat)}
+ await page.waitForFunction(()=>document.querySelectorAll('.pmat').length===5&&[...document.querySelectorAll('.pmat')].every(i=>i.naturalWidth>0));
+ for(const mat of ['h','n','w','q','v']){await tap('[data-mat='+mat+']');assert.equal(await run(()=>PE.mat),mat)}
  await shot('materials');
  assert.deepEqual(err,[]);console.log(width,'OK');await page.close()
 }}finally{await browser.close()}})()

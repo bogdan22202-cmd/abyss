@@ -38,8 +38,9 @@ function eDraw(t){if(!S.elamps)return;const live=eLive();
   if(L.cond<=0){X.strokeStyle='rgba(230,240,240,.65)';X.lineWidth=.7;X.beginPath();X.moveTo(-8,-3);X.lineTo(-3,1);X.lineTo(-5,4);X.moveTo(2,-3);X.lineTo(6,0);X.lineTo(9,-2);X.stroke()}
   else if(L.cond<40&&live&&!roomLit(L.r)&&Math.random()<.04)S.pl.push({x:L.px+rnd(-8,8),y:L.py+3,vx:rnd(-40,40),vy:rnd(-30,10),l:.22,c:'#ffe066',s:1.3,g:1});
   X.restore()}}
-// красный аварийный щиток (рисуется кодом, как наш щиток, только красный)
+// красный аварийный щиток
 function eBoxDraw(d,t){const dead=d.cond<=0,live=!dead&&d.on!==false&&!!eBat();X.save();X.translate(0,-44);
+ if(!switchboardFace(true,dead,live)){
  X.fillStyle=dead?'#1c1414':lg(-14,0,14,0,'#8a2a22','#4a1612');rr(-14,-18,28,34,3);X.fill();X.strokeStyle=OL;X.lineWidth=1.5;X.stroke();
  X.fillStyle=dead?'#2a1c1c':lg(-12,0,9,0,'#b8382c','#e0503c','#9a2c22');rr(-12,-15,21,24,2);X.fill();X.strokeStyle='#2a0c08';X.lineWidth=1;X.stroke();
  X.fillStyle='rgba(255,255,255,.2)';X.fillRect(-11,-14,19,1.2);X.fillStyle='#2a1a18';X.fillRect(-12.5,-12,1.5,3);X.fillRect(-12.5,2,1.5,3);X.fillRect(6,-6,1.6,6);
@@ -48,5 +49,6 @@ function eBoxDraw(d,t){const dead=d.cond<=0,live=!dead&&d.on!==false&&!!eBat();X
  X.fillStyle=dead?'#7a6a60':'#f4ece0';X.font='700 5px Inter';X.textAlign='center';X.fillText('АВАР',-1.5,6.5);
  X.fillStyle='#222';X.fillRect(10,-10,4,14);X.fillStyle=d.on!==false?'#f0f0f0':'#555';X.save();X.translate(12,-3);X.rotate(d.on!==false?-.6:.6);X.fillRect(-1.5,-9,3,9);X.restore();
  X.fillStyle=live?(Math.sin(t*4)>-.6?'#7cff6a':'#2a5a2a'):'#3a1a1a';X.beginPath();X.arc(11.5,11,1.8,0,7);X.fill();
+ }
  if(d.cond>0&&d.cond<35&&Math.random()<.05)S.pl.push({x:d.px+rnd(-10,10),y:d.py-44+rnd(-10,10),vx:rnd(-50,50),vy:rnd(-40,10),l:.22,c:'#ffe066',s:1.3,g:1});
  X.restore()}

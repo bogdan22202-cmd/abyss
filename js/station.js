@@ -147,7 +147,12 @@ function stPort(g,x,y,r){g.fillStyle='#1a2226';g.beginPath();g.arc(x,y,r+3,0,7);
  g.fillStyle='rgba(180,230,255,.25)';g.beginPath();g.arc(x-r*.35,y-r*.35,r*.3,0,7);g.fill()}
 function stRoom(g,s){const x0=s.x0,y0=s.y0,w=s.x1-s.x0,h=s.fl-s.y0,fl=s.fl,th=STHEME[s.k]||STHEME.store;
  g.save();g.beginPath();g.rect(x0,y0,w,h);g.clip();
- if(typeof broStRoom==='function'&&broStRoom(g,s,x0,y0,w,h,fl)){g.restore();return}
+ if(typeof broStRoom==='function'&&broStRoom(g,s,x0,y0,w,h,fl)){
+  const k=['dock','yard','mine','gen'].includes(s.k)?'lampStrip':['ward','med','quarters'].includes(s.k)?'lampDome':'lampCage';
+  const offset=({board:.45,shop:.66,med:.68,bar:.74,crew:.56,hall:.5,dock:.39})[s.k]||.5;
+  if(s.k!=='shaft'&&w>=LAMP_ART[k].w)lampFixture(g,k,x0+w*offset,y0,true,zone13[s.k]||brass13);
+  g.restore();return
+ }
  g.fillStyle=G(g,0,y0,0,fl,th[0],th[1]);g.fillRect(x0,y0,w,h);
  const pw=T*2;for(let x=x0,k=0;x<x0+w;x+=pw,k++){const px=x+1,pw2=Math.min(pw,x0+w-x)-2;g.fillStyle='rgba(255,255,255,.06)';g.fillRect(px,y0+16,pw2,1.2);g.fillRect(px,y0+16,1.2,h-26);g.fillStyle='rgba(0,0,0,.26)';g.fillRect(px+pw2-1.2,y0+16,1.2,h-26);
   g.fillStyle='rgba(0,0,0,.16)';g.fillRect(px,y0+16+(h-26)*.55,pw2,1.5);for(const[a,b]of[[px+3,y0+19],[px+pw2-3,y0+19],[px+3,fl-13],[px+pw2-3,fl-13]])rivet(g,a,b,1.1);

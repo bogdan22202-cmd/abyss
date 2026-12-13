@@ -519,7 +519,7 @@ const ALT_TURRET_PARTS = Object.fromEntries(
  Object.entries({std:94,rail:116,heavy:100,flak:78}).map(([type,tip])=>{
   const path='alternate/'+type+'/';
   const parts={
-   mount:{file:path+'mount',pivot:[24,32]},
+   mount:{file:path+'mount',pivot:[25,32],symmetric:true},
    barrel:{file:path+'barrel',pivot:[24,30],tip:[tip,30]}
   };
   if(type==='rail')parts.glow={file:path+'rail-glow',pivot:parts.barrel.pivot};
@@ -529,6 +529,13 @@ const ALT_TURRET_PARTS = Object.fromEntries(
 PAINTED.alternateTurretsLoaded=loadTurretParts(Object.values(ALT_TURRET_PARTS).flatMap(Object.values));
 function turretPart(part){
  const im=PAINTED.images['turret_'+part.file],s=TURRET_SCALE;
+ if(part.symmetric){
+  // Один и тот же край с обеих сторон оси, включая пиксели альфа-канала.
+  const w=im.naturalWidth,h=part.pivot[1],x=-part.pivot[0]*s;
+  X.save();
+  for(let i=0;i<2;i++){X.drawImage(im,0,0,w,h,x,-h*s,w*s,h*s);X.scale(1,-1)}
+  X.restore();return
+ }
  X.drawImage(im,-part.pivot[0]*s,-part.pivot[1]*s,im.naturalWidth*s,im.naturalHeight*s);
 }
 function paintedTurret(tu,t,parts=TURRET_PARTS[tu.type]){
@@ -864,6 +871,7 @@ function paintedEquipment(d,t,on,e){
 }
 
 const SHIP_FIXTURE_FILES=[
+ 'deck-plate','bulkhead','cable-loop','lamp-cage','lamp-dome','lamp-strip','switchboard','switchboard-red',
  'junction-frame',...Object.values(MODULE_PLATES),
  'bunk','medical-cot','workbench','mess-table','cylinder','drum','fridge','stove','charger','lamp',
  'tool-rack','extinguisher-bracket','extinguisher-bottle','gauge-panel','gauge-needle','valve-body','valve-wheel',
@@ -924,6 +932,7 @@ PAINTED.itemsLoaded=Promise.all([
 // Наружные детали. Обшивка и рубка кэшируются, винт и свет рисуются каждый кадр.
 const HULL_SURFACES={n:'plate',h:'reinforced',w:'porthole',q:'glass'};
 function hullSurface(g,x,y,type,mask=0){
+ if(type==='v'){rib13(g,x,y,'view');return true}
  const key='hull_'+HULL_SURFACES[type];
  if(!paintedReady(key))return false;
  const im=PAINTED.images[key];

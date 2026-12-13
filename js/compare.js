@@ -14,10 +14,41 @@ const CMP_OPT=[
 // решено владельцем (v133): пушки брата (с кронштейном) и свет брата (конус и пыль) — всегда
 const BRO={};
 function broImg(p){let i=BRO[p];if(!i){i=BRO[p]=new Image();i.onload=()=>{if(p.startsWith('rooms/'))STBUF=null};i.src='assets/bro/'+p+'.webp'}return i.complete&&i.naturalWidth?i:null}
-// картинка помещения: вырезаем кусок по пропорциям отсека (без растяжения); фокус — где на широкой картинке главное
-const BRO_FOCUS={bunks:.02,dock:.36,board:.24,ward:.35,motor:.12,bridge:.5,atomic:.5};
-function broPlate(g,id,x,y,w,h){const im=broImg('rooms/'+id);if(!im)return false;const W0=im.naturalWidth,H0=im.naturalHeight,a=w/h;
- let sw=W0,sh=W0/a;if(sh>H0){sh=H0;sw=H0*a}g.drawImage(im,(W0-sw)*(BRO_FOCUS[id]??.5),(H0-sh)*.75,sw,sh,x,y,w,h);return true}
+// Границы цельных секций по ширине в тысячных долях исходного фона.
+// У узкого отсека оставляем целую секцию, у широкого продолжаем стальную стену.
+const BRO_SECTIONS={
+ bar:[[485,1000],[0,485]],store:[[70,309],[309,563],[563,790],[309,790],[70,563],[309,1000],[70,790]],
+ trade:[[0,410],[590,1000],[0,590],[410,1000]],shop:[[645,1000],[0,430],[430,1000],[0,645]],
+ dock:[[0,245],[246,475],[475,730],[0,475],[246,730],[0,730]],
+ bunks:[[0,340],[340,675],[0,675]],board:[[350,810],[250,810],[250,1000]],
+ med:[[260,830],[260,1000]],ward:[[0,410],[0,630]],mine:[[240,780],[0,780]],
+ sci:[[0,320],[320,796],[320,1000]],yard:[[408,726],[210,726],[210,1000]],
+ crew:[[380,830],[0,830]],hall:[[236,777]],motor:[[250,710]],atomic:[[283,716]]
+};
+function broPlate(g,id,x,y,w,h){
+ const im=broImg('rooms/'+id);
+ if(!im||w<=0||h<=0)return false;
+ const W0=im.naturalWidth,H0=im.naturalHeight,a=w/h;
+ let l=0,r=1000;
+ for(const [u,v] of BRO_SECTIONS[id]||[]){
+  const width=(v-u)*W0/1000;
+  if(Math.abs(Math.log(width/H0/a))<Math.abs(Math.log((r-l)*W0/1000/H0/a))) {l=u;r=v}
+ }
+ const sw=(r-l)*W0/1000,ratio=sw/H0;
+ const dw=Math.min(w,h*ratio*1.12),dh=Math.min(h,w/ratio*1.14);
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+ if(dw<w||dh<h){
+  const wall=broImg('rooms/wall');
+  g.fillStyle='#38424a';g.fillRect(x,y,w,h);
+  if(wall)g.drawImage(wall,x,y,w,h)
+ }
+ // Шахта заполняется непрерывной связкой кабелей.
+ if(id==='shaft'){
+  const cw=Math.min(W0,a*H0);
+  g.drawImage(im,(W0-cw)/2,0,cw,H0,x,y,w,h)
+ }else g.drawImage(im,l*W0/1000,0,sw,H0,x+(w-dw)/2,y+h-dh,dw,dh);
+ g.restore();return true
+}
 // отсеки лодки (по названию)
 const BRO_BOAT={'Кубрик':'bunks','Реактор':'atomic'};
 function cmpRooms(){if(CMP.rooms!=='bro')return;for(const r of ROOMS){const id=!r.bal&&BRO_BOAT[r.n];if(id)broPlate(X,id,r.L,r.top,r.wd*T,r.ht*T)}}

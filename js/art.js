@@ -27,7 +27,62 @@ function wallDecor(n,i,sprite,w,height){
   g.fillStyle='#eac888';g.fillText(i,x,wy+height/2)
  }}
 }
+// Позиции относятся к текущей раскладке. Перестраиваются вместе с интерьером.
+const LAMP_ART={
+ lampCage:{n:'Фонарь в сетке',i:'☀',w:16,height:28,file:'lamp-cage',cy:.62},
+ lampDome:{n:'Потолочный плафон',i:'◉',w:30,height:18,file:'lamp-dome',cy:.5},
+ lampStrip:{n:'Промышленный светильник',i:'▤',w:38,height:19,file:'lamp-strip',cy:.57}
+};
+function lampFixture(g,k,x,top,on,color='#ffe7ad'){
+ const a=LAMP_ART[k],w=a.w,h=a.height,y=top+(k==='lampCage'?5:1),cy=y+h*a.cy;
+ g.save();
+ if(!shipFixture(g,a.file,x-w/2,y,w,h)){
+  g.fillStyle='#202d31';g.fillRect(x-w/2,y,w,h)
+ }
+ const rx=w*(k==='lampCage'?.25:.37),ry=h*(k==='lampStrip'?.18:.26);
+ if(on){
+  const glow=g.createRadialGradient(x,cy,0,x,cy,w+20);
+  glow.addColorStop(0,color+'55');glow.addColorStop(1,color+'00');
+  g.globalCompositeOperation='lighter';g.fillStyle=glow;
+  g.fillRect(x-w-20,cy-w-20,w*2+40,w*2+40)
+ }
+ if(on)g.globalCompositeOperation='screen';
+ g.fillStyle=on?color+'66':'#081322aa';
+ g.beginPath();g.roundRect(x-rx,cy-ry,2*rx,2*ry,Math.min(rx,ry)*.7);g.fill();
+ g.restore()
+}
+// Сдвигаем светильник к ближайшему свободному месту на потолке.
+function lampSlot(r,k,x,others=[]){
+ const a=LAMP_ART[k],half=a.w/2,lo=r.L+half,hi=r.R-half;
+ const stops=others.map(q=>[q.x,LAMP_ART[q.k].w/2+half+2]);
+ if(typeof ventXY==='function'){
+  const [vx,vy]=ventXY(r);
+  if(vy-11<r.top+a.height+(k==='lampCage'?5:1))stops.push([vx,half+14])
+ }
+ const points=[clamp(x,lo,hi),...stops.flatMap(([cx,d])=>[cx-d,cx+d])];
+ return points.filter(p=>p>=lo&&p<=hi&&stops.every(([cx,d])=>Math.abs(p-cx)>=d-.001))
+  .sort((p,q)=>Math.abs(p-x)-Math.abs(q-x))[0]
+}
+function roomLamps(r,i,D){
+ const list=[];
+ for(const [k,ri,x] of D?.dc||[])if(ri===i&&Object.hasOwn(LAMP_ART,k))list.push({k,x});
+ if(!list.length&&!r.bal&&!D?.np?.includes(i)&&!D?.blank){
+  for(const k of [r.n==='Машинное'?'lampStrip':'lampDome','lampCage']){
+   const x=lampSlot(r,k,r.cx);
+   if(x!==undefined){list.push({k,x});break}
+  }
+ }
+ return list
+}
+function drawRoomLamps(g,r,lit){
+ if(!r.fixtures?.length)return;
+ g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();
+ for(const a of r.fixtures)lampFixture(g,a.k,a.x,r.top,lit,zone13[CMP_ZONE[r.n]]||brass13);
+ g.restore()
+}
 const DECO={
+ ...LAMP_ART,
+ cableLoop:{n:'Провода под корпусом',i:'∪',w:24,height:22,sprite:'cable-loop'},
  intercom:wallDecor('Переговорный аппарат','☎','intercom',26,33),
  hoseReel:wallDecor('Катушка со шлангом','🌀','hose-reel',32,34),
  firstAid:wallDecor('Аптечка (декор)','✚','first-aid',26,28),
@@ -49,9 +104,10 @@ const DECO={
  sign:{n:'Знак «Опасно»',i:'⚠',w:56,f:(g,x,fl,wy)=>{stencil(g,'⚠ ОПАСНО',x-28,wy+10,9,'rgba(255,200,60,.55)');g.fillStyle='#c9a227';for(let k=0;k<4;k++)g.fillRect(x-28+k*14,wy+14,7,3)}},
  lamp:{n:'Лампа',i:'💡',w:22,f:(g,x,fl,wy,top)=>{g.strokeStyle='#3a4448';g.lineWidth=1.5;g.beginPath();g.moveTo(x,top);g.lineTo(x,top+14);g.stroke();g.fillStyle='#4a5a60';g.beginPath();g.moveTo(x-10,top+22);g.lineTo(x-4,top+14);g.lineTo(x+4,top+14);g.lineTo(x+10,top+22);g.closePath();g.fill();g.fillStyle='rgba(255,236,180,.9)';g.fillRect(x-6,top+21,12,2)}}};
 function decoDraw(g,k,x,r){const q=DECO[k];if(!q)return;const fl=r.floor-8,wy=Math.max(r.top+6,Math.min(r.top+30,fl-40));g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();try{
- if(!q.sprite||!shipFixture(g,q.sprite,x-q.w/2,wy,q.w,q.height))q.f(g,x,fl,wy,r.top)
+ if(Object.hasOwn(LAMP_ART,k))lampFixture(g,k,x,r.top,true);
+ else if(!q.sprite||!shipFixture(g,q.sprite,x-q.w/2,wy,q.w,q.height))q.f(g,x,fl,wy,r.top)
 }finally{g.restore()}}
-function decoPaint(g){const D=typeof shipD==='function'&&shipD();for(const p of S.pfs||[])pfDraw(g,p.L,p.R,p.y,0);((D&&D.dc)||[]).forEach(q=>{const r=ROOMS[q[1]];if(r&&!r.bal&&DECO[q[0]])decoDraw(g,q[0],q[2],q[4]&&pfAt(S.pfs,q[1],q[2],q[4])?Object.assign({},r,{floor:pfFloor(r,q[4])}):r)})}
+function decoPaint(g){const D=typeof shipD==='function'&&shipD();for(const p of S.pfs||[])pfDraw(g,p.L,p.R,p.y,0);((D&&D.dc)||[]).forEach(q=>{const r=ROOMS[q[1]];if(r&&!r.bal&&q[0]!=='cableLoop'&&DECO[q[0]]&&!Object.hasOwn(LAMP_ART,q[0]))decoDraw(g,q[0],q[2],q[4]&&pfAt(S.pfs,q[1],q[2],q[4])?Object.assign({},r,{floor:pfFloor(r,q[4])}):r)})}
 function paintRoom0(g,i,r){const x0=r.L,y0=r.top,w=r.wd*T,h=r.ht*T,th=({5:['#7c8078','#5e655e'],6:['#a0aa9a','#71836e'],8:['#9aa8a3','#687f79'],13:['#8b9790','#61746d'],14:['#8b9790','#61746d'],15:['#a19986','#78715f'],21:['#919785','#687461']}[i]||THEME(i)),fl=r.floor;
  if(r.bal){g.fillStyle=G(g,0,y0,0,fl,'#1a2a2e','#0e171a');g.fillRect(x0,y0,w,h);for(let x=x0+12;x<x0+w;x+=T*1.5){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,y0,5,h);g.fillStyle='rgba(255,255,255,.05)';g.fillRect(x,y0,1.5,h)}
   for(let k=0;k<w/14;k++){const x=x0+sr(i*50+k)*w;g.fillStyle=`rgba(120,70,30,${.08+sr(k+i)*.15})`;g.fillRect(x,y0+sr(k*3+i)*h*.6,2,10+sr(k)*h*.4)}stencil(g,'БАЛЛАСТ',x0+8,fl-8,16,'rgba(255,200,80,.12)');return}
@@ -77,8 +133,6 @@ function paintRoom0(g,i,r){const x0=r.L,y0=r.top,w=r.wd*T,h=r.ht*T,th=({5:['#7c8
  g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=1;g.beginPath();for(let x=x0;x<x0+w;x+=5){g.moveTo(x,fl-8);g.lineTo(x+3,fl-4)}g.stroke();
  g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x0,fl-14,w,6);
  for(const d of S.doors){if(!d.v||d.outer)continue;const dx=d.x*T;if(d.a!==i&&d.b!==i)continue;const sx=dx<r.cx?x0:x0+w-10;for(let s=0;s<3;s++){g.fillStyle=s%2?'#1a1a1a':'#c9a227';g.beginPath();g.moveTo(sx+s*4,fl-8);g.lineTo(sx+s*4+4,fl-8);g.lineTo(sx+s*4+1,fl-4);g.lineTo(sx+s*4-3,fl-4);g.fill()}}
- // светильник
- if(!shipFixture(g,'lamp',r.cx-16,y0+9,32,11)){g.fillStyle='#22282b';g.fillRect(r.cx-16,y0+11,32,5);g.fillStyle='#ece4c8';g.fillRect(r.cx-13,y0+15,26,2.5);}
  if(!(typeof propsOff==='function'&&propsOff(PROPI))){g.save();g.beginPath();g.rect(r.L,r.top,r.wd*T,r.ht*T);g.clip();props(g,i,r);g.restore()}}
 function bunk(g,x,y,w,col){if(shipFixture(g,'bunk',x,y-52,w,52))return;g.fillStyle='#3a3430';g.fillRect(x,y,3,-50);g.fillRect(x+w-3,y,3,-50);g.fillStyle='#5a4a3a';g.fillRect(x,y-20,w,4);g.fillRect(x,y-46,w,4);
  for(const yy of[y-20,y-46]){g.fillStyle=col;g.beginPath();g.roundRect(x+3,yy-6,w-6,6,2);g.fill();g.fillStyle='rgba(0,0,0,.2)';for(let s=0;s<3;s++)g.fillRect(x+12+s*12,yy-6,1,6);g.fillStyle='#e8e4d8';g.beginPath();g.roundRect(x+4,yy-9,12,5,2);g.fill()}}
@@ -199,8 +253,12 @@ function props(g,i,r){const x0=r.L,fl=r.floor-8,y0=r.top,w=r.wd*T;
    break}
   case 19:g.fillStyle='#6a3a2a';g.fillRect(x0+6,fl-2,w*.5,2);g.fillStyle='#4a3020';g.fillRect(x0+10,fl-24,40,4);g.fillRect(x0+14,fl-20,3,20);g.fillRect(x0+44,fl-20,3,20);g.fillStyle='#d8c8a0';g.fillRect(x0+14,fl-27,18,3);g.fillStyle='#e0c060';g.beginPath();g.arc(x0+42,fl-30,4,Math.PI,0);g.fill();
    g.fillStyle='#3a2a1e';g.fillRect(x0+10,y0+26,40,28);for(let k=0;k<2;k++)for(let s=0;s<7;s++){g.fillStyle=['#8a3a2a','#2a4a6a','#4a6a3a','#6a5a2a'][(k+s)%4];g.fillRect(x0+12+s*5.5,y0+29+k*13,4,10)}break}}
+function interiorPanel(g,x,y,vertical){
+ return shipFixture(g,vertical?'bulkhead':'deck-plate',x,y,T,T)
+}
 function paintWalls(g){for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){const q=S.grid[y][x];if(q!==2||S.da[y][x]>=0)continue;const X0=x*T,Y0=y*T;
   if(typeof CMP!=='undefined'&&CMP.walls==='bro'){rib13(g,X0,Y0,'deck',(x+3*y)%6,S.grid[y][x-1]===3||S.grid[y][x+1]===3);continue}
+  if(interiorPanel(g,X0,Y0,S.grid[y][x-1]===3||S.grid[y][x+1]===3))continue;
   g.fillStyle=G(g,X0,0,X0+T,0,'#4a565c','#64727a','#3e484e');g.fillRect(X0,Y0,T,T);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(X0,Y0+T-1,T,1);g.fillStyle='rgba(255,255,255,.08)';g.fillRect(X0,Y0,T,1);
   if(S.grid[y][x-1]===3||S.grid[y][x+1]===3){rivet(g,X0+5,Y0+6);rivet(g,X0+T-5,Y0+T-6)}else{rivet(g,X0+6,Y0+12)}
   if(S.grid[y-1]&&S.grid[y-1][x]===3){g.fillStyle='rgba(255,255,255,.1)';g.fillRect(X0,Y0,T,2)}}
@@ -209,14 +267,8 @@ function paintWalls(g){for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){const q=S.gri
 function buildArt(){INT=document.createElement('canvas');INT.width=NOSE*ASC;INT.height=GH*T*ASC;const g=INT.getContext('2d');g.scale(ASC,ASC);
  ROOMS.forEach((r,i)=>paintRoom(g,i,r));const panes=panoramaGroups(shipD(),ROOMS);
  paintPanoramas(g,panes,'inner');
- // Потолочные светильники находятся перед стеклом.
- if(panes.length)for(const r of ROOMS){
-  if(panes.some(p=>p.left<r.cx+16&&p.left+p.w>r.cx-16&&p.top<r.top+20&&p.top+p.h>r.top+9)){
-   if(!shipFixture(g,'lamp',r.cx-16,r.top+9,32,11)){
-    g.fillStyle='#22282b';g.fillRect(r.cx-16,r.top+11,32,5)
-   }
-  }
- }
+ S.cableLoops=(shipD()?.dc||[]).filter(([k,i,x])=>k==='cableLoop'&&ROOMS[i]&&cableAnchor(ROOMS[i],x,S.shape?S.grid:null));
+ ROOMS.forEach((r,i)=>{r.fixtures=roomLamps(r,i,shipD())});
  decoPaint(g);paintWalls(g);
  EXT=document.createElement('canvas');EXT.width=(NOSE+EXM*2)*ASC;EXT.height=(GH*T+EXM*2)*ASC;const e=EXT.getContext('2d');e.scale(ASC,ASC);e.translate(EXM,EXM);paintHull(e);paintPanoramas(e,panes,'outer')}
 function paintHull(g){if(S.shape){g.fillStyle="#243b46";g.beginPath();skinPath(g);g.fill();return}const x0=HB.cx-HB.hx,y0=HB.cy-HB.hy,w=HB.hx*2,h=HB.hy*2;
