@@ -392,7 +392,7 @@ function limbX(L,x,y,a1,l1,a2,l2,w,col,roll){if(!L||(!L.lost&&!L.imp))return lim
 function shade(c,k){const n=parseInt(c.slice(1),16),f=v=>clamp(Math.round(v*k),0,255);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
 const CREW_PALETTE={cap:'#344c67',eng:'#b68a3c',mech:'#a55b36',med:'#c9d8d4',gun:'#667654',sec:'#4f606e',pris:'#bd703b'};
 function drawChar(c,t){
- if(!c.out&&!c.dead)pool(X,c.x,c.y-1,19,3,"#000000",.86);const lying=c.dead||c.uncon||c.downT>0;
+ const lying=c.dead||c.uncon||c.downT>0;
  if(lying){drawRag(c,t);return}
  c.rag=null;
  X.save();X.translate(c.x,c.y);if(c.bed&&typeof bedPose==='function')bedPose(c);
@@ -403,12 +403,12 @@ function drawChar(c,t){
  if(!low&&!c.out&&!c.swim){X.translate(0,-1.25);X.scale(1.115,1.115)}
  const crouch=low?9:!c.swim&&!c.climb&&c.act&&c.using&&c.using[1]>c.y-22?5:0;if(crouch)X.translate(0,crouch);
  X.scale(c.face,1);const pose=!c.swim&&!c.out?stepPose(c,low,t):null
- if(pose&&pose.crawl){X.fillStyle='rgba(0,0,0,.3)';X.beginPath();X.ellipse(2,1,27,2.2,0,0,7);X.fill();X.translate(-19,-1.5);X.rotate(1.38)}
+ if(pose&&pose.crawl){X.translate(-19,-1.5);X.rotate(1.38)}
  const mv=Math.abs(c.vx)>12||(c.climb||c.swim)&&Math.abs(c.vy)>8,w=Math.sin(c.anim*1.3)*(mv?1:0),br=Math.sin(t*2+c.id)*.6;
  const body=suit?'#bb7042':CREW_PALETTE[c.role]||ro.c,pants=suit?'#6b5144':c.role==='med'?'#50676d':'#303f49',arm=body;
  // Контактная тень и снаряжение за телом; координаты скелета остаются прежними.
  // тень: всегда на полу; в прыжке и падении бледнеет и сжимается, в шаге тянется, присев — шире
- if(!c.swim&&!c.climb&&!(pose&&pose.crawl)){const R_=!c.out&&ROOMS[c.room],dy=R_?clamp(R_.floor-c.y,0,80):0,k=1-dy/80,sp=Math.min(1,Math.abs(c.vx)/120),w=(10.5+sp*3.5+(c.crouchK||0)*2.5)*(.55+.45*k);if(k>.05){X.fillStyle=`rgba(0,0,0,${(.3-sp*.06)*k})`;X.beginPath();X.ellipse(1-sp*2,1+dy,w,1.6+.6*k,0,0,7);X.fill()}}
+ // тени под ногами нет (владелец v127: узкая полоска оставалась на лестнице)
  if(!crewArt.naturalWidth&&suit){panel(-15,-37,9,24,'#7f9297','#344950',3);X.fillStyle='#d1b471';X.fillRect(-15,-29,9,3);X.strokeStyle='#272e30';X.lineWidth=2;X.beginPath();X.moveTo(-10,-36);X.quadraticCurveTo(-17,-49,-5,-49);X.stroke()}
  else if(!pressureArt.gear.naturalWidth&&!suit&&(c.role==='eng'||c.role==='mech')){panel(-8,-35,5,17,'#695944','#343630',2);X.fillStyle='#95a6a5';X.fillRect(-7,-38,2,7)}
  // ноги
