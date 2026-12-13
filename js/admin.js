@@ -7,7 +7,7 @@ function clog(s){const d=new Date(),t=String(d.getHours()).padStart(2,'0')+':'+S
 // короткая подсказка по центру сверху, сама гаснет (не в рацию)
 let hintT=0;
 function hint(s){let h=$('chint');if(!h){h=document.createElement('div');h.id='chint';h.style.cssText='position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:70;background:rgba(8,14,18,.78);color:#e8eef0;font:600 13px Inter,sans-serif;padding:5px 12px;border-radius:8px;pointer-events:none;transition:opacity .4s';document.body.appendChild(h)}
- h.textContent=s;h.style.opacity='1';clearTimeout(hintT);hintT=setTimeout(()=>{h.style.opacity='0'},1100);clog(s)}
+ h.textContent=s;h.style.opacity='1';clearTimeout(hintT);hintT=setTimeout(()=>{h.style.opacity='0'},1100)}
 function conDraw(c){const L=c.querySelector('.cl');L.textContent=CLOG.slice(-60).join('\n')||'(пусто)';L.scrollTop=L.scrollHeight}
 function conToggle(){let c=$('ccon');if(c){c.remove();return}
  c=document.createElement('div');c.id='ccon';c.style.cssText='position:fixed;left:0;right:0;top:0;height:34vh;z-index:85;background:rgba(6,10,13,.92);border-bottom:2px solid #3a5058;color:#cfe;font:12px ui-monospace,Consolas,monospace;display:flex;flex-direction:column';

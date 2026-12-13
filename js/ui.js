@@ -14,7 +14,7 @@ joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend
 function jmove(e){let dx=e.clientX-jo.x,dy=e.clientY-jo.y;const d=hyp(dx,dy),m=48;if(d>m){dx*=m/d;dy*=m/d}knob.style.transform=`translate(${dx}px,${dy}px)`;
  jo.mx=Math.abs(dx/m)<.18?0:dx/m;jo.my=Math.abs(dy/m)<.25?0:dy/m}
 addEventListener('keydown',e=>{if(state==='play'&&S?.helm&&helmKeys(e)){e.preventDefault();return}keys[e.code]=1;if(state!=='play')return;
- if(e.code==='KeyE'&&!e.repeat)useBtn();if(e.code==='Space'){S.P.act=true;e.preventDefault()}if(e.code==='Escape'){if(!$('pause').hidden)resumeGame();else if(!['sheet','info','ord'].some(i=>!$(i).hidden)&&!(S&&(S.con||S.gun))&&$('station').hidden)openPause();else closeAll()}if(paused)return;if(e.code==='KeyI')openInv();if(e.code==='KeyO')togView();
+ if(e.code==='KeyE'&&!e.repeat)useBtn();if(e.code==='Space'){S.P.act=true;e.preventDefault()}if(e.code==='Escape'){if(!$('pause').hidden)resumeGame();else if(!['sheet','info','ord'].some(i=>!$(i).hidden)&&!(S&&(S.con||S.gun))&&$('station').hidden)openPause();else closeAll()}if(paused)return;if(e.code==='KeyR'&&!e.repeat&&!S.con&&!S.gun)reloadHeld(S.P);if(e.code==='Tab'){e.preventDefault();if($('sheet').hidden)openInv();else closeAll()}if(e.code==='KeyO')togView();
  if(/^Digit[1-4]$/.test(e.code)&&!e.repeat){const h=+e.code[5]-1;S.P.hand=S.P.hand===h?-1:h;invDirty=1}// повторное нажатие — убрать в карман, руки свободны
 if(e.code==='Backquote'){S.P.hand=-1;invDirty=1}if(e.code==='KeyQ'){swapHands();invDirty=1}if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=true});
 addEventListener('keyup',e=>{keys[e.code]=0;if(state!=='play')return;if(e.code==='Space')S.P.act=false;if(e.code==='KeyF'&&S.gun)S.turs[S.gi].trig=false});
@@ -66,14 +66,14 @@ function targets(){const p=S.P,L=[];if(p.dead||p.uncon)return L;
  }
  if(p.room===EXT_STAND_ROOM&&hasFactoryProps(p.room)){
   const q=boxDist(p,...extStandPos(room));
-  if(q<26&&(S.extStand||inHands(p,'ext')))L.push({d:q,lab:S.extStand?'Взять огнетушитель':'Вернуть огнетушитель',f:()=>useExtStand(p)});
+  if(q<26&&(S.extStand||inHands(p,'ext'))){const[ex,ey]=extStandPos(room),o=[ex-9,ey-19,18,38];L.push({d:hovIn(o)?q-300:q,o,dr:()=>drawExtStand(room),lab:S.extStand?'Взять огнетушитель':'Вернуть огнетушитель',f:()=>useExtStand(p)})}
  }
  if(p.bed)L.push({d:-3,lab:'Встать',f:()=>bedUp(p)});else if(typeof bedNear==='function'){const bd=bedNear(p);if(bd)L.push({d:Math.abs(p.x-bd.x)-bd.w/2+3,lab:bd.med?'Лечь на медкойку':'Лечь отдохнуть',f:()=>bedLie(p,bd)})}
  hoseTargets(p,L);
  // наведённое мышью (или тапнутое) берётся первым и чуть дальше обычного; o — рамка для зелёного контура
- for(const d of S.dev){const q=boxDist(p,d.px,d.py-24),o=devRect(d),hv=hovIn(o);if((q<26||hv&&q<120)&&d.r===p.room)L.push({d:hv?q-300:q+2,lab:DN[d.k],o,f:()=>openCon(d)})}
- for(const b of S.boxes){const q=boxDist(p,b.px,b.py),o=[b.px-11,b.py-14,22,28],hv=hovIn(o);if((q<26||hv&&q<120)&&b.r===p.room)L.push({d:hv?q-300:q+1,lab:b.n,o,f:()=>openCon(b)})}
- for(const it of S.items){const q=hyp(it.x-p.x,it.y-p.y),o=[it.x-9,it.y-12,18,13];if(q<34)L.push({d:hovIn(o)?q-300:q-6,o,lab:'Взять: '+IT[it.it.k].s,f:()=>{if(give(p,it.it)){S.items.splice(S.items.indexOf(it),1);invDirty=1;sfx('pick')}else toast('Инвентарь полон')}})}
+ for(const d of S.dev){const q=boxDist(p,d.px,d.py-24),o=devRect(d),hv=hovIn(o);if((q<26||hv&&q<120)&&d.r===p.room)L.push({d:hv?q-300:q+2,lab:DN[d.k],o,dr:()=>drawDev(d,S.t),f:()=>openCon(d)})}
+ for(const b of S.boxes){const q=boxDist(p,b.px,b.py),o=[b.px-11,b.py-14,22,28],hv=hovIn(o);if((q<26||hv&&q<120)&&b.r===p.room)L.push({d:hv?q-300:q+1,lab:b.n,o,dr:()=>drawBox(b,S.t),f:()=>openCon(b)})}
+ for(const it of S.items){const q=hyp(it.x-p.x,it.y-p.y),o=[it.x-9,it.y-12,18,13];if(q<34)L.push({d:hovIn(o)?q-300:q-6,o,dr:()=>drawItemIcon(it),lab:'Взять: '+IT[it.it.k].s,f:()=>{if(give(p,it.it)){S.items.splice(S.items.indexOf(it),1);invDirty=1;sfx('pick')}else toast('Инвентарь полон')}})}
  if(p.drag)L.push({d:-1,lab:'Отпустить '+p.drag.name,f:()=>{p.drag.dragBy=null;p.drag=null}});
  else for(const c of S.crew)if(c!==p&&c.uncon&&!c.dead&&!c.out&&hyp(c.x-p.x,c.y-p.y)<36)L.push({d:hyp(c.x-p.x,c.y-p.y),lab:'Тащить '+c.name,f:()=>{p.drag=c;c.dragBy=p}});
  return L.sort((a,b)=>a.d-b.d)}
@@ -85,8 +85,16 @@ let HOVL=null;const hovIn=o=>!!HOVL&&HOVL[0]>=o[0]-3&&HOVL[0]<=o[0]+o[2]+3&&HOVL
 // зелёный контур у того, с чем можно взаимодействовать (рисуется в координатах лодки)
 function interactMark(t){HOVL=null;if(mouseLook&&S&&!S.P.out){const[wx,wy]=s2w(mouseLook[0],mouseLook[1]);HOVL=W2L(wx,wy)}
  if(S.gun||S.helm||S.view||S.P.out||S.P.dead)return;const A=targets(),top=A[0],L=A.filter(q=>q.o);if(!L.length)return;
- X.save();X.lineWidth=1.2;for(const q of L){const[x,y,w,h]=q.o,on=q===top;X.strokeStyle=on?`rgba(120,255,150,${.75+.2*Math.sin(t*5)})`:'rgba(120,255,150,.32)';X.shadowColor='#5f8';X.shadowBlur=on?8:0;X.beginPath();X.roundRect(x,y,w,h,4);X.stroke()}
- X.restore()}
+ for(const q of L){const on=q===top;if(!(q.dr&&silhouette(q,on?.75+.2*Math.sin(t*5):.32,on))){const[x,y,w,h]=q.o;X.save();X.lineWidth=1.2;X.strokeStyle=`rgba(120,255,150,${on?.8:.32})`;X.beginPath();X.roundRect(x,y,w,h,4);X.stroke();X.restore()}}}
+// контур по силуэту: предмет перерисовывается в отдельный холст, обводка — его расширенная тень минус сам предмет
+const SIL=[document.createElement('canvas'),document.createElement('canvas')];
+function silhouette(q,al,glow){const m=X.getTransform(),[x,y,w,h]=q.o,P=14;const pts=[[x-P,y-P],[x+w+P,y-P],[x-P,y+h+P],[x+w+P,y+h+P]].map(([a,b])=>[m.a*a+m.c*b+m.e,m.b*a+m.d*b+m.f]);
+ const bx=Math.floor(Math.min(...pts.map(p=>p[0]))),by=Math.floor(Math.min(...pts.map(p=>p[1]))),bw=Math.ceil(Math.max(...pts.map(p=>p[0])))-bx,bh=Math.ceil(Math.max(...pts.map(p=>p[1])))-by;if(bw<4||bh<4||bw>900||bh>900)return false;
+ const[A,B]=SIL;for(const c of SIL)if(c.width<bw||c.height<bh){c.width=Math.max(c.width,bw);c.height=Math.max(c.height,bh)}const a=A.getContext('2d'),b=B.getContext('2d');a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,A.width,A.height);b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,B.width,B.height);
+ a.setTransform(m.a,m.b,m.c,m.d,m.e-bx,m.f-by);const X0=X,np=S.pl.length,nw=S.pw.length;X=a;try{q.dr()}catch(e){X=X0;return false}X=X0;S.pl.length=Math.min(S.pl.length,np);S.pw.length=Math.min(S.pw.length,nw);
+ const k=Math.max(1.5,Math.hypot(m.a,m.b)*1.1);for(let i=0;i<8;i++){const an=i*Math.PI/4;b.drawImage(A,Math.cos(an)*k,Math.sin(an)*k)}
+ b.globalCompositeOperation='source-in';b.fillStyle=`rgba(120,255,150,${al})`;b.fillRect(0,0,bw,bh);b.globalCompositeOperation='destination-out';b.drawImage(A,0,0);b.globalCompositeOperation='source-over';
+ X.save();X.setTransform(1,0,0,1,0,0);if(glow){X.shadowColor='#5f8';X.shadowBlur=8}X.drawImage(B,0,0,bw,bh,bx,by,bw,bh);X.restore();return true}
 function useBtn(){if(S&&S.onSt&&ST){if(!$('station').hidden||!$('wmap').hidden)return;const t=stationTarget();if(t)t.f();return}if(!S||state!=='play')return;if(S.gun){exitGun();return}if(S.helm){exitHelm();return}if(!$('sheet').hidden&&S.con){closeAll();return}const t=targets()[0];if(t){t.f();invDirty=1}}
 
 /* ----- инвентарь ----- */
@@ -573,14 +581,14 @@ $('pzs').addEventListener('click',()=>{const p=$('pzset');p.hidden=!p.hidden;doc
 for(const sg of document.querySelectorAll('#pzset .seg'))sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET[sg.dataset.k]=b.dataset.v;if(sg.dataset.k==='q'){if(b.dataset.v==='auto')QCAP=2;fit()}setSave();setUI()});
 for(const r of document.querySelectorAll('#pzset input[type=range]'))r.addEventListener('input',()=>{SET[r.dataset.k]=r.value/100;setVol();setSave()});
 document.querySelector('#pzset input[data-k=fps]').addEventListener('change',e=>{SET.fps=e.target.checked;if(!SET.fps)$('fpsc').hidden=true;setSave()});
-function openPause(){if(!S||state!=='play')return;closeAll();paused=true;$('pzn').textContent=S.docked?'Ты на станции — всё сохранено. Из главного меню можно вернуться сюда.':'Рейс сохранится — его можно продолжить из главного меню.';$('pause').hidden=false}
+function openPause(){if(!S||state!=='play')return;closeAll();paused=true;$('pzn').textContent=S.docked?'Ты на станции — всё сохранено. Из главного меню можно вернуться сюда.':'Рейс сохранится — его можно продолжить из главного меню.';const dk=!!(S.docked&&!S.onSt&&typeof ST!=='undefined'&&ST);$('pzmap').hidden=!dk;$('pzshop').hidden=!dk||!!ST.dead;$('pause').hidden=false}
 function resumeGame(){$('pause').hidden=true;paused=false;last=performance.now()}
 $('pz').addEventListener('click',openPause);
 $('pzl').addEventListener('click',()=>{const info=['Бездна — журнал событий',new Date().toString(),navigator.userAgent,'Экран: '+innerWidth+'x'+innerHeight,S?('Рейс: t='+Math.round(S.t)+' путь='+Math.round((S.sub.x+SCX)/Math.max(1,S.L)*100)+'% вода='+Math.round(floodFrac()*100)+'% у причала='+!!S.docked):'',''];
  const b=new Blob([info.concat(GLOG).join('\n')],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='abyss-log-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)});
 $('radio').addEventListener('click',e=>{if(!e.target.closest('.rh'))return;const el=$('radio');if(el._q&&S)el._op=S.t;else el.classList.toggle('min');if(S)radioUI($('radio'))});
 $('tut').addEventListener('click',e=>{if(e.target.dataset.tut==='skip'&&SAVE){SAVE.tut=-1;store();$('tut').hidden=true}});
-$('pzc').addEventListener('click',resumeGame);$('pause').addEventListener('click',e=>{if(e.target.id==='pause')resumeGame()});
+$('pzc').addEventListener('click',resumeGame);$('pzmap').addEventListener('click',()=>{resumeGame();openMap()});$('pzshop').addEventListener('click',()=>{resumeGame();if(ST&&!ST.dead)stationPanel(nodeSvc(curNode()).includes('shop')?'shop':'mis')});$('pause').addEventListener('click',e=>{if(e.target.id==='pause')resumeGame()});
 $('pzm').addEventListener('click',()=>{$('pause').hidden=true;paused=false;if(typeof snapRun==='function'&&S&&!S.docked)snapRun();if(S&&S.docked&&typeof leaveStation==='function')leaveStation();if(typeof showMenu==='function')showMenu()});
 const sndB=()=>{$('snd').textContent=sndOn?'🔊':'🔇'};$('snd').addEventListener('click',()=>{audioInit();setSnd(!sndOn);sndB()});sndB();
 $('hpbtn').addEventListener('click',()=>{if(S&&state==='play')openHealth(S.P)});
@@ -690,3 +698,10 @@ function fixItems(){if(!S)return;const ok=t=>!!(t&&IT[t.k]),nz=t=>t&&!IT[t.k]?nu
 {const wrap=f=>function(...a){try{fixItems()}catch(e){}try{return f.apply(this,a)}catch(e){glog('Окно: '+e.message,'ОШИБКА');toast('Ошибка окна: '+e.message,'uierr')}};openCon=wrap(openCon);openInv=wrap(openInv)}
 
 requestAnimationFrame(loop);
+
+// R — перезарядка оружия в руке патронами из пояса/сумки
+function reloadHeld(c){const it=held(c);if(!it)return;const am=FA[it.k]?'rounds':it.k==='shotgun'?'shells':it.k==='harp'?'spear':null;if(!am)return;const cp=FA[it.k]?FA[it.k].cap:6;if(it.v>=cp){toast(IT[it.k].n+' уже заряжен');return}
+ let got=0;for(;;){const f=findItem(c,am);if(!f||it.v>=cp)break;const A=f.a[f.i],m=Math.min(A.n,cp-it.v);it.v+=m;A.n-=m;got+=m;if(A.n<=0)f.a[f.i]=null}
+ if(!got){toast('Нет патронов: '+IT[am].n);return}sfx('click');invDirty=1;toast(IT[it.k].n+' заряжен: '+it.v+'/'+cp)}
+// рация всегда ниже панели здоровья и кнопки «Здоровье» (раньше наезжала на ПК и телефоне)
+setInterval(()=>{const R=$('radio');if(!R)return;let b=0;for(const id of['me','hpbtn']){const e=$(id);if(!e)continue;const q=e.getBoundingClientRect();if(q.height>0)b=Math.max(b,q.bottom)}R.style.top=b?(b+6)+'px':''},300);

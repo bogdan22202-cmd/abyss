@@ -132,9 +132,9 @@ function audioTick(dt){musicTick(dt);if(!AC||!sndOn||!S)return;const t=AC.curren
 /* ===== музыка: спокойная генеративная тема + боевой трек (Battle Theme A, cynicmusic, CC0) ===== */
 let musT=2,musI=0,threatS=0;const CHORDS=[[110,130.8,164.8],[87.3,110,130.8],[73.4,87.3,110],[82.4,98,123.5],[110,130.8,164.8],[98,123.5,146.8]],PENTA=[440,523.3,587.3,659.3,784,880,1046.5];
 function pad(f,t,vol){if(!AC)return;const o1=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();o1.type='triangle';o2.type='sine';o1.frequency.value=f;o2.frequency.value=f*1.004;lp.type='lowpass';lp.frequency.value=650;
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+2.6);g.gain.setValueAtTime(vol,t+4);g.gain.exponentialRampToValueAtTime(.0005,t+9.5);o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(MUSG);g.connect(DLY);o1.start(t);o2.start(t);o1.stop(t+10);o2.stop(t+10)}
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+2.6);g.gain.setValueAtTime(vol,t+4);g.gain.exponentialRampToValueAtTime(.0005,t+9.5);o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(MUSG);{const e=AC.createGain();e.gain.value=SET.mus;g.connect(e);e.connect(DLY)}o1.start(t);o2.start(t);o1.stop(t+10);o2.stop(t+10)}
 function musicTick(dt){if(!AC||!sndOn)return;const play_=state==='play'&&S;let th=0;
  if(play_){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;if(S.inside.length)th=1;for(const m of S.mons)if(m.st!=='leave'&&hyp(m.x-cx,m.y-cy)<1000){th=1;break}}
- threatS+=((th?1:0)-threatS)*Math.min(1,dt*(th?.8:.25));if(LOOP.bat)LOOP.bat.g.gain.setTargetAtTime(play_?threatS*.3:0,AC.currentTime,.4);
+ threatS+=((th?1:0)-threatS)*Math.min(1,dt*(th?.8:.25));if(LOOP.bat)LOOP.bat.g.gain.setTargetAtTime(play_?threatS*.3*SET.mus:0,AC.currentTime,.4);
  musT-=dt;if(musT<=0){musT=rnd(5.5,8);const calm=1-threatS;if(calm>.15&&state!=='over'){const t=AC.currentTime+.05,ch=CHORDS[musI++%CHORDS.length];ch.forEach((f,i)=>pad(f,t+i*.25,.035*calm));
-  if(Math.random()<.45){const f=pick(PENTA);tone('sine',f,f,3.2,.025*calm,rnd(1,3),true)}}}}
+  if(Math.random()<.45){const f=pick(PENTA);tone('sine',f,f,3.2,.025*calm*SET.mus,rnd(1,3),true)}}}}

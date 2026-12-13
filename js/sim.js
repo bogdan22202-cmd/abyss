@@ -164,7 +164,9 @@ function radio(c,txt,key,cd){if(!S)return;if(!S.rseen)S.rseen={};if(key){if(S.rs
  const q=c&&S.P&&c!==S.P?radioNoise(c):0;S.radio.push({id:S.radC=(S.radC||0)+1,n:c?c.name:'Тревога',col:c?ROLES[c.role].c:'#ff6b6b',txt:q>0?garble(txt,q):txt,t:S.t,q});if(S.radio.length>40)S.radio.shift();glog((c?c.name:'Тревога')+': '+txt,'РАЦИЯ');if(typeof sfx==='function')sfx('radio')}
 // сообщения игры: все уходят в рацию строкой «система»; на экране — одна строка внизу (важное красным и дольше), одинаковые не повторяются
 const TOAST_BAD=/!|погиб|Пробоина|Перегрев|пожар|Тварь|Буравчик|затоп|Мина/i;
-function toast(s,key){if(key){if(S.seen[key]&&S.t-S.seen[key]<8)return;S.seen[key]=S.t}const bad=TOAST_BAD.test(s)&&!/уничтож|заделан|потушен/i.test(s);if(!S.radio)S.radio=[];
+// технические сообщения (замыкания, двери, гибель ботов) — только в консоль (Ё), не на экран и не в рацию
+const TOAST_TECH=/замыкан|[Дд]вер[ьиейюя]|погиб\(ла\)/;
+function toast(s,key){if(TOAST_TECH.test(s)){if(key){if(S.seen[key]&&S.t-S.seen[key]<8)return;S.seen[key]=S.t}glog(s,'ТЕХ');if(typeof clog==='function')clog(s);return}if(key){if(S.seen[key]&&S.t-S.seen[key]<8)return;S.seen[key]=S.t}const bad=TOAST_BAD.test(s)&&!/уничтож|заделан|потушен/i.test(s);if(!S.radio)S.radio=[];
  const last=S.radio[S.radio.length-1];if(last&&last.sy&&last.txt===s&&S.t-last.t<6){last.t=S.t;last.n2=(last.n2||1)+1}else{glog(s);S.radio.push({id:S.radC=(S.radC||0)+1,sy:1,bad,txt:s,t:S.t});if(S.radio.length>40)S.radio.shift()}
  S.msgs=[{s,t:bad?3.2:2.2,bad}]}
 function L2W(lx,ly){const c=Math.cos(S.sub.p),s=Math.sin(S.sub.p),dx=lx-SCX,dy=ly-SCY;return[S.sub.x+SCX+dx*c-dy*s,S.sub.y+SCY+dx*s+dy*c]}
@@ -522,7 +524,7 @@ function update(dt){
  for(const m of S.inside)if(m.hp<=0&&m.kind!=='claw'){if(!S.inC)S.inC=[];S.kills=(S.kills||0)+1;S.inC.push({kind:m.kind,x:m.x,y:m.y,room:m.room,f:m.vx<0?-1:1});if(S.inC.length>14)S.inC.shift()}
  S.inside=S.inside.filter(m=>m.hp>0&&!m.rm);
  turret(dt);
- for(const s of S.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;
+ for(const s of S.shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;if(s.heavy){s.vy+=40*dt;if(s.l<=0&&!s.boomed)heavyBoom(s);else if(Math.random()<.6)S.pw.push({x:s.x,y:s.y,vx:rnd(-12,12),vy:rnd(-12,12),l:.5,c:'#8a8070',s:2.5})}
   if(s.y<tAt(S.ter.C,s.x)||s.y>tAt(S.ter.F,s.x)){s.l=0;burst(S.pw,s.x,s.y,'#aab',8);if(s.heavy)heavyBoom(s)}
   for(const m of S.mons){if(s.l<=0)break;const pts=[m,...m.seg];for(let i=0;i<pts.length;i++){const r=i?Math.max(8,MT[m.t].r*(1-i/pts.length)):MT[m.t].r;
    if(hyp(pts[i].x-s.x,pts[i].y-s.y)<r+4){m.hp-=s.dmg;m.flash=1;if(s.pierce>0&&s.hitm!==m){s.pierce--;s.hitm=m}else s.l=0;burst(S.pw,s.x,s.y,'#c86bff',10);if(s.heavy&&!s.boomed)heavyBoom(s);if(m.hp<=0){if(s.dmg>=GIB_DMG&&(m.hp<-m.mhp*.25||s.heavy))m.gib=1;if(s.by!==undefined)gain(S.crew.find(q=>q.id===s.by),'g',6);burst(S.pw,m.x,m.y,'#c86bff',40,220);toast(MN[m.t]+(m.t==='jelly'?' уничтожена':' уничтожен'))}break}}}}
@@ -661,9 +663,10 @@ function action(c,dt){
   for(let k2=0;k2<6;k2++){const a=a0+rnd(-.22,.22),sp=rnd(500,650);S.lshots.push({x:c.x+c.face*14,y:c.y-24,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.32,dmg:13,by:c.id})}burst(S.pl,c.x+c.face*18,c.y-24,'#ffd080',8,80);shake=Math.max(shake,c===S.P?.2:0);if(!c.bot)c.act=false;return}
  if(FA[k]){const f=FA[k];if(c.out){if(!c.bot)toast('Под водой огнестрел не стреляет','faout');c.act=false;return}if(c.cd>0)return;
   if(it.v<=0){if(!c.bot)toast(IT[k].n+' пуст — перетащи на него патроны 9 мм','fa0');c.act=false;return}
-  c.cd=f.cd;it.v--;sfxC('gun',c);let a0=c.face>0?0:Math.PI;if(c.aim){a0=Math.atan2(c.aim[1]-(c.y-24),c.aim[0]-c.x);c.face=Math.cos(a0)>=0?1:-1}
-  const a=a0+rnd(-f.spr,f.spr);S.lshots.push({x:c.x+c.face*14,y:c.y-24,vx:Math.cos(a)*f.sp,vy:Math.sin(a)*f.sp,l:.6,dmg:f.dmg,by:c.id,fa:1});
-  burst(S.pl,c.x+c.face*18,c.y-24,'#ffe0a0',4,60);shake=Math.max(shake,c===S.P?f.sh:0);if(c.bot)c.aim=null;if(!c.bot&&!f.auto)c.act=false;return}
+  c.cd=f.cd;it.v--;sfxC('gun',c);let a0=c.face>0?0:Math.PI;if(c.aim){a0=Math.atan2(c.aim[1]-(c.y-33),c.aim[0]-c.x);c.face=Math.cos(a0)>=0?1:-1}
+  // из дула: оружие у груди (см. GA в drawChar)
+  const a=a0+rnd(-f.spr,f.spr),mx=c.x+c.face*3+Math.cos(a0)*17,my=c.y-33+Math.sin(a0)*17;S.lshots.push({x:mx,y:my,vx:Math.cos(a)*f.sp,vy:Math.sin(a)*f.sp,l:.6,dmg:f.dmg,by:c.id,fa:1});
+  burst(S.pl,mx,my,'#ffe0a0',4,60);shake=Math.max(shake,c===S.P?f.sh:0);if(c.bot)c.aim=null;if(!c.bot&&!f.auto)c.act=false;return}
  if(k==='spoil'){c.food=Math.min(100,(c.food===undefined?100:c.food)+10);c.hp-=8;if(it.n>1)it.n--;else c.belt[c.hand]=null;sfx('pick');if(!c.bot)toast('Фу… испорченная еда: тошнит (−8 здоровья)');c.act=false;return}
  if(DRINK[k]){c.drink=Math.min(100,(c.drink===undefined?100:c.drink)+DRINK[k]);if(it.n>1)it.n--;else c.belt[c.hand]=null;sfx('pick');if(!c.bot)toast('Попил: жажда '+Math.round(100-c.drink)+'%');c.act=false;return}
  if(FOOD[k]){c.food=Math.min(100,(c.food===undefined?100:c.food)+FOOD[k]);if(it.n>1)it.n--;else c.belt[c.hand]=null;sfx('pick');if(!c.bot)toast('Поел: сытость '+Math.round(c.food)+'%');c.act=false;return}
@@ -897,7 +900,8 @@ function turret(dt){const sub=S.sub;
    const ty=tu.type,wa=tu.a+sub.p,ca=Math.cos(wa),sa=Math.sin(wa),by_=tu.man.id;
    if(ty==='rail'){tu.ch-=.6;tu.bcd=1.6;tu.heat+=.18;S.shots.push({x:bx+ca*30,y:by+sa*30,vx:ca*1700+sub.vx,vy:sa*1700+sub.vy,l:.9,dmg:95*(1+.2*UP('gun')),by:by_,rail:1,pierce:3});burst(S.pw,bx+ca*30,by+sa*30,'#9ae8ff',14,160);sfx('zap')}
    else if(ty==='heavy'){tu.ch-=.5;tu.bcd=2.2;tu.heat+=.2;S.shots.push({x:bx+ca*30,y:by+sa*30,vx:ca*760+sub.vx,vy:sa*760+sub.vy,l:1.8,dmg:90*(1+.2*UP('gun')),by:by_,heavy:1});burst(S.pw,bx+ca*30,by+sa*30,'#ffb050',16,180);sfx('boom',.6);shake=Math.max(shake,.25)}
-   else if(ty==='flak'){tu.ch-=.15;tu.bcd=tu.man.bot?.45:.22;tu.heat+=.07;for(let k=0;k<6;k++){const a2=wa+rnd(-.16,.16),sp=rnd(700,900);S.shots.push({x:bx+Math.cos(a2)*26,y:by+Math.sin(a2)*26,vx:Math.cos(a2)*sp+sub.vx,vy:Math.sin(a2)*sp+sub.vy,l:.45,dmg:13*(1+.2*UP('gun')),by:by_,flak:1})}burst(S.pw,bx+ca*28,by+sa*28,'#ffd090',10,120);sfx('gun')}
+   else if(ty==='flak'){tu.ch-=.15;tu.bcd=tu.man.bot?.45:.22;tu.heat+=.07;tu.alt=-(tu.alt||1);const ox=-sa*5*tu.alt,oy=ca*5*tu.alt; // два ствола — бьют по очереди
+    for(let k=0;k<6;k++){const a2=wa+rnd(-.16,.16),sp=rnd(700,900);S.shots.push({x:bx+ox+Math.cos(a2)*26,y:by+oy+Math.sin(a2)*26,vx:Math.cos(a2)*sp+sub.vx,vy:Math.sin(a2)*sp+sub.vy,l:.45,dmg:13*(1+.2*UP('gun')),by:by_,flak:1})}burst(S.pw,bx+ox+ca*28,by+oy+sa*28,'#ffd090',10,120);sfx('gun')}
    else{tu.ch-=.3;tu.bcd=tu.man.bot?1-.08*lvOf(tu.man,'g'):.35;tu.heat+=.085;S.shots.push({x:bx+ca*26,y:by+sa*26,vx:ca*900+sub.vx,vy:sa*900+sub.vy,l:1.4,dmg:34*(1+.2*UP('gun')),by:by_});burst(S.pw,bx+ca*28,by+sa*28,'#ffe9a8',8,90);sfx('gun')}
    gain(tu.man,'g',.6);shake=Math.max(shake,.12);if(tu.heat>=1){tu.over=true;if(!tu.man.bot)toast('Орудие перегрелось — подожди','ovh')}}}}
 
