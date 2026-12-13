@@ -558,3 +558,9 @@ flora.js: floraSway(g,im,w,h,t,s,i) — картинка режется на 14 
 ## v136 (Claude)
 js/brodev.js: broDev(d,t,on,e) вызывается первым в devArt (render.js) — balA/balB→metal/smallpump (масштаб drawDev .9/.65 отменяется), purif→purif + мерное стекло nw/8 и полоска фильтра, trash, magazine→weapons, chest→supplyBox. broLadder — хук в начале drawLadder (art.js): секция ladder.webp (y 15..265) повторяется. Пробы в N: CMP.doors (broDoorLeaf в drawDoorV, broHatchLid в drawHatch), CMP.suit (cmpSuit). Значки: BRO_IT (25) ставятся через installItemIcon после PAINTED.itemsLoaded; наши копии — ICON0, handIcon(k) отдаёт наш рисунок для meal/hlamp/helmet в руках. Картинки — assets/metal (34 шт., 1,4 МБ). Решено владельцем по листам: firectl, ebox, medkit на стене, двери, ext, ammo, brk, valu, bbox, pkg, hullkit, crate, art, light, cutter, ration, water, batd — наши.
 
+
+
+## v137 (Claude)
+js/vent.js: S.airv (не S.vents — это гейзеры на дне!) — решётка в каждом не-балластном отсеке, ventXY: под потолком правее названия. ventK(i) — доля подачи (0 сломана/перекрыта/под водой, .5 при cond<30); sim.js: VK(i) множит подачу генератора и вытяжку, AV(i)=airVol (объём минус вода, мин. 4%) — расход дыхания 8/AV, двери выравнивают с учётом AV. breathe: при o2<40 предел c.ox = 40+(o2-15)·2.4; скорость ×(.55+.45·ox/60) при ox<60. Ремонт ключом: nearFix('m') + задача ботов fix_m (не идут к залитой решётке). ventHit в dmgTile. Сохранение: vt в мид-рейс сейве. Перекрыть рукой — ventTargets (ниже приоритетом, чем приборы).
+botrun eng 600: 11 рейсов с вентиляцией и 8 без — разброс одинаковый. Старая проблема, не от вентиляции: механики тонут в шлюзе («голова под водой») при наружной сварке.
+

@@ -69,7 +69,7 @@ function targets(){const p=S.P,L=[];if(p.dead||p.uncon)return L;
   if(q<26&&(S.extStand||inHands(p,'ext'))){const[ex,ey]=extStandPos(room),o=[ex-9,ey-19,18,38];L.push({d:hovIn(o)?q-300:q,o,dr:()=>drawExtStand(room),lab:S.extStand?'Взять огнетушитель':'Вернуть огнетушитель',f:()=>useExtStand(p)})}
  }
  if(p.bed)L.push({d:-3,lab:'Встать',f:()=>bedUp(p)});else if(typeof bedNear==='function'){const bd=bedNear(p);if(bd)L.push({d:Math.abs(p.x-bd.x)-bd.w/2+3,lab:bd.med?'Лечь на медкойку':'Лечь отдохнуть',f:()=>bedLie(p,bd)})}
- hoseTargets(p,L);
+ hoseTargets(p,L);if(typeof ventTargets==='function')ventTargets(p,L);
  // наведённое мышью (или тапнутое) берётся первым и чуть дальше обычного; o — рамка для зелёного контура
  for(const d of S.dev){const q=boxDist(p,d.px,d.py-24),o=devRect(d),hv=hovIn(o);if((q<26||hv&&q<120)&&d.r===p.room)L.push({d:hv?q-300:q+2,lab:DN[d.k],o,dr:()=>drawDev(d,S.t),f:()=>openCon(d)})}
  for(const b of S.boxes){const q=boxDist(p,b.px,b.py),o=[b.px-11,b.py-14,22,28],hv=hovIn(o);if((q<26||hv&&q<120)&&b.r===p.room)L.push({d:hv?q-300:q+1,lab:b.n,o,dr:()=>drawBox(b,S.t),f:()=>openCon(b)})}
@@ -211,7 +211,7 @@ function openCon(d,services=false){TUTF.con=1;if(d.k==='nav'&&!services&&!S.dock
    <div class="row"><button data-a="drain" id="bdrain">Откачка</button><button data-a="outer" id="bouter">Наружная дверь</button><button data-a="inner" id="binner">Внутренняя дверь</button></div><div class="row"><button data-a="reel">🪢 Вытянуть трос (всех снаружи — к шлюзу)</button></div>
    <p class="note">Порядок выхода: надеть скафандр с баллоном → закрыть внутреннюю дверь → открыть наружную. Обратно: закрыть наружную → откачать → открыть внутреннюю.</p>`;break;
   case'pump':h+=`<div class="row"><button data-a="pump" id="bpump">Насосы</button></div><p class="note">Откачивает только отсеки, где есть сливные решётки (трубы от этого насоса): ${d.serve.map(i=>esc(ROOMS[i].n)).join(', ')}. Из отсеков без решёток воду надо спустить через открытую дверь к соседнему отсеку с насосом.</p><div id="rlev"></div>`;break;
-  case'o2':h+=`<div class="row"><button data-a="o2" id="bo2">Генератор</button><button data-a="vent" id="bvent">Вытяжка</button></div><p class="note">Вытяжка убирает дым из всех отсеков (+6 ед. тока).</p><div id="rlev"></div>`;break;
+  case'o2':h+=`<div class="row"><button data-a="o2" id="bo2">Генератор</button><button data-a="vent" id="bvent">Вытяжка</button></div><p class="note">Воздух и вытяжка идут в отсеки через решётки вентиляции под потолком. Сломанная, перекрытая или залитая водой решётка не работает — такой отсек дышит только через открытые двери. Решётку перекрывают рукой (отрезать пожар от воздуха), чинят ключом. Вытяжка убирает дым (+6 ед. тока).</p><div id="rlev"></div>`;break;
   case'engine':h+=`<div class="gau"><span>Тяга</span><s><i id="gthr"></i></s><span class="num" id="vthr2"></span></div><p class="note">Изнашивается от работы. Чинится гаечным ключом.</p>`;break;
   case'turret':h+=`<p class="note"><b>${esc(S.turs[d.ti].n)}</b>. В лоток пульта кладут снаряды для этого орудия. Встав за пульт, можно переключаться и на другие орудия лодки (◀ ▶).</p><div class="gau"><span>Заряд</span><s><i id="gtch"></i></s><span class="num" id="vtch"></span></div><div class="gau"><span>Снарядов</span><s><i id="gam"></i></s><span class="num" id="vam"></span></div><button class="big" data-a="gun">Встать за орудие</button><div id="invb"></div>`;break;
   case'balA':case'balB':h+=ballastHTML();break;

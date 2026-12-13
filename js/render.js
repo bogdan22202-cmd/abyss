@@ -212,7 +212,7 @@ function drawSub(t){
   if(E.sonar.hp<60){X.strokeStyle=`rgba(255,90,60,${.5+.4*Math.sin(S.t*5)})`;X.lineWidth=1.6;X.beginPath();X.moveTo(NOSE-14,SCY-12);X.lineTo(NOSE-6,SCY-2);X.lineTo(NOSE-12,SCY+8);X.moveTo(NOSE-6,SCY-2);X.lineTo(NOSE+2,SCY+2);X.stroke()}}
  for(const d of S.dev)drawDev(d,t);
  for(const b of S.boxes)drawBox(b,t);
- if(typeof eDraw==='function')eDraw(t);
+ if(typeof eDraw==='function')eDraw(t);if(typeof ventDraw==='function')ventDraw(t);
  drawDebris();
  for(const it of S.items)if(seeAt(it.x,it.y-9)){
   if(it.it.k==='glowl'&&it.it.v>0){const f=Math.min(1,it.it.v/40),fl=.92+.08*Math.sin(S.t*7+it.x),h=X.createRadialGradient(it.x,it.y-6,1,it.x,it.y-6,(110*f+10)*fl);h.addColorStop(0,`rgba(140,255,150,${.42*f})`);h.addColorStop(.35,`rgba(110,255,130,${.16*f})`);h.addColorStop(1,'rgba(110,255,130,0)');X.fillStyle=h;X.fillRect(it.x-125,it.y-131,250,250)}

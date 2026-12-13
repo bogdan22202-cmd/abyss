@@ -277,7 +277,7 @@ function extParts(){if(S.shape&&!S.ext){
 }if(!S.ext)S.ext={prop:{n:'Гребной винт',x:-1,y:7,nx:-1,ny:0,hp:100,ext:1},sonar:{n:'Купол сонара',x:GW,y:7,nx:1,ny:0,hp:100,ext:1}};return S.ext}
 function extHit(h,a){const E=extParts();for(const[k,cond]of[['prop',h.x<=3],['sonar',h.x>=HR-2]]){if(!cond)continue;if(a<10)continue;const q=E[k],was=q.hp;q.hp=Math.max(0,q.hp-a*.06);if(was>=50&&q.hp<50)radio(null,q.n+' повреждён'+(k==='prop'?' — тяга падает':' — сонар видит хуже')+'. Нужен ремонт снаружи','ext'+k,30)}}
 function pfShake(ch){for(const c of S.crew)if(c.onPf&&!c.dead&&Math.random()<ch){c.dropT=.5;c.vx+=rnd(-90,90);if(c===S.P)toast('Тряхнуло — слетел с платформы!','pfs')}}
-function dmgTile(h,a){if(typeof eHit==='function')eHit(h,a);if(a>=15&&S.pfs&&S.pfs.length)pfShake(.5);if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:h.hv?.55:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
+function dmgTile(h,a){if(typeof eHit==='function')eHit(h,a);if(typeof ventHit==='function')ventHit(h,a);if(a>=15&&S.pfs&&S.pfs.length)pfShake(.5);if(h.nx||h.ny)extHit(h,a);if(S.P&&(S.P.out||S.P.room===h.room||a>=15))sfx(a>=15?'boom':'hit',Math.min(1,a/30));a*=(h.win?1.4:h.hv?.55:1)*(1-.15*UP('hull'))*DF().d;const was=h.hp;h.hp=Math.max(0,h.hp-a);const[wx,wy]=tileW(h);
  for(let i=0;i<8;i++)S.pw.push({x:wx,y:wy,vx:rnd(-80,80),vy:rnd(-80,80),l:.6,c:'#c8d4d8',s:2});
  if(h.room>=0){const ix=(h.x+.5)*T-h.nx*10,iy=(h.y+.5)*T-h.ny*10;S.pl.push({x:ix,y:iy,vx:-h.nx*80,vy:-h.ny*80,l:.4,c:'#e8f0f0',s:3,g:1});
   const n=Math.min(10,a/3|0);for(let k=0;k<n;k++)S.pl.push({x:ix,y:iy,vx:-h.nx*rnd(60,220)+rnd(-90,90),vy:-h.ny*rnd(60,220)+rnd(-120,40),l:rnd(.4,.9),c:'#9aa8ae',s:rnd(1.5,3.5),g:1,shard:1});
@@ -373,7 +373,7 @@ function update(dt){
  if(live===0)toast('Реактор без топлива! Нужны стержни','fuel');
  if(sub.temp>115){for(const q of RS){S.rs[q.r].fire=Math.min(1,S.rs[q.r].fire+.07*dt);q.cond=Math.max(0,q.cond-1.5*dt)}toast('Перегрев реактора!','heat')}
  if(sub.temp>175)return end(false,'Реактор взорвался');
- if(typeof eStep==='function')eStep(dt);
+ if(typeof eStep==='function')eStep(dt);if(typeof ventStep==='function')ventStep(dt);
  // щиты: вода и искры
  S.boxes.forEach(b=>{const s=surfAt(b.r,b.px)+waveAt(b.r,b.px);b.wet=s<b.py+6;b.spark=Math.max(0,b.spark-dt);
   if(b.wet&&b.cond>0){b.cond=Math.max(0,b.cond-2*dt);if(b.main)wireDmg(b,10*dt);b.spark=.3;toast('Короткое замыкание: '+b.n,'sc'+b.i)}
@@ -464,9 +464,10 @@ function update(dt){
  if(ff>.82){sub.sinkT+=dt;toast('Лодка теряет плавучесть!','sink');if(sub.sinkT>8&&!sub.sunk){sub.sunk=1;radio(null,'Лодка легла на дно! Откачивайте воду и латайте пробоины — рейс не окончен, пока жив хоть кто-то','sunk',30)}}else{sub.sinkT=Math.max(0,sub.sinkT-dt);if(sub.sunk&&ff<.6){sub.sunk=0;toast('Лодка снова держится на плаву')}} /* v133: поражение только когда погибнут все */
  // --- кислород и огонь
  const gen=2.6*eff(D.o2)*D.o2.cond/100;
- S.rs.forEach((rs,i)=>{if(ROOMS[i].bal)return;rs.o2=Math.min(100,rs.o2+gen*dt-rs.fire*6*dt)});
- for(const c of S.crew)if(!c.dead&&!c.out)S.rs[c.room].o2-=8/ROOMS[c.room].vol*dt;
- for(const d of S.doors)if(d.open&&!d.outer){const A=S.rs[d.a],Bq=S.rs[d.b],m=(A.o2-Bq.o2)*.6*dt;A.o2-=m;Bq.o2+=m;
+ S.rs.forEach((rs,i)=>{if(ROOMS[i].bal)return;rs.o2=Math.min(100,rs.o2+gen*dt*VK(i)-rs.fire*6*dt)});
+ // дышат тем, что над водой; дверь выравнивает воздух с учётом объёмов (v137)
+ for(const c of S.crew)if(!c.dead&&!c.out)S.rs[c.room].o2-=8/AV(c.room)*dt;
+ for(const d of S.doors)if(d.open&&!d.outer){const A=S.rs[d.a],Bq=S.rs[d.b],va=AV(d.a),vb=AV(d.b),m=(A.o2-Bq.o2)*.6*dt*Math.min(va,vb);A.o2-=m/va;Bq.o2+=m/vb;
   if(A.fire>.5)Bq.fire=Math.min(1,Bq.fire+.02*dt);if(Bq.fire>.5)A.fire=Math.min(1,A.fire+.02*dt)}
  for(const d of S.doors)if(!d.open&&!d.outer&&d.b!==undefined){const A=S.rs[d.a],Bq=S.rs[d.b];if(!A||!Bq)continue;const dx=(d.x+.5)*T;if(A.fire>.85&&Bq.o2>20){if(Bq.fire<=0)Bq.fx=dx;Bq.fire=Math.min(1,Bq.fire+.004*dt)}if(Bq.fire>.85&&A.o2>20){if(A.fire<=0)A.fx=dx;A.fire=Math.min(1,A.fire+.004*dt)}}
  S.rs.forEach((rs,i)=>{rs.o2=clamp(rs.o2,0,100);if(rs.fire>0){
@@ -547,7 +548,7 @@ function update(dt){
   if(r>=0&&it.wet&&it.y-4<surfAt(r,it.x)+2){it.y=surfAt(r,it.x)+4+Math.sin(S.t*3+it.x)*1.5;it.vy=0}}
  for(const d of S.debris){if(d.rest)continue;const o={x:d.x,y:d.y,vx:d.vx,vy:d.vy};const r=S.ra[Math.floor((d.y-2)/T)]?.[Math.floor(d.x/T)];const wet=r>=0&&surfAt(r,d.x)<d.y;o.vy+=(wet?160:700)*dt;o.vx*=wet?.96:.99;mv(o,dt,solidIn,2,2);d.x=o.x;d.y=o.y;d.vx=o.vx;d.vy=o.vy;d.a+=d.va*dt;if(o.ground){d.va*=.7;d.vx*=.8;if(Math.abs(d.vx)<5&&Math.abs(d.vy)<5){d.rest=1;d.a=Math.round(d.a/Math.PI)*Math.PI+rnd(-.2,.2)}}}
  S.rs.forEach(rs=>{if(rs.fire>0)rs.soot=Math.min(1,rs.soot+rs.fire*.04*dt)});
- {const O=S.D.o2,ve=O.vent!==false?eff(O):0;S.rs.forEach((rs,i)=>{if(ROOMS[i].bal)return;rs.smoke=clamp(rs.smoke+rs.fire*.2*dt-.004*dt-ve*.022*dt,0,1);rs.o2=Math.max(0,rs.o2-rs.smoke*1.2*dt);
+ {const O=S.D.o2,ve=O.vent!==false?eff(O):0;S.rs.forEach((rs,i)=>{if(ROOMS[i].bal)return;rs.smoke=clamp(rs.smoke+rs.fire*.2*dt-.004*dt-ve*VK(i)*.022*dt,0,1);rs.o2=Math.max(0,rs.o2-rs.smoke*1.2*dt);
   if(rs.smoke>.2&&Math.random()<rs.smoke*dt*6){const r=ROOMS[i];S.pl.push({x:rnd(r.L,r.R),y:r.top+rnd(10,40),vx:rnd(-12,12),vy:rnd(-4,6),l:2.5,c:'rgba(60,60,60,.45)',s:7,smoke:1})}});
   for(const d of S.doors)if(d.open&&!d.outer){const A=S.rs[d.a],B=S.rs[d.b],m=(A.smoke-B.smoke)*.5*dt;A.smoke-=m;B.smoke+=m}}
  if(!S.docked){if(typeof campTick==='function')campTick(dt);worldTick(dt);if(typeof rescueTick==='function')rescueTick(dt)}
@@ -571,7 +572,7 @@ function phys(c,dt){const startX=c.x;
  c.crouch=!c.bot&&inside&&!swim&&!c.climb&&c.ground&&!(c.knock>0)&&typeof keys!=='undefined'&&(keys.KeyC||i.my>.6&&!onL&&!c.onPf);c.crouchK=(c.crouchK||0)+((c.crouch?1:0)-(c.crouchK||0))*Math.min(1,10*dt);
  if(swim){c.climb=false;const sp=c.suit?95:110;c.vx+=(i.mx*sp-c.vx)*Math.min(1,5*dt);c.vy+=(i.my*sp-c.vy)*Math.min(1,5*dt);c.vy+=(c.suit?25:8)*dt}
  else if(onL&&!(c.knock>0)&&(c.climb||Math.abs(i.my)>.35)){c.climb=true;c.vx=i.mx*55;c.vy=i.my*95;if(Math.abs(i.mx)<.3)c.x+=(lx-c.x)*Math.min(1,10*dt);else{const ft=Math.round(c.y/T)*T;if(c.y>ft&&c.y-ft<10&&!hitBox(c.x-7,ft-38,c.x+7,ft-.01,sol)){c.y=ft;c.vy=0}}}
- else{const sp=(wade?75:c.crouch?45:!c.bot&&typeof keys!=='undefined'&&(keys.ShiftLeft||keys.ShiftRight)?55:115)*slowF(c);if(c.knock>0){c.knock-=dt;c.vx+=(0-c.vx)*Math.min(1,(c.ground?7:.6)*dt)}else c.vx+=(i.mx*sp-c.vx)*Math.min(1,12*dt);c.vy=Math.min(c.vy+900*dt,600)}
+ else{const sp=(wade?75:c.crouch?45:!c.bot&&typeof keys!=='undefined'&&(keys.ShiftLeft||keys.ShiftRight)?55:115)*slowF(c)*(c.ox<60?.55+.45*c.ox/60:1);if(c.knock>0){c.knock-=dt;c.vx+=(0-c.vx)*Math.min(1,(c.ground?7:.6)*dt)}else c.vx+=(i.mx*sp-c.vx)*Math.min(1,12*dt);c.vy=Math.min(c.vy+900*dt,600)}
  // струи из пробоин
  if(inside)for(const h of S.hull){if(!h.leak||h.room!==c.room)continue;const ix=(h.x+.5)*T,iy=(h.y+.5)*T,d=hyp(ix-c.x,iy-(c.y-20));if(d<70){const f=h.leak*(1-d/70)*900*(c.suit?.5:1);c.vx-=h.nx*f*dt;c.vy-=h.ny*f*dt}}
  if(c.onPf&&i.my>.5&&!onL&&!swim)c.dropT=.3;if(c.dropT>0)c.dropT-=dt;
@@ -610,7 +611,7 @@ function breathe(c,dt){
  if(c.out&&!c.suit){c.hp-=35*dt;toast('Давление! Без скафандра снаружи смерть','press'+c.id)}
  const tk=c.suit&&c.suit.tank;
  if(!air){if(tk&&tk.v>0){tk.v=Math.max(0,tk.v-1.1*dt);c.ox=Math.min(100,c.ox+20*dt)}else c.ox-=9*dt}
- else c.ox=Math.min(100,c.ox+18*dt);
+ else{/* мало воздуха в отсеке: ниже 40% не надышаться вдоволь (v137) */const o2=c.out?100:S.rs[c.room].o2,cap=o2>=40?100:40+(o2-15)*2.4;if(c.ox<cap)c.ox=Math.min(cap,c.ox+18*dt);else c.ox=Math.max(cap,c.ox-4*dt)}
  if(c.suit&&!c.bot&&(!tk||tk.v<20))toast(tk?'Баллон скафандра почти пуст':'В скафандре нет баллона!','tank');
  if(c.ox<=0){c.ox=0;if(!c.uncon){c.uncon=true;c.koWhy=airWhy(c)||'нехватка воздуха';sfxC('thud',c);toast((c.bot?c.name:'Ты')+' без сознания');if(c.bot)say(c,'…')}c.hp-=5*dt}
  else if(c.uncon&&c.ox>35&&c.hp>15&&c.aff.blood>=30&&c.aff.conc<65)c.uncon=false;
@@ -623,7 +624,9 @@ function lvOf(c,k){return c.xp?XLV(c.xp[k]):0}
 function gain(c,k,v){if(!c||!c.xp)return;const b=XLV(c.xp[k]);c.xp[k]+=v;const a=XLV(c.xp[k]);if(a>b&&c.bot){toast(c.name+' стал(а) опытнее: '+{w:'сварка',r:'ремонт',m:'медицина',g:'стрельба',f:'бой'}[k]+' '+'★'.repeat(a));say(c,'Набиваю руку!')}}
 function skill00(c,k){return(1+.08*lvOf(c,XMAP[k]||'r'))*skill000(c,k)}
 function skill000(c,k){if(k==='weld'||k==='m')return c.role==='mech'?1.7:1;if(k==='e')return c.role==='eng'?1.7:1;if(k==='med')return c.role==='med'?1.8:1;return 1}
+const VK=i=>typeof ventK==='function'?ventK(i):1,AV=i=>typeof airVol==='function'?airVol(i):ROOMS[i].vol;
 function nearFix(c,reach,tool){let b=null,bd=reach;if(c.out)return null;
+ if(tool==='m')for(const x of (S.airv||[]))if(x&&x.cond<100){const q=boxDist(c,x.px,x.py+10);if(q<bd){bd=q;b=x}}
  for(const d of S.dev){if(d.tool!==tool||d.cond>=100)continue;const q=boxDist(c,d.px,d.py-20);if(q<bd){bd=q;b=d}}
  if(tool==='e')for(const x of S.boxes.concat((S.elamps||[]).filter(Boolean))){if(x.cond>=100)continue;const q=boxDist(c,x.px,x.py);if(q<bd){bd=q;b=x}}return b}
 function nearTile(c,reach){let b=null,bd=reach;for(const h of S.hull){if(h.hp>=100)continue;if(!c.out&&h.room!==c.room)continue;const q=boxDist(c,(h.x+.5)*T,(h.y+.5)*T)-12;if(q<bd){bd=q;b=h}}return b}
@@ -646,7 +649,7 @@ function action(c,dt){
  if(k==='wrench'||k==='screw'){const tool=k==='wrench'?'m':'e',d=nearFix(c,42,tool);
   if(d){const live=d.k==='box'?boxLive(d)&&S.sub.out>1:(tool==='e'&&powered(d)&&S.sub.out>1);if(live&&tool==='e'&&Math.random()<shockP(c,d.wet)*dt*(d.k==='box'?1:.35)){shockHit(c,c.role==='eng'?'':'Ты не электрик — сначала обесточь');return}
    if(d.k==='box'&&d.cond<=0){const w=takeOne(c,'wire');if(!w){if(!c.bot)toast('Корпус щита сгорел — нужен провод','nw');return}d.cond=25;toast(d.n+': корпус щита восстановлен')}
-   d.cond=Math.min(100,d.cond+14*skill(c,tool)*dt);gain(c,'r',dt*1.2);c.using=[d.px,d.k==='box'||d.k==='elamp'?d.py:d.k==='ebox'?d.py-44:d.py-26];if(Math.random()<.3)spark(c,c.using[0],c.using[1],'#fff3a0')}
+   d.cond=Math.min(100,d.cond+14*skill(c,tool)*dt);gain(c,'r',dt*1.2);c.using=[d.px,d.k==='box'||d.k==='elamp'||d.k==='vent'?d.py:d.k==='ebox'?d.py-44:d.py-26];if(Math.random()<.3)spark(c,c.using[0],c.using[1],'#fff3a0')}
   else if(!c.bot&&!S.inside.length)toast(k==='wrench'?'Рядом нет механики для ремонта':'Рядом нет электрики для ремонта','nofx'+k);
   if(!d)melee(c,14);return}
  if(k==='sos'){c.act=false;sosToggle(c,it);return}
