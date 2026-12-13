@@ -427,7 +427,11 @@ function drawChar(c,t){
  // задняя рука
  X.save();upperPose(X,pose)
  let ba1=pose?pose.ba:1.2-w*.6,ba2=pose?pose.bb:.4
+ // огнестрел: передняя рука держит у груди и целится, задняя — за цевьё (двумя руками)
+ const GUN=it&&['smg','pistol','shotgun'].includes(it.k)&&!c.climb&&!c.swim&&!(pose&&pose.crawl);let GA=null
+ if(GUN){let th=Math.PI/2-.12;if(act&&c.using)th=Math.atan2((c.using[0]-c.x)*c.face-2,c.using[1]-c.y+32);else if(c.look!=null)th=Math.atan2(ldx,ldy);th=clamp(th,.45,2.7);const g1=th-1.15;GA=[g1,1.15,-1+Math.sin(g1)*8.5+Math.sin(th)*9,-37+Math.cos(g1)*8.5+Math.cos(th)*9,th]}
  if(pose&&pose.crawl){}else if(it&&!c.climb&&!c.swim&&(it.k==='harp'||it.k==='weld'||it.k==='ext'||it.k==='hose')){ba1=.9;ba2=.7}else if(c.lh&&!c.climb&&!c.swim){if(c.look!=null){ba1=Math.atan2(ldx,ldy);ba2=.1}else{ba1=.55;ba2=.95}}
+ if(GA&&it.k!=='pistol'){const r=bendTo(GA[2]+Math.sin(GA[4])*5+1.6,GA[3]+Math.cos(GA[4])*5+37,8.5,9,GUNSIDE);ba1=r[0];ba2=r[1]}
  {const LA=c.lb&&c.lb.la,[hx2,hy2]=limbX(LA,-1.6,-37,ba1,8.5,ba2,9,suit?5.5:4,shade(arm,.75));if((!pressureArt.gear.naturalWidth||LA?.imp)&&(!LA||!LA.lost||LA.imp))cap(hx2,hy2,suit?3:2.4,LA&&LA.imp?'#8a949a':suit?'#555':shade(c.skin,.85));
   if(c.lh&&!c.climb&&(!LA||!LA.lost||LA.imp)){X.save();X.translate(hx2,hy2);X.globalAlpha=.92;
    if(!paintedToolInHand(c.lh,ba1+ba2)){X.rotate(Math.PI/2-(ba1+ba2)+.78);X.drawImage(ICON[c.lh.k],-5,-10,15,15)}
@@ -498,7 +502,8 @@ function drawChar(c,t){
  X.restore();X.translate(0,hb*.5);
  // передняя рука и предмет
  let a1,a2;
- if((c.climb||pose&&pose.crawl)&&pose){a1=pose.aa;a2=pose.ab}
+ if(GA){a1=GA[0];a2=GA[1]}
+ else if((c.climb||pose&&pose.crawl)&&pose){a1=pose.aa;a2=pose.ab}
  else if(c.swim){a1=1.3+w*.6;a2=.3}
  else if(act&&c.using){const dx=(c.using[0]-c.x)*c.face-2,dy=c.using[1]-c.y+32;a1=Math.atan2(dx,dy);a2=0}
  else if(c.punch>0){a1=1.57;a2=0}
@@ -510,7 +515,7 @@ function drawChar(c,t){
  const LRA=c.lb&&c.lb.ra,[hx,hy]=limbX(LRA,-1,-37,a1,8.5,a2,9,suit?5.5:4,arm);if((!pressureArt.gear.naturalWidth||LRA?.imp)&&(!LRA||!LRA.lost||LRA.imp))cap(hx,hy,suit?3:2.5,LRA&&LRA.imp?'#8a949a':suit?'#5a5a5a':c.skin);
  if(lb.ra.fr||lb.ra.bd>0||lb.ra.bl>0){X.strokeStyle=lb.ra.fr&&lb.ra.sp?'#e8dcc0':lb.ra.bd>0?'#f4f0e8':'#b02020';X.lineWidth=lb.ra.sp?3:2;X.beginPath();X.moveTo(2+Math.sin(a1)*8,-37+Math.cos(a1)*8.5);X.lineTo(hx,hy);X.stroke()}
  if(it&&!c.climb){const A=a1+a2;X.save();X.translate(hx,hy);
-  if(!paintedToolInHand(it,A)){X.rotate(Math.PI/2-A+.78);X.drawImage(ICON[it.k],-6,-12,18,18)}
+  if(GUN){const z=it.k==='pistol'?10:it.k==='smg'?13:15;X.rotate(Math.PI/2-A);X.drawImage(ICON[it.k],-z*.3,-z*.55,z,z)}else if(it.k==='baton'){X.rotate(Math.PI/2-A+2.36);X.drawImage(ICON[it.k],-13,-13,17,17)}else if(!paintedToolInHand(it,A)){X.rotate(Math.PI/2-A+.78);X.drawImage(ICON[it.k],-6,-12,18,18)}
   X.restore();
   const tx=hx+Math.sin(A)*12,ty=hy+Math.cos(A)*12;
   if(c.act&&it.k==='weld'&&it.v>0){X.fillStyle='#c6f6ff';X.beginPath();X.arc(tx,ty,1.6,0,7);X.fill();if(c.using)weldArc((c.using[0]-c.x)*c.face,c.using[1]-c.y-crouch,t,c.id)}
@@ -962,6 +967,7 @@ function trashArt(cont){
  X.restore();
 }
 // Хват и рабочий конец в пикселях исходного WebP (128×128).
+let GUNSIDE=1;
 const TOOL_GRIP={weld:[38,17,117,23],wrench:[87,88,19,19],screw:[92,92,9,9]};
 function paintedToolInHand(it,angle){
  const grip=TOOL_GRIP[it.k];
