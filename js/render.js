@@ -16,7 +16,7 @@ function stOff(){if(S.docked&&ST)return[ST,0,0];if(S.dep&&S.dep.st)return[S.dep.
 // масштаб камеры при ходьбе (лодка и станция): колесо мыши, + и −, Home — 100%. Выбор сохраняется.
 const walkLevels=[.8,1,1.2,1.4,1.65,1.9,2.2,2.55,3];let walkIndex=1;
 try{const k=Number(localStorage.getItem('abyss-walk')??1);if(Number.isInteger(k)&&walkLevels[k])walkIndex=k}catch(e){}
-function adjustWalk(d){walkIndex=d?clamp(walkIndex+d,0,walkLevels.length-1):1;try{localStorage.setItem('abyss-walk',String(walkIndex))}catch(e){}toast('Масштаб · '+Math.round(walkLevels[walkIndex]*100)+'%','zoom')}
+function adjustWalk(d){walkIndex=d?clamp(walkIndex+d,0,walkLevels.length-1):1;try{localStorage.setItem('abyss-walk',String(walkIndex))}catch(e){}hint('Масштаб · '+Math.round(walkLevels[walkIndex]*100)+'%')}
 function walkingCamera(){return S&&state==='play'&&!paused&&!S.gun&&!S.helm&&!S.view&&!S.pick&&!S.con&&['sheet','info','ord'].every(id=>!$(id)||$(id).hidden)&&!(typeof PE!=='undefined'&&PE&&!PE.test)}
 addEventListener('wheel',e=>{if(!e.deltaY||!['c','joy','knob',''].includes(e.target.id)||!walkingCamera())return;e.preventDefault();adjustWalk(-Math.sign(e.deltaY))},{passive:false});
 addEventListener('keydown',e=>{const n={Equal:1,Minus:-1,NumpadAdd:1,NumpadSubtract:-1,Home:0}[e.code];if(n===undefined||e.ctrlKey||e.altKey||e.metaKey||e.repeat||!walkingCamera()||e.target.closest&&e.target.closest('input,textarea,[contenteditable]'))return;e.preventDefault();adjustWalk(n)});
@@ -405,15 +405,22 @@ function drawChar(c,t){
  const mv=Math.abs(c.vx)>12||(c.climb||c.swim)&&Math.abs(c.vy)>8,w=Math.sin(c.anim*1.3)*(mv?1:0),br=Math.sin(t*2+c.id)*.6;
  const body=suit?'#bb7042':CREW_PALETTE[c.role]||ro.c,pants=suit?'#6b5144':c.role==='med'?'#50676d':'#303f49',arm=body;
  // Контактная тень и снаряжение за телом; координаты скелета остаются прежними.
- if(!c.swim&&!c.climb){X.fillStyle='rgba(0,0,0,.28)';X.beginPath();X.ellipse(1,1,12,2.1,0,0,7);X.fill()}
+ // тень: всегда на полу; в прыжке и падении бледнеет и сжимается, в шаге тянется, присев — шире
+ if(!c.swim&&!c.climb){const R_=!c.out&&ROOMS[c.room],dy=R_?clamp(R_.floor-c.y,0,80):0,k=1-dy/80,sp=Math.min(1,Math.abs(c.vx)/120),w=(10.5+sp*3.5+(c.crouchK||0)*2.5)*(.55+.45*k);if(k>.05){X.fillStyle=`rgba(0,0,0,${(.3-sp*.06)*k})`;X.beginPath();X.ellipse(1-sp*2,1+dy,w,1.6+.6*k,0,0,7);X.fill()}}
  if(!crewArt.naturalWidth&&suit){panel(-15,-37,9,24,'#7f9297','#344950',3);X.fillStyle='#d1b471';X.fillRect(-15,-29,9,3);X.strokeStyle='#272e30';X.lineWidth=2;X.beginPath();X.moveTo(-10,-36);X.quadraticCurveTo(-17,-49,-5,-49);X.stroke()}
  else if(!pressureArt.gear.naturalWidth&&!suit&&(c.role==='eng'||c.role==='mech')){panel(-8,-35,5,17,'#695944','#343630',2);X.fillStyle='#95a6a5';X.fillRect(-7,-38,2,7)}
  // ноги
  let [la1,la2]=pose?pose.left:[.2+w*.4,.3], [ra1,ra2]=pose?pose.right:[.2-w*.4,.3]
  if(pose)X.translate(pose.shift,pose.drop)
  const lb=c.lb,fL=lb.ll.fr||lb.rl.fr;if(fL&&mv&&!(lb.ll.sp||lb.rl.sp)){ra1=w*.25;ra2=.05}
- const LR=c.lb&&c.lb.rl,[rfx,rfy]=limbX(LR,-1,-23,ra1,11.2,-ra2,10.6,suit?6:4.5,shade(pants,.8),pose?.rollR);if(!c.swim&&(!LR||!LR.lost||LR.imp))boot(rfx,rfy,LR&&LR.imp?'#5a6268':suit?'#3a3a3a':'#1e1e22');
- const legMark=(L,x0,a1,fx,fy)=>{if(L.fr||L.bd>0||L.bl>0){X.strokeStyle=L.fr&&L.sp?'#e8dcc0':L.bd>0?'#f4f0e8':'#b02020';X.lineWidth=L.sp?3:2.2;X.beginPath();X.moveTo(x0+Math.sin(a1)*11.2,-23+Math.cos(a1)*11.2);X.lineTo(fx,fy);X.stroke()}};legMark(lb.rl,-1,ra1,rfx,rfy);
+ SHINMARK=lb.rl;const LR=c.lb&&c.lb.rl,[rfx,rfy]=limbX(LR,-1,-23,ra1,11.2,-ra2,10.6,suit?6:4.5,shade(pants,.8),pose?.rollR);SHINMARK=null;if(!c.swim&&(!LR||!LR.lost||LR.imp))boot(rfx,rfy,LR&&LR.imp?'#5a6268':suit?'#3a3a3a':'#1e1e22');
+ // раны на голени: бинт — полоски поперёк, шина — планка сбоку, кровь — пятно; ткань штанин остаётся видна
+ const legMark=(L,x0,a1,fx,fy)=>{if(!(L.fr||L.bd>0||L.bl>0)||pressureArt.gear.naturalWidth)return;const kx=x0+Math.sin(a1)*11.2,ky=-23+Math.cos(a1)*11.2,dx=fx-kx,dy=fy-ky,n=Math.hypot(dx,dy)||1,px=-dy/n*3.2,py=dx/n*3.2,at=k=>[kx+dx*k,ky+dy*k];X.save();X.lineCap='round';
+  if(L.fr&&L.sp){X.strokeStyle='#6e5a3e';X.lineWidth=1.3;X.beginPath();X.moveTo(kx+px*.9,ky+py*.9);X.lineTo(fx+px*.9-dx*.12,fy+py*.9-dy*.12);X.stroke()}
+  if(L.bd>0||L.fr&&L.sp){X.strokeStyle='rgba(222,212,190,.92)';X.lineWidth=1.7;for(const k of[.28,.5,.72]){const[x,y]=at(k);X.beginPath();X.moveTo(x-px,y-py);X.lineTo(x+px,y+py);X.stroke()}}
+  if(L.bl>0){const[x,y]=at(.45);X.fillStyle=`rgba(140,12,12,${L.bd>0?.55:.8})`;X.beginPath();X.ellipse(x,y,1.6+L.bl*.4,2.4+L.bl*.5,Math.atan2(dy,dx),0,7);X.fill()}
+  else if(L.fr&&!L.sp){const[x,y]=at(.5);X.fillStyle='rgba(90,40,70,.45)';X.beginPath();X.arc(x,y,2,0,7);X.fill()}
+  X.restore()};legMark(lb.rl,-1,ra1,rfx,rfy);
  const act=c.act||c.punch>0;c.punch=Math.max(0,(c.punch||0)-.016);
  // задняя рука
  X.save();upperPose(X,pose)
@@ -455,9 +462,9 @@ function drawChar(c,t){
  {const bm=burnMax(c);if(bm>20){X.fillStyle=`rgba(30,15,5,${Math.min(.7,bm/100)})`;X.beginPath();X.arc(-3,-30,4,0,7);X.arc(3,-22,3,0,7);X.fill()}}
  if(T_.bd>0&&!suit){X.fillStyle='#f4f0e8';X.fillRect(-6.5,-30,13,3)}
  if(!suit&&!rigReady&&c.belt&&findItem(c,'vest')&&metal.vest)X.drawImage(metal.vest,-6.7,-35,13.4,16)
- X.restore();X.restore();{const LL=c.lb&&c.lb.ll,[fx,fy]=limbX(LL,1,-23,la1,11.2,-la2,10.6,suit?6:4.5,pants,pose?.rollL);if(!LL||!LL.lost)legMark(lb.ll,1,la1,fx,fy);if(!c.swim&&(!LL||!LL.lost||LL.imp))boot(fx,fy,LL&&LL.imp?'#5a6268':suit?'#444':'#26262a')}
+ X.restore();X.restore();{SHINMARK=lb.ll;const LL=c.lb&&c.lb.ll,[fx,fy]=limbX(LL,1,-23,la1,11.2,-la2,10.6,suit?6:4.5,pants,pose?.rollL);SHINMARK=null;if(!LL||!LL.lost)legMark(lb.ll,1,la1,fx,fy);if(!c.swim&&(!LL||!LL.lost||LL.imp))boot(fx,fy,LL&&LL.imp?'#5a6268':suit?'#444':'#26262a')}
  // голова
- upperPose(X,pose);const hb=pose?pose.drop*.62:Math.abs(w)*.8;X.translate(0,-hb*.5);X.save();if(pt&&!c.climb){X.translate(0,-40);X.rotate(clamp(pt,-.7,.7)*.75);X.translate(0,40)}if(!rigReady&&!suit){X.translate(0,-42);X.scale(.88,.9);X.translate(0,42)}
+ upperPose(X,pose);const hb=pose?(pose.drop-(pose.cdrop||0))*.62:Math.abs(w)*.8;X.translate(0,-hb*.5);X.save();if(pt&&!c.climb){X.translate(0,-40);X.rotate(clamp(pt,-.7,.7)*.75);X.translate(0,40)}if(!rigReady&&!suit){X.translate(0,-42);X.scale(.88,.9);X.translate(0,42)}
  if(suitedArt&&!(rigReady&&helmet14)){hardhat(suit)}else if(rigReady&&!suit){profileHead(c,helmet14)
 
  if(c.belt&&findItem(c,'hlamp'))pool(X,6,-46,4,3,'#ffecaf',.85)
@@ -689,7 +696,8 @@ function lightPass(t,Z,sx,sy,crab,spiderCrab){
  g.globalCompositeOperation='source-over';g.setTransform(1,0,0,1,0,0);g.fillStyle='rgb(1,4,8)';g.globalAlpha=S.view?.72:biomeAt(sub.x+SCX).amb;g.fillRect(0,0,w,h);g.globalAlpha=1;
  g.globalCompositeOperation='destination-out';
  g.setTransform(LS*Z,0,0,LS*Z,LS*(W/2-cam.x*Z+sx),LS*(H/2-cam.y*Z+sy));
- {const so=stOff();if(so){const st=so[0],ox=st.ox+so[1],oy=st.oy+so[2];g.fillStyle='rgba(0,0,0,.93)';g.beginPath();g.roundRect(ox-14,oy-110,st.w+28,st.H+124,34);g.fill();if(S.docked){if(st.dm==='top')g.fillRect(ox+st.hatch-50,oy+st.H,100,-st.oy-st.H+4);else if(st.dm==='bottom')g.fillRect(ox+st.hatch-50,GH*T,100,oy-GH*T+4);else g.fillRect(ox+st.w-4,oy+st.floors[0]-90,164,98)}lamp(g,ox+st.w/2,oy+st.H/2,st.w*.9,st.dead?.13:.5);if(st.dead&&S.onSt&&st.p){const pf=st.p.tube?st.p.tube.y:(st.pf||st.floors[st.p.f]);lamp(g,ox+st.p.x+st.p.face*30,oy+pf-36,190,.75)}}}
+ {const so=stOff();if(so){const st=so[0],ox=st.ox+so[1],oy=st.oy+so[2];g.save();g.fillStyle='rgba(0,0,0,.93)';g.shadowColor='rgba(0,0,0,.93)';g.shadowBlur=26*LS*Z;g.beginPath();for(const d of st.decks)g.roundRect(ox+d.x0-T-8,oy+d.y0-T-14,d.x1-d.x0+2*T+16,6*T+22,12);for(const l of st.lads)g.rect(ox+l.x-34,oy+st.floors[l.b],68,st.floors[l.a]-st.floors[l.b]);g.fill();g.restore();// свет по форме ярусов и шахт, мягкий край
+if(S.docked){if(st.dm==='top')g.fillRect(ox+st.hatch-50,oy+st.H,100,-st.oy-st.H+4);else if(st.dm==='bottom')g.fillRect(ox+st.hatch-50,GH*T,100,oy-GH*T+4);else g.fillRect(ox+st.w-4,oy+st.floors[0]-90,164,98)}lamp(g,ox+st.w/2,oy+st.H/2,st.w*.9,st.dead?.13:.5);if(st.dead&&S.onSt&&st.p){const pf=st.p.tube?st.p.tube.y:(st.pf||st.floors[st.p.f]);lamp(g,ox+st.p.x+st.p.face*30,oy+pf-36,190,.75)}}}
  // снаружи
  const inMode=!S.view&&!S.gun&&!S.helm&&!S.P.out&&!S.P.dead&&!S.onSt;
  if(inMode){for(const h of S.hull){if(h.rear||!h.win||h.room<0||!VIS[h.room])continue;const[wx,wy]=tileW(h),a=Math.atan2(h.ny,h.nx)+sub.p;cone(g,wx,wy,a,420,.5,.6)}}

@@ -337,7 +337,7 @@ function stDoorway(x,y,hh){X.fillStyle=lg(0,y,0,y+hh,'#3e4a50','#262e32');X.fill
  for(const sx of[x,x+T-4]){X.fillStyle='#1a2024';X.fillRect(sx,y,4,hh);for(let k=0;k<hh;k+=8){X.fillStyle=(k/8)%2?'#1a1a1a':'#c9a227';X.fillRect(sx+1,y+k,2,4)}}}
 /* ---------- кадр ---------- */
 // вертикальный переход к люку лодки
-function stVTube(st,Hp){const hy=st.hy??(st.dm==='top'?0:13*T),x=st.hatch,y0=st.dm==='top'?Hp+8:hy+T-st.oy,y1=st.dm==='top'?hy-st.oy+2:-8,a=Math.min(y0,y1),h=Math.abs(y1-y0);
+function stVTube(st,Hp){const hy=st.hy??(st.dm==='top'?0:13*T),x=st.hatch,y0=st.dm==='top'?Hp-3:hy+T-st.oy,y1=st.dm==='top'?hy-st.oy+2:-8,a=Math.min(y0,y1),h=Math.abs(y1-y0);
  // герметичная шахта: стенки из тех же стальных блоков, что у корпуса, внутри — отсек с лестницей
  X.save();X.beginPath();X.rect(x-48,a,96,h);X.clip();
  X.fillStyle=lg(x-24,0,x+24,0,'#2c363a','#46525a','#2c363a');X.fillRect(x-24,a,48,h);

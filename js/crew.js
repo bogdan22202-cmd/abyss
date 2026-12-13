@@ -108,7 +108,8 @@ function stepPose(c,low,t){
  const limit=f=>f.y-Math.sqrt(Math.max(0,21.74**2-f.x**2))
  let drop=Math.max(limit(l),limit(r),move*(.64+.65*run-(.58+run*1.45)*Math.cos(tau*(cycle-.77))))
  const ck=grip>0?0:clamp(c.crouchK||0,0,1)
- if(ck>.01){drop+=8.5*ck;l.x+=2.2*ck;r.x-=2.2*ck}
+ const cdrop=8.5*ck
+ if(ck>.01){drop+=cdrop;l.x+=2.2*ck;r.x-=2.2*ck}
  const lean=(.036+.145*run)*move+.009*breath+.1*ck
  const sway=.35*Math.sin(tau*phase)*move
  let ba=.075+arm*(.42+.27*run)-run*move*.41,bb=.36+move*(.15+run*.85)
@@ -141,16 +142,25 @@ function stepPose(c,low,t){
   ba=lerp(ba,far[0],grip);bb=lerp(bb,far[1],grip)
  }
  const left=bendTo(l.x,l.y-drop,11.2,10.6,1),right=bendTo(r.x,r.y-drop,11.2,10.6,1)
- return {left,right,aa,ab,ba,bb,shift,drop,lean:lerp(lean,.09,grip),sway,breath,rollL:l.roll,rollR:r.roll}
+ return {left,right,aa,ab,ba,bb,shift,drop,cdrop,lean:lerp(lean,.09,grip),sway,breath,rollL:l.roll,rollR:r.roll}
 }
 function upperPose(g,p){
  if(!p)return
  g.translate(p.sway,-23);g.rotate(p.lean);g.scale(1,1+p.breath*.007);g.translate(0,23)
 }
+// раны на голени в её координатах (ось x = cx, от колена y=0 до стопы y=len): бинт — полоски, шина — планка, кровь — пятно
+let SHINMARK=null
+function shinMark(L,cx,w,len){X.save();X.lineCap='round'
+ if(L.fr&&L.sp){X.strokeStyle='#6e5a3e';X.lineWidth=.9;X.beginPath();X.moveTo(cx+w*.2,len*.12);X.lineTo(cx+w*.2,len*.8);X.stroke()}
+ if(L.bd>0||L.fr&&L.sp){X.strokeStyle='rgba(214,204,182,.82)';X.lineWidth=.8;for(const k of[.3,.46,.62]){X.beginPath();X.moveTo(cx-w*.17,len*k);X.lineTo(cx+w*.17,len*k+.4);X.stroke()}}
+ if(L.bl>0){X.fillStyle=`rgba(140,12,12,${L.bd>0?.5:.75})`;X.beginPath();X.ellipse(cx,len*.4,w*.1,.9+L.bl*.25,0,0,7);X.fill()}
+ else if(L.fr&&!L.sp){X.fillStyle='rgba(90,40,70,.45)';X.beginPath();X.arc(cx,len*.42,w*.1,0,7);X.fill()}
+ X.restore()}
 function shinAndBoot(kx,ky,a,w,len,roll){
  const im=pressureArt.gear,[sx,sy,sw,sh]=clothing[6]
  X.save();X.translate(kx,ky);X.rotate(-a)
  X.drawImage(im,sx,sy,sw,sh*.79,-w*.35,-w*.22,w,len+w*.24)
+ if(SHINMARK)shinMark(SHINMARK,w*.02,w,len)
  X.translate(0,len);X.rotate(a+roll)
  X.drawImage(im,sx,sy+sh*.705,sw,sh*.295,-w*.35,-2.6,w,4.25)
  X.restore()
