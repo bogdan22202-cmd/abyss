@@ -551,3 +551,6 @@ CMP.gun='alt' по умолчанию, строки gun и lamps убраны и
 
 ## v134 (Claude)
 Этап 6 (часть): js/flora.js — seabedFlora(g,x0,x1,layer) из seabed15 брата (expedition.js); картинки assets/flora/flora0–29.webp (2,1 МБ), наборы по биомам FLORA_BIO. Вызов первым в drawBiomeProps (render.js). CMP.flora 'on'/'off' в N. Пейзажи брата (scene0–9) не перенесены. Твари брата (sea/kin) не переносим: это неподвижные картинки поверх наших пяти поведений; сравнение с «костями» — видео владельцу 13.12.
+
+## v135 (Claude)
+flora.js: floraSway(g,im,w,h,t,s,i) — картинка режется на 14 полос, смещение полосы amp·u²·(волна+течение), u — высота от корня; FLORA_SOFT — мягкость по виду (ламинария 1, кораллы .2). Только i<15 (растения), декор 15–29 неподвижен. assets/raw/bro-creatures/{sea,kin}/*.webp + README (имена, роль у брата) — не подключено, эскизы для Codex.

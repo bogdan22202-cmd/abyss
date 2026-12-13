@@ -16,7 +16,15 @@ function seabedFlora(g,x0,x1,layer){
   const y=tAt(S.ter.F,wx)+(layer?72-layer.oy:5-Math.sin(x*.023)*10)
   const h=(i===17||i===26?145:i<15?83:67)*(.7+srnd(s+3)*.62)*(layer?1.45:1),w=h*im.width/im.height
   g.save();g.translate(x,y);g.scale(n%2?-1:1,1);g.globalAlpha*=layer?.33:.9
-  if(i<15)g.rotate(.034*Math.sin(S.t*1.05+s)) // живые растения покачиваются, обломки — нет
-  g.drawImage(im,-w*.5,-h,w,h);g.restore()
+  if(i<15)floraSway(g,im,w,h,S.t,s,i);else g.drawImage(im,-w*.5,-h,w,h) // обломки и находки лежат неподвижно
+  g.restore()
  }
 }
+
+// Живое растение гнётся, а не поворачивается целиком: картинка режется на полосы по высоте,
+// корень стоит на месте, чем выше полоса — тем дальше её сносит течением, волна бежит снизу вверх.
+// Ламинария и ленточник (длинные, мягкие) гнутся сильнее, кораллы и губки — чуть-чуть.
+const FLORA_SOFT={0:1,5:1,10:.8,11:.7,6:.6,8:.6,14:.55,3:.45,1:.4,9:.35,12:.3,2:.25,4:.2,7:.2,13:.2}
+function floraSway(g,im,w,h,t,s,i){const N=14,soft=FLORA_SOFT[i]??.3,amp=w*.16*soft,sh=im.height/N,dh=h/N,cur=Math.sin(t*.37+s*.1)*.6+.4
+ for(let k=0;k<N;k++){const u=(N-k)/N,bend=u*u,off=amp*bend*(Math.sin(t*1.25+s-u*2.4)*.75+cur*.5)
+  g.drawImage(im,0,k*sh,im.width,sh+1,-w*.5+off,-h+k*dh,w,dh+1.2)}}
