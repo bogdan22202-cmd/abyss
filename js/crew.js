@@ -107,7 +107,13 @@ function stepPose(c,low,t){
  if(low){l.y-=.7;r.y-=.7}
  const limit=f=>f.y-Math.sqrt(Math.max(0,21.74**2-f.x**2))
  let drop=Math.max(limit(l),limit(r),move*(.64+.65*run-(.58+run*1.45)*Math.cos(tau*(cycle-.77))))
- const ck=grip>0?0:clamp(c.crouchK||0,0,1)
+ // сломанная нога: без шины — поджата, прыжки на здоровой; с шиной — короткий шаг и проседание; обе — идёт на корточках
+ const LB=c.lb&&c.lb.rl&&c.lb.ll?c.lb:null,bR=LB&&LB.rl.fr&&!LB.rl.lost,bL=LB&&LB.ll.fr&&!LB.ll.lost,limp=grip>0||low||c.swim?0:(bR&&bL?3:bR?1:bL?2:0)
+ if(limp===1||limp===2){const bad=limp===1?r:l,good=limp===1?l:r,sp=LB[limp===1?'rl':'ll'].sp,pb=limp===1?(phase+.5)%1:phase
+  if(sp){bad.x*=.45;const st=pb<duration?Math.sin(Math.PI*pb/duration):0;drop=Math.max(limit(good),limit(bad))+move*2.2*st}
+  else{bad.x=lerp(bad.x,limp===1?-3.5:-2.5,.85);bad.y=hip-1.65-5.5-move*1.5*Math.sin(tau*phase);bad.roll=.35
+   drop=Math.max(limit(good),move*(1.6-2.6*Math.cos(tau*cycle)))}}
+ const ck=grip>0?0:clamp(Math.max(c.crouchK||0,limp===3&&!(LB.rl.sp&&LB.ll.sp)?1:0),0,1)
  const cdrop=8.5*ck
  if(ck>.01){drop+=cdrop;l.x+=2.2*ck;r.x-=2.2*ck}
  const lean=(.036+.145*run)*move+.009*breath+.1*ck

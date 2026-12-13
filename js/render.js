@@ -412,7 +412,7 @@ function drawChar(c,t){
  // ноги
  let [la1,la2]=pose?pose.left:[.2+w*.4,.3], [ra1,ra2]=pose?pose.right:[.2-w*.4,.3]
  if(pose)X.translate(pose.shift,pose.drop)
- const lb=c.lb,fL=lb.ll.fr||lb.rl.fr;if(fL&&mv&&!(lb.ll.sp||lb.rl.sp)){ra1=w*.25;ra2=.05}
+ const lb=c.lb,fL=lb.ll.fr||lb.rl.fr;if(!pose&&fL&&mv&&!(lb.ll.sp||lb.rl.sp)){ra1=w*.25;ra2=.05}
  SHINMARK=lb.rl;const LR=c.lb&&c.lb.rl,[rfx,rfy]=limbX(LR,-1,-23,ra1,11.2,-ra2,10.6,suit?6:4.5,shade(pants,.8),pose?.rollR);SHINMARK=null;if(!c.swim&&(!LR||!LR.lost||LR.imp))boot(rfx,rfy,LR&&LR.imp?'#5a6268':suit?'#3a3a3a':'#1e1e22');
  // раны на голени: бинт — полоски поперёк, шина — планка сбоку, кровь — пятно; ткань штанин остаётся видна
  const legMark=(L,x0,a1,fx,fy)=>{if(!(L.fr||L.bd>0||L.bl>0)||pressureArt.gear.naturalWidth)return;const kx=x0+Math.sin(a1)*11.2,ky=-23+Math.cos(a1)*11.2,dx=fx-kx,dy=fy-ky,n=Math.hypot(dx,dy)||1,px=-dy/n*3.2,py=dx/n*3.2,at=k=>[kx+dx*k,ky+dy*k];X.save();X.lineCap='round';
