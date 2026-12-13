@@ -175,7 +175,7 @@ function volume13(p,t,people,power,smoke=0){
   radiance12(0,depth*.63,span*.84,depth*.68,col,a*.13)
   radiance12(0,depth-1,span*.58,4,col,a*.32)
   radiance12(0,depth-1,span*.47,.78,col,a*.62)
-  if(!low&&cam.z>1.3){
+  if(!low&&cam.z>.8){
    X.fillStyle=col
    for(let j=0;j<14;j++){
     const seed=lx*.73+ly+31*j,dy=((seed*.131+t*(.026+.011*Math.sin(seed)))%1+1)%1

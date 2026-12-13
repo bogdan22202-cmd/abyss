@@ -165,7 +165,7 @@ function radio(c,txt,key,cd){if(!S)return;if(!S.rseen)S.rseen={};if(key){if(S.rs
 // сообщения игры: все уходят в рацию строкой «система»; на экране — одна строка внизу (важное красным и дольше), одинаковые не повторяются
 const TOAST_BAD=/!|погиб|Пробоина|Перегрев|пожар|Тварь|Буравчик|затоп|Мина/i;
 // технические сообщения (замыкания, двери, гибель ботов) — только в консоль (Ё), не на экран и не в рацию
-const TOAST_TECH=/замыкан|[Дд]вер[ьиейюя]|погиб\(ла\)/;
+const TOAST_TECH=/опытнее|замыкан|[Дд]вер[ьиейюя]|погиб\(ла\)/;
 function toast(s,key){if(TOAST_TECH.test(s)){if(key){if(S.seen[key]&&S.t-S.seen[key]<8)return;S.seen[key]=S.t}glog(s,'ТЕХ');if(typeof clog==='function')clog(s);return}if(key){if(S.seen[key]&&S.t-S.seen[key]<8)return;S.seen[key]=S.t}const bad=TOAST_BAD.test(s)&&!/уничтож|заделан|потушен/i.test(s);if(!S.radio)S.radio=[];
  const last=S.radio[S.radio.length-1];if(last&&last.sy&&last.txt===s&&S.t-last.t<6){last.t=S.t;last.n2=(last.n2||1)+1}else{glog(s);S.radio.push({id:S.radC=(S.radC||0)+1,sy:1,bad,txt:s,t:S.t});if(S.radio.length>40)S.radio.shift()}
  S.msgs=[{s,t:bad?3.2:2.2,bad}]}
@@ -301,6 +301,8 @@ function foamShot(c,it){if(it.v<25){if(!c.bot)toast('Баллон пуст — �
  for(let i=0;i<26;i++){const s=rnd(170,280);S.pl.push({x:c.x+c.face*14,y:c.y-30,vx:vx/vl*s+rnd(-40,40),vy:vy/vl*s+rnd(-40,40),l:rnd(.35,.7),c:i%3?'#f2e8bc':'#fffbe8',s:rnd(4,7)})}
  burst(S.pl,ax,ay,'#f4ecc8',22,90);sfxC('fill',c);if(n)gain(c,'w',2);
  if(!c.bot)toast(n?'Пена схватилась: заделано повреждений — '+n+(it.v<25?'. Баллон пуст':''):'Пена ушла впустую — целься в трещину или пробоину','fmr')}
+// дуло оружия: точка из отрисовки (c._mz), если свежая; иначе у груди
+function muzzleAt(c,a0){const ok=c._mz&&S.t-c._mz[2]<.25&&hyp(c._mz[0]-c.x,c._mz[1]-c.y+30)<40;return ok?[c._mz[0],c._mz[1]]:[c.x+c.face*3+Math.cos(a0)*17,c.y-33+Math.sin(a0)*17]}
 function findItem(c,k){for(let i=0;i<4;i++)if(c.belt[i]&&c.belt[i].k===k)return{a:c.belt,i};for(let i=0;i<8;i++)if(c.bag[i]&&c.bag[i].k===k)return{a:c.bag,i};if(c.lh&&c.lh.k===k)return{a:c,i:'lh'};return null}
 // левая рука: c.lh — отдельная ячейка; правая — выбранная ячейка пояса (held). Фонарь светит из любой руки, налобник — из инвентаря.
 const inHands=(c,k)=>{const r=held(c);return r&&r.k===k&&r||c.lh&&c.lh.k===k&&c.lh||null};
@@ -459,7 +461,7 @@ function update(dt){
   const o=rs.off,v=rs.vel,n=r.nc;for(let c=0;c<n;c++){v[c]+=(-30*o[c]-2.2*v[c])*dt}
   for(let p=0;p<2;p++)for(let c=0;c<n;c++){if(c>0){const q=.18*(o[c]-o[c-1]);v[c-1]+=q;v[c]-=q}}
   for(let c=0;c<n;c++){o[c]=clamp(o[c]+v[c]*dt,-14,14)}});
- if(ff>.82){sub.sinkT+=dt;toast('Лодка теряет плавучесть!','sink');if(sub.sinkT>8)return end(false,'Лодка затонула')}else sub.sinkT=Math.max(0,sub.sinkT-dt);
+ if(ff>.82){sub.sinkT+=dt;toast('Лодка теряет плавучесть!','sink');if(sub.sinkT>8&&!sub.sunk){sub.sunk=1;radio(null,'Лодка легла на дно! Откачивайте воду и латайте пробоины — рейс не окончен, пока жив хоть кто-то','sunk',30)}}else{sub.sinkT=Math.max(0,sub.sinkT-dt);if(sub.sunk&&ff<.6){sub.sunk=0;toast('Лодка снова держится на плаву')}} /* v133: поражение только когда погибнут все */
  // --- кислород и огонь
  const gen=2.6*eff(D.o2)*D.o2.cond/100;
  S.rs.forEach((rs,i)=>{if(ROOMS[i].bal)return;rs.o2=Math.min(100,rs.o2+gen*dt-rs.fire*6*dt)});
@@ -495,7 +497,7 @@ function update(dt){
   hunger(c,dt);
   afflict(c,dt);if(c.stimT>0)c.stimT-=dt;for(const it of c.belt)if(it&&it.k==='baton'&&it.v<100)it.v=Math.min(100,it.v+3*dt);
   c.cd-=dt;if(c.act&&!c.uncon&&!(c.stunT>0))action(c,dt);
-  if(c.hp<=0){c.dead=true;sfx('death');c.hp=0;if(c.drag){c.drag.dragBy=null;c.drag=null}toast(c.bot?c.name+' погиб(ла)':'Ты погиб');if(!c.bot){const al=S.crew.filter(q=>!q.dead&&!q.pris);if(!al.length)return end(false,'Весь экипаж погиб');S.pick=true;if(typeof showPick==='function')showPick()}}
+  if(c.hp<=0){c.dead=true;sfx('death');c.hp=0;if(c.drag){c.drag.dragBy=null;c.drag=null}toast(c.bot?c.name+' погиб(ла)':'Ты погиб');if(!c.bot){const al=S.crew.filter(q=>!q.dead&&!q.pris);if(!al.length)return end(false,'Весь экипаж погиб');S.pick=true;if(typeof showPick==='function')showPick()}else if(S.P.dead&&!S.crew.some(q=>!q.dead&&!q.pris))return end(false,'Весь экипаж погиб')}
  }
  if(S.docked&&typeof ST!=='undefined'&&ST&&ST.drain>0)stDrainTick(dt);
   for(const d of S.dev)if(d.k==='charger'){const e=eff(d);if(e>0)for(const q of d.cont.items)q.v=Math.min(100,q.v+4*e*dt)}
@@ -659,13 +661,13 @@ function action(c,dt){
   if(!tg){if(!c.bot)toast('Сейчас это лекарство никому рядом не нужно','medn');c.act=false;return}
   applyMed(c,tg,k);if(it.n>1)it.n--;else c.belt[c.hand]=null;c.act=false;burst(S.pl,tg.x,tg.y-26,'#ff5c7a',10,60);if(c.bot&&tg!==c)say(c,pick(['Держись, ','Сейчас подлатаю, ','Терпи, '])+tg.name);return}
  if(k==='baton'){melee(c,12,true);return}
- if(k==='shotgun'){if(c.cd>0)return;if(it.v<=0){if(!c.bot)toast('Дробовик пуст — перетащи на него патроны','sg0');c.act=false;return}c.cd=.9;it.v--;sfxC('gun',c);let a0=c.face>0?0:Math.PI;if(c.aim){a0=Math.atan2(c.aim[1]-(c.y-24),c.aim[0]-c.x);c.face=Math.cos(a0)>=0?1:-1}
-  for(let k2=0;k2<6;k2++){const a=a0+rnd(-.22,.22),sp=rnd(500,650);S.lshots.push({x:c.x+c.face*14,y:c.y-24,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.32,dmg:13,by:c.id})}burst(S.pl,c.x+c.face*18,c.y-24,'#ffd080',8,80);shake=Math.max(shake,c===S.P?.2:0);if(!c.bot)c.act=false;return}
+ if(k==='shotgun'){if(c.cd>0)return;if(it.v<=0){if(!c.bot)toast('Дробовик пуст — перетащи на него патроны','sg0');c.act=false;return}c.cd=.9;it.v--;sfxC('gun',c);let a0=c.face>0?0:Math.PI;if(c.aim){a0=Math.atan2(c.aim[1]-(c.y-33),c.aim[0]-c.x);c.face=Math.cos(a0)>=0?1:-1}
+  const[mx,my]=muzzleAt(c,a0);for(let k2=0;k2<6;k2++){const a=a0+rnd(-.22,.22),sp=rnd(500,650);S.lshots.push({x:mx,y:my,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.32,dmg:13,by:c.id})}burst(S.pl,mx,my,'#ffd080',8,80);shake=Math.max(shake,c===S.P?.2:0);if(!c.bot)c.act=false;return}
  if(FA[k]){const f=FA[k];if(c.out){if(!c.bot)toast('Под водой огнестрел не стреляет','faout');c.act=false;return}if(c.cd>0)return;
   if(it.v<=0){if(!c.bot)toast(IT[k].n+' пуст — перетащи на него патроны 9 мм','fa0');c.act=false;return}
   c.cd=f.cd;it.v--;sfxC('gun',c);let a0=c.face>0?0:Math.PI;if(c.aim){a0=Math.atan2(c.aim[1]-(c.y-33),c.aim[0]-c.x);c.face=Math.cos(a0)>=0?1:-1}
   // из дула: оружие у груди (см. GA в drawChar)
-  const a=a0+rnd(-f.spr,f.spr),mx=c.x+c.face*3+Math.cos(a0)*17,my=c.y-33+Math.sin(a0)*17;S.lshots.push({x:mx,y:my,vx:Math.cos(a)*f.sp,vy:Math.sin(a)*f.sp,l:.6,dmg:f.dmg,by:c.id,fa:1});
+  const a=a0+rnd(-f.spr,f.spr),[mx,my]=muzzleAt(c,a0);S.lshots.push({x:mx,y:my,vx:Math.cos(a)*f.sp,vy:Math.sin(a)*f.sp,l:.6,dmg:f.dmg,by:c.id,fa:1});
   burst(S.pl,mx,my,'#ffe0a0',4,60);shake=Math.max(shake,c===S.P?f.sh:0);if(c.bot)c.aim=null;if(!c.bot&&!f.auto)c.act=false;return}
  if(k==='spoil'){c.food=Math.min(100,(c.food===undefined?100:c.food)+10);c.hp-=8;if(it.n>1)it.n--;else c.belt[c.hand]=null;sfx('pick');if(!c.bot)toast('Фу… испорченная еда: тошнит (−8 здоровья)');c.act=false;return}
  if(DRINK[k]){c.drink=Math.min(100,(c.drink===undefined?100:c.drink)+DRINK[k]);if(it.n>1)it.n--;else c.belt[c.hand]=null;sfx('pick');if(!c.bot)toast('Попил: жажда '+Math.round(100-c.drink)+'%');c.act=false;return}

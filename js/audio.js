@@ -7,7 +7,7 @@ try{sndOn=localStorage.getItem('abyss-snd')!=='0'}catch(e){}
 const SNDS=['battle','hullhit','clang','ram','rock','breach','door','lock','switch','latch','click','gun','harp','zap','static','pdown','pup','splash','drip','fill','empty','bub1','bub2','bub3','rumble','rumbleL','subdrop','riser','death','fabric','glass','clip','pick','step','thud','stretch','deflate','bite','slam','thunder','zipin'];
 function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
  try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
- MG=AC.createGain();MG.gain.value=sndOn?.9*SET.vol:0;MUSG=AC.createGain();MUSG.gain.value=SET.mus;MUSG.connect(MG);const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;MG.connect(comp);comp.connect(AC.destination);
+ MG=AC.createGain();MG.gain.value=sndOn?.9*SET.vol:0;MUSG=AC.createGain();MUSG.gain.value=SET.mus;MUSG.connect(MG);const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;UWF=AC.createBiquadFilter();UWF.type='lowpass';UWF.frequency.value=20000;UWF.Q.value=.7;MG.connect(UWF);UWF.connect(comp);comp.connect(AC.destination);
  NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=i%2?w:b*3.5}
  DLY=AC.createDelay(1);DLY.delayTime.value=.32;const fb=AC.createGain();fb.gain.value=.38;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;DLY.connect(lp);lp.connect(fb);fb.connect(DLY);const wet=AC.createGain();wet.gain.value=.5;lp.connect(wet);wet.connect(MG);
  const loop=(type,f,filt,fq)=>{const g=AC.createGain();g.gain.value=0;let src;if(type==='noise'){src=AC.createBufferSource();src.buffer=NB;src.loop=true}else{src=AC.createOscillator();src.type=type;src.frequency.value=f}
@@ -133,7 +133,12 @@ function audioTick(dt){musicTick(dt);if(!AC||!sndOn||!S)return;const t=AC.curren
 let musT=2,musI=0,threatS=0;const CHORDS=[[110,130.8,164.8],[87.3,110,130.8],[73.4,87.3,110],[82.4,98,123.5],[110,130.8,164.8],[98,123.5,146.8]],PENTA=[440,523.3,587.3,659.3,784,880,1046.5];
 function pad(f,t,vol){if(!AC)return;const o1=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();o1.type='triangle';o2.type='sine';o1.frequency.value=f;o2.frequency.value=f*1.004;lp.type='lowpass';lp.frequency.value=650;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+2.6);g.gain.setValueAtTime(vol,t+4);g.gain.exponentialRampToValueAtTime(.0005,t+9.5);o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(MUSG);{const e=AC.createGain();e.gain.value=SET.mus;g.connect(e);e.connect(DLY)}o1.start(t);o2.start(t);o1.stop(t+10);o2.stop(t+10)}
-function musicTick(dt){if(!AC||!sndOn)return;const play_=state==='play'&&S;let th=0;
+// под водой (плывёшь в затопленном отсеке или снаружи): звук глухой, всплеск при нырке, пузыри дыхания
+let UWF=null,uwOn=false,uwB=0;
+function underTick(dt,play_){if(!UWF)return;const P=play_&&S.P,uw=!!(P&&!P.dead&&(P.swim||P.out));
+ if(uw!==uwOn){uwOn=uw;UWF.frequency.setTargetAtTime(uw?520:20000,AC.currentTime,uw?.08:.25);if(P&&!S.onSt)sfx('splash',uw?.8:.5)}
+ if(uw){uwB-=dt;if(uwB<=0){uwB=rnd(2.2,4.2);sfx(pick(['bub1','bub2','bub3']),.35)}}}
+function musicTick(dt){if(!AC||!sndOn)return;const play_=state==='play'&&S;underTick(dt,play_);let th=0;
  if(play_){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;if(S.inside.length)th=1;for(const m of S.mons)if(m.st!=='leave'&&hyp(m.x-cx,m.y-cy)<1000){th=1;break}}
  threatS+=((th?1:0)-threatS)*Math.min(1,dt*(th?.8:.25));if(LOOP.bat)LOOP.bat.g.gain.setTargetAtTime(play_?threatS*.3*SET.mus:0,AC.currentTime,.4);
  musT-=dt;if(musT<=0){musT=rnd(5.5,8);const calm=1-threatS;if(calm>.15&&state!=='over'){const t=AC.currentTime+.05,ch=CHORDS[musI++%CHORDS.length];ch.forEach((f,i)=>pad(f,t+i*.25,.035*calm));

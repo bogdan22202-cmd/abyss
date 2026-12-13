@@ -88,8 +88,8 @@ function interactMark(t){HOVL=null;if(mouseLook&&S&&!S.P.out){const[wx,wy]=s2w(m
  for(const q of L){const on=q===top;if(!(q.dr&&silhouette(q,on?.75+.2*Math.sin(t*5):.32,on))){const[x,y,w,h]=q.o;X.save();X.lineWidth=1.2;X.strokeStyle=`rgba(120,255,150,${on?.8:.32})`;X.beginPath();X.roundRect(x,y,w,h,4);X.stroke();X.restore()}}}
 // контур по силуэту: предмет перерисовывается в отдельный холст, обводка — его расширенная тень минус сам предмет
 const SIL=[document.createElement('canvas'),document.createElement('canvas')];
-function silhouette(q,al,glow){const m=X.getTransform(),[x,y,w,h]=q.o,P=14;const pts=[[x-P,y-P],[x+w+P,y-P],[x-P,y+h+P],[x+w+P,y+h+P]].map(([a,b])=>[m.a*a+m.c*b+m.e,m.b*a+m.d*b+m.f]);
- const bx=Math.floor(Math.min(...pts.map(p=>p[0]))),by=Math.floor(Math.min(...pts.map(p=>p[1]))),bw=Math.ceil(Math.max(...pts.map(p=>p[0])))-bx,bh=Math.ceil(Math.max(...pts.map(p=>p[1])))-by;if(bw<4||bh<4||bw>900||bh>900)return false;
+function silhouette(q,al,glow){const m=X.getTransform(),[x,y,w,h]=q.o,P=Math.max(w,h)*.9+24; /* с запасом: рисунок прибора часто больше его рамки */const pts=[[x-P,y-P],[x+w+P,y-P],[x-P,y+h+P],[x+w+P,y+h+P]].map(([a,b])=>[m.a*a+m.c*b+m.e,m.b*a+m.d*b+m.f]);
+ const bx=Math.floor(Math.min(...pts.map(p=>p[0]))),by=Math.floor(Math.min(...pts.map(p=>p[1]))),bw=Math.ceil(Math.max(...pts.map(p=>p[0])))-bx,bh=Math.ceil(Math.max(...pts.map(p=>p[1])))-by;if(bw<4||bh<4||bw>1600||bh>1600)return false;
  const[A,B]=SIL;for(const c of SIL)if(c.width<bw||c.height<bh){c.width=Math.max(c.width,bw);c.height=Math.max(c.height,bh)}const a=A.getContext('2d'),b=B.getContext('2d');a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,A.width,A.height);b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,B.width,B.height);
  a.setTransform(m.a,m.b,m.c,m.d,m.e-bx,m.f-by);const X0=X,np=S.pl.length,nw=S.pw.length;X=a;try{q.dr()}catch(e){X=X0;return false}X=X0;S.pl.length=Math.min(S.pl.length,np);S.pw.length=Math.min(S.pw.length,nw);
  const k=Math.max(1.5,Math.hypot(m.a,m.b)*1.1);for(let i=0;i<8;i++){const an=i*Math.PI/4;b.drawImage(A,Math.cos(an)*k,Math.sin(an)*k)}
@@ -575,7 +575,12 @@ $('fs').addEventListener('click',goFS);
 // пауза: меню во время рейса — продолжить или выйти в главное меню (рейс сохраняется)
 // пауза: полупрозрачное меню поверх игры, мир стоит
 // настройки в меню паузы
-function setUI(){for(const sg of document.querySelectorAll('#pzset .seg'))for(const b of sg.children)b.classList.toggle('on',SET[sg.dataset.k]===b.dataset.v);
+// размер интерфейса и режим управления (настройки паузы)
+const UIZ={s:.85,m:1,l:1.2,xl:1.4};
+function applyUI(){const z=UIZ[SET.ui]||1;for(const id of['radio','me','hpbtn','top','crew','crewt','toast','hot','tut'])if($(id))$(id).style.zoom=z===1?'':z;
+ const pc=SET.ctl==='pc'||(SET.ctl==='auto'&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window));document.body.classList.toggle('pcm',pc)}
+applyUI();
+function setUI(){applyUI();for(const sg of document.querySelectorAll('#pzset .seg'))for(const b of sg.children)b.classList.toggle('on',SET[sg.dataset.k]===b.dataset.v);
  for(const r of document.querySelectorAll('#pzset input[type=range]'))r.value=Math.round(SET[r.dataset.k]*100);document.querySelector('#pzset input[data-k=fps]').checked=!!SET.fps}
 $('pzs').addEventListener('click',()=>{const p=$('pzset');p.hidden=!p.hidden;document.querySelector('.pzb').classList.toggle('wide',!p.hidden);if(!p.hidden)setUI()});
 for(const sg of document.querySelectorAll('#pzset .seg'))sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET[sg.dataset.k]=b.dataset.v;if(sg.dataset.k==='q'){if(b.dataset.v==='auto')QCAP=2;fit()}setSave();setUI()});
@@ -704,4 +709,4 @@ function reloadHeld(c){const it=held(c);if(!it)return;const am=FA[it.k]?'rounds'
  let got=0;for(;;){const f=findItem(c,am);if(!f||it.v>=cp)break;const A=f.a[f.i],m=Math.min(A.n,cp-it.v);it.v+=m;A.n-=m;got+=m;if(A.n<=0)f.a[f.i]=null}
  if(!got){toast('Нет патронов: '+IT[am].n);return}sfx('click');invDirty=1;toast(IT[it.k].n+' заряжен: '+it.v+'/'+cp)}
 // рация всегда ниже панели здоровья и кнопки «Здоровье» (раньше наезжала на ПК и телефоне)
-setInterval(()=>{const R=$('radio');if(!R)return;let b=0;for(const id of['me','hpbtn']){const e=$(id);if(!e)continue;const q=e.getBoundingClientRect();if(q.height>0)b=Math.max(b,q.bottom)}R.style.top=b?(b+6)+'px':''},300);
+setInterval(()=>{const R=$('radio');if(!R)return;let b=0;for(const id of['me','hpbtn']){const e=$(id);if(!e)continue;const q=e.getBoundingClientRect();if(q.height>0)b=Math.max(b,q.bottom)}R.style.top=b?((b+6)/(UIZ[SET.ui]||1))+'px':''},300);
