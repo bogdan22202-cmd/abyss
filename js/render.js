@@ -339,13 +339,13 @@ function drawDev(d,t){const x=d.px,y=d.py,on=ok(d),e=eff(d);X.save();X.translate
    X.fillStyle=d.mv?(d.dir>0?'#4fd1c5':'#ffb84a'):'#334';X.fillRect(-16,-8,32,4);X.fillStyle='#e0a940';X.font='700 7px Inter';X.textAlign='center';X.fillText(d.mv?(d.dir>0?'НАБОР':'СБРОС'):'СТОП',0,-50);X.textAlign='start';
    if(d.mv&&Math.random()<.6)S.pl.push(d.dir>0?{x:x+rnd(-5,5),y:y+fy+T*.3,vx:rnd(-20,20),vy:-rnd(40,90),l:.5,c:'rgba(200,240,255,.7)',s:2,bub:1}:{x:x+rnd(-4,4),y:y-46,vx:rnd(-30,30),vy:-rnd(10,40),l:.6,c:'rgba(200,240,255,.6)',s:1.5,bub:1});break}
   case'bilge':{// сточная цистерна: лежачий бак на опорах, стальные пояса, люк, мерное стекло
-   const f=S.bilge.w/S.bilge.cap;X.fillStyle='#2a3438';for(const sx of[-17,17]){X.beginPath();X.moveTo(sx-6,0);X.lineTo(sx-4,-12);X.lineTo(sx+4,-12);X.lineTo(sx+6,0);X.fill()}
+   const f=S.bilge.w/S.bilge.cap,painted=BILGE_ART.complete&&BILGE_ART.naturalWidth;if(painted)X.drawImage(BILGE_ART,-34,-51,68,48);if(!painted){X.fillStyle='#2a3438';for(const sx of[-17,17]){X.beginPath();X.moveTo(sx-6,0);X.lineTo(sx-4,-12);X.lineTo(sx+4,-12);X.lineTo(sx+6,0);X.fill()}
    X.fillStyle='#4a5a62';rr(-8,-46,16,6,2);X.fill();X.strokeStyle=OL;X.lineWidth=1.2;X.stroke();X.fillStyle='#9fb0b6';for(const bx of[-6,-2,2,6])X.fillRect(bx-.6,-44,1.2,1.2);
    X.beginPath();X.roundRect(-30,-42,60,34,17);X.fillStyle=lg(0,-42,0,-8,'#7a8a92','#3a4a52','#24323a');X.fill();X.save();X.clip();
    X.fillStyle='rgba(0,0,0,.28)';for(const rx of[-16,0,16])X.fillRect(rx-2,-42,4,34);X.fillStyle='rgba(255,255,255,.14)';for(const rx of[-16,0,16])X.fillRect(rx-2,-42,1,34);
    X.fillStyle='rgba(255,255,255,.12)';X.fillRect(-30,-39,60,4);X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellipse(-30,-25,10,17,0,0,7);X.ellipse(30,-25,10,17,0,0,7);X.fill();X.restore();
    X.strokeStyle=OL;X.lineWidth=1.5;X.beginPath();X.roundRect(-30,-42,60,34,17);X.stroke();
-   X.fillStyle='#0b1418';rr(-11,-37,7,25,2);X.fill();X.fillStyle=S.bilge.dump?'#4fd1c5':'#2a6ab8';X.fillRect(-10,-13-22*f,5,22*f);X.fillStyle='rgba(255,255,255,.35)';X.fillRect(-10,-13-22*f,5,1);
+   }X.fillStyle='#0b1418';rr(-11,-37,7,25,2);X.fill();X.fillStyle=S.bilge.dump?'#4fd1c5':'#2a6ab8';X.fillRect(-10,-13-22*f,5,22*f);X.fillStyle='rgba(255,255,255,.35)';X.fillRect(-10,-13-22*f,5,1);
    X.strokeStyle='#e0a940';X.lineWidth=.8;for(let k=1;k<5;k++){X.beginPath();X.moveTo(-4,-13-k*4.4);X.lineTo(-2,-13-k*4.4);X.stroke()}
    X.fillStyle='#d9c07a';rr(4,-31,15,8,1.5);X.fill();X.fillStyle='#1a2226';X.font='700 4.6px Inter';X.textAlign='center';X.fillText('СТОК',11.5,-25.6);X.textAlign='start';
    X.fillStyle='#1a2226';X.fillRect(4,-20,15,5);X.fillStyle=S.bilge.w>=S.bilge.cap*.9?'#ff5040':'#3a4a42';X.fillRect(5,-19,4,3);X.fillStyle=S.bilge.dump?'#4fd1c5':'#2a3a3a';X.fillRect(14,-19,4,3);
@@ -429,11 +429,11 @@ function drawChar(c,t){
  let [la1,la2]=pose?pose.left:[.2+w*.4,.3], [ra1,ra2]=pose?pose.right:[.2-w*.4,.3]
  if(pose)X.translate(pose.shift,pose.drop)
  const lb=c.lb,fL=lb.ll.fr||lb.rl.fr;if(!pose&&fL&&mv&&!(lb.ll.sp||lb.rl.sp)){ra1=w*.25;ra2=.05}
- SHINMARK=lb.rl;const LR=c.lb&&c.lb.rl,[rfx,rfy]=limbX(LR,-1,-23,ra1,11.2,-ra2,10.6,suit?6:4.5,shade(pants,.8),pose?.rollR);SHINMARK=null;if(!c.swim&&(!LR||!LR.lost||LR.imp))boot(rfx,rfy,LR&&LR.imp?'#5a6268':suit?'#3a3a3a':'#1e1e22');
+ SHINMARK=null;const LR=c.lb&&c.lb.rl,[rfx,rfy]=limbX(LR,-1,-23,ra1,11.2,-ra2,10.6,suit?6:4.5,shade(pants,.8),pose?.rollR);SHINMARK=null;if(!c.swim&&(!LR||!LR.lost||LR.imp))boot(rfx,rfy,LR&&LR.imp?'#5a6268':suit?'#3a3a3a':'#1e1e22');
  // раны на голени: бинт — полоски поперёк, шина — планка сбоку, кровь — пятно; ткань штанин остаётся видна
- const legMark=(L,x0,a1,fx,fy)=>{if(!(L.fr||L.bd>0||L.bl>0)||pressureArt.gear.naturalWidth)return;const kx=x0+Math.sin(a1)*11.2,ky=-23+Math.cos(a1)*11.2,dx=fx-kx,dy=fy-ky,n=Math.hypot(dx,dy)||1,px=-dy/n*3.2,py=dx/n*3.2,at=k=>[kx+dx*k,ky+dy*k];X.save();X.lineCap='round';
-  if(L.fr&&L.sp){X.strokeStyle='#6e5a3e';X.lineWidth=1.3;X.beginPath();X.moveTo(kx+px*.9,ky+py*.9);X.lineTo(fx+px*.9-dx*.12,fy+py*.9-dy*.12);X.stroke()}
-  if(L.bd>0||L.fr&&L.sp){X.strokeStyle='rgba(222,212,190,.92)';X.lineWidth=1.7;for(const k of[.28,.5,.72]){const[x,y]=at(k);X.beginPath();X.moveTo(x-px,y-py);X.lineTo(x+px,y+py);X.stroke()}}
+ const legMark=(L,x0,a1,fx,fy)=>{if(!(L.fr||L.bd>0||L.bl>0))return;const kx=x0+Math.sin(a1)*11.2,ky=-23+Math.cos(a1)*11.2,dx=fx-kx,dy=fy-ky,n=Math.hypot(dx,dy)||1,px=-dy/n*3.2,py=dx/n*3.2,at=k=>[kx+dx*k,ky+dy*k];X.save();X.lineCap='round';
+  const wrapped=injuryWrap(L,kx,ky,fx,fy,7);if(!wrapped&&L.fr&&L.sp){X.strokeStyle='#6e5a3e';X.lineWidth=1.3;X.beginPath();X.moveTo(kx+px*.9,ky+py*.9);X.lineTo(fx+px*.9-dx*.12,fy+py*.9-dy*.12);X.stroke()}
+  if(!wrapped&&(L.bd>0||L.fr&&L.sp)){X.strokeStyle='rgba(222,212,190,.92)';X.lineWidth=1.7;for(const k of[.28,.5,.72]){const[x,y]=at(k);X.beginPath();X.moveTo(x-px,y-py);X.lineTo(x+px,y+py);X.stroke()}}
   if(L.bl>0){const[x,y]=at(.45);X.fillStyle=`rgba(140,12,12,${L.bd>0?.55:.8})`;X.beginPath();X.ellipse(x,y,1.6+L.bl*.4,2.4+L.bl*.5,Math.atan2(dy,dx),0,7);X.fill()}
   else if(L.fr&&!L.sp){const[x,y]=at(.5);X.fillStyle='rgba(90,40,70,.45)';X.beginPath();X.arc(x,y,2,0,7);X.fill()}
   X.restore()};legMark(lb.rl,-1,ra1,rfx,rfy);
@@ -482,7 +482,7 @@ function drawChar(c,t){
  {const bm=burnMax(c);if(bm>20){X.fillStyle=`rgba(30,15,5,${Math.min(.7,bm/100)})`;X.beginPath();X.arc(-3,-30,4,0,7);X.arc(3,-22,3,0,7);X.fill()}}
  if(T_.bd>0&&!suit){X.fillStyle='#f4f0e8';X.fillRect(-6.5,-30,13,3)}
  if(!suit&&!rigReady&&c.belt&&worn(c,'vest')&&metal.vest)X.drawImage(metal.vest,-6.7,-35,13.4,16)
- X.restore();X.restore();{SHINMARK=lb.ll;const LL=c.lb&&c.lb.ll,[fx,fy]=limbX(LL,1,-23,la1,11.2,-la2,10.6,suit?6:4.5,pants,pose?.rollL);SHINMARK=null;if(!LL||!LL.lost)legMark(lb.ll,1,la1,fx,fy);if(!c.swim&&(!LL||!LL.lost||LL.imp))boot(fx,fy,LL&&LL.imp?'#5a6268':suit?'#444':'#26262a')}
+ X.restore();X.restore();{SHINMARK=null;const LL=c.lb&&c.lb.ll,[fx,fy]=limbX(LL,1,-23,la1,11.2,-la2,10.6,suit?6:4.5,pants,pose?.rollL);SHINMARK=null;if(!LL||!LL.lost)legMark(lb.ll,1,la1,fx,fy);if(!c.swim&&(!LL||!LL.lost||LL.imp))boot(fx,fy,LL&&LL.imp?'#5a6268':suit?'#444':'#26262a')}
  // голова
  upperPose(X,pose);const hb=pose?(pose.drop-(pose.cdrop||0))*.62:Math.abs(w)*.8;X.translate(0,-hb*.5);X.save();if(pt&&!c.climb){X.translate(0,-40);X.rotate(clamp(pt,-.7,.7)*.75);X.translate(0,40)}if(!rigReady&&!suit){X.translate(0,-42);X.scale(.88,.9);X.translate(0,42)}
  if(suitedArt&&!(rigReady&&helmet14)){hardhat(suit)}else if(rigReady&&!suit){profileHead(c,helmet14)
@@ -527,7 +527,7 @@ function drawChar(c,t){
  else{a1=pose?pose.aa:w*.39-.135;a2=pose?pose.ab:.38+br*.05}
  const AF=lb.ra.fr&&!lb.ra.sp;if(AF){a1*=.6}
  const LRA=c.lb&&c.lb.ra,[hx,hy]=limbX(LRA,-1,-37,a1,8.5,a2,9,suit?5.5:4,arm);if((!pressureArt.gear.naturalWidth||LRA?.imp)&&(!LRA||!LRA.lost||LRA.imp))cap(hx,hy,suit?3:2.5,LRA&&LRA.imp?'#8a949a':suit?'#5a5a5a':c.skin);
- if(lb.ra.fr||lb.ra.bd>0||lb.ra.bl>0){X.strokeStyle=lb.ra.fr&&lb.ra.sp?'#e8dcc0':lb.ra.bd>0?'#f4f0e8':'#b02020';X.lineWidth=lb.ra.sp?3:2;X.beginPath();X.moveTo(2+Math.sin(a1)*8,-37+Math.cos(a1)*8.5);X.lineTo(hx,hy);X.stroke()}
+ if((lb.ra.fr||lb.ra.bd>0||lb.ra.bl>0)&&!injuryWrap(lb.ra,2+Math.sin(a1)*8,-37+Math.cos(a1)*8.5,hx,hy,6)){X.strokeStyle=lb.ra.fr&&lb.ra.sp?'#e8dcc0':lb.ra.bd>0?'#f4f0e8':'#b02020';X.lineWidth=lb.ra.sp?3:2;X.beginPath();X.moveTo(2+Math.sin(a1)*8,-37+Math.cos(a1)*8.5);X.lineTo(hx,hy);X.stroke()}
  if(it&&!c.climb){const A=a1+a2;X.save();X.translate(hx,hy);
   if(GUN){const z=it.k==='pistol'?10:it.k==='smg'?13:15;X.rotate(Math.PI/2-A);X.drawImage(ICON[it.k],-z*.3,-z*.55,z,z);/* точка дула в координатах лодки — отсюда вылетает пуля */const mp=M0.inverse().transformPoint(X.getTransform().transformPoint(new DOMPoint(z*.72,-z*.18)));c._mz=[mp.x,mp.y,S.t]}else if(it.k==='baton'){X.rotate(Math.PI/2-A+2.36);X.drawImage(ICON[it.k],-13,-13,17,17)}else if(!paintedToolInHand(it,A)){X.rotate(Math.PI/2-A+.78);X.drawImage(handIcon(it.k),-6,-12,18,18)}
   X.restore();

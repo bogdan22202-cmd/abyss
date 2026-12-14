@@ -65,7 +65,8 @@ const BRO_IT=['hose','rod','med','tst','rel','tgl','jug','sample','stim','card_c
  'oxy','ore','trophy','vest','helmet','spoil','filtd','salt','scrap','meal','can'];
 const BRO_HAND_OURS=['meal','hlamp','helmet'];
 const ICON0={};// наши значки до замены — для рук и для пробы
-function handIcon(k){return ICON0[k]&&BRO_HAND_OURS.includes(k)?ICON0[k]:ICON[k]}
+const HAND_ART={};for(const [k,file] of [['hose','hose_hand'],['can','can_side']]){const im=new Image();HAND_ART[k]=im;im.src='assets/painted/items/'+file+'.webp'}
+function handIcon(k){const p=HAND_ART[k];return p&&p.complete&&p.naturalWidth?p:ICON0[k]&&BRO_HAND_OURS.includes(k)?ICON0[k]:ICON[k]}
 function keepOurs(k){if(ICON0[k])return;const c=document.createElement('canvas');c.width=c.height=ICON[k].width;c.getContext('2d').drawImage(ICON[k],0,0);c._url=ICONURL[k];ICON0[k]=c}
 function setIcon(k,im){keepOurs(k);installItemIcon(k,im)}
 function ourIcon(k){const o=ICON0[k];if(!o)return;const g=ICON[k].getContext('2d');g.clearRect(0,0,ICON[k].width,ICON[k].height);g.drawImage(o,0,0);

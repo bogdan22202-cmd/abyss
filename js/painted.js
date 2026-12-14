@@ -898,7 +898,17 @@ function shipFixture(g,name,x,y,w,h){
 // Предметы используют один квадратный кадр для Canvas и HTML. До загрузки
 // (или при ошибке) остаются исходные значки из data.js.
 const ITEM_ART=['weld','wrench','screw','wire','tank','fuel','band','tourn','mask',
- 'hemo','implant','splint','gel','anti','morph','adr','suture','abx','plasma','heat','filter'];
+ 'hemo','implant','splint','gel','anti','morph','adr','suture','abx','plasma','heat','filter',
+ 'spear','baton','shells','sos','foamg','foamc','glow','glowl','pkg','valu','bbox','ration','rounds'];
+const BILGE_ART=new Image();BILGE_ART.src='assets/painted/bilge.webp';
+const INJURY_ART={};
+for(const key of ['bandage','splint']){const im=new Image();INJURY_ART[key]=im;im.src='assets/painted/injuries/'+key+'.webp'}
+function injuryWrap(L,x1,y1,x2,y2,w){
+ if(!L||L.lost||L.imp||!(L.bd>0||L.fr&&L.sp))return false;
+ const im=INJURY_ART[L.fr&&L.sp?'splint':'bandage'];if(!im.complete||!im.naturalWidth)return false;
+ const dx=x2-x1,dy=y2-y1,n=Math.hypot(dx,dy);if(n<1)return false;
+ X.save();X.translate(x1,y1);X.rotate(-Math.atan2(dx,dy));X.drawImage(im,-w/2,0,w,n);X.restore();return true
+}
 function installItemIcon(key,im){
  const c=ICON[key],g=c.getContext('2d'),s=c.width;
  const scale=s/Math.max(im.naturalWidth,im.naturalHeight);
