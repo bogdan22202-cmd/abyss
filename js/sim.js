@@ -140,7 +140,7 @@ function bilgeValvePos(i,r=ROOMS[i]){
 function surfAt(i,x){const r=ROOMS[i],base=r.floor-lvlT(i)*T,y=base-(x-r.cx)*Math.tan(S.sub.p);return clamp(y,r.top-2,r.floor)}
 function waveAt(i,x){const r=ROOMS[i],rs=S.rs[i],c=clamp(((x-r.L)/6)|0,0,r.nc-1);return rs.off[c]}
 function disturb(i,x,a){if(i<0)return;const r=ROOMS[i],rs=S.rs[i];if(rs.w<.05)return;const c=clamp(((x-r.L)/6)|0,0,r.nc-1);rs.vel[c]+=a;if(c>0)rs.vel[c-1]+=a*.5;if(c<r.nc-1)rs.vel[c+1]+=a*.5}
-const TALL={purif:3.2,trash:1.4,bilge:2.2,reactor:2.2,engine:1.7,locker:2,rack:2.2,dive:2,o2:1.8,med:1.9,fab:2,balA:99,balB:99};
+const TALL={purif:3.2,trash:1.4,bilge:2.2,reactor:2.2,engine:1.7,locker:2,rack:2.2,dive:2,o2:1.8,med:1.9,fab:2,balA:99,balB:99,airlock:99};// v146: насос шлюза герметичный — работает и не портится под водой (иначе шлюз не откачать после выхода)
 const subm=d=>lvlT(d.r)>(TALL[d.k]||1.25);
 const boxLive=(b,n=0)=>!!b&&b.cond>0&&b.main&&!b.wet&&(!(b.feed>=0)||n>16||boxLive(S.boxes[b.feed],n+1));
 const SHED=['fab','charger','o2fill'],NOML={stove:10,engine:40,pump:12,o2:21,balA:8,balB:8,turret:14,nav:16,airlock:8,fab:22,bilge:20,o2fill:5,charger:8,bat:10};
@@ -479,7 +479,7 @@ function update(dt){
   for(const b of S.boxes)if(b.r===i){b.cond=Math.max(0,b.cond-rs.fire*3*dt);if(Math.random()<dt*rs.fire)wireDmg(b,rs.fire*6)}
   for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){const f=inFire(c)?rs.fire:rs.fire*.15;c.hp-=f*(c.suit?4:12)*dt;for(const[k]of LIMBS)c.lb[k].bu=Math.min(100,c.lb[k].bu+f*(c.suit?1:5)*dt)}
   if(Math.random()<rs.fire*dt*20){const r=ROOMS[i];S.pl.push({x:rnd(r.L,r.R),y:r.floor-rnd(0,10),vx:rnd(-10,10),vy:-rnd(30,70),l:1,c:'#555',s:5,smoke:1})}}});
- for(const d of S.dev){if(d.tool==='e'&&lvlT(d.r)>.9)d.cond=Math.max(0,d.cond-1.2*dt);
+ for(const d of S.dev){if(d.tool==='e'&&d.k!=='airlock'&&lvlT(d.r)>.9)d.cond=Math.max(0,d.cond-1.2*dt);
   if(d.tool==='e'&&d.box>=0&&d.cond<20&&powered(d)&&Math.random()<dt*.006){ignite(d.r,d.px,.15);toast('Замыкание в приборе — пожар: '+DN[d.k],'df'+d.k)}
   if(!d.on&&d.offBot!=null){const o=S.crew.find(q=>q.id===d.offBot);if(!o||o.dead||o.uncon||!o.task||o.task.d!==d){d.on=true;d.offBot=null}}}
  // заправщик O2

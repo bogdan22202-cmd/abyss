@@ -116,7 +116,7 @@ function audioTick(dt){musicTick(dt);if(!AC||!sndOn||!S)return;const t=AC.curren
   S._grn=(S._grn||rnd(15,30))-dt;if(S._grn<=0){S._grn=rnd(18,40)*(1-.4*dp);sfx('groan',.6+dp*.6);if(Math.random()<.5)play('stretch',.1,rnd(.18,.26),rnd(-.7,.7),.5)}
   S._far=(S._far||rnd(40,80))-dt;if(S._far<=0){S._far=rnd(60,140);const f=rnd(120,170);tone('sine',f,f*.62,3.2,.03,0,true,rnd(-.8,.8));tone('sine',f*1.5,f*.9,2.6,.012,.3,true)}
   if(S.anomIn&&Math.random()<dt*.8)play('static',.08,rnd(.6,1.6),rnd(-.6,.6))}
- if(!S.docked){S._klx=(S._klx||0)-dt;const ff=typeof floodFrac==='function'?floodFrac():0;if(S._klx<=0&&(ff>.18||S.inside.length||S.hijack!=null&&S.hijack!==undefined)){S._klx=ff>.35?3.5:6;sfx('klaxon')}}
+ if(!S.docked){S._klx=(S._klx||0)-dt;const ff=typeof floodFrac==='function'?floodFrac():0;const sir=S.alarms&&S.alarms.some(A=>A&&A.on);if(S._klx<=0&&(!sir&&(ff>.18||S.inside.length)||S.hijack!=null&&S.hijack!==undefined)){S._klx=ff>.35?3.5:6;sfx('klaxon')}}
  if(inside&&S.rs[p.room].o2<30){S._o2b=(S._o2b||0)-dt;if(S._o2b<=0){S._o2b=1.2;sfx('beep')}}
  
  for(const c of S.crew){if(c===p||c.dead||c.out)continue;c._st=(c._st||rnd(0,.4))-dt;if(c._st>0)continue;

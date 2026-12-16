@@ -86,6 +86,7 @@ function personal(b){
  const flo=i=>i!==undefined&&i>=0&&!ROOMS[i].bal&&lvlT(i)/ROOMS[i].ht>.45;
  if(!b.suit&&(flo(b.room)||b.task&&flo(b.task.r))||ROOMS.some((q,i)=>!q.bal&&lvlT(i)/q.ht>.6)&&!b.suit&&['mech','eng'].includes(b.role)){const p=fetchPlan(b,'suit');if(p)return Object.assign({t:'get',id:'gs'+b.id,txt:'Беру скафандр',wear:1},p)}
  {const lt=lightGear(b);if(lt)return lt}
+ if(b.task&&b.task.t==='exweld')b._exw=S.t;
  if(b.task&&b.task.t==='exweld'&&!b.out&&!findItem(b,'hsonar')){const dv=S.dev.find(d=>d.k==='dive'&&d.cont.items.some(q=>q.k==='hsonar'));if(dv&&bfs(b.room,dv.r,b))return{t:'get',id:'gh'+b.id,r:dv.r,x:dv.px,take:{d:dv,k:'hsonar'},txt:'Беру ручной сонар',say:'Возьму сонар — снаружи пригодится'}}
  {const dr=thirst(b);if(dr)return dr}
  if(typeof botRest==='function'&&b.sleep!==undefined&&b.sleep<6){const rs=botRest(b);if(rs)return rs}
@@ -113,7 +114,7 @@ function botTail(b){const f=findItem(b,'hsonar');if(!f)return;const it=f.a[f.i];
  if(b.out){if(f.i!=='lh'&&!b.lh){f.a[f.i]=null;b.lh=it}
   const[wx,wy]=L2W(b.x,b.y-20);const m=S.mons.find(m=>m.st!=='leave'&&m.hp>0&&hyp(m.x-wx,m.y-wy)<950);
   if(m&&b.task&&b.task.t==='exweld'){radio(b,'Сонар: тварь рядом, ухожу внутрь!','hs'+b.id,20);b.task={t:'goin',id:'in'+b.id,txt:'Возвращаюсь'};b.think=2}return}
- {const dv=S.dev.find(d=>d.k==='dive');if(dv&&b.room===dv.r&&!(b.task&&b.task.t==='exweld')&&dv.cont.items.length<dv.cont.n){f.a[f.i]=null;dv.cont.items.push(it)}}}
+ {const dv=S.dev.find(d=>d.k==='dive');if(dv&&b.room===dv.r&&!(b.task&&b.task.t==='exweld')&&!(S.t-(b._exw||-99)<40)&&dv.cont.items.length<dv.cont.n){f.a[f.i]=null;dv.cont.items.push(it)}}}
 // еда: голодный ест свой паёк или идёт к холодильнику столовой, потом сидит за столом
 const MESS=16;
 function meal(b){if(b.pris||b.food===undefined)return null;
