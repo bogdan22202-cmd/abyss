@@ -787,7 +787,15 @@ function paintedBiomeBack(g,w,h,x,y,zoom,route,length){
  return base||next;
 }
 
+const WORLD_ROOF_FILES=new Set([
+ 'roof-basalt','roof-polyps','roof-ice','roof-coral','roof-cables','roof-mineral'
+]);
+const CLOUD_SEABED_FILES=new Set([
+ 'basalt-arch','broken-beacon','broken-pipe','glass-sponges','glowing-mineral-colony','old-anchor'
+]);
 const WORLD_PROP_FILES=[
+ ...CLOUD_SEABED_FILES,
+ ...WORLD_ROOF_FILES,
  'kelp','reef','ice-spires','ice-slab','vent-chimney','vent-fissure',
  'glow-coral','glow-colony','abyss-ribs','abyss-rock','wreck','pod','mine','rock'
 ];
@@ -795,14 +803,17 @@ PAINTED.worldPropsLoaded=Promise.all(WORLD_PROP_FILES.map(name=>new Promise(reso
  const im=new Image();
  PAINTED.images['world_'+name]=im;
  im.onload=im.onerror=()=>resolve();
- im.src='assets/painted/world-props/'+name+'.webp';
+ const dir=WORLD_ROOF_FILES.has(name)?'cloud-v152/ceiling/':
+  CLOUD_SEABED_FILES.has(name)?'cloud-v152/seabed/':'world-props/';
+ im.src='assets/painted/'+dir+name+'.webp';
 })));
 function paintedWorldProp(g,name,x,y,h,{flip=1,top=false,alpha=1,width}={}){
  const key='world_'+name;
  if(!paintedReady(key))return false;
  const im=PAINTED.images[key],w=width??h*im.naturalWidth/im.naturalHeight;
- g.save();g.translate(x,y);g.scale(flip,top?-1:1);g.globalAlpha*=alpha;
- g.drawImage(im,-w/2,-h,w,h);
+ const hangsDown=top&&WORLD_ROOF_FILES.has(name);
+ g.save();g.translate(x,y);g.scale(flip,top&&!hangsDown?-1:1);g.globalAlpha*=alpha;
+ g.drawImage(im,-w/2,hangsDown?0:-h,w,h);
  g.restore();
  return true;
 }
@@ -924,7 +935,17 @@ function installItemIcon(key,im){
  for(const img of document.images)if(img.getAttribute('src')===old)img.src=url;
  if(typeof invDirty!=='undefined')invDirty=1
 }
+const CLOUD_INVENTORY={
+ pistol:'deck-pistol', smg:'deck-smg', shotgun:'boarding-shotgun'
+};
 PAINTED.itemsLoaded=Promise.all([
+ ...Object.entries(CLOUD_INVENTORY).map(([key,file])=>new Promise(resolve=>{
+  const im=new Image();
+  PAINTED.images['item_'+key]=im;
+  im.onload=()=>{installItemIcon(key,im);resolve()};
+  im.onerror=()=>resolve();
+  im.src='assets/painted/cloud-v152/inventory/'+file+'.webp'
+ })),
  ...ITEM_ART.map(key=>new Promise(resolve=>{
   const im=new Image();
   PAINTED.images['item_'+key]=im;

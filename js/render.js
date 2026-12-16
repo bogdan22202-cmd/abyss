@@ -1261,6 +1261,20 @@ const BIOME_PROPS={
  glow:[['glow-coral',151,[170,.68]],['glow-colony',92,[133,.58]]],
  abyss:[['abyss-rock',126,[110,.22]],['abyss-ribs',108,[126,.25]]]
 };
+const BIOME_SEABED={
+ shelf:[['broken-beacon',46],['old-anchor',60]],
+ ice:[['glass-sponges',55]],
+ vent:[['broken-pipe',49]],
+ glow:[['glowing-mineral-colony',62,[85,.28]]],
+ abyss:[['basalt-arch',100],['old-anchor',56]]
+};
+const BIOME_ROOFS={
+ shelf:['roof-cables'],
+ ice:['roof-ice'],
+ vent:['roof-mineral'],
+ glow:['roof-coral','roof-polyps'],
+ abyss:['roof-basalt','roof-cables','roof-polyps']
+};
 function eachBiomeProp(x0,x1,layer,visit){
  const step=layer?390:260;
  for(let i=Math.floor((x0-150)/step);i<=Math.ceil((x1+150)/step);i++){
@@ -1272,10 +1286,20 @@ function eachBiomeProp(x0,x1,layer,visit){
   const height=base*(.70+srnd(seed+11.4)*.62)*(layer?1.45:1);
   const flip=srnd(seed+2.4)<.5?-1:1;
   const floor=tAt(S.ter.F,worldX)+(layer?72-layer.oy:5-Math.sin(x*.023)*10);
-  visit(name,x,floor,height,flip,false,light);
-  if((key==='ice'||key==='abyss')&&srnd(seed+3.7)<.61){
+  const seabed=BIOME_SEABED[key];
+  const [prop,propHeight,propLight]=seabed[Math.floor(srnd(seed+61)*seabed.length)];
+  if(srnd(seed+54)<.27&&paintedReady('world_'+prop))
+   visit(prop,x,floor,propHeight*(layer?1.45:1),flip,false,propLight);
+  else visit(name,x,floor,height,flip,false,light);
+  const roofs=BIOME_ROOFS[key];
+  const roofChance=key==='ice'||key==='abyss' ? .61 : .29;
+  if(roofs&&srnd(seed+3.7)<roofChance){
    const roof=tAt(S.ter.C,worldX+(layer?56:33))-(layer?72+layer.oy:5);
-   visit(key==='ice'?'ice-spires':'abyss-rock',x+33,roof,height*.68,-flip,true,key==='ice'?[77,.25]:null);
+   const choice=roofs[Math.floor(srnd(seed+23.1)*roofs.length)];
+   const glow=choice==='roof-polyps'?[82,.32]:choice==='roof-ice'?[77,.25]:null;
+   const height=Math.min(86,Math.max(28,base*.68))*(.79+srnd(seed+29)*.35);
+   if(paintedReady('world_'+choice))visit(choice,x+33,roof,height,-flip,true,glow);
+   else if(key==='ice'||key==='abyss')visit(key==='ice'?'ice-spires':'abyss-rock',x+33,roof,height,-flip,true,key==='ice'?[77,.25]:null);
   }
  }
 }

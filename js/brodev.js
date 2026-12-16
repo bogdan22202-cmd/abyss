@@ -71,7 +71,11 @@ function keepOurs(k){if(ICON0[k])return;const c=document.createElement('canvas')
 function setIcon(k,im){keepOurs(k);installItemIcon(k,im)}
 function ourIcon(k){const o=ICON0[k];if(!o)return;const g=ICON[k].getContext('2d');g.clearRect(0,0,ICON[k].width,ICON[k].height);g.drawImage(o,0,0);
  const old=ICONURL[k];ICONURL[k]=o._url;for(const img of document.images)if(img.getAttribute('src')===old)img.src=o._url;if(typeof invDirty!=='undefined')invDirty=1}
-function broIcon(k){const im=new Image();im.onload=()=>setIcon(k,im);im.src='assets/metal/'+k+'.webp';METAL['it_'+k]=im}
+const CREW_CLOUD_ICONS={hlamp:'headlamp',helmet:'security-helmet',vest:'armor-vest'};
+function broIcon(k){const im=new Image();im.onload=()=>setIcon(k,im);const file=CREW_CLOUD_ICONS[k];
+ if(file)im.onerror=()=>{im.onerror=null;im.src='assets/metal/'+k+'.webp'};
+ im.src=file?'assets/painted/cloud-v152/crew/'+file+'.webp':'assets/metal/'+k+'.webp';
+ METAL['it_'+k]=im}
 // скафандр — на пробу через N
 function cmpSuit(){if(CMP.suit==='bro'){const im=METAL.it_suit;if(im&&im.complete&&im.naturalWidth)setIcon('suit',im);else broIcon('suit')}else ourIcon('suit')}
 (PAINTED.itemsLoaded||Promise.resolve()).then(()=>{for(const k of BRO_IT)broIcon(k);if(CMP.suit==='bro')cmpSuit()});
