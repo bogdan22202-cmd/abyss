@@ -85,7 +85,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('purif',16,34,{px:ROOMS[16].L+72,box:1,tool:'m',pt:0,cont:{n:5,acc:['filter','filtd','water','flask'],items:[mk('filter'),mk('filter'),mk('water',2)]}}),
   dv('trash',15,43,{px:ROOMS[15].R-14,cont:{n:10,acc:JUNK,items:[]}}),
   dv('locker',16,38,{px:ROOMS[16].R-24,cont:{n:14,items:[mk('ext'),mk('wire',4),mk('fuel'),mk('fuel'),mk('tank'),mk('tank'),mk('spear',12),mk('ammo'),mk('band',6),mk('light'),mk('jug'),mk('jug'),mk('mask'),mk('mask'),mk('mask')]}}),
-  dv('locker',18,46,{cont:{n:16,items:[Object.assign(mk('suit'),{arm:1}),mk('vest'),mk('helmet'),mk('mask'),mk('baton'),mk('baton'),mk('harp'),mk('harp'),mk('spear',12),mk('spear',12),mk('band',6),mk('morph',2),mk('splint',2),mk('light')]}}),
+  dv('locker',18,46,{cont:{n:16,items:[Object.assign(mk('suit'),{arm:1}),Object.assign(mk('suit'),{hv:1}),mk('vest'),mk('helmet'),mk('mask'),mk('baton'),mk('baton'),mk('harp'),mk('harp'),mk('spear',12),mk('spear',12),mk('band',6),mk('morph',2),mk('splint',2),mk('light')]}}),
   dv('locker',19,50,{px:ROOMS[19].R-24,cont:{n:8,items:[mk('adr'),mk('med',2),mk('light'),mk('anti'),mk('gel')]}}),
   dv('magazine',21,53,{px:ROOMS[21].L+44,box:5,tool:'m',cont:{n:10,acc:['ammo'],items:[mk('ammo'),mk('ammo'),mk('ammo'),mk('ammo')]}}),
   dv('firectl',21,58,{px:ROOMS[21].R-24,box:5,tool:'e'}),
@@ -574,11 +574,11 @@ function phys(c,dt){const startX=c.x;
  if(!onL)c.climb=false;
  // присесть: C, или вниз (S, джойстик), когда рядом нет лестницы и под ногами не решётка
  c.crouch=!c.bot&&inside&&!swim&&!c.climb&&c.ground&&!(c.knock>0)&&typeof keys!=='undefined'&&(keys.KeyC||i.my>.6&&!onL&&!c.onPf);c.crouchK=(c.crouchK||0)+((c.crouch?1:0)-(c.crouchK||0))*Math.min(1,10*dt);
- if(swim){c.climb=false;const sp=c.suit?95:110;c.vx+=(i.mx*sp-c.vx)*Math.min(1,5*dt);c.vy+=(i.my*sp-c.vy)*Math.min(1,5*dt);c.vy+=(c.suit?25:8)*dt}
+ if(swim){c.climb=false;const sp=c.suit?(c.suit.hv?60:95):110;c.vx+=(i.mx*sp-c.vx)*Math.min(1,5*dt);c.vy+=(i.my*sp-c.vy)*Math.min(1,5*dt);c.vy+=(c.suit?(c.suit.hv?45:25):8)*dt}
  else if(onL&&!(c.knock>0)&&(c.climb||Math.abs(i.my)>.35)){c.climb=true;c.vx=i.mx*55;c.vy=i.my*95;if(Math.abs(i.mx)<.3)c.x+=(lx-c.x)*Math.min(1,10*dt);else{const ft=Math.round(c.y/T)*T;if(c.y>ft&&c.y-ft<10&&!hitBox(c.x-7,ft-38,c.x+7,ft-.01,sol)){c.y=ft;c.vy=0}}}
- else{const sp=(wade?75:c.crouch?45:!c.bot&&typeof keys!=='undefined'&&(keys.ShiftLeft||keys.ShiftRight)?55:115)*slowF(c)*(c.ox<60?.55+.45*c.ox/60:1);if(c.knock>0){c.knock-=dt;c.vx+=(0-c.vx)*Math.min(1,(c.ground?7:.6)*dt)}else c.vx+=(i.mx*sp-c.vx)*Math.min(1,12*dt);c.vy=Math.min(c.vy+900*dt,600)}
+ else{const sp=(wade?75:c.crouch?45:!c.bot&&typeof keys!=='undefined'&&(keys.ShiftLeft||keys.ShiftRight)?55:115)*slowF(c)*(c.suit&&c.suit.hv?.6:1)*(c.ox<60?.55+.45*c.ox/60:1);if(c.knock>0){c.knock-=dt;c.vx+=(0-c.vx)*Math.min(1,(c.ground?7:.6)*dt)}else c.vx+=(i.mx*sp-c.vx)*Math.min(1,12*dt);c.vy=Math.min(c.vy+900*dt,600)}
  // струи из пробоин
- if(inside)for(const h of S.hull){if(!h.leak||h.room!==c.room)continue;const ix=(h.x+.5)*T,iy=(h.y+.5)*T,d=hyp(ix-c.x,iy-(c.y-20));if(d<70){const f=h.leak*(1-d/70)*900*(c.suit?.5:1);c.vx-=h.nx*f*dt;c.vy-=h.ny*f*dt}}
+ if(inside)for(const h of S.hull){if(!h.leak||h.room!==c.room)continue;const ix=(h.x+.5)*T,iy=(h.y+.5)*T,d=hyp(ix-c.x,iy-(c.y-20));if(d<70){const f=h.leak*(1-d/70)*900*(c.suit?(c.suit.hv?.15:.5):1);c.vx-=h.nx*f*dt;c.vy-=h.ny*f*dt}}
  if(c.onPf&&i.my>.5&&!onL&&!swim)c.dropT=.3;if(c.dropT>0)c.dropT-=dt;
  const vy0=c.vy,y0=c.y;mv(c,dt,sol,7,38);c.onPf=null;
  // платформа-решётка: держит только сверху, сквозь неё проходят по лестнице или спрыгивают
@@ -614,7 +614,7 @@ function breathe(c,dt){
  const air=!c.out&&!c.under&&S.rs[c.room].o2>15;
  if(c.out&&!c.suit){c.hp-=35*dt;toast('Давление! Без скафандра снаружи смерть','press'+c.id)}
  const tk=c.suit&&c.suit.tank;
- if(!air){if(tk&&tk.v>0){tk.v=Math.max(0,tk.v-1.1*dt);c.ox=Math.min(100,c.ox+20*dt)}else c.ox-=9*dt}
+ if(!air){if(tk&&tk.v>0){tk.v=Math.max(0,tk.v-1.1*dt*(typeof hvAirK==='function'?hvAirK(c):1));c.ox=Math.min(100,c.ox+20*dt)}else c.ox-=9*dt}
  else{/* мало воздуха в отсеке: ниже 40% не надышаться вдоволь (v137) */const o2=c.out?100:S.rs[c.room].o2,cap=o2>=40?100:40+(o2-15)*2.4;if(c.ox<cap)c.ox=Math.min(cap,c.ox+18*dt);else c.ox=Math.max(cap,c.ox-4*dt)}
  if(c.suit&&!c.bot&&(!tk||tk.v<20))toast(tk?'Баллон скафандра почти пуст':'В скафандре нет баллона!','tank');
  if(c.ox<=0){c.ox=0;if(!c.uncon){c.uncon=true;c.koWhy=airWhy(c)||'нехватка воздуха';sfxC('thud',c);toast((c.bot?c.name:'Ты')+' без сознания');if(c.bot)say(c,'…')}c.hp-=5*dt}
@@ -717,7 +717,7 @@ function hullZap(){const sub=S.sub,B=S.D.bat;if(S.t<(sub.zapT||0)){toast('Раз
  for(const c of S.crew)if(c.out&&!c.dead)hurt(c,25,{burn:20,all:1});toast(n?'Разряд по корпусу! Задето тварей: '+n:'Разряд по корпусу');return true}
 
 /* голод: сытость падает медленно (≈100% за 35 мин рейса), у причала не падает */
-function hunger(c,dt){if(c.food===undefined)c.food=100;if(c.drink===undefined)c.drink=100;if(S.docked||c.dead)return;const nf=typeof needOn!=='function'||needOn('food'),nw=typeof needOn!=='function'||needOn('water');if(!nf)c.food=100;if(!nw)c.drink=100;c.food=Math.max(0,c.food-(nf?dt/21:0));c.drink=Math.max(0,c.drink-(nw?dt/15:0));
+function hunger(c,dt){if(c.food===undefined)c.food=100;if(c.drink===undefined)c.drink=100;if(S.docked||c.dead)return;const nf=typeof needOn!=='function'||needOn('food'),nw=typeof needOn!=='function'||needOn('water');if(!nf)c.food=100;if(!nw)c.drink=100;const hk=typeof hvNeedK==='function'?hvNeedK(c):1;c.food=Math.max(0,c.food-(nf?dt/21*hk:0));c.drink=Math.max(0,c.drink-(nw?dt/15*hk:0));
  if(c.drink<=0){c.hp-=dt*.12;if(!c.bot)toast('Обезвоживание! Выпей воды — холодильник или опреснитель столовой','thr0')}else if(c.drink<20&&!c.bot)toast('Хочется пить: бутылка воды — в холодильнике или опреснителе','thr1');
  if(c.food<=0){c.hp-=dt*.1;if(!c.bot)toast('Ты голодаешь! Поешь в столовой (холодильник)','hung0')}
  else if(c.food<20&&!c.bot)toast('Ты голоден: возьми паёк в холодильнике столовой','hung1')}

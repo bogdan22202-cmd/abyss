@@ -20,7 +20,7 @@ function bedLie(c,b){if(!b||bedBusy(b,c))return false;if(c.climb||c.swim)return 
 function bedUp(c){if(!c.bed)return;c.bed=null;c.y=ROOMS[c.room].floor;if(!c.bot)toast('Встал с койки','bedup')}
 // каждый кадр, для каждого живого человека
 function restTick(c,dt){
- if(needOn('sleep')&&!S.docked&&!c.dead){if(c.sleep===undefined)c.sleep=100;if(!c.bed)c.sleep=Math.max(0,c.sleep-dt/30);
+ if(needOn('sleep')&&!S.docked&&!c.dead){if(c.sleep===undefined)c.sleep=100;if(!c.bed)c.sleep=Math.max(0,c.sleep-dt/30*(typeof hvNeedK==='function'?hvNeedK(c):1));
   if(!c.bot&&!c.bed){if(c.sleep<=0)toast('Ты засыпаешь на ходу: руки не слушаются. Найди койку и ляг','slp0');else if(c.sleep<20)toast('Клонит в сон — ляг на койку (кубрик)','slp1')}}
  else if(c.sleep===undefined||!needOn('sleep'))c.sleep=100;
  const b=c.bed;if(!b)return;

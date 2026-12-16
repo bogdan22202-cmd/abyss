@@ -49,10 +49,10 @@ function paintedFurniture(d,t,on){
 }
 function paintedSuitRack(d,t){
  const items=d.cont?d.cont.items:[];
- if(!furnitureReady('suit-rack-frame-v1')||!furnitureReady('utility-suit-v1')||(items.some(it=>it.arm)&&!furnitureReady('armored-suit-v1')))return false;
+ if(!furnitureReady('suit-rack-frame-v1')||!furnitureReady('utility-suit-v1')||(items.some(it=>it.arm||it.hv)&&!furnitureReady('armored-suit-v1')))return false;
  X.save();X.drawImage(FURNITURE.images['suit-rack-frame-v1'],-20,-72,40,72);
  const n=Math.min(items.length,5);
- for(let i=n-1;i>=0;i--){const it=items[i],sx=-10.7+i*5.35,im=FURNITURE.images[it.arm?'armored-suit-v1':'utility-suit-v1'];
+ for(let i=n-1;i>=0;i--){const it=items[i],sx=-10.7+i*5.35,im=FURNITURE.images[it.arm||it.hv?'armored-suit-v1':'utility-suit-v1'];
   X.save();X.translate(sx,-57);X.rotate(Math.sin(t*1.3+i*1.7)*.015);X.drawImage(im,-7,0,14,52);X.restore();
  }
  X.fillStyle='#14232b';X.fillRect(11,-68,5,4);X.fillStyle='#f0d294';X.font='600 3.5px sans-serif';X.textAlign='center';X.fillText(String(items.length),13.5,-64.8);
