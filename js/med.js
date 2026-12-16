@@ -29,7 +29,7 @@ function hurt(c,dmg,o){if(c.dead)return;o=o||{};dmg*=DF().d;const part=o.part||p
  if(part==='head'&&dmg>7)a.conc=Math.min(100,a.conc+dmg*2.5);
  if(c.bot&&dmg>6&&Math.random()<.5)say(c,pick(['А-а!','Чёрт!','Больно!','Меня ранило!','Кровь!']));
  if(c===S.P){shake=Math.max(shake,.25);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}
-function turnZombie(c){c.dead=true;c.hp=0;c.turned=true;toast((c.bot?c.name:'Ты')+' обращается!');if(typeof radio==='function')radio(null,c.name+' обратился! Это больше не человек','turn'+c.id,5);sfx('groan');
+function turnZombie(c){c.dead=true;c.hp=0;c.turned=true;if(typeof fearDeath==='function')fearDeath(c);toast((c.bot?c.name:'Ты')+' обращается!');if(typeof radio==='function')radio(null,c.name+' обратился! Это больше не человек','turn'+c.id,5);sfx('groan');
  if(!c.out)S.inside.push({kind:'zom',x:c.x,y:c.y,vx:0,vy:0,hp:90,mhp:90,room:c.room,cd:1,flash:0,ph:0,skin:c.skin,role:c.role});
  if(!c.bot){const al=S.crew.filter(q=>!q.dead&&!q.pris);if(!al.length)end(false,'Ты обратился');else{S.pick=true;if(typeof showPick==='function')showPick()}}}
 function afflict(c,dt){const a=c.aff,bl=bleedSum(c);
@@ -78,5 +78,5 @@ function treatPlan(c){const a=c.aff,bl=bleedSum(c);
  if(c.hp<60)return['med|band',30+(100-c.hp)*.5,'Лечу '];return null}
 function affList(c){const a=c.aff,L=[],bl=bleedSum(c);if(c.uncon)L.push(['💤','Без сознания','adr']);if(bl>.05)L.push(['🩸','Кровотечение','band']);if(a.blood<70)L.push(['🫀','Кровопотеря '+Math.round(100-a.blood)+'%','plasma']);
  if(legFrac(c)||armFrac(c))L.push(['🦴','Перелом','splint']);if(burnMax(c)>15)L.push(['🔥','Ожоги','gel']);if(a.pois>10)L.push(['☠','Отравление','anti']);if(a.inf>15)L.push(['🦠','Инфекция','abx']);
- if(a.conc>30)L.push(['💫','Сотрясение','']);if(a.cold>40)L.push(['❄','Переохлаждение','heat']);if((a.zom||0)>4)L.push(['☣','Заражение','anti']);if(a.morph>0)L.push(['💊','Обезболен','']);return L}
+ if(a.conc>30)L.push(['💫','Сотрясение','']);if(a.cold>40)L.push(['❄','Переохлаждение','heat']);if((a.zom||0)>4)L.push(['☣','Заражение','anti']);if(a.morph>0)L.push(['💊','Обезболен','']);if(typeof fearAff==='function'&&S){const f=fearAff(c);if(f)L.push(f)};return L}
 function partSev(L){return Math.min(100,Math.max(L.w,L.bl*33,L.bu,L.fr&&!L.sp?75:L.fr?35:0))}

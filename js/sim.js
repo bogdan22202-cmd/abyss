@@ -488,7 +488,7 @@ function update(dt){
  // заправщик O2
  {const f=D.o2fill,e=f?eff(f):0;if(e>0)f.cont.items.forEach(t=>{if(t.k==='tank')t.v=Math.min(100,t.v+5*e*dt)})}
  // --- экипаж
- S.tasks=buildTasks();chatter(dt);
+ S.tasks=buildTasks();chatter(dt);if(typeof fearStep==='function')fearStep(dt);// v157: страх и паника
  for(const c of S.crew){if(c.dead)continue;
   c.sayT-=dt;
   if(c.bot&&!c.uncon&&!c.dragBy&&!(c.stunT>0))bot(c,dt);if(c.bot&&typeof botLook==='function')botLook(c,dt);
@@ -504,7 +504,7 @@ function update(dt){
   hunger(c,dt);
   afflict(c,dt);if(c.stimT>0)c.stimT-=dt;for(const it of c.belt)if(it&&it.k==='baton'&&it.v<100)it.v=Math.min(100,it.v+3*dt);
   c.cd-=dt;if(c.act&&!c.uncon&&!(c.stunT>0))action(c,dt);
-  if(c.hp<=0){c.dead=true;sfx('death');c.hp=0;if(c.drag){c.drag.dragBy=null;c.drag=null}toast(c.bot?c.name+' погиб(ла)':'Ты погиб');if(!c.bot){const al=S.crew.filter(q=>!q.dead&&!q.pris);if(!al.length)return end(false,'Весь экипаж погиб');S.pick=true;if(typeof showPick==='function')showPick()}else if(S.P.dead&&!S.crew.some(q=>!q.dead&&!q.pris))return end(false,'Весь экипаж погиб')}
+  if(c.hp<=0){c.dead=true;sfx('death');c.hp=0;if(typeof fearDeath==='function')fearDeath(c);if(c.drag){c.drag.dragBy=null;c.drag=null}toast(c.bot?c.name+' погиб(ла)':'Ты погиб');if(!c.bot){const al=S.crew.filter(q=>!q.dead&&!q.pris);if(!al.length)return end(false,'Весь экипаж погиб');S.pick=true;if(typeof showPick==='function')showPick()}else if(S.P.dead&&!S.crew.some(q=>!q.dead&&!q.pris))return end(false,'Весь экипаж погиб')}
  }
  if(S.docked&&typeof ST!=='undefined'&&ST&&ST.drain>0)stDrainTick(dt);
   for(const d of S.dev)if(d.k==='charger'){const e=eff(d);if(e>0)for(const q of d.cont.items)q.v=Math.min(100,q.v+4*e*dt)}
@@ -623,7 +623,7 @@ function breathe(c,dt){
  else if(c.uncon&&c.ox>35&&c.hp>15&&c.aff.blood>=30&&c.aff.conc<65)c.uncon=false;
  if(!c.uncon&&c.ox>60&&c.hp<100&&!c.out)c.hp=Math.min(100,c.hp+.4*dt);
 }
-function skill(c,k){return armF(c)*skill0(c,k)*(typeof sleepK==='function'?sleepK(c):1)}
+function skill(c,k){return armF(c)*skill0(c,k)*(typeof sleepK==='function'?sleepK(c):1)*(typeof fearK==='function'?fearK(c):1)}
 function skill0(c,k){return(typeof CHEER!=='undefined'&&CHEER?1.15:1)*skill00(c,k)}
 const XLV=v=>Math.min(5,Math.floor(Math.sqrt((v||0)/40)));const XMAP={weld:'w',m:'r',e:'e',med:'m'};
 function lvOf(c,k){return c.xp?XLV(c.xp[k]):0}

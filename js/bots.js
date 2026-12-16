@@ -74,6 +74,7 @@ function claimed(id,me){let n=0;for(const c of S.crew)if(c!==me&&!c.dead&&c.task
 function personal(b){
  const r=b.room,R=ROOMS[r];
  if(b.out)return null;
+ if(typeof panicTask==='function'){const pn=panicTask(b);if(pn)return pn}// v157: паника
  if(b.openReq){const q=b.openReq,d=q.d;if(d.open||S.t-q.t>45||d.broken)b.openReq=null;else if(!b.uncon){const dx=(d.x+.5)*T,x=d.v?dx+(ROOMS[q.r].cx>dx?22:-22):dx;return{t:'opendoor',id:'od'+b.id,r:q.r,x,d,txt:'Открываю дверь по просьбе'}}}
  const deep=lvlT(r)/R.ht>.45||S.rs[r].smoke>.55&&!hasMask(b)||S.rs[r].o2<22||S.rs[r].fire>.35&&!hasUsable(b,'ext');
  if(!armed(b)&&b.order!=='fight'&&b.order!=='hold'&&(pryRoom(r)||S.inside.some(m=>m.kind==='claw'&&m.room===r&&m.hp>0))){const s=nearestRoom(r,i=>i!==r&&safeRoom(i)&&!pryRoom(i)&&!monRoom(i));if(s>=0){if(pryRoom(r))radio(b,'Взломщик лезет в окно «'+ROOMS[r].n+'»! Кто без оружия — уходите оттуда, охрана — сюда!','pryfl'+r,30);else radio(b,'Клешня шарит в «'+ROOMS[r].n+'»! Нужна охрана!','clawr'+r,25)}if(s>=0)return{t:'flee',id:'flee'+b.id,r:s,x:ROOMS[s].cx+rnd(-20,20),txt:'Отхожу от окна!',say:pick(['Он лезет в окно! Отхожу!','Клешня! Назад!','Без оружия тут делать нечего — ухожу'])}}
