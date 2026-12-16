@@ -152,7 +152,7 @@ const WN=(b,w)=>w.d<0?'Освещение':DN[S.dev[w.d].k];
 function wireDmg(b,a){const L=b.wires.filter(w=>w.hp>0);if(!L.length)return;const w=pick(L);const was=w.hp;w.hp=Math.max(0,w.hp-a);b.spark=Math.max(b.spark,.3);if(was>0&&w.hp<=0){toast(b.n+': сгорел провод — '+WN(b,w),'wb'+b.i+w.d);S.rs[b.r].smoke=Math.min(1,(S.rs[b.r].smoke||0)+.15);sfx('zap')}}
 const hasMask=c=>!!c.suit||allInv(c).some(t=>t&&t.k==='mask');
 function shockHit(c,why){hurt(c,14,{part:pick(['ra','la']),burn:28});c.stunT=1.8;c.act=false;burst(S.pl,c.x,c.y-30,'#bfe0ff',18,160);sfx('zap');toast((c.bot?c.name:'Ты')+': удар током!'+(why?' '+why:''),'shk'+c.id);if(c.bot)say(c,pick(['Ай! Током!','А-а-а! Ток!','Обесточьте щит!']))}
-function shockP(c,wet){return(c.role==='eng'?(wet?.3:.05):(wet?.95:.6))*gloveK(c,wet)}
+function shockP(c,wet){return(c.role==='eng'?(wet?.3:.05):(wet?.95:.6))*gloveK(c,wet)*(1-.1*lvOf(c,'e'))}
 // резиновые перчатки (v143): сухие — почти не бьёт, мокрый щит — бьёт втрое реже
 function gloveK(c,wet){return c&&worn(c,'gloves')?(wet?.3:.04):1}
 const ok=d=>d.cond>0&&!subm(d)&&powered(d)&&!(d.gl>0);
@@ -622,9 +622,9 @@ function breathe(c,dt){
 }
 function skill(c,k){return armF(c)*skill0(c,k)*(typeof sleepK==='function'?sleepK(c):1)}
 function skill0(c,k){return(typeof CHEER!=='undefined'&&CHEER?1.15:1)*skill00(c,k)}
-const XLV=v=>Math.min(5,Math.floor(Math.sqrt((v||0)/40)));const XMAP={weld:'w',m:'r',e:'r',med:'m'};
+const XLV=v=>Math.min(5,Math.floor(Math.sqrt((v||0)/40)));const XMAP={weld:'w',m:'r',e:'e',med:'m'};
 function lvOf(c,k){return c.xp?XLV(c.xp[k]):0}
-function gain(c,k,v){if(!c||!c.xp)return;const b=XLV(c.xp[k]);c.xp[k]+=v;const a=XLV(c.xp[k]);if(a>b&&c.bot){toast(c.name+' стал(а) опытнее: '+{w:'сварка',r:'ремонт',m:'медицина',g:'стрельба',f:'бой'}[k]+' '+'★'.repeat(a));say(c,'Набиваю руку!')}}
+function gain(c,k,v){if(!c||!c.xp)return;const b=XLV(c.xp[k]);c.xp[k]=(c.xp[k]||0)+v;const a=XLV(c.xp[k]);if(a>b){const nm={w:'сварка',r:'ремонт',e:'электрика',m:'медицина',g:'стрельба',f:'бой'}[k];if(typeof skillLog==='function')skillLog(c,k,a);if(c.bot){toast(c.name+' стал(а) опытнее: '+nm+' '+'★'.repeat(a));say(c,'Набиваю руку!')}else toast('Ты стал опытнее: '+nm+' '+'★'.repeat(a)+' — подробности: пауза → «Экипаж»','lvup')}}
 function skill00(c,k){return(1+.08*lvOf(c,XMAP[k]||'r'))*skill000(c,k)}
 function skill000(c,k){if(k==='weld'||k==='m')return c.role==='mech'?1.7:1;if(k==='e')return c.role==='eng'?1.7:1;if(k==='med')return c.role==='med'?1.8:1;return 1}
 const VK=i=>typeof ventK==='function'?ventK(i):1,AV=i=>typeof airVol==='function'?airVol(i):ROOMS[i].vol;
@@ -652,7 +652,7 @@ function action(c,dt){
  if(k==='wrench'||k==='screw'){const tool=k==='wrench'?'m':'e',d=nearFix(c,42,tool);
   if(d){const live=d.k==='box'?boxLive(d)&&S.sub.out>1:(tool==='e'&&powered(d)&&S.sub.out>1);if(live&&tool==='e'&&Math.random()<shockP(c,d.wet)*dt*(d.k==='box'?1:.35)){shockHit(c,c.role==='eng'?'':'Ты не электрик — сначала обесточь');return}
    if(d.k==='box'&&d.cond<=0){const w=takeOne(c,'wire');if(!w){if(!c.bot)toast('Корпус щита сгорел — нужен провод','nw');return}d.cond=25;toast(d.n+': корпус щита восстановлен')}
-   d.cond=Math.min(100,d.cond+14*skill(c,tool)*dt);gain(c,'r',dt*1.2);c.using=[d.px,d.k==='box'||d.k==='elamp'||d.k==='vent'?d.py:d.k==='ebox'?d.py-44:d.py-26];if(Math.random()<.3)spark(c,c.using[0],c.using[1],'#fff3a0')}
+   d.cond=Math.min(100,d.cond+14*skill(c,tool)*dt);gain(c,tool==='e'?'e':'r',dt*1.2);c.using=[d.px,d.k==='box'||d.k==='elamp'||d.k==='vent'?d.py:d.k==='ebox'?d.py-44:d.py-26];if(Math.random()<.3)spark(c,c.using[0],c.using[1],'#fff3a0')}
   else if(!c.bot&&!S.inside.length)toast(k==='wrench'?'Рядом нет механики для ремонта':'Рядом нет электрики для ремонта','nofx'+k);
   if(!d)melee(c,14);return}
  if(k==='sos'){c.act=false;sosToggle(c,it);return}
