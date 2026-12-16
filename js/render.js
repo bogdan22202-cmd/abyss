@@ -17,13 +17,16 @@ function stOff(){if(S.docked&&ST)return[ST,0,0];if(S.dep&&S.dep.st)return[S.dep.
 // масштаб камеры при ходьбе (лодка и станция): колесо мыши, + и −, Home — 100%. Выбор сохраняется.
 const walkLevels=[.8,1,1.2,1.4,1.65,1.9,2.2,2.55,3];let walkIndex=1;
 try{const k=Number(localStorage.getItem('abyss-walk')??1);if(Number.isInteger(k)&&walkLevels[k])walkIndex=k}catch(e){}
-function adjustWalk(d){walkIndex=d?clamp(walkIndex+d,0,walkLevels.length-1):1;try{localStorage.setItem('abyss-walk',String(walkIndex))}catch(e){}hint('Масштаб · '+Math.round(walkLevels[walkIndex]*100)+'%')}
+// walkZ — плавный масштаб (щипок двумя пальцами, v162); колесо и +/− шагают по walkLevels
+let walkZ=walkLevels[walkIndex];try{const z=Number(localStorage.getItem('abyss-walkz'));if(z>=.8&&z<=3)walkZ=z}catch(e){}
+function setWalkZ(z,quiet){walkZ=clamp(z,walkLevels[0],walkLevels[walkLevels.length-1]);let b=0;for(let i=1;i<walkLevels.length;i++)if(Math.abs(walkLevels[i]-walkZ)<Math.abs(walkLevels[b]-walkZ))b=i;walkIndex=b;try{localStorage.setItem('abyss-walkz',String(walkZ));localStorage.setItem('abyss-walk',String(b))}catch(e){}if(!quiet)hint('Масштаб · '+Math.round(walkZ*100)+'%')}
+function adjustWalk(d){if(d){let i=walkIndex;if(d>0)while(i<walkLevels.length-1&&walkLevels[i]<=walkZ+.01)i++;else while(i>0&&walkLevels[i]>=walkZ-.01)i--;walkIndex=i}else walkIndex=1;walkZ=walkLevels[walkIndex];try{localStorage.setItem('abyss-walkz',String(walkZ))}catch(e){}try{localStorage.setItem('abyss-walk',String(walkIndex))}catch(e){}hint('Масштаб · '+Math.round(walkLevels[walkIndex]*100)+'%')}
 function walkingCamera(){return S&&state==='play'&&!paused&&!S.gun&&!S.helm&&!S.view&&!S.pick&&!S.con&&['sheet','info','ord'].every(id=>!$(id)||$(id).hidden)&&!(typeof PE!=='undefined'&&PE&&!PE.test)}
 addEventListener('wheel',e=>{if(e.deltaY&&S&&S.gun&&state==='play'&&!paused){e.preventDefault();S.gunZ=clamp((S.gunZ||1)*(e.deltaY<0?1.15:1/1.15),.5,2.5);return}if(!e.deltaY||!['c','joy','knob',''].includes(e.target.id)||!walkingCamera())return;e.preventDefault();adjustWalk(-Math.sign(e.deltaY))},{passive:false});
 addEventListener('keydown',e=>{const n={Equal:1,Minus:-1,NumpadAdd:1,NumpadSubtract:-1,Home:0}[e.code];if(n===undefined||e.ctrlKey||e.altKey||e.metaKey||e.repeat||!walkingCamera()||e.target.closest&&e.target.closest('input,textarea,[contenteditable]'))return;e.preventDefault();adjustWalk(n)});
 // F9 — спрятать интерфейс (для скриншотов и обзора), Esc или F9 — вернуть
 addEventListener('keydown',e=>{if(e.repeat)return;const b=document.body.classList;if(e.code==='F9'&&(b.contains('bare')||S&&state==='play'&&!paused)){b.toggle('bare');e.preventDefault()}if(e.code==='Escape')b.remove('bare')});
-function camTarget(){const sub=S.sub,p=S.P;const base=clamp(Math.min(W,H*1.25)/(13*T),.8,2),wz=walkLevels[walkIndex]||1;
+function camTarget(){const sub=S.sub,p=S.P;const base=clamp(Math.min(W,H*1.25)/(13*T),.8,2),wz=walkZ||1;
  if(S.onSt&&ST&&ST.p.tube){const z=Math.min(base*.85,H/430)*wz;return[ST.ox+ST.p.x,ST.oy+ST.p.tube.y-40,z]}
  if(S.onSt&&ST){const z=Math.min(base*.85,H/430)*wz;return[ST.ox+ST.p.x,ST.oy+(ST.pf||ST.floors[0])-56,z]}
 
@@ -36,7 +39,7 @@ function draw(t){
  const sk=S?biomeAt(S.sub.x+SCX).sky:[6,40,50];
  X.fillStyle=lg(0,0,0,H,`rgb(${sk[0]},${sk[1]},${sk[2]})`,'#010507');X.fillRect(0,0,W,H);
  if(!S)return;
- const[tx,ty,z]=camTarget();cam.x+=(tx-cam.x)*.15;cam.y+=(ty-cam.y)*.15;cam.z+=(z-cam.z)*.1;cam.wz=(cam.wz||1)+((walkingCamera()?walkLevels[walkIndex]||1:1)-(cam.wz||1))*.1;
+ const[tx,ty,z]=camTarget();cam.x+=(tx-cam.x)*.15;cam.y+=(ty-cam.y)*.15;cam.z+=(z-cam.z)*.1;cam.wz=(cam.wz||1)+((walkingCamera()?walkZ||1:1)-(cam.wz||1))*.1;
  const Z=cam.z,sx=shake>0?rnd(-1,1)*shake*12:0,sy=shake>0?rnd(-1,1)*shake*12:0;
  const paintedBack=typeof cmpBack==='function'?cmpBack(Z):!S.docked&&paintedBiomeBack(X,W,H,cam.x,cam.y,Z,RUN,S.L);
  waterBack(t,Z);
