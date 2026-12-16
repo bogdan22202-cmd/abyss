@@ -631,3 +631,10 @@ corpse.js: restSlide(o,h,dt) для лежащих трупов и обломк�
 
 ## v155 (Claude)
 Меню: js/menufx.js (последним после cloud.js), только вид, id и обработчики прежние. Стили — строка MENU_CSS в <style id="menufx-css">. DOM: в .mbg после затемнения заставки — .mcaust (каустика), canvas#msnow (морской снег, 3 глубины, параллакс), .mgrain; #mt обёрнут в .mlogo с .msonar (3 кольца); .tag заменён .mtagline; всё остальное из #mhome перенесено в .mpanel (кнопки, #res, #cont, .mrow, #md) — shipedit/gallery вставляют свои кнопки через howb.parentNode, это теперь .mpanel. Значки — SVG-маски в --ic (MENU_ICONS по id; у shipsb/resb убраны эмодзи). #mstat — приборы, только на главном (#menu[data-scr]). MutationObserver на hidden у .mscreen → класс .menter (переход), data-scr. --px/--py от pointermove/deviceorientation двигают .mbg. ↑↓ — фокус по кнопкам видимого экрана. #menu [hidden]{display:none!important} — иначе flex у .mbtn показывал скрытую #cont. prefers-reduced-motion — без анимаций.
+
+## v156 — оформление игрового интерфейса (Claude, 16.12.2026)
+- Новый файл `js/hudfx.js` подключён после `menufx.js`. Он только добавляет стиль `#hudfx-css`, разметку и логику игры не трогает.
+- `#top` и `#me` пересобираются каждый кадр, поэтому CSS-анимация на них сбрасывалась бы. Мигание сделано общим классом `body.hblk`: его переключает `setInterval` раз в 0,55 с, при «меньше движения» переключение выключено.
+- Низкая полоса (<25 %) находится по атрибуту `style^="width:N%"` / `"width:N."`, без правки `ui.js`.
+- Выбранная ячейка пояса — класс `.on`.
+- На телефоне лёжа `#hpbtn` перенесён вправо от `#me`: раньше он налезал на карточку.
