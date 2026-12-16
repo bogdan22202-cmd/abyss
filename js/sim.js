@@ -173,7 +173,7 @@ function toast(s,key){if(TOAST_TECH.test(s)){if(key){if(S.seen[key]&&S.t-S.seen[
  S.msgs=[{s,t:bad?3.2:2.2,bad}]}
 function L2W(lx,ly){const c=Math.cos(S.sub.p),s=Math.sin(S.sub.p),dx=lx-SCX,dy=ly-SCY;return[S.sub.x+SCX+dx*c-dy*s,S.sub.y+SCY+dx*s+dy*c]}
 function W2L(wx,wy){const c=Math.cos(S.sub.p),s=Math.sin(S.sub.p),dx=wx-S.sub.x-SCX,dy=wy-S.sub.y-SCY;return[SCX+dx*c+dy*s,SCY-dx*s+dy*c]}
-function solidIn(tx,ty){if(ty<0||ty>=GH||tx<0||tx>=GW)return false;const g=S.grid[ty][tx];if(g===1||g===2){const d=S.da[ty][tx];return!(d>=0&&S.doors[d].open)}return false}
+function solidIn(tx,ty){if(ty<0||ty>=GH||tx<0||tx>=GW)return false;const g=S.grid[ty][tx];if(g===2&&S.brkP&&S.brkP.size&&S.brkP.has(ty*GW+tx))return false;if(g===1||g===2){const d=S.da[ty][tx];return!(d>=0&&S.doors[d].open)}return false}
 function solidOut(tx,ty){if(ty<0||ty>=GH||tx<0||tx>=GW)return false;const g=S.grid[ty][tx];if(g===0)return false;const d=S.da[ty][tx];return!(d>=0&&S.doors[d].open)}
 function hitBox(x0,y0,x1,y1,sol){for(let ty=Math.floor(y0/T);ty<=Math.floor(y1/T);ty++)for(let tx=Math.floor(x0/T);tx<=Math.floor(x1/T);tx++)if(sol(tx,ty))return true;return false}
 function mv(o,dt,sol,hw,hh){
