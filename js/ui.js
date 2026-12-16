@@ -69,7 +69,7 @@ function targets(){const p=S.P,L=[];if(p.dead||p.uncon)return L;
   if(q<26&&(S.extStand||inHands(p,'ext'))){const[ex,ey]=extStandPos(room),o=[ex-9,ey-19,18,38];L.push({d:hovIn(o)?q-300:q,o,dr:()=>drawExtStand(room),lab:S.extStand?'Взять огнетушитель':'Вернуть огнетушитель',f:()=>useExtStand(p)})}
  }
  if(p.bed)L.push({d:-3,lab:'Встать',f:()=>bedUp(p)});else if(typeof bedNear==='function'){const bd=bedNear(p);if(bd)L.push({d:Math.abs(p.x-bd.x)-bd.w/2+3,lab:bd.med?'Лечь на медкойку':'Лечь отдохнуть',f:()=>bedLie(p,bd)})}
- hoseTargets(p,L);if(typeof ventTargets==='function')ventTargets(p,L);if(typeof alarmTargets==='function')alarmTargets(p,L);
+ hoseTargets(p,L);if(typeof ventTargets==='function')ventTargets(p,L);if(typeof alarmTargets==='function')alarmTargets(p,L);if(typeof trophyTargets==='function')trophyTargets(p,L);
  // наведённое мышью (или тапнутое) берётся первым и чуть дальше обычного; o — рамка для зелёного контура
  for(const d of S.dev){const q=boxDist(p,d.px,d.py-24),o=devRect(d),hv=hovIn(o);if((q<26||hv&&q<120)&&d.r===p.room)L.push({d:hv?q-300:q+2,lab:DN[d.k],o,dr:()=>drawDev(d,S.t),f:()=>openCon(d)})}
  for(const b of S.boxes){const q=boxDist(p,b.px,b.py),o=[b.px-11,b.py-14,22,28],hv=hovIn(o);if((q<26||hv&&q<120)&&b.r===p.room)L.push({d:hv?q-300:q+1,lab:b.n,o,dr:()=>drawBox(b,S.t),f:()=>openCon(b)})}

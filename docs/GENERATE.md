@@ -41,4 +41,17 @@
 | hose_hand | Шланг в руке | coiled dark rubber fire hose with a polished BRASS nozzle |
 | gloves | Резиновые перчатки электрика | thick yellow dielectric rubber gloves, pair |
 
+## Трофеи тварей (v145, пока значки кодом)
+| ключ | что | запрос |
+|---|---|---|
+| tr_spine | Хребет хребтовика | short segment of bony spine vertebrae with bone spikes, pale ivory |
+| tr_dart | Игла иглорыба | long hollow fish needle with a venom groove, pale blue-grey |
+| tr_jelly | Разрядная железа | glowing translucent bioelectric gland, cyan light inside |
+| tr_levi | Клык пастыря | huge curved monster fang with dried blood at the root |
+| tr_crawl | Хитин буравчика | ribbed brown chitin shell plate |
+| tr_mite | Зубы малька | handful of tiny sharp fish teeth |
+| tr_lurk | Глаз засадника | large deep-sea monster eye, yellow iris with slit pupil |
+| tr_grab | Присоска хватателя | single tentacle sucker disk, purple-pink flesh |
+| tr_pry | Клюв взломщика | hard dark cephalopod beak |
+
 Готовые файлы класть в `assets/painted/items/<ключ>.webp` (машину — `assets/painted/bilge.webp`) или просто прислать в чат — Claude подключит.
