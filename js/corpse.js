@@ -34,10 +34,11 @@ function corpseR(t){return MT[t]?MT[t].r:14}
 function pushFromSub(o,r){const[lx,ly]=W2L(o.x,o.y),d=sdSub(lx,ly);if(d>=r)return false;const cx=S.sub.x+SCX,cy=S.sub.y+SCY,dx=o.x-cx,dy=o.y-cy,q=hyp(dx,dy)||1;
  const ny=Math.abs(dy/q)>.25?Math.sign(dy):0,nx=ny?0:Math.sign(dx)||1;o.x+=nx*(r-d+1);o.y+=ny*(r-d+1);if(ny<0){o.vy=Math.min(o.vy,0);o.vx=(S.sub.vx||0)*.6;o.rest=0}return true}
 function updCorpses(dt){
- if(!S.corpses)S.corpses=[];if(!S.gibs)S.gibs=[];
+ if(!S.corpses)S.corpses=[];if(!S.gibs)S.gibs=[];updInC(dt);
  const cx=S.sub.x+SCX;
  for(const c of S.corpses){const r=corpseR(c.t);
   if(c.bl>0){c.bl-=dt;if(Math.random()<dt*6)S.pw.push({x:c.x+rnd(-r,r)*.5,y:c.y,vx:rnd(-10,10),vy:rnd(-14,-4),l:rnd(.6,1.2),c:'#5a1a26',s:3})}
+  if(c.rest)restSlide(c,r*.55,dt);
   if(!c.rest){
    c.vy=Math.min(c.vy+(c.t==='jelly'?12:34)*dt,c.t==='jelly'?24:55);c.vx*=1-1.4*dt;
    c.x+=c.vx*dt;c.y+=c.vy*dt;
@@ -50,12 +51,23 @@ function updCorpses(dt){
    for(let it=0;it<3;it++){for(let i=1;i<pts.length;i++){const A=pts[i-1],B=pts[i],dx=B.x-A.x,dy=B.y-A.y,d=hyp(dx,dy)||1;if(d>sp||d<sp*.6){const k=(d-sp)/d*.5,wa=i===1&&c.rest?.25:.5,wb=1-wa;A.x+=dx*k*2*wa;A.y+=dy*k*2*wa;B.x-=dx*k*2*wb;B.y-=dy*k*2*wb}}
     for(let i=0;i<pts.length;i++){const q=pts[i],fl=tAt(S.ter.F,q.x)-rad(i);if(q.y>fl)q.y=fl;const ce=tAt(S.ter.C,q.x)+rad(i);if(q.y<ce)q.y=ce;if(i)pushFromSub(q,rad(i)+4)}}}}
  S.corpses=S.corpses.filter(c=>c.big||c.x>cx-4500);
- for(const g of S.gibs){if(g.rest)continue;
+ for(const g of S.gibs){if(g.rest){restSlide(g,5*g.s,dt);if(g.rest)continue}
   g.vy=Math.min(g.vy+60*dt,70);g.vx*=1-1.6*dt;g.va*=1-1.2*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.a+=g.va*dt;
   const f=tAt(S.ter.F,g.x)-5*g.s;if(g.y>=f){g.y=f;g.rest=1;g.va=0}
   const ce=tAt(S.ter.C,g.x)+6;if(g.y<ce){g.y=ce;g.vy=Math.abs(g.vy)*.3}}
  for(const g of S.gibs)pushFromSub(g,6);
  S.gibs=S.gibs.filter(g=>g.x>cx-4500)}
+
+/* v147: лежащее тело снова падает, если опора ушла (лодка отплыла, рельеф ниже),
+   и медленно сползает по крутому склону. Позу и лапы не трогаем — это рисунок. */
+function restSlide(o,h,dt){const f=tAt(S.ter.F,o.x)-h;
+ if(o.y<f-3){o.rest=0;o.vy=o.vy||0;return}
+ const s=(tAt(S.ter.F,o.x+10)-tAt(S.ter.F,o.x-10))/20;
+ if(Math.abs(s)>.45){o.x+=Math.sign(s)*Math.min(28,(Math.abs(s)-.45)*60)*dt;o.y=tAt(S.ter.F,o.x)-h}}
+/* v147: тела убитых тварей внутри лодки падают на пол; в воде — медленно */
+function updInC(dt){if(!S.inC)return;for(const c of S.inC){const R=ROOMS[c.room];if(!R)continue;
+ const fl=R.floor;if(c.y>=fl){c.y=fl;c.vy=0;continue}
+ const wet=c.y>surfAt(c.room,c.x);c.vy=Math.min((c.vy||0)+(wet?60:700)*dt,wet?40:500);c.y=Math.min(fl,c.y+c.vy*dt)}}
 
 /* мощный выстрел попал в тело — рвём на части */
 function corpseShot(s){
