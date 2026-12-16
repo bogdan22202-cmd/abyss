@@ -86,6 +86,7 @@ function personal(b){
  if(wf&&wf.v<10&&!allInv(b).some(t=>t&&t.k==='fuel'&&t.v>30)&&['mech','eng'].includes(b.role)){const p=fetchPlan(b,'fuel');if(p)return Object.assign({t:'get',id:'gc'+b.id,txt:'Беру аккумулятор'},p)}
  const flo=i=>i!==undefined&&i>=0&&!ROOMS[i].bal&&lvlT(i)/ROOMS[i].ht>.45;
  if(!b.suit&&(flo(b.room)||b.task&&flo(b.task.r))||ROOMS.some((q,i)=>!q.bal&&lvlT(i)/q.ht>.6)&&!b.suit&&['mech','eng'].includes(b.role)){const p=fetchPlan(b,'suit');if(p)return Object.assign({t:'get',id:'gs'+b.id,txt:'Беру скафандр',wear:1},p)}
+ if(typeof hvGuard==='function'){const g=hvGuard(b);if(g)return g}
  {const lt=lightGear(b);if(lt)return lt}
  if(b.task&&b.task.t==='exweld')b._exw=S.t;
  if(b.task&&b.task.t==='exweld'&&!b.out&&!findItem(b,'hsonar')){const dv=S.dev.find(d=>d.k==='dive'&&d.cont.items.some(q=>q.k==='hsonar'));if(dv&&bfs(b.room,dv.r,b))return{t:'get',id:'gh'+b.id,r:dv.r,x:dv.px,take:{d:dv,k:'hsonar'},txt:'Беру ручной сонар',say:'Возьму сонар — снаружи пригодится'}}
@@ -155,11 +156,12 @@ function decide(b){
  const arm=armed(b);
  for(const t of S.tasks){let wt=w[t.t]||0;if(of)wt=of.includes(t.t)?wt+2:wt*.2;if(wt<=0)continue;
   if(t.t==='fight'&&!t.m.pris&&!arm&&b.order!=='fight')wt*=.12;else if(t.t==='fight'&&arm)wt*=1.6;
+  if(t.t==='fight'&&b.suit&&b.suit.hv)wt*=2;// v152: охранник в тяжёлом скафандре — первым в бой
   if(t.t!=='fight'&&t.t!=='rescue'&&t.r!==undefined&&(monRoom(t.r)||pryRoom(t.r))&&!arm&&b.order!=='fight')continue;
   if(t.t==='exweld'&&(S.docked||!botLock(b,t.h)||b.role!=='mech'&&b.order!=='weld'||!safeOut()))continue;
   if(t.c===b)continue;
   if(t.t==='tur'||t.t==='ammo'){const own=S.crew.find(c=>c.ti===t.ti&&c.role==='gun'&&!c.dead&&!c.uncon);if(own&&own!==b&&(own.bot||t.t==='tur'))continue;if(b.role==='gun'&&b.ti!==t.ti&&own)continue}
-  const mine=b.task&&b.task.id===t.id;if(!mine&&claimed(t.id,b)>=t.max)continue;
+  const mine=b.task&&b.task.id===t.id;if(!mine&&claimed(t.id,b)>=t.max+(t.t==='fight'&&b.suit&&b.suit.hv?1:0))continue;
   let cost=0;if(t.r!==undefined){const p=bfs(b.room,t.r,b);if(!p)continue;cost=p.length*6}else cost=20;
   if(t.need&&!hasUsable(b,t.need)){const f=fetchPlan(b,t.need);if(!f)continue;cost+=15}
   if(t.need2&&!has(b,t.need2)){const f=fetchPlan(b,t.need2);if(!f)continue;cost+=10}
@@ -252,6 +254,7 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
   case'dis':{const F=t.d,C=t.tr.cont.items;b.face=Math.sign(F.px-b.x)||b.face;if(!F.job&&ok(F)){const i=C.findIndex(q=>DIS[q.k]);if(i>=0){const q=C[i];if(q.n>1)q.n--;else C.splice(i,1);const r=DIS[q.k];F.job={k:q.k,n:1,t:0,T:r.t,out:r.out};say(b,'Разберу '+IT[q.k].s.toLowerCase()+' на материалы')}}b.think=0;break}
   case'tur':S.turs[t.ti].man=b;break;
   case'reac':if(S.P.role!=='eng')S.sub.autoR=true;break;
+  case'hvret':if(typeof hvRet==='function')hvRet(b,t);b.think=0;break
   case'drain':{const l=S.locks.find(q=>q.r===b.room);if(!l?.dev){b.think=0;break}
    if(l.od.open)setDoor(l.od,false);
    l.dev.drain=!l.od.open&&S.rs[l.r].w>ROOMS[l.r].vol*.12;
@@ -260,7 +263,7 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
 }
 function doTake(b,tk,wearIt){
  if(tk.fl){const i=S.items.indexOf(tk.fl);if(i>=0&&give(b,tk.fl.it))S.items.splice(i,1)}
- else{const C=tk.d.cont.items,i=C.findIndex(t=>t.k===tk.k&&usable(t));if(i>=0){const it=C[i];if(IT[it.k].st&&it.n>1){const one=mk(it.k,Math.min(it.n,2));it.n-=one.n;if(give(b,one)===false)it.n+=one.n}else if(give(b,it))C.splice(i,1)}}
+ else{const C=tk.d.cont.items,i=C.findIndex(t=>t.k===tk.k&&usable(t)&&(!tk.hv||t.hv));if(i>=0){const it=C[i];if(IT[it.k].st&&it.n>1){const one=mk(it.k,Math.min(it.n,2));it.n-=one.n;if(give(b,one)===false)it.n+=one.n}else if(give(b,it))C.splice(i,1)}}
  if(wearIt&&!b.suit&&toHand(b,'suit'))wear(b,b.hand);
 }
 function go(b,r,x,near){
