@@ -592,3 +592,6 @@ botrun eng 600: 11 рейсов с вентиляцией и 8 без — раз
 
 ## v141 (Claude)
 Сирена тревоги: js/alarm.js, картинка assets/metal/alarm.webp (из сборки брата), выключенная — затемнение кодом (source-atop). S.alarms[i]={px,py,on,mute,why}; место alarmXY — правее середины потолка, мимо r.fixtures (LAMP_ART), вентиляции и аварийной лампы. alarmWhy: пожар>тварь>пробоина(не rear, hp<70)>вода(>8% объёма)>воздух(o2<35). Питание roomLit||eLive. Хуки одной строкой с typeof: sim (alarmStep после ventStep), render (alarmDraw после ventDraw; alarmLight в lightPass рядом с огнём), ui (alarmTargets после ventTargets). Заглушка не сохраняется — сбрасывается с концом тревоги. Файлы Codex не трогал.
+
+## v143 (Claude)
+Перчатки: IT.gloves (data.js, значок кодом + рисунок Codex assets/painted/items/gloves.webp ставится из brodev.js через installItemIcon, painted.js не трогал), рецепт ['gloves',1,25], цена 35, раздел gear. Ячейка снаряжения 'kr' → c.gear.k (gS/sS/acc/GS/снять/нормализация загрузки; worn и allInv учитывают g.k). gloveK(c,wet): .04 сухо / .3 мокро — множитель в shockP и в касании щита без заземления (ui box, boxin b.hv). Короткое замыкание рядом (shockHit всем в радиусе) — без защиты. Инженер стартует с перчатками (sim init и найм в camp).

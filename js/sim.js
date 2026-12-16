@@ -104,7 +104,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  const skins=['#e8c39e','#c99a6e','#f1d2b4','#8d5a3b','#e0b48c','#d8a880','#f0c8a8','#a06a48','#e2bc94'],hairs=['#2a1a10','#6a3a1a','#d8b060','#111','#8a2a1a','#3a2a1a','#c0a070','#222','#5a3018'];
  const me=(typeof SAVE!=='undefined'&&SAVE&&SAVE.slot&&SAVE.crew[SAVE.slot]&&SAVE.crew[SAVE.slot].alive!==0)?SAVE.slot:(role==='gun'?'g0':role);
  const sp=(ro,pr,ti)=>typeof slotPost==='function'?slotPost(ro,pr,ti,dev):pr;
- const crew=(ROOMS.length?SLOTS:[]).map(([sl,ro,pr0,ti],i)=>{const pr=sp(ro,pr0,ti),r=ROOMS[pr],group=SLOTS.filter(q=>sp(q[1],q[2],q[3])===pr),gi=group.findIndex(q=>q[0]===sl),spawnX=group.length>1?r.L+40+gi*(r.wd*T-80)/Math.max(1,group.length-1):r.cx+rnd(-12,12),belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));const gear={h:null,v:null,f:null};if(ro==='gun'||ro==='sec'){gear.h=mk('helmet');gear.v=mk('vest')}if(ro==='gun')bag[3]=mk('band',2);if(ro==='cap')bag[0]=mk('card_cap');if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12);bag[3]=mk('vest');bag[4]=mk('helmet')}if(ro==='gun')bag[0]=mk('card_gun');
+ const crew=(ROOMS.length?SLOTS:[]).map(([sl,ro,pr0,ti],i)=>{const pr=sp(ro,pr0,ti),r=ROOMS[pr],group=SLOTS.filter(q=>sp(q[1],q[2],q[3])===pr),gi=group.findIndex(q=>q[0]===sl),spawnX=group.length>1?r.L+40+gi*(r.wd*T-80)/Math.max(1,group.length-1):r.cx+rnd(-12,12),belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));const gear={h:null,v:null,f:null,k:null};if(ro==='eng')gear.k=mk('gloves');if(ro==='gun'||ro==='sec'){gear.h=mk('helmet');gear.v=mk('vest')}if(ro==='gun')bag[3]=mk('band',2);if(ro==='cap')bag[0]=mk('card_cap');if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12);bag[3]=mk('vest');bag[4]=mk('helmet')}if(ro==='gun')bag[0]=mk('card_gun');
   return{id:i,slot:sl,role:ro,ti:ti===undefined?-1:ti,post:pr,name:sl===me?'Ты':DEFN[i],bot:sl!==me,x:spawnX,y:r.floor,vx:0,vy:0,hp:100,ox:100,belt,bag,gear,hand:0,suit:null,out:false,room:pr,inp:{mx:0,my:0},act:false,face:1,anim:0,order:null,think:Math.random(),task:null,dclose:null,climb:false,cd:0,dead:false,uncon:false,skin:skins[i%skins.length],hair:hairs[(i*5)%hairs.length],sayT:0,sayS:'',st:'',drag:null,dragBy:null,swim:false,under:false,ground:true,lb:newBody(),aff:newAff()}});
  if(typeof crewSpawn==='function')crewSpawn(crew);
  const balanceX=shape&&ROOMS.length?ROOMS.reduce((v,r)=>v+r.cx*r.vol,0)/ROOMS.reduce((v,r)=>v+r.vol,0):SCX;
@@ -152,7 +152,9 @@ const WN=(b,w)=>w.d<0?'Освещение':DN[S.dev[w.d].k];
 function wireDmg(b,a){const L=b.wires.filter(w=>w.hp>0);if(!L.length)return;const w=pick(L);const was=w.hp;w.hp=Math.max(0,w.hp-a);b.spark=Math.max(b.spark,.3);if(was>0&&w.hp<=0){toast(b.n+': сгорел провод — '+WN(b,w),'wb'+b.i+w.d);S.rs[b.r].smoke=Math.min(1,(S.rs[b.r].smoke||0)+.15);sfx('zap')}}
 const hasMask=c=>!!c.suit||allInv(c).some(t=>t&&t.k==='mask');
 function shockHit(c,why){hurt(c,14,{part:pick(['ra','la']),burn:28});c.stunT=1.8;c.act=false;burst(S.pl,c.x,c.y-30,'#bfe0ff',18,160);sfx('zap');toast((c.bot?c.name:'Ты')+': удар током!'+(why?' '+why:''),'shk'+c.id);if(c.bot)say(c,pick(['Ай! Током!','А-а-а! Ток!','Обесточьте щит!']))}
-function shockP(c,wet){return c.role==='eng'?(wet?.3:.05):(wet?.95:.6)}
+function shockP(c,wet){return(c.role==='eng'?(wet?.3:.05):(wet?.95:.6))*gloveK(c,wet)}
+// резиновые перчатки (v143): сухие — почти не бьёт, мокрый щит — бьёт втрое реже
+function gloveK(c,wet){return c&&worn(c,'gloves')?(wet?.3:.04):1}
 const ok=d=>d.cond>0&&!subm(d)&&powered(d)&&!(d.gl>0);
 const eff=d=>ok(d)?(d.box===undefined?1:S.sub.pw):0;
 // рация экипажа: короткие сообщения в углу экрана (кто, где, что)
@@ -287,9 +289,9 @@ function dmgTile(h,a){if(typeof eHit==='function')eHit(h,a);if(typeof ventHit===
  shake=Math.max(shake,!S.P.out&&S.P.room===h.room?.4:.15);
  if(was>=60&&h.hp<60&&h.room>=0){toast('Пробоина: '+ROOMS[h.room].n,'br'+h.room);shout(h.room,'breach');sfx('alarm')}
  try{if(!S.P.out&&S.P.room===h.room&&navigator.vibrate)navigator.vibrate(40)}catch(e){}}
-const allInv=c=>[...c.belt,...c.bag,c.lh||null,...(c.gear?[c.gear.h,c.gear.v,c.gear.f]:[])];
+const allInv=c=>[...c.belt,...c.bag,c.lh||null,...(c.gear?[c.gear.h,c.gear.v,c.gear.f,c.gear.k]:[])];
 // надето ли (ячейки снаряжения «голова / тело / ноги»); боты по-старому — достаточно иметь при себе
-function worn(c,k){const g=c.gear;return!!g&&[g.h,g.v,g.f].some(q=>q&&q.k===k)||!!c.bot&&!!findItem(c,k)}
+function worn(c,k){const g=c.gear;return!!g&&[g.h,g.v,g.f,g.k].some(q=>q&&q.k===k)||!!c.bot&&!!findItem(c,k)}
 // аварийный маяк: включённый в поясе, рюкзаке или левой руке
 function sosOf(c){for(const it of[...c.belt,...c.bag,c.lh])if(it&&it.k==='sos'&&it.on&&it.v>0)return it;return null}
 function sosToggle(c,it){if(!it.on&&it.v<=0){if(!c.bot)toast('Маяк разряжен — перетащи на него аккумулятор','sos0');sfx('deny');return}it.on=!it.on;sfxC('beep',c);if(!c.bot){toast(it.on?'Маяк SOS включён: сонары видят, где ты':'Маяк SOS выключен','sost');invDirty=1}}

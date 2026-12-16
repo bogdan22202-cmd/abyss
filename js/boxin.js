@@ -45,7 +45,7 @@ function relTick(){for(const b of S.boxes)for(const w of b.wires){const m=w.m;if
 function boxShorts(dt=.05){relTick();for(const b of S.boxes){const live=boxLiveNow(b),ph=live&&b.wires.some(wPh);
   if(ph&&!b.npe){for(const w of b.wires)if(wPh(w)&&boxLiveNow(b))boxShort(b,w);b.hv=false;continue}
   b.hv=live&&!!b.npe&&(ph||b.wet);
-  if(b.hv)for(const c of S.crew)if(!c.dead&&!c.out&&!(c.stunT>0)&&hyp(c.x-b.px,c.y-b.py)<26&&Math.random()<dt*(b.wet?1.2:.5))shockHit(c,'Корпус щита под током — нет заземления')}}
+  if(b.hv)for(const c of S.crew)if(!c.dead&&!c.out&&!(c.stunT>0)&&hyp(c.x-b.px,c.y-b.py)<26&&Math.random()<dt*(b.wet?1.2:.5)*gloveK(c,b.wet))shockHit(c,'Корпус щита под током — нет заземления')}}
 function boxClamps(b){return Math.max(6,b.wires.length+2)}
 function boxDefaults(b){b.wires.forEach((w,k)=>{if(w.cl==null)w.cl=k})}
 

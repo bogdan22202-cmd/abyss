@@ -75,3 +75,6 @@ function broIcon(k){const im=new Image();im.onload=()=>setIcon(k,im);im.src='ass
 // скафандр — на пробу через N
 function cmpSuit(){if(CMP.suit==='bro'){const im=METAL.it_suit;if(im&&im.complete&&im.naturalWidth)setIcon('suit',im);else broIcon('suit')}else ourIcon('suit')}
 (PAINTED.itemsLoaded||Promise.resolve()).then(()=>{for(const k of BRO_IT)broIcon(k);if(CMP.suit==='bro')cmpSuit()});
+
+// v143: рисунок резиновых перчаток (Codex, assets/painted/items/gloves.webp) — ставим значок сами, painted.js не трогаем
+(PAINTED.itemsLoaded||Promise.resolve()).then(()=>{if(!IT.gloves||typeof installItemIcon!=='function')return;const im=new Image();im.onload=()=>installItemIcon('gloves',im);im.src='assets/painted/items/gloves.webp'});
