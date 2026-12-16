@@ -4,7 +4,7 @@
    ударная волна рвёт корпус и бьёт двери, крушит приборы, поджигает
    соседние отсеки, калечит людей. Реакторы уничтожены, стержни сгорают — дальше только аккумуляторы.
    Рейс идёт, пока кто-то жив. Перед взрывом — предупреждения по рации.
-   На будущее (с Codex): разрушаемые внутренние переборки и палубы, лодку разрывает на куски. */
+   v151: ломает и внутренние переборки и палубы (js/bulkhead.js). На будущее (с Codex): лодку разрывает на куски. */
 const BLAST_R=300;
 function reactorWarn(sub,dt){if(S.blastFx>0)S.blastFx-=dt;if(sub.blown&&!S.dev.some(d=>d.k==='reactor'&&d.cond>0))return;
  if(sub.temp>150)radio(null,'Реактор вот-вот рванёт! Глушите стержни или уходите из реакторного!','rblast',12);
@@ -14,6 +14,7 @@ function reactorBlast(){const sub=S.sub,RS=S.dev.filter(d=>d.k==='reactor');if(!
  explode(R.r,x,y,1.6);
  // корпус в большом радиусе (explode берёт ~130 px) — дальше слабее
  for(const h of S.hull){if(h.rear)continue;const d=hyp((h.x+.5)*T-x,(h.y+.5)*T-y);if(d<BLAST_R)dmgTile(h,d<130?70:80*(1-d/BLAST_R))}
+ if(typeof brkBlast==='function')brkBlast(x,y,200,100);// v151: переборки и палубы вокруг реакторного
  // двери держат (только побиты): выбитые двери пускали огонь по всей лодке — гибли все
  // приборы — сквозь стены
  for(const d of S.dev){const q=hyp(d.px-x,d.py-30-y);if(q<BLAST_R)d.cond=Math.max(d.k==='bat'?Math.min(d.cond,35):0,d.cond-(d.r===R.r?110:45)*(1-q/BLAST_R))}// аккумулятор в бронекожухе — выживает побитым, на нём держится воздух

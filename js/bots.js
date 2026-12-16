@@ -17,6 +17,7 @@ function buildTasks(){
   else if(h.hp<75)add({t:'exweld',id:h.id,h,pr:25+sev*45,max:1,need:'weld',txt:'Варю снаружи'})}
  {const E=extParts();for(const k in E){const q=E[k];if(q.hp<70)add({t:'exweld',id:'ext'+k,h:q,pr:24+(100-q.hp)*.4,max:1,need:'weld',txt:'Чиню снаружи: '+q.n.toLowerCase()})}}
  for(const d of S.doors)if(d.hp<100&&!d.outer){const r=ROOMS[d.a].bal?d.b:d.a;add({t:'weldd',id:'dd'+d.i,door:d,r,x:clamp((d.x+.5)*T,ROOMS[r].L+10,ROOMS[r].R-10),pr:d.broken?58:30,max:1,need:'weld',txt:'Варю дверь'})}
+ if(typeof brkTasks==='function')brkTasks(add);
  S.rs.forEach((rs,i)=>{if(rs.fire>.04)add({t:'fire',id:'f'+i,r:i,x:(()=>{const[a,b]=fireSpan(i),R=ROOMS[i];return clamp(a-26>R.L+10?a-26:b+26,R.L+10,R.R-10)})(),pr:60+rs.fire*40,max:2,need:'ext',txt:'Тушу: '+ROOMS[i].n})});
  for(const d of S.dev)if(d.tool&&d.cond<70&&(!ROOMS[d.r].bal||lvlT(d.r)/ROOMS[d.r].ht<.4))add({t:d.tool==='e'?'fix_e':'fix_m',id:'d'+d.k+d.x,d,r:d.r,x:d.px,pr:20+(100-d.cond)*.6,max:1,need:d.tool==='e'?'screw':'wrench',txt:'Чиню: '+DN[d.k]});
  S.boxes.forEach(b=>{const bad=b.wires.filter(w=>w.hp<60).length;if(bad&&b.cond>0)add({t:'rewire',id:'rw'+b.i,d:b,r:b.r,x:b.px,pr:38+b.wires.filter(w=>w.hp<=0).length*12,max:1,need:'wire',need2:'screw',txt:'Меняю проводку: '+b.n})});

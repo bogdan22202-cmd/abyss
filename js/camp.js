@@ -274,7 +274,7 @@ window.__abyss={get S(){return S},get SAVE(){return SAVE},update:dt=>update(dt),
 /* ===== сохранение посреди рейса ===== */
 var RKEY='abyss-run12',runT=30;
 function snapRun(){if(!S||S.over||state!=='play'||S.docked||!RUN)return;try{const sub={};for(const k in S.sub)if(typeof S.sub[k]!=='object')sub[k]=S.sub[k];
- const o={v:1,run:RUN,role,lvl:S.lvl,L:S.L,ter:S.ter,t:S.t,sub,rs:S.rs.map(r=>({w:r.w,o2:r.o2,fire:r.fire,soot:r.soot,smoke:r.smoke})),hull:S.hull.map(h=>h.hp),doors:S.doors.map(d=>[d.open,d.hp,d.broken]),
+ const o={v:1,run:RUN,role,lvl:S.lvl,L:S.L,ter:S.ter,t:S.t,sub,rs:S.rs.map(r=>({w:r.w,o2:r.o2,fire:r.fire,soot:r.soot,smoke:r.smoke})),hull:S.hull.map(h=>h.hp),doors:S.doors.map(d=>[d.open,d.hp,d.broken]),brk:S.brk||[],
   el:(S.elamps||[]).map(L=>L?Math.round(L.cond):null),vt:(S.airv||[]).map(V=>V?[Math.round(V.cond),V.open?1:0]:null),dev:S.dev.map(d=>({cond:d.cond,on:d.on,charge:d.charge,rate:d.rate,drain:d.drain,vent:d.vent,job:d.job,tank:d.tank,cont:d.cont?d.cont.items:null})),boxes:S.boxes.map(b=>{const L=typeof bxWL==='function'?bxWL(b):b.wires;return{cond:b.cond,main:b.main,w:L.map(w=>w.hp),wo:L.map(w=>w.off?1:w.g?2:w.lz?3:0),wc:L.map(w=>w.cl),wm:L.map(w=>w.m?packModule(w.m):0),wd:L.map(w=>w.d),npe:b.npe?1:0,wv:3}}),
   crew:S.crew.map(c=>({id:c.id,x:c.x,y:c.y,room:c.room,hp:c.hp,ox:c.ox,belt:c.belt,bag:c.bag,gear:c.gear||null,lh:c.lh||null,hand:c.hand,suit:c.suit,out:c.out,lk:c.lk||0,dead:c.dead,uncon:c.uncon,lb:c.lb,aff:c.aff,order:c.order,holdR:c.holdR,holdX:c.holdX,face:c.face,food:c.food,drink:c.drink})),
   items:S.items.map(i=>({it:i.it,x:i.x,y:i.y})),mons:S.mons.map(m=>({t:m.t,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,boss:m.boss,life:m.life})),inside:S.inside.filter(m=>m.kind!=='claw').map(m=>({kind:m.kind,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,room:m.room})),
@@ -284,7 +284,7 @@ function hasRun(){try{return!!localStorage.getItem(RKEY)}catch(e){return false}}
 function clearRun(){try{if(hasRun()){localStorage.removeItem(RKEY);if(typeof cloudChanged==='function')cloudChanged()}}catch(e){}}
 function resumeRun(){let o;try{o=JSON.parse(localStorage.getItem(RKEY))}catch(e){o=null}if(!o||!o.run||!o.ter||!o.L){clearRun();return false}
  role=o.role;lvl=o.lvl;RUN=o.run||null;newGame();S.L=o.L;S.ter=o.ter;S.t=o.t;Object.assign(S.sub,o.sub);
- o.rs.forEach((r,i)=>Object.assign(S.rs[i],r));o.hull.forEach((hp,i)=>{if(S.hull[i])S.hull[i].hp=hp});o.doors.forEach((d,i)=>{const q=S.doors[i];if(q){q.open=d[0];q.hp=d[1];q.broken=d[2]}});
+ o.rs.forEach((r,i)=>Object.assign(S.rs[i],r));o.hull.forEach((hp,i)=>{if(S.hull[i])S.hull[i].hp=hp});o.doors.forEach((d,i)=>{const q=S.doors[i];if(q){q.open=d[0];q.hp=d[1];q.broken=d[2]}});S.brk=(o.brk||[]).map(q=>Object.assign({},q));
  o.dev.forEach((d,i)=>{const q=S.dev[i];if(!q)return;q.cond=d.cond;q.on=d.on;if(d.charge!==undefined)q.charge=d.charge;if(d.rate!==undefined)q.rate=d.rate;q.drain=d.drain;q.vent=d.vent;q.job=d.job;if(d.tank!==undefined)q.tank=d.tank;if(q.cont&&d.cont)q.cont.items=d.cont});
  o.boxes.forEach((b,i)=>{const q=S.boxes[i];if(q&&b.wd){q.wires=b.wd.map((dk,k)=>({d:dk,hp:100,cl:k}));b.wd.forEach(dk=>{if(dk>=0&&S.dev[dk])S.dev[dk].box=i})}});S.boxes.forEach(q=>q.wires.forEach((w,k)=>{if(w.d>=0&&S.dev[w.d])S.dev[w.d].wi=k}));S.wires=null;
  if(o.vt&&typeof ventInit==='function'){ventInit();o.vt.forEach((v,i)=>{const V=S.airv[i];if(V&&v){V.cond=v[0];V.open=!!v[1]}})}

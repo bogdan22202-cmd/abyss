@@ -266,6 +266,7 @@ function explode(room,x,y,pw){sfx('boom',1);if(S.rs[room].fire<=0)S.rs[room].fx=
  for(const d of S.dev)if(d.r===room&&hyp(d.px-x,d.py-30-y)<90*pw+20)d.cond=Math.max(0,d.cond-40*pw);
  for(const d of S.doors){const dx=(d.x+.5)*T,dy=d.v?(d.y0+d.y1+1)/2*T:(d.y0+.5)*T;if(hyp(dx-x,dy-y)<80*pw+20){d.hp=Math.max(0,d.hp-60*pw);if(d.hp<=0){d.broken=true;d.open=true}}}
  for(const m of S.inside)if(hyp(m.x-x,m.y-y)<100*pw+20)m.hp-=80*pw;
+ if(typeof brkBlast==='function')brkBlast(x,y,70*pw+30,60*pw);
  toast('Взрыв баллона: '+ROOMS[room].n+'!');radio(null,'Взрыв в отсеке «'+ROOMS[room].n+'»!','boom'+room,5)}
 // большие пробоины: малёк пролезает в 1 пробитую клетку, иглорыб и хребтовик — от 2 соседних; нужна вода в отсеке
 const HOLEN={mite:1,dart:2,spine:2};
@@ -474,6 +475,7 @@ function update(dt){
  for(const d of S.doors)if(d.open&&!d.outer){const A=S.rs[d.a],Bq=S.rs[d.b],va=AV(d.a),vb=AV(d.b),m=(A.o2-Bq.o2)*.6*dt*Math.min(va,vb);A.o2-=m/va;Bq.o2+=m/vb;
   if(A.fire>.5)Bq.fire=Math.min(1,Bq.fire+.02*dt);if(Bq.fire>.5)A.fire=Math.min(1,A.fire+.02*dt)}
  for(const d of S.doors)if(!d.open&&!d.outer&&d.b!==undefined){const A=S.rs[d.a],Bq=S.rs[d.b];if(!A||!Bq)continue;const dx=(d.x+.5)*T;if(A.fire>.85&&Bq.o2>20){if(Bq.fire<=0)Bq.fx=dx;Bq.fire=Math.min(1,Bq.fire+.004*dt)}if(Bq.fire>.85&&A.o2>20){if(A.fire<=0)A.fx=dx;A.fire=Math.min(1,A.fire+.004*dt)}}
+ if(typeof brkStep==='function')brkStep(dt);
  S.rs.forEach((rs,i)=>{rs.o2=clamp(rs.o2,0,100);if(rs.fire>0){
   if(lvlT(i)>.5)rs.fire-=.6*dt;else if(rs.o2<15)rs.fire-=.3*dt;else rs.fire+=.025*dt;rs.fire=clamp(rs.fire,0,1);if(rs.fire<=0)rs.fx=undefined;
   for(const d of S.dev)if(d.r===i&&!(d.k==='bat'&&S.blastT!==undefined&&S.t-S.blastT<120))d.cond=Math.max(0,d.cond-rs.fire*4*dt);// v149: после взрыва реактора аккумулятор в бронекожухе 2 мин не горит
@@ -645,6 +647,7 @@ function action(c,dt){
  if(k==='weld'&&it.v>0&&!c.bot&&typeof TUTF!=='undefined')TUTF.weld=TUTF.weld||(c.using?1:0);
  if(k==='weld'&&it.v>0&&!c.out){const ax=c.aim?c.aim[0]:c.x+c.face*24,ay=c.aim?c.aim[1]:c.y-20;for(const m of S.inside)if(hyp(m.x-ax,m.y-8-ay)<24){m.hp-=16*dt;m.flash=1}}
  if(k==='weld'){if(it.v<=0){if(!c.bot)toast('Аккумулятор сварки сел — перетащи на неё заряженный аккумулятор','wf');return}
+  if(typeof brkWeld==='function'&&brkWeld(c,it,dt))return;
   {let dr=null,bd2=c.aim?26:40;for(const d of S.doors){if(d.hp>=100||c.out)continue;const dx=(d.x+.5)*T,dy=(d.y0+d.y1+1)/2*T;const q=c.aim?hyp(dx-c.aim[0],dy-c.aim[1]):boxDist(c,dx,dy);if(q<bd2&&boxDist(c,dx,dy)<50){bd2=q;dr=d}}
    if(dr&&(c.aim||!nearTile(c,66))){dr.hp=Math.min(100,dr.hp+22*skill(c,'weld')*dt);it.v=Math.max(0,it.v-1.2*dt);c.using=[(dr.x+.5)*T,(dr.y0+dr.y1+1)/2*T];if(Math.random()<.7)spark(c,c.using[0]+rnd(-6,6),c.using[1]+rnd(-20,20),'#ffd36b');if(dr.hp>=100&&dr.broken){dr.broken=false;toast('Дверь заварена и снова закрывается')}return}}
   if(c.out){const E=extParts();for(const k in E){const q=E[k];if(q.hp<100&&hyp((q.x+.5)*T-c.x,(q.y+.5)*T-(c.y-20))<70){q.hp=Math.min(100,q.hp+14*skill(c,'weld')*dt);it.v=Math.max(0,it.v-1*dt);c.using=[(q.x+.5)*T,(q.y+.5)*T];if(Math.random()<.6)spark(c,c.using[0]+rnd(-8,8),c.using[1]+rnd(-8,8),'#ffd36b');if(q.hp>=100&&!c.bot)toast(q.n+' починен');return}}}
