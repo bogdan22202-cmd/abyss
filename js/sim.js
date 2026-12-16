@@ -374,7 +374,8 @@ function update(dt){
  if(live){const burn=sub.out*.0028*dt/live;rods.forEach(r=>{if(r.v>0)r.v=Math.max(0,r.v-burn)})}
  if(live===0)toast('Реактор без топлива! Нужны стержни','fuel');
  if(sub.temp>115){for(const q of RS){S.rs[q.r].fire=Math.min(1,S.rs[q.r].fire+.07*dt);q.cond=Math.max(0,q.cond-1.5*dt)}toast('Перегрев реактора!','heat')}
- if(sub.temp>175)return end(false,'Реактор взорвался');
+ if(typeof reactorWarn==='function')reactorWarn(sub,dt);
+ if(sub.temp>175){if(typeof reactorBlast==='function')reactorBlast();else return end(false,'Реактор взорвался')}
  if(typeof eStep==='function')eStep(dt);if(typeof ventStep==='function')ventStep(dt);if(typeof alarmStep==='function')alarmStep(dt);
  // щиты: вода и искры
  S.boxes.forEach(b=>{const s=surfAt(b.r,b.px)+waveAt(b.r,b.px);b.wet=s<b.py+6;b.spark=Math.max(0,b.spark-dt);
@@ -475,7 +476,7 @@ function update(dt){
  for(const d of S.doors)if(!d.open&&!d.outer&&d.b!==undefined){const A=S.rs[d.a],Bq=S.rs[d.b];if(!A||!Bq)continue;const dx=(d.x+.5)*T;if(A.fire>.85&&Bq.o2>20){if(Bq.fire<=0)Bq.fx=dx;Bq.fire=Math.min(1,Bq.fire+.004*dt)}if(Bq.fire>.85&&A.o2>20){if(A.fire<=0)A.fx=dx;A.fire=Math.min(1,A.fire+.004*dt)}}
  S.rs.forEach((rs,i)=>{rs.o2=clamp(rs.o2,0,100);if(rs.fire>0){
   if(lvlT(i)>.5)rs.fire-=.6*dt;else if(rs.o2<15)rs.fire-=.3*dt;else rs.fire+=.025*dt;rs.fire=clamp(rs.fire,0,1);if(rs.fire<=0)rs.fx=undefined;
-  for(const d of S.dev)if(d.r===i)d.cond=Math.max(0,d.cond-rs.fire*4*dt);
+  for(const d of S.dev)if(d.r===i&&!(d.k==='bat'&&S.blastT!==undefined&&S.t-S.blastT<120))d.cond=Math.max(0,d.cond-rs.fire*4*dt);// v149: после взрыва реактора аккумулятор в бронекожухе 2 мин не горит
   for(const b of S.boxes)if(b.r===i){b.cond=Math.max(0,b.cond-rs.fire*3*dt);if(Math.random()<dt*rs.fire)wireDmg(b,rs.fire*6)}
   for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){const f=inFire(c)?rs.fire:rs.fire*.15;c.hp-=f*(c.suit?4:12)*dt;for(const[k]of LIMBS)c.lb[k].bu=Math.min(100,c.lb[k].bu+f*(c.suit?1:5)*dt)}
   if(Math.random()<rs.fire*dt*20){const r=ROOMS[i];S.pl.push({x:rnd(r.L,r.R),y:r.floor-rnd(0,10),vx:rnd(-10,10),vy:-rnd(30,70),l:1,c:'#555',s:5,smoke:1})}}});

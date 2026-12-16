@@ -79,7 +79,7 @@ function draw(t){
  if(tu.aim){X.strokeStyle='rgba(255,90,90,.5)';X.lineWidth=1.5/Z;X.setLineDash([8/Z,6/Z]);X.beginPath();X.moveTo(p[0],p[1]);X.lineTo(tu.aim[0],tu.aim[1]);X.stroke();X.setLineDash([]);X.beginPath();X.arc(tu.aim[0],tu.aim[1],14/Z,0,7);X.stroke()}}
  X.setTransform(dpr,0,0,dpr,0,0);
  if(!S.docked)waterNear(t,Z,sx,sy);
- lightPass(t,Z,sx,sy,crab,spiderCrab);screenFX(t);if(typeof anomFX==='function')anomFX(t);
+ lightPass(t,Z,sx,sy,crab,spiderCrab);screenFX(t);if(typeof anomFX==='function')anomFX(t);if(typeof blastFlash==='function')blastFlash();
  X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));for(const c of S.crew)if(!c.dead&&(c===S.P||seen(c))&&!(c===S.P&&S.onSt))labels(c);X.setTransform(dpr,0,0,dpr,0,0);
 }
 function terrain(x0,x1,y0,y1){
