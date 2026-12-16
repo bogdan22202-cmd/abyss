@@ -595,3 +595,6 @@ botrun eng 600: 11 рейсов с вентиляцией и 8 без — раз
 
 ## v143 (Claude)
 Перчатки: IT.gloves (data.js, значок кодом + рисунок Codex assets/painted/items/gloves.webp ставится из brodev.js через installItemIcon, painted.js не трогал), рецепт ['gloves',1,25], цена 35, раздел gear. Ячейка снаряжения 'kr' → c.gear.k (gS/sS/acc/GS/снять/нормализация загрузки; worn и allInv учитывают g.k). gloveK(c,wet): .04 сухо / .3 мокро — множитель в shockP и в касании щита без заземления (ui box, boxin b.hv). Короткое замыкание рядом (shockHit всем в радиусе) — без защиты. Инженер стартует с перчатками (sim init и найм в camp).
+
+## v144 (Claude)
+Опреснитель: d.tank (PTANK=6) копится от фильтра с прежней скоростью; purifBottle(P) наливает бутылку в лоток (сам — пока в лотке <2, итого максимум 8 как раньше). Кнопки pbot/pfl в панели (ui.js), purifFlask() ищет флягу игрока. Мерное стекло (brodev) показывает бак. Сохраняется dev.tank. IT.flask (v 0..100, 3 глотка по +40 жажды), IT.bread (FOOD 40, портится в воде: SPOILK/WETK). Капитан: bag[1]=flask (init и найм). Боты пьют из фляги в thirst(). Значки хлеба/фляги/перчаток — рисунки Codex из assets/painted/items, ставятся из brodev.js.

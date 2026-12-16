@@ -19,16 +19,16 @@ function broDev(d,t,on,e){const k=d.k;
   if(d.mv&&Math.random()<.6)S.pl.push(d.dir>0?{x:d.px+rnd(-5,5),y:d.py+fy+T*.3,vx:rnd(-20,20),vy:-rnd(40,90),l:.5,c:'rgba(200,240,255,.7)',s:2,bub:1}:{x:d.px+rnd(-4,4),y:d.py-h,vx:rnd(-30,30),vy:-rnd(10,40),l:.6,c:'rgba(200,240,255,.6)',s:1.5,bub:1});
   return true}
  if(k==='purif'){if(!metalImg('purif'))return false;
-  const C=d.cont.items,f=C.find(q=>q.k==='filter'||q.k==='filtd'),nw=C.reduce((a,q)=>a+(q.k==='water'?q.n:0),0),wk=d.work&&e>0,lv=clamp(nw/8,0,1);
+  const C=d.cont.items,f=C.find(q=>q.k==='filter'||q.k==='filtd'),nw=Math.floor(d.tank||0),PT=typeof PTANK!=='undefined'?PTANK:8,wk=d.work&&e>0,lv=clamp((d.tank||0)/PT,0,1);
   X.fillStyle='rgba(0,0,0,.3)';X.fillRect(-24,-1,48,2);
   const h=metalAt('purif',-4,0,46);
-  // мерное стекло: сколько пресной воды набрано (бутылок в лотке из 8)
+  // мерное стекло: вода в баке опреснителя (порций из PTANK)
   const gx=21,gy=-h+4,gh=h-8;X.fillStyle='#2a3438';rr(gx-4,gy-2,10,gh+4,2);X.fill();X.strokeStyle=OL;X.lineWidth=1;X.stroke();
   X.fillStyle='#0b1a22';X.fillRect(gx-2,gy,6,gh);X.fillStyle='rgba(90,176,224,.85)';X.fillRect(gx-2,gy+gh*(1-lv),6,gh*lv);
   X.fillStyle='rgba(255,255,255,.35)';X.fillRect(gx-2,gy+gh*(1-lv),6,.8);
-  X.strokeStyle='#e0a940';X.lineWidth=.6;for(let i=1;i<8;i++){const yy=gy+gh*i/8;X.beginPath();X.moveTo(gx-2,yy);X.lineTo(gx,yy);X.stroke()}
+  X.strokeStyle='#e0a940';X.lineWidth=.6;for(let i=1;i<PT;i++){const yy=gy+gh*i/PT;X.beginPath();X.moveTo(gx-2,yy);X.lineTo(gx,yy);X.stroke()}
   if(wk){X.fillStyle='rgba(220,245,255,.8)';for(let i=0;i<2;i++){const ph=(t*.9+i*.5)%1;X.fillRect(gx+.5,gy+gh-ph*gh*Math.max(lv,.2),1.2,1.2)}}
-  X.fillStyle='#0b1418';rr(gx-6,gy-11,14,8,1.5);X.fill();X.fillStyle=on?'#8fd0f0':'#556';X.font='700 5px Inter';X.textAlign='center';X.fillText(nw+'/8',gx+1,gy-5);
+  X.fillStyle='#0b1418';rr(gx-6,gy-11,14,8,1.5);X.fill();X.fillStyle=on?'#8fd0f0':'#556';X.font='700 5px Inter';X.textAlign='center';X.fillText(nw+'/'+PT,gx+1,gy-5);
   // фильтр: зелёный — чистый, жёлтый — на исходе, красный — забит или нет
   X.fillStyle='#0b1418';X.fillRect(-22,-h-5,22,3);X.fillStyle=f&&f.k==='filter'?(f.v>25?'#6effb0':'#ffb84a'):'#ff4a4a';X.fillRect(-21.5,-h-4.5,21*(f&&f.k==='filter'?f.v/100:1),2);
   X.fillStyle=on?'#5ab0e0':'#333';X.font='700 4px Inter';X.fillText('H₂O',-11,-h-7);X.textAlign='start';
@@ -77,4 +77,4 @@ function cmpSuit(){if(CMP.suit==='bro'){const im=METAL.it_suit;if(im&&im.complet
 (PAINTED.itemsLoaded||Promise.resolve()).then(()=>{for(const k of BRO_IT)broIcon(k);if(CMP.suit==='bro')cmpSuit()});
 
 // v143: рисунок резиновых перчаток (Codex, assets/painted/items/gloves.webp) — ставим значок сами, painted.js не трогаем
-(PAINTED.itemsLoaded||Promise.resolve()).then(()=>{if(!IT.gloves||typeof installItemIcon!=='function')return;const im=new Image();im.onload=()=>installItemIcon('gloves',im);im.src='assets/painted/items/gloves.webp'});
+(PAINTED.itemsLoaded||Promise.resolve()).then(()=>{if(typeof installItemIcon!=='function')return;for(const k of['gloves','bread','flask'])if(IT[k]){const im=new Image();im.onload=()=>installItemIcon(k,im);im.src='assets/painted/items/'+k+'.webp'}});

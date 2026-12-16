@@ -81,8 +81,8 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('balA',10,5,{box:2,tool:'m'}),dv('balB',12,45,{box:5,tool:'m'}),
   dv('fab',15,41,{box:5,tool:'e',cont:{n:4,items:[]},job:null}),
   dv('stove',16,33,{px:ROOMS[16].L+46,box:1,tool:'e',job:null}),
-  dv('fridge',16,31,{px:ROOMS[16].L+18,cont:{n:16,acc:['ration','can','meal','water'],items:[mk('ration',5),mk('ration',5),mk('ration',5),mk('can',5),mk('can',3),mk('water',4),mk('water',4)]}}),
-  dv('purif',16,34,{px:ROOMS[16].L+72,box:1,tool:'m',pt:0,cont:{n:5,acc:['filter','filtd','water'],items:[mk('filter'),mk('filter'),mk('water',2)]}}),
+  dv('fridge',16,31,{px:ROOMS[16].L+18,cont:{n:16,acc:['ration','can','meal','water','bread','flask'],items:[mk('ration',5),mk('ration',5),mk('ration',5),mk('bread',3),mk('can',5),mk('can',3),mk('water',4),mk('water',4)]}}),
+  dv('purif',16,34,{px:ROOMS[16].L+72,box:1,tool:'m',pt:0,cont:{n:5,acc:['filter','filtd','water','flask'],items:[mk('filter'),mk('filter'),mk('water',2)]}}),
   dv('trash',15,43,{px:ROOMS[15].R-14,cont:{n:10,acc:JUNK,items:[]}}),
   dv('locker',16,38,{px:ROOMS[16].R-24,cont:{n:14,items:[mk('ext'),mk('wire',4),mk('fuel'),mk('fuel'),mk('tank'),mk('tank'),mk('spear',12),mk('ammo'),mk('band',6),mk('light'),mk('jug'),mk('jug'),mk('mask'),mk('mask'),mk('mask')]}}),
   dv('locker',18,46,{cont:{n:16,items:[Object.assign(mk('suit'),{arm:1}),mk('vest'),mk('helmet'),mk('mask'),mk('baton'),mk('baton'),mk('harp'),mk('harp'),mk('spear',12),mk('spear',12),mk('band',6),mk('morph',2),mk('splint',2),mk('light')]}}),
@@ -104,7 +104,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  const skins=['#e8c39e','#c99a6e','#f1d2b4','#8d5a3b','#e0b48c','#d8a880','#f0c8a8','#a06a48','#e2bc94'],hairs=['#2a1a10','#6a3a1a','#d8b060','#111','#8a2a1a','#3a2a1a','#c0a070','#222','#5a3018'];
  const me=(typeof SAVE!=='undefined'&&SAVE&&SAVE.slot&&SAVE.crew[SAVE.slot]&&SAVE.crew[SAVE.slot].alive!==0)?SAVE.slot:(role==='gun'?'g0':role);
  const sp=(ro,pr,ti)=>typeof slotPost==='function'?slotPost(ro,pr,ti,dev):pr;
- const crew=(ROOMS.length?SLOTS:[]).map(([sl,ro,pr0,ti],i)=>{const pr=sp(ro,pr0,ti),r=ROOMS[pr],group=SLOTS.filter(q=>sp(q[1],q[2],q[3])===pr),gi=group.findIndex(q=>q[0]===sl),spawnX=group.length>1?r.L+40+gi*(r.wd*T-80)/Math.max(1,group.length-1):r.cx+rnd(-12,12),belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));const gear={h:null,v:null,f:null,k:null};if(ro==='eng')gear.k=mk('gloves');if(ro==='gun'||ro==='sec'){gear.h=mk('helmet');gear.v=mk('vest')}if(ro==='gun')bag[3]=mk('band',2);if(ro==='cap')bag[0]=mk('card_cap');if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12);bag[3]=mk('vest');bag[4]=mk('helmet')}if(ro==='gun')bag[0]=mk('card_gun');
+ const crew=(ROOMS.length?SLOTS:[]).map(([sl,ro,pr0,ti],i)=>{const pr=sp(ro,pr0,ti),r=ROOMS[pr],group=SLOTS.filter(q=>sp(q[1],q[2],q[3])===pr),gi=group.findIndex(q=>q[0]===sl),spawnX=group.length>1?r.L+40+gi*(r.wd*T-80)/Math.max(1,group.length-1):r.cx+rnd(-12,12),belt=[null,null,null,null],bag=[null,null,null,null,null,null,null,null];start[ro].forEach((a,j)=>belt[j]=mk(a[0],a[1]));const gear={h:null,v:null,f:null,k:null};if(ro==='eng')gear.k=mk('gloves');if(ro==='gun'||ro==='sec'){gear.h=mk('helmet');gear.v=mk('vest')}if(ro==='gun')bag[3]=mk('band',2);if(ro==='cap'){bag[0]=mk('card_cap');bag[1]=mk('flask')}if(ro==='sec'){bag[0]=mk('card_sec');bag[1]=mk('shotgun');bag[2]=mk('shells',12);bag[3]=mk('vest');bag[4]=mk('helmet')}if(ro==='gun')bag[0]=mk('card_gun');
   return{id:i,slot:sl,role:ro,ti:ti===undefined?-1:ti,post:pr,name:sl===me?'Ты':DEFN[i],bot:sl!==me,x:spawnX,y:r.floor,vx:0,vy:0,hp:100,ox:100,belt,bag,gear,hand:0,suit:null,out:false,room:pr,inp:{mx:0,my:0},act:false,face:1,anim:0,order:null,think:Math.random(),task:null,dclose:null,climb:false,cd:0,dead:false,uncon:false,skin:skins[i%skins.length],hair:hairs[(i*5)%hairs.length],sayT:0,sayS:'',st:'',drag:null,dragBy:null,swim:false,under:false,ground:true,lb:newBody(),aff:newAff()}});
  if(typeof crewSpawn==='function')crewSpawn(crew);
  const balanceX=shape&&ROOMS.length?ROOMS.reduce((v,r)=>v+r.cx*r.vol,0)/ROOMS.reduce((v,r)=>v+r.vol,0):SCX;
@@ -675,6 +675,7 @@ function action(c,dt){
   const a=a0+rnd(-f.spr,f.spr),[mx,my]=muzzleAt(c,a0);S.lshots.push({x:mx,y:my,vx:Math.cos(a)*f.sp,vy:Math.sin(a)*f.sp,l:.6,dmg:f.dmg,by:c.id,fa:1});
   burst(S.pl,mx,my,'#ffe0a0',4,60);shake=Math.max(shake,c===S.P?f.sh:0);if(c.bot)c.aim=null;if(!c.bot&&!f.auto)c.act=false;return}
  if(k==='spoil'){c.food=Math.min(100,(c.food===undefined?100:c.food)+10);c.hp-=8;if(it.n>1)it.n--;else c.belt[c.hand]=null;sfx('pick');if(!c.bot)toast('Фу… испорченная еда: тошнит (−8 здоровья)');c.act=false;return}
+ if(k==='flask'){if(it.v<1){if(!c.bot)toast('Фляга пуста — наполни у опреснителя','fl0');c.act=false;return}c.drink=Math.min(100,(c.drink===undefined?100:c.drink)+40);it.v=Math.max(0,it.v-100/3);sfx('pick');if(!c.bot){toast('Глоток из фляги: жажда '+Math.round(100-c.drink)+'%');invDirty=1}c.act=false;return}
  if(DRINK[k]){c.drink=Math.min(100,(c.drink===undefined?100:c.drink)+DRINK[k]);if(it.n>1)it.n--;else c.belt[c.hand]=null;sfx('pick');if(!c.bot)toast('Попил: жажда '+Math.round(100-c.drink)+'%');c.act=false;return}
  if(FOOD[k]){c.food=Math.min(100,(c.food===undefined?100:c.food)+FOOD[k]);if(it.n>1)it.n--;else c.belt[c.hand]=null;sfx('pick');if(!c.bot)toast('Поел: сытость '+Math.round(c.food)+'%');c.act=false;return}
  if(k==='hullkit'){const h=nearTile(c,c.out?40:60);if(h){h.hp=100;burst(c.out?S.pw:S.pl,(h.x+.5)*T,(h.y+.5)*T,'#9fe8ff',20,120);sfx('switch');toast('Ремкомплект: пробоина заделана');c.belt[c.hand]=null}else if(!c.bot)toast('Рядом нет пробоины','hk');c.act=false;return}
@@ -941,11 +942,15 @@ function newCrewObj(o){const r=ROOMS[o.room];return Object.assign({id:o.id,slot:
 
 // опреснитель: с фильтром и током наливает бутылку раз в 30 с (до 8 в лотке); фильтр на 8 бутылок, потом забит
 // еда в воде: паёк и обед на полу под водой размокают за 25 с; в затопленном холодильнике портится по пайку раз в 20 с (консервы и бутылки герметичны)
-const SPOILK=['ration','meal'],WETK=['ration','meal','fuel'];
+const SPOILK=['ration','meal','bread'],WETK=['ration','meal','bread','fuel'];
 function spoilTick(dt){for(const i of S.items){if(!WETK.includes(i.it.k))continue;const r=S.ra[Math.floor((i.y-4)/T)]?.[Math.floor(i.x/T)];if(r===undefined||r<0)continue;if(i.y>surfAt(r,i.x)+2){i.it.wet=(i.it.wet||0)+dt;if(i.it.wet>25){i.it.k=i.it.k==='fuel'?'batd':'spoil';i.it.v=0;i.it.wet=0}}}
  const fr=S.dev.find(d=>d.k==='fridge');if(fr&&lvlT(fr.r)>1.6){fr.wet=(fr.wet||0)+dt;if(fr.wet>20){fr.wet=0;const it=fr.cont.items.find(q=>SPOILK.includes(q.k));if(it){if(it.n>1){it.n--;const sp=fr.cont.items.find(q=>q.k==='spoil'&&q.n<IT.spoil.st);if(sp)sp.n++;else if(fr.cont.items.length<fr.cont.n)fr.cont.items.push(mk('spoil'))}else it.k='spoil';toast('Холодильник затоплен — еда портится!','frsp')}}}}
-function waterTick(dt){spoilTick(dt);const P=S.dev.find(d=>d.k==='purif');if(P){const C=P.cont.items,f=C.find(q=>q.k==='filter'&&q.v>0),nw=C.reduce((a,q)=>a+(q.k==='water'?q.n:0),0),room=C.some(q=>q.k==='water'&&q.n<IT.water.st)||C.length<P.cont.n;
-  P.work=!!f&&nw<8&&room;const e=eff(P);if(P.work&&e>0){P.pt+=dt*e;if(P.pt>=30){P.pt=0;const st=C.find(q=>q.k==='water'&&q.n<IT.water.st);if(st)st.n++;else C.push(mk('water'));f.v-=12.5;sfx('pick',.4);
+// v144: опреснитель копит воду в баке (PTANK порций = бутылок); в лоток сам разливает только до 2 бутылок, остальное — вручную
+const PTANK=6;
+function purifBottle(P){const C=P.cont.items;if((P.tank||0)<1)return false;const st=C.find(q=>q.k==='water'&&q.n<IT.water.st);if(st)st.n++;else if(C.length<P.cont.n)C.push(mk('water'));else return false;P.tank--;return true}
+function waterTick(dt){spoilTick(dt);const P=S.dev.find(d=>d.k==='purif');if(P){const C=P.cont.items,f=C.find(q=>q.k==='filter'&&q.v>0);P.tank=P.tank||0;
+  if(C.reduce((a,q)=>a+(q.k==='water'?q.n:0),0)<2)purifBottle(P);
+  P.work=!!f&&P.tank<PTANK;const e=eff(P);if(P.work&&e>0){P.pt+=dt*e;if(P.pt>=30){P.pt=0;P.tank++;f.v-=12.5;sfx('pick',.4);
    if(f.v<=0){f.k='filtd';f.v=0;toast('Опреснитель: фильтр забит солью — поставь новый, старый — в мусорку','filt')}}}}}
 // сырьё для рецепта фабрикатора: из лотка фабрикатора и инвентаря того, кто запускает
 function matHave(c,F,m){if(!m)return true;return Object.entries(m).every(([k,n])=>F.cont.items.concat(c?allInv(c):[]).reduce((a,q)=>a+(q&&q.k===k?q.n:0),0)>=n)}

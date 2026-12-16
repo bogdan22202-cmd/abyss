@@ -124,7 +124,7 @@ function meal(b){if(b.pris||b.food===undefined)return null;
  const fr=S.dev.find(d=>d.k==='fridge');if(!fr||!fr.cont.items.length||!bfs(b.room,fr.r,b)){if(b.food<20&&Math.random()<.02)say(b,'Еды на борту не осталось…');return null}
  return{t:'eatget',id:'eatget'+b.id,r:fr.r,x:fr.px+20,fr,txt:'Иду поесть'}}
 // жажда: пьёт свою воду или берёт бутылку из холодильника / опреснителя
-function thirst(b){if(b.pris||b.drink===undefined||b.drink>=35)return null;const w=findItem(b,'water');
+function thirst(b){if(b.pris||b.drink===undefined||b.drink>=35)return null;{const fl=allInv(b).find(q=>q&&q.k==='flask'&&q.v>=1);if(fl){b.drink=Math.min(100,b.drink+40);fl.v=Math.max(0,fl.v-100/3);return null}}const w=findItem(b,'water');
  if(w){const it=w.a[w.i];b.drink=Math.min(100,b.drink+DRINK.water);if(it.n>1)it.n--;else w.a[w.i]=null;if(Math.random()<.4)say(b,pick(['Глоток воды','Пресная, хорошо','Пить хотелось']));return null}
  if(b.drink>15&&(S.inside.length||b.task&&b.task.pr>60))return null;
  let best=null,bd=1e9;for(const d of S.dev){if(!d.cont||!['fridge','purif'].includes(d.k)||!d.cont.items.some(q=>q.k==='water'))continue;const p=bfs(b.room,d.r,b);if(p&&p.length<bd){bd=p.length;best=d}}

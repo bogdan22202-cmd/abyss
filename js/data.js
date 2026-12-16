@@ -97,6 +97,8 @@ const IT={
  helmet:{n:'Каска',s:'Каска',d:'Защищает голову: урон по голове вдвое меньше. Работает, когда надета: ячейка «Голова» в снаряжении.',c:'#5a6048'},
  ration:{n:'Сухой паёк',s:'Паёк',d:'Еда на один приём: «Действие» — съесть (сытость +55). Хранится в холодильнике столовой, продаётся в лавке.',c:'#b89a5a',st:5},
  spoil:{n:'Испорченная еда',s:'Испорч.',d:'Паёк или обед, размокший в воде. Есть можно, но сытость +10 и ты отравишься (−8 здоровья).',c:'#6a7a4a',st:5},
+ flask:{n:'Фляга',s:'Фляга',d:'Металлическая фляга на 3 глотка: «Действие» — отпить (жажда −40%). Наполняется у опреснителя кнопкой «Наполнить флягу». Капитан берёт её в рейс.',c:'#8a9aa0'},
+ bread:{n:'Хлеб',s:'Хлеб',d:'Буханка: «Действие» — съесть (сытость +40). В воде размокает и портится.',c:'#c89050',st:4},
  water:{n:'Бутылка воды',s:'Вода',d:'Пресная вода из опреснителя: «Действие» — выпить (жажда утолена на 60%). Хранится в холодильнике и в лотке опреснителя.',c:'#5ab0e0',st:4},
  filter:{n:'Фильтр опреснителя',s:'Фильтр',d:'Ставится в опреснитель столовой: хватает на 8 бутылок. Потом забивается солью.',c:'#d8d0b0'},
  filtd:{n:'Забитый фильтр',s:'Заб. фильтр',d:'Фильтр, забитый солью. Выбрось в мусорку мастерской или сразу разбери в фабрикаторе — получишь техническую соль.',c:'#8a8270'},
@@ -108,7 +110,7 @@ const IT={
 };
 // огнестрел: ёмкость, перезарядка, урон, скорость пули, разброс, автоогонь
 const FA={pistol:{cap:12,cd:.38,dmg:24,sp:900,spr:.03,auto:false,sh:.1},smg:{cap:30,cd:.11,dmg:13,sp:850,spr:.09,auto:true,sh:.07}};
-const FOOD={ration:55,can:80,meal:100},DRINK={water:60};
+const FOOD={ration:55,can:80,meal:100,bread:40},DRINK={water:60};
 // разборка хлама в фабрикаторе: что во что разбирается (секунды, выход)
 const DIS={filtd:{t:20,out:[['salt',3]]},batd:{t:25,out:[['scrap',1],['wire',1]]},pipe:{t:10,out:[['scrap',2]]}};
 // что принимает мусорка мастерской
@@ -178,6 +180,8 @@ function drawIcon(g,k,s){
  case'heat':g.fillStyle=gr(0,10,0,40,'#ffb070','#d05010');g.beginPath();g.roundRect(9,12,30,26,9);g.fill();ol();g.strokeStyle='#fff8';g.lineWidth=2;for(const x of[18,24,30]){g.beginPath();g.moveTo(x,30);g.quadraticCurveTo(x-3,24,x,18);g.stroke()}break;
  case'jug':g.fillStyle=gr(10,0,38,0,'#5ab0ff','#1a5aa8');g.beginPath();g.roundRect(10,12,28,32,5);g.fill();ol();g.fillStyle='#333';g.fillRect(18,5,12,8);g.strokeStyle='#333';g.lineWidth=3;g.beginPath();g.moveTo(30,9);g.quadraticCurveTo(42,8,40,22);g.stroke();g.fillStyle='rgba(255,255,255,.5)';g.fillRect(14,16,4,22);break;
  case'gloves':g.fillStyle=gr(0,8,0,42,'#e0b040','#8a6010');for(const s of[-1,1]){g.save();g.translate(24+s*9,24);g.scale(s,1);g.beginPath();g.roundRect(-7,2,14,18,3);g.fill();g.beginPath();g.roundRect(-7,-12,3.2,15,1.6);g.roundRect(-3.4,-15,3.2,18,1.6);g.roundRect(.2,-14,3.2,17,1.6);g.roundRect(3.8,-10,3.2,13,1.6);g.roundRect(5,-2,6,3.4,1.7);g.fill();g.restore()}ol();g.fillStyle='#5a3e08';g.fillRect(8,40,14,3);g.fillRect(26,40,14,3);break;
+ case'flask':g.fillStyle=gr(0,6,0,44,'#b8c4c8','#4a5458');g.beginPath();g.roundRect(12,12,24,32,8);g.fill();ol();g.fillStyle='#3a4044';g.fillRect(19,4,10,9);g.fillStyle='#7a5a30';g.fillRect(13,24,22,8);break;
+ case'bread':g.fillStyle=gr(0,14,0,40,'#e0a860','#8a5020');g.beginPath();g.ellipse(24,28,19,12,0,0,7);g.fill();ol();g.strokeStyle='#f0d0a0';g.lineWidth=2;for(const x of[15,23,31]){g.beginPath();g.moveTo(x,20);g.lineTo(x+5,30);g.stroke()}break;
  case'mask':g.fillStyle=gr(0,10,0,40,'#7a8288','#2a3036');g.beginPath();g.roundRect(10,12,28,24,10);g.fill();ol();g.fillStyle='#1a2a30';g.beginPath();g.ellipse(18,22,5,4,0,0,7);g.ellipse(30,22,5,4,0,0,7);g.fill();g.fillStyle='#5a6066';g.beginPath();g.arc(24,38,7,0,7);g.fill();ol();g.strokeStyle='#222';g.lineWidth=3;g.beginPath();g.moveTo(10,20);g.lineTo(3,16);g.moveTo(38,20);g.lineTo(45,16);g.stroke();break;
  case'valu':g.fillStyle=gr(0,12,0,40,'#f0d070','#a07818');g.beginPath();g.roundRect(8,16,32,22,4);g.fill();ol();g.fillStyle='#fff6c0';g.beginPath();g.moveTo(24,8);g.lineTo(30,16);g.lineTo(18,16);g.fill();ol(1.5);g.fillStyle='#6a4a10';g.fillRect(20,24,8,6);break;
  case'bbox':g.fillStyle=gr(0,10,0,40,'#ff8a3a','#a03a10');g.beginPath();g.roundRect(9,12,30,26,4);g.fill();ol();g.fillStyle='#222';g.fillRect(13,16,22,6);g.fillStyle='#fff';g.font='700 7px Inter';g.textAlign='center';g.fillText('REC',24,33);break;
