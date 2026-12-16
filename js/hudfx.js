@@ -43,6 +43,19 @@ const HUD_CSS=`
 #radio .rl p{text-shadow:0 0 6px rgba(110,255,176,.15)}
 #radio .rl p i{color:rgba(140,255,190,.5);font:500 9.5px ui-monospace,Menlo,Consolas,monospace;margin-right:4px}
 @keyframes mblink{50%{opacity:.25}}
+/* v160: рация справа вверху, под кнопками; ✕ — в кнопку, тап по ленте — вытянуть вниз */
+#radio{left:auto!important;right:calc(8px + env(safe-area-inset-right))!important;top:calc(max(6px,env(safe-area-inset-top)) + 56px)!important;width:min(300px,34vw)!important;cursor:pointer}
+#radio .rh{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px!important}
+#radio .rx{margin-left:auto;width:24px;height:20px;display:grid;place-items:center;border-radius:6px;color:#bfffdc;background:rgba(110,255,176,.1);font:600 12px Inter,sans-serif;letter-spacing:0}
+#radio .rx:hover{background:rgba(110,255,176,.25)}
+#radio .rl{max-height:66px!important;transition:max-height .25s ease}
+#radio.big .rl{max-height:max(90px,calc(100vh - 290px))!important}
+#radio.min{width:46px!important;height:46px;border-radius:50%!important;overflow:visible!important;align-items:center;justify-content:center}
+#radio.min .rh{border:0!important;padding:0!important;font-size:20px!important;background:none!important;position:relative;justify-content:center}
+#radio.min .rh:before{display:none}
+#radio.min .rh u{position:absolute;right:-8px;top:-11px;width:11px;height:11px;border-radius:50%;background:#ff9a2e;box-shadow:0 0 8px #ff9a2e;padding:0!important;margin:0!important}
+#radio.min:after{display:none}
+@media(orientation:landscape) and (max-height:560px){#radio{top:calc(50px + env(safe-area-inset-top))!important;width:min(280px,32vw)!important}#radio .rl{max-height:54px!important}#radio.big .rl{max-height:max(80px,calc(100vh - 250px))!important}}
 /* пояс */
 #hot{padding:5px 7px;border-radius:16px;background:linear-gradient(160deg,rgba(14,50,58,.6),rgba(3,14,19,.78));border:1px solid rgba(127,243,230,.18);box-shadow:0 8px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);}
 #hot .slot,#sheet .slot{background:radial-gradient(circle at 50% 35%,rgba(40,92,102,.55),rgba(4,18,24,.92) 70%)!important;border-color:rgba(127,243,230,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -6px 12px rgba(0,0,0,.35);transition:transform .12s,border-color .2s,box-shadow .2s}

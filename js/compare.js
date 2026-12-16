@@ -80,5 +80,5 @@ function cmpGunParts(tu){return CMP.gun==='old'?null:CMP.gun==='std'?TURRET_PART
 // свет брата: конус под потолочной лампой каждого отсека
 const CMP_ZONE={'Реактор':'atomic','Медпункт':'med','Лазарет':'med','Рубка':'bridge','Машинное':'motor','Шлюз':'lock','Стыковочный':'dock'};
 function cmpLamps(t){if(CMP.lamps!=='bro'||typeof volume13!=='function')return;const pw=S.sub.pw;
- ROOMS.forEach((r,i)=>{if(r.bal)return;const p=r._v13||(r._v13={lights:[],room:i});p.x=r.L;p.y=r.top;p.w=r.wd*T;p.h=r.ht*T;p.id=CMP_ZONE[r.n]||'';p.visible=true;
+ ROOMS.forEach((r,i)=>{if(r.bal||typeof onScr==='function'&&!onScr(r.L,r.top,r.wd*T,r.ht*T))return;const p=r._v13||(r._v13={lights:[],room:i});p.x=r.L;p.y=r.top;p.w=r.wd*T;p.h=r.ht*T;p.id=CMP_ZONE[r.n]||'';p.visible=true;
   volume13(p,t,S.crew,roomLit(i)?Math.min(1,pw*1.2):0,S.rs[i].smoke||0)})}

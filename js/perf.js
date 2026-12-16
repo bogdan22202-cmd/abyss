@@ -23,3 +23,7 @@
   return dI.apply(this,arguments)};
  P.drawImage.orig=dI;// для проверок: сравнить с обычным drawImage
 })();
+/* v160: отсечение по экрану. Лодка длинная, а на телефоне видно 5–8 отсеков из 20+: свет, машины,
+   люди, двери и плитки корпуса за краем экрана больше не рисуются. (x,y,w,h) — в координатах лодки. */
+function onScr(x,y,w,h,p){if(typeof S==='undefined'||!S||!S.sub||typeof cam==='undefined')return true;p=p===undefined?48:p;
+ const z=cam.z||1,[cx,cy]=L2W(x+w/2,y+h/2),r=.5*Math.hypot(w,h);return Math.abs(cx-cam.x)<W/2/z+p+r&&Math.abs(cy-cam.y)<H/2/z+p+r}

@@ -43,7 +43,7 @@ function lampPolys(){const key=S.doors.map(d=>d.broken?'b':Math.round((d.oa||0)*
 // поле зрения игрока на этот кадр (null — видно всё: обзор, пульт, турель, снаружи, на станции)
 let LOS=null;
 function calcLOS(){LOS=null;const p=S.P;if(!p||p.dead||p.out||S.view||S.gun||S.helm||S.onSt)return;
- const[ex,ey]=eyeOf(p),segs=occAll(),pts=visPoly(ex,ey,1500,segs);LOS={ex,ey,face:p.face||1,p:pts,path:polyPath(pts),segs,lit:new Map()};
+ const[ex,ey]=eyeOf(p),segs=occAll(),R=typeof cam!=='undefined'&&cam.z?Math.min(1500,Math.hypot(W,H)/2/cam.z+120):1500,pts=visPoly(ex,ey,R,segs);// v160: радиус — по экрану, а не 1500LOS={ex,ey,face:p.face||1,p:pts,path:polyPath(pts),segs,lit:new Map()};
  VIS=ROOMS.map(r=>{for(let i=0;i<pts.length;i+=2){const x=pts[i],y=pts[i+1];if(x>=r.L-3&&x<=r.R+3&&y>=r.top-3&&y<=r.floor+3)return true}return false});
  if(p.room>=0)VIS[p.room]=true}
 // видна ли точка игроку (с запасом: тело персонажа — несколько точек)

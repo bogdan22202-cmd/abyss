@@ -163,13 +163,15 @@ function radioNoise(c){const P=S.P;const[ax,ay]=c.out?L2W(c.x,c.y):L2W(c.x,c.y),
 function garble(s,q){const N='▒░·—';let o='';for(const ch of s)o+=ch!==' '&&Math.random()<q?N[(Math.random()*4)|0]:ch;return o}
 const TETHER=1700;
 function radio(c,txt,key,cd){if(!S)return;if(!S.rseen)S.rseen={};if(key){if(S.rseen[key]&&S.t-S.rseen[key]<(cd||20))return;S.rseen[key]=S.t}if(!S.radio)S.radio=[];
+ if(!c){toast(txt);return}// v160: «Тревога» без говорящего — не переговоры, а сообщение игры
  const q=c&&S.P&&c!==S.P?radioNoise(c):0;S.radio.push({id:S.radC=(S.radC||0)+1,n:c?c.name:'Тревога',col:c?ROLES[c.role].c:'#ff6b6b',txt:q>0?garble(txt,q):txt,t:S.t,q});if(S.radio.length>40)S.radio.shift();glog((c?c.name:'Тревога')+': '+txt,'РАЦИЯ');if(typeof sfx==='function')sfx('radio')}
 // сообщения игры: все уходят в рацию строкой «система»; на экране — одна строка внизу (важное красным и дольше), одинаковые не повторяются
 const TOAST_BAD=/!|погиб|Пробоина|Перегрев|пожар|Тварь|Буравчик|затоп|Мина/i;
 // технические сообщения (замыкания, двери, гибель ботов) — только в консоль (Ё), не на экран и не в рацию
 const TOAST_TECH=/опытнее|замыкан|[Дд]вер[ьиейюя]|погиб\(ла\)/;
 function toast(s,key){if(TOAST_TECH.test(s)){if(key){if(S.seen[key]&&S.t-S.seen[key]<8)return;S.seen[key]=S.t}glog(s,'ТЕХ');if(typeof clog==='function')clog(s);return}if(key){if(S.seen[key]&&S.t-S.seen[key]<8)return;S.seen[key]=S.t}const bad=TOAST_BAD.test(s)&&!/уничтож|заделан|потушен/i.test(s);if(!S.radio)S.radio=[];
- const last=S.radio[S.radio.length-1];if(last&&last.sy&&last.txt===s&&S.t-last.t<6){last.t=S.t;last.n2=(last.n2||1)+1}else{glog(s);S.radio.push({id:S.radC=(S.radC||0)+1,sy:1,bad,txt:s,t:S.t});if(S.radio.length>40)S.radio.shift()}
+ // v160: рация — только переговоры людей; сообщения игры — всплывающая строка и журнал (Ё)
+ glog(s);if(typeof clog==='function')clog(s);
  S.msgs=[{s,t:bad?3.2:2.2,bad}]}
 function L2W(lx,ly){const c=Math.cos(S.sub.p),s=Math.sin(S.sub.p),dx=lx-SCX,dy=ly-SCY;return[S.sub.x+SCX+dx*c-dy*s,S.sub.y+SCY+dx*s+dy*c]}
 function W2L(wx,wy){const c=Math.cos(S.sub.p),s=Math.sin(S.sub.p),dx=wx-S.sub.x-SCX,dy=wy-S.sub.y-SCY;return[SCX+dx*c+dy*s,SCY-dx*s+dy*c]}
@@ -585,6 +587,10 @@ function phys(c,dt){const startX=c.x;
  const vy0=c.vy,y0=c.y;mv(c,dt,sol,7,38);c.onPf=null;
  // платформа-решётка: держит только сверху, сквозь неё проходят по лестнице или спрыгивают
  if(inside&&!swim&&!c.climb&&!(c.dropT>0)&&c.vy>=0&&S.pfs&&S.pfs.length)for(const p of S.pfs)if(p.r===c.room&&c.x>p.L-5&&c.x<p.R+5&&y0<=p.y+1&&c.y>=p.y){c.y=p.y;c.vy=0;c.ground=true;c.onPf=p;break}
+ // v160: открытый люк с лестницей держит, как пол: мимо проходят, вниз — только по «вниз» (спуск по лестнице),
+ // от удара/отброса или без сознания
+ if(inside&&!swim&&!c.climb&&!(c.dropT>0)&&!(c.knock>0)&&!c.uncon&&c.vy>=0&&!(i.my>.5))for(const d of S.doors){if(d.v||d.outer)continue;const hy=d.y0*T;
+  if(y0<=hy+1&&c.y>=hy&&Math.abs(c.x-(d.x+.5)*T)<T*.5+8){c.y=hy;c.vy=0;c.ground=true;break}}
  if(c.ground&&vy0>540&&!c.swim&&!c.climb){hurt(c,15,{kind:'fall',frac:.6})}
  if(c.drag&&Math.abs(c.vx)>60)c.vx*=.85;
  if(c.look!=null&&!c.bot){const f=Math.cos(c.look);if(Math.abs(f)>.05)c.face=Math.sign(f)}else if(Math.abs(i.mx)>.2)c.face=Math.sign(i.mx);

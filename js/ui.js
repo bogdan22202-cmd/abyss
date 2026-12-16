@@ -585,7 +585,7 @@ applyUI();
 function setUI(){applyUI();for(const sg of document.querySelectorAll('#pzset .seg'))for(const b of sg.children)b.classList.toggle('on',SET[sg.dataset.k]===b.dataset.v);
  for(const r of document.querySelectorAll('#pzset input[type=range]'))r.value=Math.round(SET[r.dataset.k]*100);document.querySelector('#pzset input[data-k=fps]').checked=!!SET.fps}
 $('pzs').addEventListener('click',()=>{const p=$('pzset');p.hidden=!p.hidden;document.querySelector('.pzb').classList.toggle('wide',!p.hidden);if(!p.hidden)setUI()});
-for(const sg of document.querySelectorAll('#pzset .seg'))sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET[sg.dataset.k]=b.dataset.v;if(sg.dataset.k==='q'){if(b.dataset.v==='auto')QCAP=2;fit()}setSave();setUI()});
+for(const sg of document.querySelectorAll('#pzset .seg'))sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET[sg.dataset.k]=b.dataset.v;if(sg.dataset.k==='q'){if(b.dataset.v==='auto'){QCAP=QTOUCH?1.5:2;localStorage.removeItem('abyss-qcap')}fit()}setSave();setUI()});
 for(const r of document.querySelectorAll('#pzset input[type=range]'))r.addEventListener('input',()=>{SET[r.dataset.k]=r.value/100;setVol();setSave()});
 document.querySelector('#pzset input[data-k=fps]').addEventListener('change',e=>{SET.fps=e.target.checked;if(!SET.fps)$('fpsc').hidden=true;setSave()});
 function openPause(){if(!S||state!=='play')return;closeAll();paused=true;$('pzn').textContent=S.docked?'Ты на станции — всё сохранено. Из главного меню можно вернуться сюда.':'Рейс сохранится — его можно продолжить из главного меню.';const dk=!!(S.docked&&!S.onSt&&typeof ST!=='undefined'&&ST);$('pzmap').hidden=!dk;$('pzshop').hidden=!dk||!!ST.dead;$('pause').hidden=false}
@@ -593,7 +593,10 @@ function resumeGame(){$('pause').hidden=true;paused=false;last=performance.now()
 $('pz').addEventListener('click',openPause);
 $('pzl').addEventListener('click',()=>{const info=['Бездна — журнал событий',new Date().toString(),navigator.userAgent,'Экран: '+innerWidth+'x'+innerHeight,S?('Рейс: t='+Math.round(S.t)+' путь='+Math.round((S.sub.x+SCX)/Math.max(1,S.L)*100)+'% вода='+Math.round(floodFrac()*100)+'% у причала='+!!S.docked):'',''];
  const b=new Blob([info.concat(GLOG).join('\n')],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='abyss-log-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)});
-$('radio').addEventListener('click',e=>{if(!e.target.closest('.rh'))return;const el=$('radio');if(el._q&&S)el._op=S.t;else el.classList.toggle('min');if(S)radioUI($('radio'))});
+{const el=$('radio');if(localStorage.getItem('abyss-radio')==='min')el.classList.add('min');
+ el.addEventListener('click',e=>{if(e.target.closest('.rx')){el.classList.add('min');el.classList.remove('big');localStorage.setItem('abyss-radio','min')}
+  else if(el.classList.contains('min')){el.classList.remove('min');localStorage.removeItem('abyss-radio')}
+  else el.classList.toggle('big');if(S)radioUI(el)})}
 $('tut').addEventListener('click',e=>{if(e.target.dataset.tut==='skip'&&SAVE){SAVE.tut=-1;store();$('tut').hidden=true}});
 $('pzc').addEventListener('click',resumeGame);$('pzmap').addEventListener('click',()=>{resumeGame();openMap()});$('pzshop').addEventListener('click',()=>{resumeGame();if(ST&&!ST.dead)stationPanel(nodeSvc(curNode()).includes('shop')?'shop':'mis')});$('pause').addEventListener('click',e=>{if(e.target.id==='pause')resumeGame()});
 $('pzm').addEventListener('click',()=>{$('pause').hidden=true;paused=false;if(typeof snapRun==='function'&&S&&!S.docked)snapRun();if(S&&S.docked&&typeof leaveStation==='function')leaveStation();if(typeof showMenu==='function')showMenu()});
@@ -659,11 +662,13 @@ function tutTick(){const el=$('tut');if(!el)return;if(!$('sheet').hidden){el.hid
 // рация: лента с прокруткой (последние 40), строки «система» — сообщения игры; свёрнутая — только заголовок со счётчиком новых
 let radSeen=0;
 function radioUI(el){const A=S.radio||[],mn=el.classList.contains('min'),tm=v=>{const m=Math.floor(v/60);return String(m).padStart(2,'0')+':'+String(Math.floor(v%60)).padStart(2,'0')};
- if(!A.length){if(el.innerHTML){el.innerHTML='';el._k=''}return}const L_=A[A.length-1],tot=L_.id||A.length,quiet=!mn&&S.t-L_.t>30&&S.t-(el._op||-99)>30;el._q=quiet;if(!mn&&!quiet)radSeen=tot;const nw=Math.min(9,tot-radSeen);
- const cl=mn||quiet,head=`<div class="rh">📻 РАЦИЯ · канал 1${cl?' ▸':' ▾'}${cl&&nw>0?`<u>${nw}</u>`:''}</div>`;
- const body=cl?'':A.map(r=>r.sy?`<p class="sy${r.bad?' sb':''}${S.t-r.t>40?' old':''}"><i>${tm(r.t)}</i>• ${esc(r.txt)}${r.n2>1?' ×'+r.n2:''}</p>`:`<p class="${S.t-r.t>40?'old':''}"><i>${tm(r.t)}</i><b style="color:${r.col==='#e8eef0'?'#fff':r.col}">${esc(r.n)}:</b> ${esc(r.txt)}</p>`).join('');
+ // v160: справа вверху; ✕ — свернуть в кнопку (оранжевая точка — есть новое); тап по ленте — вытянуть вниз / обратно
+ const L_=A[A.length-1],tot=L_?L_.id||A.length:0;if(!mn)radSeen=tot;const nw=Math.min(9,tot-radSeen);
+ if(!A.length&&!mn){if(el.innerHTML){el.innerHTML='';el._k=''}return}
+ const head=mn?`<div class="rh">📻${nw>0?'<u></u>':''}</div>`:`<div class="rh">📻 РАЦИЯ<b class="rx" aria-label="Свернуть рацию">✕</b></div>`;
+ const body=mn?'':A.filter(r=>!r.sy).map(r=>`<p class="${S.t-r.t>40?'old':''}"><i>${tm(r.t)}</i><b style="color:${r.col==='#e8eef0'?'#fff':r.col}">${esc(r.n)}:</b> ${esc(r.txt)}</p>`).join('');
  const key=head+body;if(el._k===key)return;el._k=key;let rl=el.querySelector('.rl');const stick=!rl||rl.scrollTop+rl.clientHeight>=rl.scrollHeight-6;
- if(!el.querySelector('.rh'))el.innerHTML='<div class="rh"></div><div class="rl"></div>';el.querySelector('.rh').outerHTML=head;rl=el.querySelector('.rl');rl.innerHTML=body;rl.style.display=cl?'none':'';if(stick)rl.scrollTop=rl.scrollHeight}
+ if(!el.querySelector('.rh'))el.innerHTML='<div class="rh"></div><div class="rl"></div>';el.querySelector('.rh').outerHTML=head;rl=el.querySelector('.rl');rl.innerHTML=body;rl.style.display=mn?'none':'';if(stick)rl.scrollTop=rl.scrollHeight}
 function hud(){const sub=S.sub,p=S.P;
  tutTick();
  {const el=$('radio');if(el)radioUI(el)}
@@ -683,10 +688,10 @@ function hudFast(){if(S&&S.onSt&&ST)return;const t=state==='play'&&!S.gun?target
 let last=performance.now();
 // «Авто»-качество: окно 2 с; два плохих окна подряд (<48 к/с) — снижаем плотность пикселей ступенью. Счётчик кадров по желанию
 const QA={n:0,s:0,bad:0,hold:3,fps:0,ft:0};
-function qAuto(raw){if(raw>100||raw<=0)return;QA.ft+=raw;QA.fps++;if(QA.ft>=500){if(SET.fps){const e=$('fpsc');e.hidden=false;e.textContent=Math.round(QA.fps*1000/QA.ft)+' к/с · '+dpr.toFixed(2)+'×'}QA.ft=0;QA.fps=0}
+function qAuto(raw){if(raw>250||raw<=0)return;QA.ft+=raw;QA.fps++;if(QA.ft>=500){if(SET.fps){const e=$('fpsc');e.hidden=false;e.textContent=Math.round(QA.fps*1000/QA.ft)+' к/с · '+dpr.toFixed(2)+'× '+({auto:'авто',hi:'высокое',mid:'среднее',lo:'низкое'}[SET.q]||SET.q)}QA.ft=0;QA.fps=0}
  if(SET.q!=='auto'||state!=='play'||paused||!S){QA.n=0;QA.s=0;return}if(QA.hold>0){QA.hold-=raw/1000;return}
  QA.n++;QA.s+=raw;if(QA.s<2000)return;const avg=QA.s/QA.n;QA.n=0;QA.s=0;
- if(avg>20.8){if(++QA.bad>=2&&QCAP>1){QCAP=QCAP>1.5?1.5:QCAP>1.25?1.25:1;fit();QA.bad=0;QA.hold=2;glog('Качество авто: плотность '+QCAP,'fps')}}else QA.bad=0}
+ if(avg>20.8){if((++QA.bad>=2||avg>28)&&QCAP>1){QCAP=QCAP>1.5?1.5:QCAP>1.25?1.25:1;fit();QA.bad=0;QA.hold=1.5;try{localStorage.setItem('abyss-qcap',QCAP)}catch(e){}glog('Качество авто: плотность '+QCAP,'fps')}}else QA.bad=0}
 function loop(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(typeof PE!=='undefined'&&PE&&!PE.test){requestAnimationFrame(loop);return}qAuto(raw);
  if(S&&state==='play'&&!paused&&!S.pick){readInput();if(S.onSt&&ST){if(S.P.act&&ST.dead&&typeof stAttack==='function')stAttack();S.P.inp.mx=0;S.P.inp.my=0;S.P.act=false;let mx=jo.mx;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;let my=jo.my;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;const fr=$('station').hidden&&$('wmap').hidden;J.mx=fr?mx:0;J.my=fr?my:0;updateStation(dt);if(S.onSt&&ST){const tg=stationTarget(),lab=tg?tg.lab:'—';if(useB.textContent!==lab)useB.textContent=lab;useB.disabled=!tg}}const n=dt>.025?2:1;for(let i=0;i<n&&state==='play';i++)update(dt/n);shake=Math.max(0,shake-dt*1.5);
   if(S.gun&&(S.P.uncon||S.P.dead))exitGun();
