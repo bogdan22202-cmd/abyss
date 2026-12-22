@@ -746,9 +746,26 @@ function paintedSpiderCrab(x,t,face,ground,raise=0){
 PAINTED.biomeBackLoaded=Promise.all((typeof BIO==='undefined'?[]:Object.keys(BIO)).map(key=>new Promise(resolve=>{
  const im=new Image();
  PAINTED.images['biome_'+key]=im;
- im.onload=im.onerror=()=>resolve();
- im.src='assets/painted/biomes/'+key+'.webp';
+ im.onload=()=>resolve();
+ im.onerror=()=>{
+  if(key==='abyss'&&im.src.endsWith('/abyss-loop.webp')){
+   im.src='assets/painted/biomes/abyss.webp';
+  }else resolve()
+ };
+ im.src='assets/painted/biomes/'+(key==='abyss'?'abyss-loop':key)+'.webp';
 })));
+// Узкая кромка уже сведена в текстуре. Повторяем её в одном направлении.
+const ABYSS_PATTERNS=new WeakMap();
+function paintedAbyssLoop(g,im,w,h,x,y,zoom,alpha){
+ const height=h*1.36,width=Math.max(w*.96,height*im.naturalWidth/im.naturalHeight);
+ const left=(w/2-x*.22*zoom)%width;
+ const top=-h*.25-clamp(y*.05*zoom,-h*.10,h*.10);
+ let pattern=ABYSS_PATTERNS.get(g);
+ if(!pattern){pattern=g.createPattern(im,'repeat-x');ABYSS_PATTERNS.set(g,pattern)}
+ pattern.setTransform(new DOMMatrix().translate(left,top).scale(width/im.naturalWidth,height/im.naturalHeight));
+ g.save();g.globalAlpha*=alpha;g.fillStyle=pattern;g.fillRect(0,0,w,h);g.restore();
+ return true
+}
 // Фон как сквозь толщу воды: картинка режется на полосы, каждая плавно колышется вбок.
 function waterWarp(g,im,width,height){
  const lo=typeof qCap==='function'&&qCap()<=1,N=lo?14:40,t=performance.now()/1000,amp=Math.min(7,height*.006)*(lo?.6:1);
@@ -760,6 +777,8 @@ function waterWarp(g,im,width,height){
 }
 function paintedBiomeStrip(g,im,w,h,x,y,zoom,alpha){
  if(!im||!im.complete||!im.naturalWidth||alpha<=0)return false;
+ if(im===PAINTED.images.biome_abyss&&im.src.endsWith('/abyss-loop.webp'))
+  return paintedAbyssLoop(g,im,w,h,x,y,zoom,alpha);
  const height=h*1.36,width=Math.max(w*.96,h*2.6);
  const scroll=x*.22*zoom,left=w/2-scroll;
  const top=-h*.25-clamp(y*.05*zoom,-h*.10,h*.10);

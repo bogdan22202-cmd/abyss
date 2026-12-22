@@ -48,20 +48,24 @@ function broSceneClick(b){if(b.dataset.bsl){BSLAB=!BSLAB;try{localStorage.setIte
 
 // ===== заставка главного меню =====
 let BSM=-1,BSL=0;
-function bsMenuCap(){const c=document.getElementById('mscap');if(!c)return;c.hidden=!BSLAB||BSM<0;if(BSM>=0)c.textContent='Пейзаж брата: '+bsName(BSM)}
-function bsMenuNext(){const a=document.getElementById('msc0');if(!a)return;const on=BRO_SCENES.map((s,i)=>i).filter(i=>!BSOFF.includes(i));
+function bsMenuCap(){const c=document.getElementById('mscap');if(!c)return;c.hidden=!BSLAB||BSM<0;if(BSM>=0)c.textContent=BSM===0?'Базальтовые врата · Бездна':'Пейзаж брата: '+bsName(BSM)}
+function bsMenuNext(preferGates=false){const a=document.getElementById('msc0');if(!a)return;const on=BRO_SCENES.map((s,i)=>i).filter(i=>!BSOFF.includes(i));
  if(!on.length){BSM=-1;for(const k of[0,1])document.getElementById('msc'+k).style.opacity=0;bsMenuCap();return}
  let i=on[Math.floor(Math.random()*on.length)];if(on.length>1)while(i===BSM)i=on[Math.floor(Math.random()*on.length)];
+ if(preferGates&&on.includes(0))i=0;
  BSM=i;BSL=1-BSL;const el=document.getElementById('msc'+BSL),old=document.getElementById('msc'+(1-BSL));
- el.style.backgroundImage='url(assets/bro/biomes/'+BRO_SCENES[i].f+'.webp)';el.classList.remove('kb');void el.offsetWidth;el.classList.add('kb');
+ el.classList.toggle('msc-gates',i===0);
+ el.style.backgroundImage=i===0?'':'url(assets/bro/biomes/'+BRO_SCENES[i].f+'.webp)';el.classList.remove('kb');void el.offsetWidth;el.classList.add('kb');
  el.style.opacity=1;old.style.opacity=0;bsMenuCap()}
 function bsMenuInit(){const m=document.getElementById('menu'),bg=m&&m.querySelector('.mbg');if(!bg||document.getElementById('msc0'))return;
  const st=document.createElement('style');st.textContent='.msc{position:absolute;inset:-6%;background:center/cover no-repeat;opacity:0;transition:opacity 2.8s ease}'+
+  '.msc.msc-gates{background-image:url(assets/painted/menu/basalt-gates-3840.webp)}'+
+  '@media(max-width:1000px),(pointer:coarse) and (max-width:1400px){.msc.msc-gates{background-image:url(assets/painted/menu/basalt-gates-1920.webp)}}'+
   '.msc.kb{animation:bskb 18s linear forwards}@keyframes bskb{from{transform:scale(1.02) translateX(-1.8%)}to{transform:scale(1.12) translateX(1.8%)}}'+
   '.mscdim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,rgba(1,12,16,.08),rgba(1,8,12,.55) 78%),linear-gradient(rgba(1,8,12,.15),rgba(1,8,12,.02) 40%,rgba(1,8,12,.45))}'+
   '#mscap{position:fixed;left:10px;bottom:8px;z-index:2;font:600 11px Inter,sans-serif;color:rgba(224,169,64,.85);text-shadow:0 1px 3px #000;pointer-events:none}';
  document.head.appendChild(st);
  bg.insertAdjacentHTML('afterbegin','<div class="msc" id="msc0"></div><div class="msc" id="msc1"></div><div class="mscdim"></div>');
  m.insertAdjacentHTML('beforeend','<div id="mscap" hidden></div>');
- bsMenuNext();setInterval(()=>{if(!m.hidden&&!document.hidden)bsMenuNext()},14000)}
+ bsMenuNext(true);setInterval(()=>{if(!m.hidden&&!document.hidden)bsMenuNext()},14000)}
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',bsMenuInit);else bsMenuInit();
