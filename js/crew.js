@@ -2,15 +2,19 @@
 // Люди из сборки брата (90.16): одежда, лица, каски по кусочкам из атласов, шаг с расчётом ног и звук шагов под постановку ноги.
 // Картинки: assets/crew/gear.png (одежда), faces.png (лица по ролям), crew.png (каска и роба инженера, скафандр).
 const pressureArt={}
-for(const id of ['faces','gear']){const im=pressureArt[id]=new Image();im.src='assets/crew/'+id+'.webp'}
-const crewArt=new Image();crewArt.src='assets/crew/crew.webp'
+for(const id of ['faces','gear']){const im=pressureArt[id]=new Image();loadDetailedModel(im,'assets/crew/'+id)}
+const crewArt=new Image();loadDetailedModel(crewArt,'assets/crew/crew')
 // мелочи снаряжения поверх фигуры
 const metal={}
 for(const k of ['helmet','vest','mask']){const im=new Image();im.onload=()=>{metal[k]=im};im.src='assets/crew/'+k+'.webp'}
 const clothing=[[110,5,240,401],[526,7,220,400],[930,23,234,368],[132,435,172,373],[540,420,155,403],[938,417,180,406],[115,845,216,404],[490,1043,275,205],[916,837,244,410]].map(q=>q.map(v=>v/2)) // атлас уменьшен вдвое
 // торс у́же на 10% по просьбе владельца (руки и ноги без изменений)
 const TORSO=.9
-function garment(i,x,y,w,h){X.drawImage(pressureArt.gear,...clothing[i],x,y,w,h)}
+function crewFrame(im,sx,sy,sw,sh,x,y,w,h){
+ const ratio=im.naturalWidth/627;
+ X.drawImage(im,sx*ratio,sy*ratio,sw*ratio,sh*ratio,x,y,w,h)
+}
+function garment(i,x,y,w,h){crewFrame(pressureArt.gear,...clothing[i],x,y,w,h)}
 function torsoGarment(i){const w=13.9*TORSO;garment(i,-w/2,-40.7,w,20.1)}
 function joint(id,x,y,a,w,h){
  X.save();X.translate(x,y);X.rotate(-a)
@@ -19,7 +23,7 @@ function joint(id,x,y,a,w,h){
 }
 function profileHead(c,helmet14){
  const k=helmet14?3:({cap:0,mech:1,med:2,sec:3,gun:4,pris:5,eng:6})[c.role]??(6+Math.abs(c.id||0)%3)
- X.drawImage(pressureArt.faces,k%3*209,Math.floor(k/3)*209,209,209,-3.55,-47.7,8.4,9.2)
+ crewFrame(pressureArt.faces,k%3*209,Math.floor(k/3)*209,209,209,-3.55,-47.7,8.4,9.2)
 }
 // упавший человек (рэгдолл) теми же кусками одежды
 function fallenRig(c,p){
@@ -33,12 +37,12 @@ function fallenRig(c,p){
  X.restore();part(2,5,5,6.4);part(5,6,6,7.4);part(1,9,3,4);part(9,10,4,4)
 }
 function workwear(suit){
- if(suit)X.drawImage(crewArt,331.5,285,257.5,342,-11*TORSO-1,-41,19*TORSO,21)
- else{const w=13.9*TORSO;X.drawImage(crewArt,50,285,211,340,-w/2,-40.7,w,20.1)}
+ if(suit)crewFrame(crewArt,331.5,285,257.5,342,-11*TORSO-1,-41,19*TORSO,21)
+ else{const w=13.9*TORSO;crewFrame(crewArt,50,285,211,340,-w/2,-40.7,w,20.1)}
 }
 function hardhat(suit){
- if(suit){X.drawImage(crewArt,340,0,267.5,282.5,-5.75,-50,12.6,12.8);pool(X,5,-45,3,3,'#87e2ff',.38)}
- else X.drawImage(crewArt,27.5,0,263,282.5,-3.7,-48.2,8.7,9.6)
+ if(suit){crewFrame(crewArt,340,0,267.5,282.5,-5.75,-50,12.6,12.8);pool(X,5,-45,3,3,'#87e2ff',.38)}
+ else crewFrame(crewArt,27.5,0,263,282.5,-3.7,-48.2,8.7,9.6)
 }
 function pool(g,x,y,w,h,col,a){
  g.save();g.translate(x,y);g.scale(w,h)
@@ -168,10 +172,10 @@ function shinMark(L,cx,w,len){X.save();X.lineCap='round'
 function shinAndBoot(kx,ky,a,w,len,roll){
  const im=pressureArt.gear,[sx,sy,sw,sh]=clothing[6]
  X.save();X.translate(kx,ky);X.rotate(-a)
- X.drawImage(im,sx,sy,sw,sh*.79,-w*.35,-w*.22,w,len+w*.24)
+ crewFrame(im,sx,sy,sw,sh*.79,-w*.35,-w*.22,w,len+w*.24)
  if(SHINMARK)shinMark(SHINMARK,w*.02,w,len)
  X.translate(0,len);X.rotate(a+roll)
- X.drawImage(im,sx,sy+sh*.705,sw,sh*.295,-w*.35,-2.6,w,4.25)
+ crewFrame(im,sx,sy+sh*.705,sw,sh*.295,-w*.35,-2.6,w,4.25)
  X.restore()
 }
 

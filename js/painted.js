@@ -1,6 +1,15 @@
 'use strict';
 /* Оригинальные растровые материалы; до загрузки работают прежние модели Canvas. */
 const PAINTED={images:{},loaded:null};
+// Новая и прежняя текстуры занимают один и тот же кадр модели.
+function loadDetailedModel(im,path,done=()=>{}){
+ im.onload=done;
+ im.onerror=()=>{
+  im.onerror=done;
+  im.src=path+'.webp'
+ };
+ im.src=path+'-detail.webp'
+}
 // Пиксельные pivots частей: локальная ось +X направлена к голове/концу сегмента.
 // Бур сидит в гнезде на лбу головы (пиксель [58,34] head-v2) и не толще этого гнезда.
 const CRAWL_DRILL_MOUNT={x:8.2,y:-3.7,sx:.6,sy:.42};
@@ -17,7 +26,10 @@ PAINTED.crawlLoaded=Promise.all(Object.values(CRAWL_PARTS).map(part=>new Promise
  img.onload=()=>resolve();img.onerror=()=>resolve();img.src='assets/painted/creatures/crawl/'+part.file+'.webp';
 })));
 PAINTED.loaded=Promise.all(['engine','wall','battery','pump','reactor','cabinet','console','oxygen'].map(name=>new Promise(resolve=>{
- const img=new Image();PAINTED.images[name]=img;img.onload=()=>resolve();img.onerror=()=>resolve();img.src='assets/painted/'+name+'.webp';
+ const img=new Image();PAINTED.images[name]=img;
+  const path='assets/painted/'+name;
+  if(name==='reactor')loadDetailedModel(img,path,resolve);
+  else{img.onload=img.onerror=resolve;img.src=path+'.webp'}
 }))).then(()=>{if(typeof buildArt==='function'){INT=null;EXT=null}if(typeof S!=='undefined'&&S)S.wires=null});
 function paintedReady(name){const image=PAINTED.images[name];return image&&image.complete&&image.naturalWidth>0}
 const LURK_PARTS={body:{file:'body',pivot:[85,56],scale:[.35,.38]},jaw:{file:'jaw',pivot:[14,36],scale:[.28,.3]},stalk:{file:'stalk',pivot:[4,8],tip:[60,8]}};
@@ -165,14 +177,17 @@ function loadLeviParts(prefix,files){
  return Promise.all(LEVI_KEYS.map(name=>new Promise(resolve=>{
   const im=new Image();
   PAINTED.images[prefix+name]=im;
-  im.onload=im.onerror=()=>resolve();
-  im.src='assets/painted/creatures/levi/'+files[name]+'.webp';
+  const path='assets/painted/creatures/levi/'+files[name];
+  if(prefix===LEVI_MODEL.prefix&&(name==='head'||name==='trunk'))loadDetailedModel(im,path,resolve);
+  else{im.onload=im.onerror=resolve;im.src=path+'.webp'}
  })));
 }
 PAINTED.leviLoaded=loadLeviParts(LEVI_MODEL.prefix,{head:'head-v2',jaw:'jaw-v2',trunk:'trunk-v2',fin:'fin-v2'});
 function leviPart(model,name,sx,sy){
  const im=PAINTED.images[model.prefix+name],[px,py]=model.parts[name].pivot;
- X.drawImage(im,-px*sx,-py*sy,im.naturalWidth*sx,im.naturalHeight*sy);
+ const w=model===LEVI_MODEL&&name==='head'?198:im.naturalWidth;
+ const h=model===LEVI_MODEL&&name==='head'?110:im.naturalHeight;
+ X.drawImage(im,-px*sx,-py*sy,w*sx,h*sy);
 }
 function leviJaw(m,t,dead){
  if(dead)return .19;
@@ -583,16 +598,18 @@ const COLOSSAL_CRAB_FILES=Object.keys(COLOSSAL_CRAB_PARTS);
 PAINTED.colossalCrabLoaded=Promise.all(COLOSSAL_CRAB_FILES.map(name=>new Promise(resolve=>{
  const im=new Image();
  PAINTED.images['colossal_'+name]=im;
- im.onload=im.onerror=()=>resolve();
- im.src='assets/painted/creatures/colossal-crab/'+name+'.webp';
+ const path='assets/painted/creatures/colossal-crab/'+name;
+ if(name==='shell')loadDetailedModel(im,path,resolve);
+ else{im.onload=im.onerror=resolve;im.src=path+'.webp'}
 })));
 function colossalCrabReady(){
  return COLOSSAL_CRAB_FILES.every(name=>paintedReady('colossal_'+name));
 }
 function colossalPart(name,x,y,sx,sy,angle=0){
  const im=PAINTED.images['colossal_'+name],[px,py]=COLOSSAL_CRAB_PARTS[name].pivot;
+ const w=name==='shell'?200:im.naturalWidth,h=name==='shell'?125:im.naturalHeight;
  X.save();X.translate(x,y);X.rotate(angle);
- X.drawImage(im,-px*sx,-py*sy,im.naturalWidth*sx,im.naturalHeight*sy);
+ X.drawImage(im,-px*sx,-py*sy,w*sx,h*sy);
  X.restore();
 }
 function crabJointSprite(part,im,a,b,width){
@@ -906,8 +923,9 @@ const SHIP_FIXTURE_FILES=[
 PAINTED.shipFixturesLoaded=Promise.all(SHIP_FIXTURE_FILES.map(name=>new Promise(resolve=>{
  const im=new Image();
  PAINTED.images['ship_'+name]=im;
- im.onload=im.onerror=()=>resolve();
- im.src='assets/painted/ship-fixtures/'+name+'.webp';
+ const path='assets/painted/ship-fixtures/'+name;
+ if(name==='helm'||name==='switchboard')loadDetailedModel(im,path,resolve);
+ else{im.onload=im.onerror=resolve;im.src=path+'.webp'}
 }))).then(()=>{
  if(typeof INT!=='undefined')INT=null;
  if(typeof STBUF!=='undefined')STBUF=null;
