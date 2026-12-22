@@ -742,65 +742,59 @@ function paintedSpiderCrab(x,t,face,ground,raise=0){
  return true;
 }
 
-// Дальний план рисуется перед взвесью и геометрией пещеры.
-PAINTED.biomeBackLoaded=Promise.all((typeof BIO==='undefined'?[]:Object.keys(BIO)).map(key=>new Promise(resolve=>{
+// Дальний план загружается по биомам текущего маршрута.
+const COMPACT_SCENES=matchMedia('(max-width:1000px), (pointer:coarse) and (max-width:1400px)');
+const BIOME_TEXTURES=new Map(), BIOME_TILES=new WeakMap(), BIOME_PATTERNS=new WeakMap();
+function biomeBackImage(key){
+ const width=COMPACT_SCENES.matches?1920:3840, id=key+'-'+width;
+ if(BIOME_TEXTURES.has(id))return BIOME_TEXTURES.get(id);
  const im=new Image();
- PAINTED.images['biome_'+key]=im;
- im.onload=()=>resolve();
+ im.decoding='async';
+ const file='assets/painted/biomes/'+key;
  im.onerror=()=>{
-  if(key==='abyss'&&im.src.endsWith('/abyss-loop.webp')){
-   im.src='assets/painted/biomes/abyss.webp';
-  }else resolve()
+  im.onerror=null;
+  im.src=file+(key==='abyss'?'-loop':'')+'.webp'
  };
- im.src='assets/painted/biomes/'+(key==='abyss'?'abyss-loop':key)+'.webp';
-})));
-// Узкая кромка уже сведена в текстуре. Повторяем её в одном направлении.
-const ABYSS_PATTERNS=new WeakMap();
-function paintedAbyssLoop(g,im,w,h,x,y,zoom,alpha){
- const height=h*1.36,width=Math.max(w*.96,height*im.naturalWidth/im.naturalHeight);
- const left=(w/2-x*.22*zoom)%width;
- const top=-h*.25-clamp(y*.05*zoom,-h*.10,h*.10);
- let pattern=ABYSS_PATTERNS.get(g);
- if(!pattern){pattern=g.createPattern(im,'repeat-x');ABYSS_PATTERNS.set(g,pattern)}
- pattern.setTransform(new DOMMatrix().translate(left,top).scale(width/im.naturalWidth,height/im.naturalHeight));
- g.save();g.globalAlpha*=alpha;g.fillStyle=pattern;g.fillRect(0,0,w,h);g.restore();
- return true
+ im.src=file+'-loop-'+width+'.webp';
+ BIOME_TEXTURES.set(id,im);
+ return im
 }
-// Фон как сквозь толщу воды: картинка режется на полосы, каждая плавно колышется вбок.
-function waterWarp(g,im,width,height){
- const lo=typeof qCap==='function'&&qCap()<=1,N=lo?14:40,t=performance.now()/1000,amp=Math.min(7,height*.006)*(lo?.6:1);
- const iw=im.naturalWidth,ih=im.naturalHeight,bh=height/N,sh=ih/N;
- for(let k=0;k<N;k++){
-  const off=Math.sin(k*.42+t*1.05)*amp+Math.sin(k*.17-t*.63)*amp*.7,sq=1+Math.sin(k*.3+t*.8)*.012;
-  g.drawImage(im,0,k*sh,iw,sh+.5,off-width*(sq-1)/2,k*bh,width*sq+.6,bh+.8)
- }
+function biomeTile(im){
+ if(/-loop(?:-\d+)?\.webp$/.test(im.src))return im;
+ // Старые фоны в режиме сравнения сводим один раз при первой отрисовке.
+ if(BIOME_TILES.has(im))return BIOME_TILES.get(im);
+ const w=im.naturalWidth,h=im.naturalHeight,blend=Math.max(2,Math.round(w*.12));
+ const tile=document.createElement('canvas'),edge=document.createElement('canvas');
+ tile.width=w-blend;tile.height=edge.height=h;edge.width=blend;
+ const g=tile.getContext('2d'),e=edge.getContext('2d');
+ g.drawImage(im,blend,0,w-blend,h,0,0,w-blend,h);
+ e.drawImage(im,0,0,blend,h,0,0,blend,h);
+ const opacity=e.createLinearGradient(0,0,blend-1,0);
+ opacity.addColorStop(0,'transparent');opacity.addColorStop(1,'black');
+ e.globalCompositeOperation='destination-in';e.fillStyle=opacity;e.fillRect(0,0,blend,h);
+ g.drawImage(edge,w-2*blend,0);
+ BIOME_TILES.set(im,tile);
+ return tile
 }
 function paintedBiomeStrip(g,im,w,h,x,y,zoom,alpha){
  if(!im||!im.complete||!im.naturalWidth||alpha<=0)return false;
- if(im===PAINTED.images.biome_abyss&&im.src.endsWith('/abyss-loop.webp'))
-  return paintedAbyssLoop(g,im,w,h,x,y,zoom,alpha);
- const height=h*1.36,width=Math.max(w*.96,h*2.6);
- const scroll=x*.22*zoom,left=w/2-scroll;
- const top=-h*.25-clamp(y*.05*zoom,-h*.10,h*.10);
- const first=Math.floor(-left/width),last=Math.ceil((w-left)/width);
- g.save();g.globalAlpha*=alpha;
- // Отражаем соседние полосы, поэтому они сходятся по одинаковой кромке.
- for(let i=first;i<last;i++){
-  const a=left+i*width,b=a+width;
-  g.save();g.translate(i%2?b:a,top);
-  if(i%2)g.scale(-1,1);
-  waterWarp(g,im,width,height);
-  g.restore();
- }
- g.restore();
- return true;
+ const tile=biomeTile(im),tw=tile.naturalWidth||tile.width,th=tile.naturalHeight||tile.height;
+ const height=h*1.36,width=Math.max(w*.96,height*tw/th);
+ const left=(w/2-x*.22*zoom)%width,top=-h*.25-clamp(y*.05*zoom,-h*.10,h*.10);
+ let patterns=BIOME_PATTERNS.get(g);
+ if(!patterns){patterns=new WeakMap();BIOME_PATTERNS.set(g,patterns)}
+ let pattern=patterns.get(tile);
+ if(!pattern){pattern=g.createPattern(tile,'repeat-x');patterns.set(tile,pattern)}
+ pattern.setTransform(new DOMMatrix().translate(left,top).scale(width/tw,height/th));
+ g.save();g.globalAlpha*=alpha;g.fillStyle=pattern;g.fillRect(0,0,w,h);g.restore();
+ return true
 }
 function paintedBiomeBack(g,w,h,x,y,zoom,route,length){
  const [a,b]=route?.b||['shelf','shelf'],fade=a===b?0:clamp((x-length/2+480)/960,0,1);
- const first=PAINTED.images['biome_'+a],second=PAINTED.images['biome_'+b];
- const withSecond=fade>0&&paintedReady('biome_'+b);
+ const first=biomeBackImage(a),second=biomeBackImage(b);
+ const withSecond=fade>0&&second.complete&&second.naturalWidth;
  const nextAlpha=withSecond?fade*.90:0;
- const baseAlpha=.90*(1-fade)/(1-nextAlpha);
+ const baseAlpha=withSecond ? .90*(1-fade)/(1-nextAlpha) : .90;
  const base=paintedBiomeStrip(g,first,w,h,x,y,zoom,baseAlpha);
  const next=paintedBiomeStrip(g,second,w,h,x,y,zoom,nextAlpha);
  return base||next;

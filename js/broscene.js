@@ -27,10 +27,10 @@ function broSceneImg(i){return i>=0?broImg('biomes/'+BRO_SCENES[i].f):null}
 // как paintedBiomeBack (painted.js), только картинки — брата; нет картинки — наш фон этого биома
 function broBiomeBack(g,w,h,x,y,zoom,route,length){
  const [a,b]=route&&route.b||['shelf','shelf'],ia=broSceneFor(a,0,route),ib=broSceneFor(b,1,route);
- const first=broSceneImg(ia)||PAINTED.images['biome_'+a],second=broSceneImg(ib)||PAINTED.images['biome_'+b];
+ const first=broSceneImg(ia)||biomeBackImage(a),second=broSceneImg(ib)||biomeBackImage(b);
  const same=first===second,fade=same?0:clamp((x-length/2+480)/960,0,1);
  const withSecond=fade>0&&second&&second.complete&&second.naturalWidth;
- const nextAlpha=withSecond?fade*.9:0,baseAlpha=.9*(1-fade)/(1-nextAlpha);
+ const nextAlpha=withSecond?fade*.9:0,baseAlpha=withSecond ? .9*(1-fade)/(1-nextAlpha) : .9;
  BS_NOW.length=0;if(baseAlpha>0&&broSceneImg(ia))BS_NOW.push(ia);if(nextAlpha>0&&broSceneImg(ib)&&ib!==ia)BS_NOW.push(ib);
  const p=paintedBiomeStrip(g,first,w,h,x,y,zoom,baseAlpha),q=paintedBiomeStrip(g,second,w,h,x,y,zoom,nextAlpha);
  return p||q}
@@ -48,19 +48,21 @@ function broSceneClick(b){if(b.dataset.bsl){BSLAB=!BSLAB;try{localStorage.setIte
 
 // ===== заставка главного меню =====
 let BSM=-1,BSL=0;
-function bsMenuCap(){const c=document.getElementById('mscap');if(!c)return;c.hidden=!BSLAB||BSM<0;if(BSM>=0)c.textContent=BSM===0?'Базальтовые врата · Бездна':'Пейзаж брата: '+bsName(BSM)}
+function bsMenuCap(){const c=document.getElementById('mscap');if(!c)return;c.hidden=!BSLAB||BSM<0;if(BSM>=0)c.textContent=BRO_SCENES[BSM].n+' · Бездна'}
 function bsMenuNext(preferGates=false){const a=document.getElementById('msc0');if(!a)return;const on=BRO_SCENES.map((s,i)=>i).filter(i=>!BSOFF.includes(i));
  if(!on.length){BSM=-1;for(const k of[0,1])document.getElementById('msc'+k).style.opacity=0;bsMenuCap();return}
- let i=on[Math.floor(Math.random()*on.length)];if(on.length>1)while(i===BSM)i=on[Math.floor(Math.random()*on.length)];
- if(preferGates&&on.includes(0))i=0;
+ const choices=on.length>1?on.filter(n=>n!==BSM):on;
+ const i=preferGates&&on.includes(0)?0:choices[Math.floor(Math.random()*choices.length)];
  BSM=i;BSL=1-BSL;const el=document.getElementById('msc'+BSL),old=document.getElementById('msc'+(1-BSL));
- el.classList.toggle('msc-gates',i===0);
- el.style.backgroundImage=i===0?'':'url(assets/bro/biomes/'+BRO_SCENES[i].f+'.webp)';el.classList.remove('kb');void el.offsetWidth;el.classList.add('kb');
+ const name=i===0?'basalt-gates':BRO_SCENES[i].f;
+ el.style.setProperty('--scene-pc','url(assets/painted/menu/'+name+'-3840.webp)');
+ el.style.setProperty('--scene-phone','url(assets/painted/menu/'+name+'-1920.webp)');
+ el.classList.remove('kb');void el.offsetWidth;el.classList.add('kb');
  el.style.opacity=1;old.style.opacity=0;bsMenuCap()}
 function bsMenuInit(){const m=document.getElementById('menu'),bg=m&&m.querySelector('.mbg');if(!bg||document.getElementById('msc0'))return;
  const st=document.createElement('style');st.textContent='.msc{position:absolute;inset:-6%;background:center/cover no-repeat;opacity:0;transition:opacity 2.8s ease}'+
-  '.msc.msc-gates{background-image:url(assets/painted/menu/basalt-gates-3840.webp)}'+
-  '@media(max-width:1000px),(pointer:coarse) and (max-width:1400px){.msc.msc-gates{background-image:url(assets/painted/menu/basalt-gates-1920.webp)}}'+
+  '.msc{background-image:var(--scene-pc)}'+
+  '@media(max-width:1000px),(pointer:coarse) and (max-width:1400px){.msc{background-image:var(--scene-phone)}}'+
   '.msc.kb{animation:bskb 18s linear forwards}@keyframes bskb{from{transform:scale(1.02) translateX(-1.8%)}to{transform:scale(1.12) translateX(1.8%)}}'+
   '.mscdim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,rgba(1,12,16,.08),rgba(1,8,12,.55) 78%),linear-gradient(rgba(1,8,12,.15),rgba(1,8,12,.02) 40%,rgba(1,8,12,.45))}'+
   '#mscap{position:fixed;left:10px;bottom:8px;z-index:2;font:600 11px Inter,sans-serif;color:rgba(224,169,64,.85);text-shadow:0 1px 3px #000;pointer-events:none}';
