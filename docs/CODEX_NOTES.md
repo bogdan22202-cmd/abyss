@@ -1,5 +1,7 @@
 # Заметки для Codex (и любого, кто рисует)
 
+v168 · Codex. Машинное отделение, новые WebP в assets/painted/engine-room. Двигатель и насос из paintedEngineRoomMachine, кормовой привод из paintedSternDrive. Снимки до и после в Chromium.
+
 v167 · Codex. Детальные WebP экипажа, Пастыря, панциря исполинского краба, пульта рубки, реактора и основного щитка подключены. Кадры атласов экипажа масштабируются через crewFrame.
 
 v142 · Codex. Рисованные накладки бинта и шины в assets/painted/injuries, injuryWrap в painted.js. Графика хлеба, фляги и перчаток готова, игровые предметы не созданы. Модели harp, shotgun, pistol, smg остаются прежними.

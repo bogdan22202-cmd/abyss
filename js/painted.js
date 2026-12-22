@@ -1014,7 +1014,7 @@ function hullSurface(g,x,y,type,mask=0){
  }
  return true
 }
-PAINTED.hullLoaded=Promise.all([...Object.values(HULL_SURFACES),'tower','sonar-dome','headlamp','shaft','blade','hub'].map(name=>new Promise(resolve=>{
+PAINTED.hullLoaded=Promise.all([...Object.values(HULL_SURFACES),'tower','sonar-dome','headlamp'].map(name=>new Promise(resolve=>{
  const im=new Image();
  PAINTED.images['hull_'+name]=im;
  im.onload=im.onerror=()=>resolve();
@@ -1030,20 +1030,84 @@ function hullPart(g,name,x,y,w,h){
  g.drawImage(PAINTED.images[key],x,y,w,h);
  return true
 }
-function paintedPropeller(g,phase){
- if(!paintedReady('hull_shaft')||!paintedReady('hull_blade')||!paintedReady('hull_hub'))return false;
- hullPart(g,'shaft',0,-7,44,14);
- // Лопасти от дальних к ближним, сверху закрываем корни ступицей.
- const blade=PAINTED.images.hull_blade;
- const angles=Array.from({length:5},(_,i)=>phase+i*Math.PI*2/5).sort((a,b)=>Math.cos(a)-Math.cos(b));
- for(const a of angles){
-  const depth=Math.cos(a),rise=Math.sin(a);
-  g.save();
-  g.globalAlpha*=.8+.2*depth;
-  g.transform(1,0,depth*.13,rise,0,0);
-  g.drawImage(blade,-10,0,12,27);
+
+const ENGINE_ROOM_ASSETS=Promise.all(['engine','pump','small-pump','ballast-pump'].map(name=>new Promise(resolve=>{
+ const im=new Image();
+ PAINTED.images['room_'+name]=im;
+ im.onload=im.onerror=resolve;
+ im.src='assets/painted/engine-room/'+name+'.webp';
+})));
+function engineRoomSprite(g,name,x,y,w,h){
+ const key='room_'+name;
+ if(!paintedReady(key))return false;
+ g.drawImage(PAINTED.images[key],x,y,w,h);
+ return true
+}
+function drawDriveShaft(g,x,y,w,h){
+ if(w<=0)return;
+ const metal=g.createLinearGradient(0,y-h/2,0,y+h/2);
+ metal.addColorStop(0,'#263746');
+ metal.addColorStop(.35,'#afbcbd');
+ metal.addColorStop(.6,'#647c85');
+ metal.addColorStop(1,'#23333e');
+ g.fillStyle=metal;g.fillRect(x,y-h/2,w,h);
+}
+function driveCollar(g,x,y,w,h){
+ g.fillStyle='#384b52';g.strokeStyle='#12212a';g.lineWidth=1;
+ g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,2);g.fill();g.stroke();
+ g.fillStyle='#a4a59a';g.fillRect(x-w/2+2,y-h/2+2,1,h-4);
+}
+function paintedSternDrive(g,phase){
+ drawDriveShaft(g,0,0,39,6);
+ // Втулка проходит через кормовую плиту. Фланец закрывает стык корпуса и вала.
+ driveCollar(g,27,0,19,13);
+ driveCollar(g,35,0,8,21);
+ g.save();
+ const blades=Array.from({length:5},(_,i)=>phase+i*Math.PI*2/5).sort((a,b)=>Math.cos(a)-Math.cos(b));
+ for(const a of blades){
+  const depth=Math.cos(a),reach=Math.sin(a);
+  g.save();g.transform(1,0,depth*.22,reach,0,0);
+  const metal=g.createLinearGradient(-13,0,3,18);
+  metal.addColorStop(0,'#394749');metal.addColorStop(.45,depth>0?'#b9b8a3':'#777e74');metal.addColorStop(1,'#56615e');
+  g.fillStyle=metal;g.strokeStyle='#1b272a';g.lineWidth=1;
+  g.beginPath();g.moveTo(2,1);g.bezierCurveTo(-1,11,-9,26,-15,25);
+  g.bezierCurveTo(-18,20,-11,12,-5,4);g.lineTo(-4,1);g.closePath();g.fill();g.stroke();
   g.restore()
  }
- hullPart(g,'hub',-7,-6.5,14,13);
+ g.fillStyle='#9c9e8e';g.strokeStyle='#223238';g.lineWidth=1.3;
+ g.beginPath();g.moveTo(-10,0);g.quadraticCurveTo(-7,-7,6,-6);g.lineTo(8,6);
+ g.quadraticCurveTo(-7,7,-10,0);g.fill();g.stroke();
+ driveCollar(g,7,0,5,11);
+ g.restore()
+}
+function paintedEngineRoomMachine(d,t,on,e){
+ const live=on&&d.on!==false;
+ if(d.k==='engine'&&paintedReady('room_engine')){
+  X.save();
+  if(!live)X.filter='brightness(.74) saturate(.7)';
+  engineRoomSprite(X,'engine',-36,-58,72,54);
+  X.restore();
+  const load=live?Math.abs(S.sub.thr)*e:0;
+  // Сервисный индикатор находится на передней панели, рядом с силовой муфтой.
+  X.fillStyle=live?'#92d4b4':'#536562';X.fillRect(12,-23,3,2);
+  if(load>.01){
+   X.fillStyle='rgba(206,222,197,.45)';X.fillRect(-35,-44+Math.sin(t*24*load),4,1.5);
+  }
+  machineWear(d,t,10,-27);
+  return true
+ }
+ if(d.k!=='pump')return false;
+ const name=d.small?'small-pump':'pump';
+ if(!paintedReady('room_'+name))return false;
+ const w=d.small?32:40,h=d.small?22:28;
+ // Труба идёт к решётке в палубе под насосом.
+ X.fillStyle='#465c61';X.fillRect(w*.37,-7,4,7);
+ X.fillStyle='#20313a';X.fillRect(w*.29,-2,10,2);
+ X.save();if(!live)X.filter='brightness(.72) saturate(.62)';
+ engineRoomSprite(X,name,-w/2,-h-3,w,h);X.restore();
+ const working=live&&(d.serve||[]).some(i=>S.rs[i]?.w>.01);
+ X.fillStyle=working?(Math.sin(t*9*e)>.1?'#83e5c7':'#509989'):live?'#8aac84':'#695a4b';
+ X.fillRect(-w*.18,-8,3,2);
+ machineWear(d,t,w*.2,-h*.65);
  return true
 }

@@ -133,13 +133,19 @@ function drawPropeller(t){
  if(!motion){motion={phase:0,t};propMotion.set(sub,motion)}
  motion.phase=(motion.phase+clamp(t-motion.t,0,.1)*9*drive)%(2*Math.PI);
  motion.t=t;
- const phase=motion.phase;
- X.save();X.translate(-35,PRY);
- if(paintedPropeller(X,phase)){X.restore();return}
- X.fillStyle=lg(0,-4,0,4,'#8c8d73','#424e42','#252e27');X.fillRect(0,-4,43,8);X.fillStyle='#2e3930';X.fillRect(6,-8,10,16);X.fillStyle='#7c8065';X.fillRect(7,-8,2,16);
- const blades=Array.from({length:5},(_,i)=>phase+i*Math.PI*2/5).sort((a,b)=>Math.cos(a)-Math.cos(b));
- for(const a of blades){const sy=Math.sin(a),cx=Math.cos(a),reach=26*sy,bend=4+cx*3;X.fillStyle=lg(-12,0,6,0,'#493c27',cx>0?'#ad9560':'#74623e','#57472d');X.strokeStyle='#2b2a20';X.lineWidth=.65;X.beginPath();X.moveTo(-2,sy*3);X.bezierCurveTo(-3-bend,reach*.35,-12,reach*.85,-7,reach);X.quadraticCurveTo(-2+cx*2,reach*1.08,3,reach*.81);X.quadraticCurveTo(7,reach*.36,3,sy*3);X.closePath();X.fill();X.stroke()}
- X.fillStyle=lg(0,-6,0,6,'#bea578','#8c7449','#4b402b');X.beginPath();X.moveTo(7,-6);X.lineTo(-1,-6);X.quadraticCurveTo(-12,0,-1,6);X.lineTo(7,6);X.closePath();X.fill();X.strokeStyle='#383629';X.lineWidth=1;X.stroke();X.fillStyle='#544c35';X.beginPath();X.ellipse(6,0,2,5,0,0,7);X.fill();X.restore()}
+ const [x,y]=S.shape?skinEnd(true):[HB.cx-HB.hx,PRY];
+ X.save();X.translate(x-35,y);paintedSternDrive(X,motion.phase);X.restore();
+}
+function drawEngineDrive(){
+ const d=S.D.engine,r=ROOMS[d.r];
+ const [stern,y]=S.shape?skinEnd(true):[HB.cx-HB.hx,PRY];
+ if(!r||d.px-34<r.L||y<r.top+6||y>r.floor-6||
+    (S.shape?(Math.abs(stern-(r.L-T))>1||Math.abs(y-(d.py-32))>5):d.r!==5))return;
+ // В разрезе виден только участок за обшивкой, в той же оси, что и винт.
+ drawDriveShaft(X,r.L,y,d.px-30-r.L,4);
+ driveCollar(X,r.L+3,y,7,12);
+ driveCollar(X,d.px-34,y,5,10);
+}
 function drawTurret(tu,t,parts){
  if(parts===undefined&&typeof cmpGunParts==='function')parts=cmpGunParts(tu);
  if(parts===undefined&&paintedTurret(tu,t,ALT_TURRET_PARTS[tu.type]))return;
@@ -151,7 +157,7 @@ function drawSub(t){
  const sub=S.sub;
  drawExt();
  // корма: винт и рули
- if(S.shape){X.save();const [x,y]=skinEnd(true);X.translate(x,y-PRY);drawPropeller(t);X.restore()}else drawPropeller(t);
+ drawPropeller(t);
  // нос: огни и рули глубины
  X.save();if(S.shape){const [x,y]=skinEnd(false);X.translate(x-NOSE,y-SCY)}X.fillStyle='#fff6c8';X.shadowColor='#fff6c8';X.shadowBlur=14;
  for(const [cy,r] of [[SCY-10,6],[SCY+18,5]]){
@@ -200,7 +206,7 @@ function drawSub(t){
  // стены и корпус
  if(S.shape){X.save();X.beginPath();skinPath(X);X.clip()}
  for(const h of S.hull)if(onScr(h.x*T,h.y*T,T,T))drawTile(h,t);
- if(S.shape){X.restore();shaftMount(X,...skinEnd(true))}
+ if(S.shape)X.restore()
  for(const [,i,x] of S.cableLoops||[])drawCable(X,x,ROOMS[i]);
  if(typeof cmpLamps==='function')cmpLamps(t);
  // двери и люки
@@ -213,8 +219,9 @@ function drawSub(t){
    if(d.broken){X.fillStyle='#6a5020';X.beginPath();X.moveTo(x+4,y);X.lineTo(x+20,y);X.lineTo(x+16,y+12);X.lineTo(x+8,y+7);X.fill();X.beginPath();X.moveTo(x+4,y+hh);X.lineTo(x+20,y+hh);X.lineTo(x+13,y+hh-10);X.fill();if(Math.random()<.15)S.pl.push({x:x+12,y:y+rnd(0,hh),vx:rnd(-60,60),vy:rnd(-60,0),l:.3,c:'#ffd36b',s:1.5,g:1})}}
   else drawHatch(d,x,y)}
  if(!S.shape||shipD()?.dh)drawDockHatches();
- {const E=extParts();if(E.prop.hp<60&&Math.random()<.3)S.pl.push({x:-14+rnd(-6,6),y:PRY+rnd(-10,10),vx:rnd(-20,-5),vy:-rnd(5,20),l:.8,c:'rgba(200,240,255,.5)',s:2,bub:1});if(E.prop.hp<60){X.strokeStyle='rgba(255,90,60,.8)';X.lineWidth=1.5;X.beginPath();X.moveTo(-22,SCY-10);X.lineTo(-12,SCY+4);X.lineTo(-20,SCY+12);X.stroke()}
+ {const E=extParts();if(E.prop.hp<60&&Math.random()<.3)S.pl.push({x:(S.shape?skinEnd(true)[0]:HB.cx-HB.hx)-32+rnd(-6,6),y:(S.shape?skinEnd(true)[1]:PRY)+rnd(-10,10),vx:rnd(-20,-5),vy:-rnd(5,20),l:.8,c:'rgba(200,240,255,.5)',s:2,bub:1});if(E.prop.hp<60){X.strokeStyle='rgba(255,90,60,.8)';X.lineWidth=1.5;X.beginPath();X.moveTo(-22,SCY-10);X.lineTo(-12,SCY+4);X.lineTo(-20,SCY+12);X.stroke()}
   if(E.sonar.hp<60){X.strokeStyle=`rgba(255,90,60,${.5+.4*Math.sin(S.t*5)})`;X.lineWidth=1.6;X.beginPath();X.moveTo(NOSE-14,SCY-12);X.lineTo(NOSE-6,SCY-2);X.lineTo(NOSE-12,SCY+8);X.moveTo(NOSE-6,SCY-2);X.lineTo(NOSE+2,SCY+2);X.stroke()}}
+ drawEngineDrive();
  for(const d of S.dev)if(onScr(d.px-70,d.py-130,140,150))drawDev(d,t);
  for(const b of S.boxes)drawBox(b,t);
  if(typeof eDraw==='function')eDraw(t);if(typeof ventDraw==='function')ventDraw(t);if(typeof alarmDraw==='function')alarmDraw(t);if(typeof brkDraw==='function')brkDraw(t);
@@ -260,7 +267,7 @@ function drawExtStand(r){
  }
 }
 function drawEngineGauges(r){
- const x=r.L+76,y=r.top+31,w=62,h=35;
+ const x=r.R-55,y=r.top+31,w=44,h=25;
  const painted=shipFixture(X,'gauge-panel',x,y,w,h);
  const values=[S.sub.out/100,S.sub.load/100,S.sub.temp/150];
  const labels=['ВЫХ','НАГР','ТЕМП'];
@@ -273,13 +280,13 @@ function drawEngineGauges(r){
    X.beginPath();X.arc(0,0,8,0,7);X.fill();X.stroke();
   }
   X.rotate((.75+1.5*clamp(values[i],0,1))*Math.PI);
-  if(!shipFixture(X,'gauge-needle',-.8,-.8,7.6,1.7)){
+  if(!shipFixture(X,'gauge-needle',-.8,-.8,5.9,1.5)){
    X.strokeStyle='#302c28';X.lineWidth=1;
    X.beginPath();X.moveTo(0,0);X.lineTo(6,0);X.stroke();
   }
   X.restore();
   X.fillStyle='#ecddb0';X.font='700 4px Inter';X.textAlign='center';
-  X.fillText(labels[i],px,y+30);X.textAlign='start';
+  X.fillText(labels[i],px,y+h*.85);X.textAlign='start';
  }
 }
 function drawBilgeValve(i,r,t){
@@ -1058,7 +1065,7 @@ function paintedUtility(d,t,on){
 }
 function helmScreen(t,on){crt(-22,-66,44,30,on,'#03241a',()=>{const cx=-12,cy=-51;X.strokeStyle='rgba(110,255,176,.5)';X.lineWidth=.8;X.beginPath();X.arc(cx,cy,12,0,7);X.stroke();const a=t*2;X.beginPath();X.moveTo(cx,cy);X.lineTo(cx+Math.cos(a)*12,cy+Math.sin(a)*12);X.stroke();X.fillStyle='#6effb0';for(const m of S.mons){const dx=(m.x-S.sub.x-SCX)/220,dy=(m.y-S.sub.y-SCY)/220;if(hyp(dx,dy)<12)X.fillRect(cx+dx-1,cy+dy-1,2,2)}
    X.strokeStyle='#ffb84a';X.beginPath();for(let i=0;i<20;i++){const xx=2+i,yy=-51+Math.sin(t*2+i*.5)*4*(.4+Math.abs(S.sub.thr));i?X.lineTo(xx,yy):X.moveTo(xx,yy)}X.stroke();X.fillStyle='#6effb0';X.font='6px Inter';X.fillText(Math.round(S.sub.depth)+'м',2,-41)});}
-function devArt(d,t,on,e){if(typeof broDev==='function'&&broDev(d,t,on,e))return true;if(paintedEquipment(d,t,on,e))return true;if(typeof paintedFurniture==='function'&&paintedFurniture(d,t,on))return true;const k=d.k;if((typeof paintedMachine==='function'&&paintedMachine(d,t,on,e))||machineryArt(d,t,on,e)||paintedUtility(d,t,on))return true;
+function devArt(d,t,on,e){if(typeof broDev==='function'&&broDev(d,t,on,e))return true;if(paintedEngineRoomMachine(d,t,on,e))return true;if(paintedEquipment(d,t,on,e))return true;if(typeof paintedFurniture==='function'&&paintedFurniture(d,t,on))return true;const k=d.k;if((typeof paintedMachine==='function'&&paintedMachine(d,t,on,e))||machineryArt(d,t,on,e)||paintedUtility(d,t,on))return true;
  if(k==='purif'){const C=d.cont.items,f=C.find(q=>q.k==='filter'||q.k==='filtd'),nw=C.reduce((a,q)=>a+(q.k==='water'?q.n:0),0),wk=d.work&&e>0;
   // трубы к потолку и к борту
   X.strokeStyle='#5f7c86';X.lineWidth=3;X.beginPath();X.moveTo(-6,-88);X.lineTo(-6,-96);X.moveTo(8,-80);X.lineTo(8,-96);X.stroke();

@@ -13,9 +13,9 @@ const ROOMS0=ROOMS.map(r=>({n:r.n,x0:r.x0,x1:r.x1,y0:r.y0,y1:r.y1,box:r.box,bal:
 const RFIX=new Set([0,10,12]),rfix=i=>PE&&PE.D&&PE.D.blank?!PE.D.shape&&i<BLANK0.length:RFIX.has(i),SHAFT=[[2,19],[7,19],[11,19],[20,55],[21,55],[22,55]];
 const IX0=2,IY0=1;
 const PLAN_FIX=new Set(['balA','balB','airlock','box']);
-const PLAN_W={engine:86,reactor:72,nav:46,bilge:62,stove:30,chest:30,medkit:22,locker:46,rack:42,dive:28,o2fill:30,med:32,fab:50,stove:30,fridge:30,purif:30,trash:24,charger:32,cargo:44,magazine:48,firectl:36,bat:32,o2:40,turret:36,loader:34};
+const PLAN_W={engine:72,balA:40,balB:40,reactor:72,nav:46,bilge:62,stove:30,chest:30,medkit:22,locker:46,rack:42,dive:28,o2fill:30,med:32,fab:50,stove:30,fridge:30,purif:30,trash:24,charger:32,cargo:44,magazine:48,firectl:36,bat:32,o2:40,turret:36,loader:34};
 let STOCKPOS=null;
-function planW(d){return PLAN_W[d.k]||32}
+function planW(d){return d.k==='pump'&&!d.small?40:PLAN_W[d.k]||32}
 function mkRoom(o){const r=Object.assign({},o);r.wd=r.x1-r.x0+1;r.ht=r.y1-r.y0+1;r.vol=r.wd*r.ht;r.floor=(r.y1+1)*T;r.top=r.y0*T;r.cx=(r.x0+r.x1+1)/2*T;r.L=r.x0*T;r.R=(r.x1+1)*T;r.nc=r.wd*4;return r}
 function shipD(){return(typeof SAVE!=='undefined'&&SAVE&&SAVE.ship)||null}
 // пустая лодка (D.blank): только шлюз и две балластные цистерны, остальное строит игрок; отсеки игрока идут с номера 3
@@ -313,8 +313,8 @@ function peDraw(g,c,V){const t=PE.t,z=V.z;
  if(PE.skin&&PE.rooms.length){
   const eng=PE.devs.findIndex(d=>d.k==='engine');
   if(eng>=0){
-   const [x,y]=sternMount(PE.rooms,PE.doors,PE.rooms[PE.pos[eng].r].floor-36);
-   g.save();g.translate(x-35,y);paintedPropeller(g,1);g.restore();shaftMount(g,x,y)
+   const [x,y]=sternMount(PE.rooms,PE.doors,PE.rooms[PE.pos[eng].r].floor-32);
+   g.save();g.translate(x-35,y);paintedSternDrive(g,1);g.restore()
   }
  }
  for(const l of PE.lads){g.strokeStyle=l.st?'#a8884a':'#4ad0e0';g.lineWidth=2;g.beginPath();g.moveTo(l.x-6,l.y0);g.lineTo(l.x-6,l.y1);g.moveTo(l.x+6,l.y0);g.lineTo(l.x+6,l.y1);g.stroke();g.lineWidth=1.4;g.beginPath();for(let y=l.y0+6;y<l.y1;y+=9){g.moveTo(l.x-6,y);g.lineTo(l.x+6,y)}g.stroke()}

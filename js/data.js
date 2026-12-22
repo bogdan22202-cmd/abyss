@@ -10,7 +10,7 @@ function glogSave(){try{localStorage.setItem('abyss-log',JSON.stringify(GLOG))}c
 addEventListener('error',e=>{glog((e.message||'?')+' @ '+(e.filename||'').split('/').pop()+':'+(e.lineno||0),'ОШИБКА');glogSave()});
 addEventListener('unhandledrejection',e=>{glog(String(e.reason&&e.reason.message||e.reason),'ОШИБКА');glogSave()});
 addEventListener('pagehide',glogSave);setInterval(glogSave,15000);
-const T=24,LX=19.5*T,LX2=55.5*T,LADS=[19.5*24,55.5*24],PRY=7*T+30;let GH=14,SCY=7*T;// PRY — ось винта: напротив двигателя в машинном
+const T=24,LX=19.5*T,LX2=55.5*T,LADS=[19.5*24,55.5*24],PRY=7*T+40;let GH=14,SCY=7*T;// PRY — ось винта: напротив двигателя в машинном
 // длина корпуса меняется конструктором (удлинение носа): всё, что от неё зависит, пересчитывает setLen
 let GW=61,SCX=30.5*T,HR=GW-2,NOSE=(GW+1)*T;
 // высота: 14 рядов у заводской лодки, у свободной постройки — до HTMAX рядов больше

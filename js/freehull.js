@@ -110,18 +110,8 @@ function sternMount(rs,doors,preferred){
  }
  return best||[minL-T,preferred]
 }
-function shaftMount(g,x,y){
- g.save();g.translate(x,y);
- const m=g.createLinearGradient(0,-10,0,10);
- for(const [p,c] of [[0,'#304450'],[.28,'#acbfbe'],[.46,'#5b777b'],[.77,'#30434c'],[1,'#0e1923']])m.addColorStop(p,c);
- g.fillStyle=m;g.strokeStyle='#0b171b';g.lineWidth=1.5;
- g.beginPath();g.moveTo(-21,-5);g.lineTo(3,-10);g.lineTo(19,-10);g.lineTo(19,10);g.lineTo(3,10);g.lineTo(-21,5);g.closePath();g.fill();g.stroke();
- for(const i of [-17,-6,9]){g.fillRect(i,-8,5,16);g.strokeRect(i,-8,5,16)}
- g.fillStyle='#d9b56d';for(const a of [-6,6])g.fillRect(10,a-1,3,2);
- g.restore()
-}
 function skinEnd(left){
- if(left)return S.stern||(S.stern=sternMount(ROOMS,S.doors,S.D.engine.py-36));
+ if(left)return S.stern||(S.stern=sternMount(ROOMS,S.doors,S.D.engine.py-32));
  const r=ROOMS.reduce((a,b)=>left?(a.L<=b.L?a:b):(a.R>=b.R?a:b));
  return [left?r.L-T:r.R+T,(r.top+r.floor)/2]
 }

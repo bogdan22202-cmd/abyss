@@ -9,11 +9,12 @@ function metalAt(k,cx,y,w){const im=metalImg(k);if(!im)return 0;const h=w*im.nat
 
 // ---------- машины ----------
 function broDev(d,t,on,e){const k=d.k;
- if(k==='balA'||k==='balB'){if(!metalImg('smallpump'))return false;
+ if(k==='balA'||k==='balB'){const detailed=paintedReady('room_ballast-pump');if(!detailed&&!metalImg('smallpump'))return false;
   // drawDev уже сжал насос под старый рисунок — возвращаем обычный масштаб
   X.scale(1/.9,1/.65);X.translate(0,8);
   const fy=GH*T-T-d.py;X.fillStyle='#3a4a52';X.fillRect(-4,-4,8,fy+T*.6+4);X.fillStyle='#22292c';X.fillRect(-7,fy+T*.4,14,6);
-  const h=metalAt('smallpump',0,-2,40);
+  const h=detailed?24:metalAt('smallpump',0,-2,40);
+  if(detailed)engineRoomSprite(X,'ballast-pump',-20,-h-2,40,h);
   X.fillStyle=d.mv?(d.dir>0?'#4fd1c5':'#ffb84a'):'#334';X.fillRect(-12,-3,24,3);
   X.fillStyle='#e0a940';X.font='700 6px Inter';X.textAlign='center';X.fillText(d.mv?(d.dir>0?'НАБОР':'СБРОС'):'СТОП',0,-h-5);X.textAlign='start';
   if(d.mv&&Math.random()<.6)S.pl.push(d.dir>0?{x:d.px+rnd(-5,5),y:d.py+fy+T*.3,vx:rnd(-20,20),vy:-rnd(40,90),l:.5,c:'rgba(200,240,255,.7)',s:2,bub:1}:{x:d.px+rnd(-4,4),y:d.py-h,vx:rnd(-30,30),vy:-rnd(10,40),l:.6,c:'rgba(200,240,255,.6)',s:1.5,bub:1});

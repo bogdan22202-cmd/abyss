@@ -186,7 +186,7 @@ function props(g,i,r){const x0=r.L,fl=r.floor-8,y0=r.top,w=r.wd*T;
   case 2:stencil(g,'НОС →',x0+w-50,y0+32,9,'rgba(255,220,120,.35)');stencil(g,'← КОРМА',x0+8,y0+32,9,'rgba(255,220,120,.3)');break;
   case 3:for(let k=0;k<6;k++){const sx=x0+2*T+k*9;g.fillStyle=G(g,sx,0,sx+6,0,'#c8a040','#8a6a20');g.beginPath();g.roundRect(sx,fl-30,6,20,[3,3,0,0]);g.fill();g.fillStyle='#555';g.fillRect(sx,fl-12,6,4)}g.fillStyle='#3a3a2a';g.fillRect(x0+2*T-3,fl-10,62,4);break;
   case 4:g.fillStyle='#3a3226';g.fillRect(x0+10,fl-26,44,4);g.fillStyle='#d8c8a0';g.fillRect(x0+12,fl-30,40,4);g.strokeStyle='#6a5030';g.lineWidth=.8;g.beginPath();g.moveTo(x0+16,fl-29);g.lineTo(x0+30,fl-27);g.lineTo(x0+44,fl-29);g.stroke();g.fillStyle='#2a2420';g.fillRect(x0+28,fl-22,4,22);screenS(g,x0+w-70,y0+40,26,16,'#0a3a2a');pipe(g,x0+w*0.55,y0,x0+w*.55,y0+40,6,'#6a7a80');break;
-  case 5:pipe(g,x0+40,y0+20,x0+40,fl,8,'#7a6a4a');pipe(g,x0+60,y0+20,x0+60,fl,6,'#5a7480');break;
+  case 5:break; // В машинном верхние трубы оставляют спуск к палубе свободным.
   case 6:for(const sx of[x0+18,x0+w-40]){g.fillStyle='#e0c020';g.beginPath();g.arc(sx,y0+48,10,0,7);g.fill();g.fillStyle='#1a1a1a';for(let k=0;k<3;k++){g.beginPath();g.moveTo(sx,y0+48);g.arc(sx,y0+48,9,k*2.09-.5,k*2.09+.5);g.fill()}g.fillStyle='#e0c020';g.beginPath();g.arc(sx,y0+48,2.5,0,7);g.fill()}
    for(let k=0;k<w/12;k++){g.fillStyle=k%2?'#1a1a1a':'#c9a227';g.fillRect(x0+k*12,fl-14,12,4)}break;
   case 7:g.fillStyle='rgba(0,0,0,.35)';g.fillRect(LX-18,y0,36,r.ht*T);break;
@@ -297,7 +297,6 @@ function paintHull(g){if(S.shape){g.fillStyle="#243b46";g.beginPath();skinPath(g
  g.strokeStyle='#9aa8ae';g.lineWidth=1;g.beginPath();g.moveTo(18.2*T,-40);g.lineTo(22.6*T,-40);for(let x=18.2*T;x<=22.6*T;x+=10){g.moveTo(x,-40);g.lineTo(x,-34)}g.stroke();
  }
  g.font='700 16px Oswald,Inter';g.fillStyle='rgba(230,230,220,.28)';g.fillText('БЕЗДНА-7',5*T,y0+h-34);g.font='700 12px Oswald,Inter';g.fillStyle='rgba(250,240,216,.78)';g.fillText('07',18.63*T,-17);
- // кожух винта
- g.strokeStyle='#303d37';g.lineWidth=4;g.beginPath();g.ellipse(-39,PRY,8,29,0,0,7);g.stroke();g.strokeStyle='#777b62';g.lineWidth=1;g.stroke()}
+}
 function drawExt(){if(!EXT)buildArt();X.drawImage(EXT,-EXM,-EXM,NOSE+EXM*2,GH*T+EXM*2)}
 function drawInt(){if(!INT)buildArt();X.drawImage(INT,0,0,NOSE,GH*T)}
