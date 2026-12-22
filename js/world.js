@@ -155,58 +155,88 @@ function routeCave(L,run){if(!run||!run.seed)return clearStart(genCave(L,run));c
 function clearStart(ter){const C=ter.C,F=ter.F,mid=(tAt(C,0)+tAt(F,0))/2,half=GH*T/2+150;
  for(let i=0;i<C.length;i++){const x=i*100-2000,ax=Math.abs(x);if(ax>1900)continue;const w=ax<1200?1:1-(ax-1200)/700,s=w*w*(3-2*w);
   C[i]=Math.min(C[i],C[i]+(mid-half-C[i])*s);F[i]=Math.max(F[i],F[i]+(mid+half-F[i])*s)}return ter}
-let MSEL=null;
-function openMap(){$('station').hidden=true;$('wmap').hidden=false;MSEL=null;MP.x=null;drawMap();mapInfo()}
-// карта маршрутов: мир больше экрана — постоянный шаг колонок, крупные узлы; двигается пальцем/мышью/колесом.
-// Фон — размытые пятна цвета биома под каждой станцией; края растворяются в темноте
-const MP={x:null,y:0,drag:null,raf:0};
-function mapGeo(){const c=$('mapc'),w=c.clientWidth,h=c.clientHeight,M=SAVE.map,maxL=Math.max(...M.nodes.map(n=>n.layer)),colW=clamp(w/4.3,128,190),AX=44;let gap=1;for(const a of M.nodes)for(const b of M.nodes)if(a!==b&&a.layer===b.layer)gap=Math.min(gap,Math.abs(a.y-b.y));const Hw=Math.max(h,470,96+76/Math.max(.06,gap));
+let MSEL=null,MRC=null,MNOTE='';
+function openMap(){$('station').hidden=true;$('wmap').hidden=false;MSEL=null;MRC=null;MNOTE='';MP.x=null;MP.tx=null;if(!MP.z)MP.z=1;$('mmoney').textContent=SAVE.money+' кр';mapInfo();drawMap()}
+// карта маршрутов (v163): карта на весь экран, поверх — шапка, кнопки масштаба и карточка выбора.
+// Мир больше экрана — двигается пальцем/мышью/колесом, масштаб — щипком, Ctrl+колесом и кнопками.
+// Фон — глубина сверху вниз и размытые пятна цвета биома под каждой станцией
+const MP={x:null,y:0,z:1,drag:null,raf:0,tx:null,ty:null,pts:new Map(),pin:null};
+const DGC=['#6fe39b','#b9e36f','#e0c040','#ff9a3a','#ff5a4a'],DGN=['спокойно','терпимо','опасно','очень опасно','смертельно'];
+function mapRoutes(){if(!MRC){MRC={};for(const n of nextNodes())MRC[n.id]=routeOf(n)}return MRC}
+const dgLv=r=>Math.max(1,Math.min(5,Math.round(r.dg*2-1)));
+function mapGeo(){const c=$('mapc'),w=c.clientWidth,h=c.clientHeight,M=SAVE.map,z=MP.z||1,maxL=Math.max(...M.nodes.map(n=>n.layer)),colW=clamp(w/4.3,128,190)*z,AX=44;let gap=1;for(const a of M.nodes)for(const b of M.nodes)if(a!==b&&a.layer===b.layer)gap=Math.min(gap,Math.abs(a.y-b.y));const Hw=Math.max(h*.9,470,96+76/Math.max(.06,gap))*z;
  return{w,h,colW,Hw,AX,X:l=>AX+70+l*colW,Y:y=>44+y*(Hw-96),Ww:AX+140+maxL*colW}}
-function mapClamp(G){MP.x=clamp(MP.x,-40,Math.max(-40,G.Ww-G.w+40));MP.y=clamp(MP.y,0,Math.max(0,G.Hw-G.h))}
-function mapLoop(){if($('wmap').hidden){MP.raf=0;return}drawMap(true);MP.raf=requestAnimationFrame(mapLoop)}
+// свободная от карточки и шапки часть карты (куда ставить выбранную станцию)
+function mapView(G){const c=$('mapc').getBoundingClientRect(),k=$('mcard').getBoundingClientRect();let x0=0,x1=G.w,y0=58,y1=G.h;
+ if(k.width&&k.height){if(k.width>c.width*.6)y1=Math.max(y0+120,k.top-c.top);else x1=Math.max(x0+160,k.left-c.left)}return{x0,x1,y0,y1}}
+function mapClamp(G){MP.x=clamp(MP.x,-G.w*.45,Math.max(-G.w*.45,G.Ww-G.w*.55));MP.y=clamp(MP.y,-G.h*.15,Math.max(-G.h*.15,G.Hw-G.h*.6))}
+function mapFocus(n,now){const G=mapGeo(),v=mapView(G);MP.tx=G.X(n.layer)-(v.x0+v.x1)/2;MP.ty=G.Y(n.y)-(v.y0+v.y1)/2;if(now){MP.x=MP.tx;MP.y=MP.ty;MP.tx=null;mapClamp(G)}}
+function mapZoom(f,px,py){const G=mapGeo(),u=(px+MP.x-G.AX-70)/G.colW,v=(py+MP.y-44)/(G.Hw-96);MP.z=clamp((MP.z||1)*f,.55,1.9);const H=mapGeo();MP.x=H.AX+70+u*H.colW-px;MP.y=44+v*(H.Hw-96)-py;MP.tx=null;mapClamp(H)}
+function mapLoop(){if($('wmap').hidden){MP.raf=0;return}if(MP.tx!==null){MP.x+=(MP.tx-MP.x)*.18;MP.y+=(MP.ty-MP.y)*.18;if(Math.abs(MP.tx-MP.x)+Math.abs(MP.ty-MP.y)<1)MP.tx=null}drawMap(true);MP.raf=requestAnimationFrame(mapLoop)}
+// лодка-метка «вы здесь» (рисуется кодом)
+function mapSub(g,x,y){g.save();g.translate(x,y);g.fillStyle='#ffd06a';g.strokeStyle='#2a1800';g.lineWidth=1.5;g.beginPath();g.ellipse(0,0,13,5.5,0,0,7);g.fill();g.stroke();g.beginPath();g.roundRect(-4,-10,8,6,2);g.fill();g.stroke();g.fillStyle='#2a1800';g.fillRect(-9,-1.5,2.5,2.5);g.fillRect(-4,-1.5,2.5,2.5);g.fillRect(1,-1.5,2.5,2.5);g.beginPath();g.moveTo(13,0);g.lineTo(17,-4);g.lineTo(17,4);g.closePath();g.fillStyle='#ffd06a';g.fill();g.stroke();g.restore()}
 function drawMap(anim){const c=$('mapc'),M=SAVE.map,dpr2=Math.min(2,devicePixelRatio||1),G=mapGeo(),{w,h}=G;if(!w||!h)return;
  if(c.width!==Math.round(w*dpr2)||c.height!==Math.round(h*dpr2)){c.width=Math.round(w*dpr2);c.height=Math.round(h*dpr2)}const g=c.getContext('2d');g.setTransform(dpr2,0,0,dpr2,0,0);
- const cn=curNode();if(MP.x===null){MP.x=G.X(cn.layer)-w*.32;MP.y=G.Y(cn.y)-h/2}mapClamp(G);
- const sx=l=>G.X(l)-MP.x,sy=y=>G.Y(y)-MP.y,cl=cn.layer,nx=nextNodes().map(n=>n.id),t=performance.now()/1000;
- g.fillStyle='#03121a';g.fillRect(0,0,w,h);
+ const cn=curNode();if(MP.x===null){const v=mapView(G);MP.x=G.X(cn.layer)-(v.x0+(v.x1-v.x0)*.3);MP.y=G.Y(cn.y)-(v.y0+v.y1)/2}mapClamp(G);
+ const sx=l=>G.X(l)-MP.x,sy=y=>G.Y(y)-MP.y,cl=cn.layer,RC=mapRoutes(),nx=Object.keys(RC).map(Number),t=performance.now()/1000;
+ // глубина: светлее у поверхности, темнее внизу
+ {const q=g.createLinearGradient(0,sy(0)-80,0,sy(1)+80);q.addColorStop(0,'#0d3a48');q.addColorStop(.45,'#06202a');q.addColorStop(1,'#010508');g.fillStyle=q;g.fillRect(0,0,w,h)}
  // пятна биомов
- for(const n of M.nodes){const x=sx(n.layer),y=sy(n.y);if(x<-200||x>w+200||y<-200||y>h+200)continue;const B=BIO[n.biome],e=B.edge,R=G.colW*1.05;
-  const gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,e+'80');gr.addColorStop(.55,e+'30');gr.addColorStop(1,e+'00');g.fillStyle=gr;g.fillRect(x-R,y-R,R*2,R*2)}
+ for(const n of M.nodes){const x=sx(n.layer),y=sy(n.y),R=G.colW*1.05;if(x<-R||x>w+R||y<-R||y>h+R)continue;const e=BIO[n.biome].edge;
+  const gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,e+'70');gr.addColorStop(.55,e+'28');gr.addColorStop(1,e+'00');g.fillStyle=gr;g.fillRect(x-R,y-R,R*2,R*2)}
  // глубина: тонкие линии
- g.strokeStyle='rgba(160,210,220,.08)';g.lineWidth=1;for(const y of[0,.25,.5,.75,1]){const yy=sy(y);g.beginPath();g.moveTo(G.AX,yy);g.lineTo(w,yy);g.stroke()}
- // связи
- const act=(a,b)=>(a===M.pos&&nx.includes(b))||(b===M.pos&&nx.includes(a));
- for(const[a,b]of M.edges){const A=M.nodes[a],B=M.nodes[b],on=act(a,b),ax=sx(A.layer),bx=sx(B.layer);if(Math.max(ax,bx)<-40||Math.min(ax,bx)>w+40)continue;g.strokeStyle=on?'rgba(224,169,64,.95)':'rgba(170,200,210,.22)';g.lineWidth=on?3.5:1.5;g.setLineDash(on?[]:[5,7]);g.beginPath();g.moveTo(ax,sy(A.y));g.lineTo(bx,sy(B.y));g.stroke();g.setLineDash([])}
- g.font='700 11px Inter';g.textAlign='center';for(const[a,b]of M.edges){if(!act(a,b))continue;const A=M.nodes[a],B=M.nodes[b],hi=A.id<B.id?B:A,len=Math.round((17000+Math.max(A.layer,B.layer)*1600)*(hi.len||1)/100)*100,sel=MSEL===a||MSEL===b;
-  const mx=(sx(A.layer)+sx(B.layer))/2,my=(sy(A.y)+sy(B.y))/2,txt=Math.round(len/16)+' м',tw=g.measureText(txt).width+10;g.fillStyle=sel?'rgba(224,169,64,.95)':'rgba(40,28,6,.92)';g.beginPath();g.roundRect(mx-tw/2,my-8,tw,16,8);g.fill();g.fillStyle=sel?'#241600':'#ffd98a';g.fillText(txt,mx,my+4)}
+ g.strokeStyle='rgba(160,210,220,.07)';g.lineWidth=1;for(const y of[0,.25,.5,.75,1]){const yy=sy(y);g.beginPath();g.moveTo(G.AX,yy);g.lineTo(w,yy);g.stroke()}
+ // волна сонара от лодки
+ {const x=sx(cl),y=sy(cn.y);for(let k=0;k<2;k++){const ph=(t*.32+k*.5)%1;g.strokeStyle=`rgba(110,255,176,${(1-ph)*.28})`;g.lineWidth=2;g.beginPath();g.arc(x,y,24+ph*G.colW*1.6,0,7);g.stroke()}}
+ // связи: доступные — цветом опасности, выбранная — бегущим пунктиром
+ const other=(a,b)=>a===M.pos&&nx.includes(b)?b:b===M.pos&&nx.includes(a)?a:-1;
+ for(const[a,b]of M.edges){const A=M.nodes[a],B=M.nodes[b],o=other(a,b),ax=sx(A.layer),bx=sx(B.layer);if(Math.max(ax,bx)<-40||Math.min(ax,bx)>w+40)continue;g.beginPath();g.moveTo(ax,sy(A.y));g.lineTo(bx,sy(B.y));
+  if(o<0){g.strokeStyle='rgba(170,200,210,.2)';g.lineWidth=1.5;g.setLineDash([5,7]);g.stroke();g.setLineDash([]);continue}
+  const col=DGC[dgLv(RC[o])-1],sel=MSEL===o;g.strokeStyle=col;g.globalAlpha=sel?1:MSEL===null?.8:.35;g.lineWidth=sel?6:3;if(sel){g.shadowColor=col;g.shadowBlur=14}g.stroke();g.shadowBlur=0;
+  if(sel){g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.setLineDash([10,14]);g.lineDashOffset=-t*40*(o===b?1:-1);g.stroke();g.setLineDash([]);g.lineDashOffset=0}g.globalAlpha=1}
+ g.font='700 11px Inter';g.textAlign='center';for(const[a,b]of M.edges){const o=other(a,b);if(o<0)continue;const A=M.nodes[a],B=M.nodes[b],r=RC[o],sel=MSEL===o,col=DGC[dgLv(r)-1];
+  const mx=(sx(A.layer)+sx(B.layer))/2,my=(sy(A.y)+sy(B.y))/2,txt=Math.round(r.len/16)+' м',tw=g.measureText(txt).width+22;
+  g.fillStyle=sel?col:'rgba(3,16,20,.92)';g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.roundRect(mx-tw/2,my-9,tw,18,9);g.fill();g.stroke();
+  g.fillStyle=sel?'#06141a':col;g.beginPath();g.arc(mx-tw/2+8,my,3.5,0,7);g.fill();g.fillStyle=sel?'#06141a':'#e8f4f2';g.fillText(txt,mx+5,my+4)}
  // узлы и подписи (подпись под узлом; если налезает на уже поставленную — над ним)
  const rects=[];for(const n of M.nodes){const x=sx(n.layer),y=sy(n.y);if(x<-60||x>w+60||y<-60||y>h+60)continue;const B=BIO[n.biome],cur=n.id===M.pos,can=nx.includes(n.id),sel=MSEL===n.id,past=n.layer<cl&&!can&&!cur;
-  const r=can?25+(anim?Math.sin(t*3)*2:0):cur?24:20;g.globalAlpha=past?.55:1;
-  if(can||cur||sel){g.fillStyle=cur?'rgba(110,255,176,.18)':'rgba(224,169,64,.16)';g.beginPath();g.arc(x,y,r+9,0,7);g.fill()}
+  const r=sel?28:can?25+(anim?Math.sin(t*3)*2:0):cur?24:20;g.globalAlpha=past?.5:(MSEL!==null&&can&&!sel)?.75:1;
+  if(can||cur||sel){g.fillStyle=cur?'rgba(110,255,176,.2)':sel?'rgba(255,255,255,.18)':'rgba(224,169,64,.16)';g.beginPath();g.arc(x,y,r+9,0,7);g.fill()}
   g.fillStyle=`rgb(${B.sky.map(v=>Math.round(v*.7+40)).join(',')})`;g.strokeStyle=cur?'#6effb0':sel?'#fff':can?'#e0a940':'rgba(255,255,255,.3)';g.lineWidth=cur||sel?4:can?3:1.5;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();
   mapIcon(g,n.type,x,y);if(sosNode(n)){g.strokeStyle=`rgba(255,80,80,${.4+.4*Math.sin(t*4)})`;g.lineWidth=2;g.beginPath();g.arc(x,y,r+6+(anim?Math.sin(t*4)*2:0),0,7);g.stroke()}
-  g.font=(can||cur?'700 ':'600 ')+'12px Inter';const tw=g.measureText(n.name).width+10;let ly=y+r+16;const hit=yy=>rects.some(q=>Math.abs(q.x-x)<(q.w+tw)/2&&Math.abs(q.y-yy)<15);if(hit(ly))ly=y-r-9;rects.push({x,y:ly,w:tw});
-  g.fillStyle='rgba(2,12,16,.72)';g.beginPath();g.roundRect(x-tw/2,ly-12,tw,16,6);g.fill();g.fillStyle=can||cur?'#f2fbf8':'rgba(220,236,232,.8)';g.textAlign='center';g.fillText(n.name,x,ly);
+  g.font=(can||cur||sel?'700 ':'600 ')+'12px Inter';const tw=g.measureText(n.name).width+10;let ly=y+r+16;const hit=yy=>rects.some(q=>Math.abs(q.x-x)<(q.w+tw)/2&&Math.abs(q.y-yy)<15);if(hit(ly))ly=y-r-9;rects.push({x,y:ly,w:tw});
+  g.fillStyle='rgba(2,12,16,.75)';g.beginPath();g.roundRect(x-tw/2,ly-12,tw,16,6);g.fill();g.fillStyle=can||cur||sel?'#f2fbf8':'rgba(220,236,232,.8)';g.textAlign='center';g.fillText(n.name,x,ly);
   g.font='13px Inter';g.fillText(B.ic,x+r-1,y-r+5);
-  if((can||cur||sel)&&n.type!=='sos'){const v=nodeSvc(n),s=15,gap=2,bw=v.length*(s+gap)-gap+8,by=ly>y?ly+7:y+r+6;// значки услуг — плашкой под названием
+  if((can||cur||sel)&&n.type!=='sos'){const v=nodeSvc(n),s=15,gp=2,bw=v.length*(s+gp)-gp+8,by=ly>y?ly+7:y+r+6;// значки услуг — плашкой под названием
    g.fillStyle='rgba(2,12,16,.85)';g.beginPath();g.roundRect(x-bw/2,by,bw,s+6,7);g.fill();g.strokeStyle=sel?'rgba(255,255,255,.5)':'rgba(224,169,64,.45)';g.lineWidth=1;g.stroke();
-   g.font='12px Inter';g.textAlign='center';g.fillStyle='#ff7a7a';v.forEach((k,i)=>g.fillText(SVC[k][0],x-bw/2+4+i*(s+gap)+s/2,by+s-1));rects.push({x,y:by+10,w:bw})}g.globalAlpha=1}
+   g.font='12px Inter';g.textAlign='center';g.fillStyle='#ff7a7a';v.forEach((k,i)=>g.fillText(SVC[k][0],x-bw/2+4+i*(s+gp)+s/2,by+s-1));rects.push({x,y:by+10,w:bw})}
+  if(cur){const bob=anim?Math.sin(t*2)*2:0,ty=y-r-30+bob;g.font='700 10px Inter';const tt='ВЫ ЗДЕСЬ',ttw=g.measureText(tt).width+46;g.fillStyle='rgba(4,30,22,.92)';g.strokeStyle='#6effb0';g.lineWidth=1.5;g.beginPath();g.roundRect(x-ttw/2,ty-10,ttw,20,10);g.fill();g.stroke();
+   g.beginPath();g.moveTo(x-5,ty+10);g.lineTo(x,ty+16);g.lineTo(x+5,ty+10);g.fillStyle='#6effb0';g.fill();mapSub(g,x-ttw/2+16,ty+1);g.fillStyle='#bfffe0';g.textAlign='left';g.fillText(tt,x-ttw/2+38,ty+4)}
+  g.globalAlpha=1}
  // края растворяются
- const fade=(x0,y0,x1,y1,rx,ry,rw,rh)=>{const q=g.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,'#020c10');q.addColorStop(1,'rgba(2,12,16,0)');g.fillStyle=q;g.fillRect(rx,ry,rw,rh)};
- fade(0,0,0,26,0,0,w,26);fade(0,h,0,h-26,0,h-26,w,26);fade(w,0,w-36,0,w-36,0,36,h);
+ const fade=(x0,y0,x1,y1,rx,ry,rw,rh)=>{const q=g.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,'rgba(2,12,16,.95)');q.addColorStop(1,'rgba(2,12,16,0)');g.fillStyle=q;g.fillRect(rx,ry,rw,rh)};
+ fade(0,0,0,64,0,0,w,64);fade(0,h,0,h-26,0,h-26,w,26);
  // шкала глубины слева (прилипает к краю)
- {const q=g.createLinearGradient(0,0,G.AX+30,0);q.addColorStop(0,'#020c10');q.addColorStop(.6,'rgba(2,12,16,.85)');q.addColorStop(1,'rgba(2,12,16,0)');g.fillStyle=q;g.fillRect(0,0,G.AX+30,h)}
- g.font='600 10px Inter';g.textAlign='left';for(const y of[0,.25,.5,.75,1]){const yy=sy(y);if(yy<28||yy>h-24)continue;g.fillStyle='rgba(170,215,225,.7)';g.fillText(DEPTH(y)+' м',4,yy+3)}
- g.fillStyle='rgba(170,215,225,.55)';g.fillText('↑ мельче',4,13);g.fillText('↓ глубже',4,h-5);
+ {const q=g.createLinearGradient(0,0,G.AX+30,0);q.addColorStop(0,'rgba(2,12,16,.9)');q.addColorStop(.6,'rgba(2,12,16,.6)');q.addColorStop(1,'rgba(2,12,16,0)');g.fillStyle=q;g.fillRect(0,0,G.AX+30,h)}
+ g.font='600 10px Inter';g.textAlign='left';for(const y of[0,.25,.5,.75,1]){const yy=sy(y);if(yy<64||yy>h-24)continue;g.fillStyle='rgba(170,215,225,.7)';g.fillText(DEPTH(y)+' м',6,yy+3)}
+ g.fillStyle='rgba(170,215,225,.55)';g.fillText('↓ глубже',6,h-6);
  if(!MP.raf&&!$('wmap').hidden)MP.raf=requestAnimationFrame(mapLoop)}
-function mapPick(px,py){const M=SAVE.map,G=mapGeo(),nx=nextNodes().map(n=>n.id);for(const n of M.nodes){if(hyp(px-(G.X(n.layer)-MP.x),py-(G.Y(n.y)-MP.y))<32){
- if(nx.includes(n.id)){MSEL=n.id;mapInfo()}else if(n.id===M.pos){MSEL=null;mapInfo('Ты здесь: '+n.name)}else mapInfo('Туда не доплыть отсюда — выбери узел, связанный с текущей станцией');return}}}
+function mapPick(px,py){const M=SAVE.map,G=mapGeo(),nx=nextNodes().map(n=>n.id);for(const n of M.nodes){if(hyp(px-(G.X(n.layer)-MP.x),py-(G.Y(n.y)-MP.y))<34){
+ if(nx.includes(n.id)){MSEL=n.id;MNOTE='';mapInfo();mapFocus(n)}else if(n.id===M.pos){MSEL=null;MNOTE='Ты здесь: '+n.name;mapInfo()}else{MNOTE='«'+n.name+'» — не напрямую. Сначала доплыви до станции, связанной с ней.';mapInfo()}return}}
+ if(MSEL!==null){MSEL=null;MNOTE='';mapInfo()}}
 {const c=$('mapc');c.style.touchAction='none';
- c.addEventListener('pointerdown',e=>{MP.drag={id:e.pointerId,x:e.clientX,y:e.clientY,mx:MP.x,my:MP.y,moved:false};c.setPointerCapture(e.pointerId)});
- c.addEventListener('pointermove',e=>{const d=MP.drag;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>7)d.moved=true;if(d.moved){MP.x=d.mx-dx;MP.y=d.my-dy;mapClamp(mapGeo())}});
- const up=e=>{const d=MP.drag;if(!d||d.id!==e.pointerId)return;MP.drag=null;if(!d.moved){const R=c.getBoundingClientRect();mapPick(e.clientX-R.left,e.clientY-R.top)}};
- c.addEventListener('pointerup',up);c.addEventListener('pointercancel',()=>{MP.drag=null});
- c.addEventListener('wheel',e=>{e.preventDefault();MP.x+=e.deltaX||e.deltaY;MP.y+=e.shiftKey?e.deltaY:0;mapClamp(mapGeo())},{passive:false})}
+ const pd=()=>{const[a,b]=[...MP.pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+ c.addEventListener('pointerdown',e=>{MP.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{c.setPointerCapture(e.pointerId)}catch(_){}
+  if(MP.pts.size===2){MP.drag=null;MP.pin={d:Math.max(30,pd())};return}if(MP.pts.size===1)MP.drag={id:e.pointerId,x:e.clientX,y:e.clientY,mx:MP.x,my:MP.y,moved:false}});
+ c.addEventListener('pointermove',e=>{const q=MP.pts.get(e.pointerId);if(q){q.x=e.clientX;q.y=e.clientY}
+  if(MP.pin&&MP.pts.size>=2){const d=pd(),R=c.getBoundingClientRect(),[a,b]=[...MP.pts.values()];mapZoom(d/MP.pin.d,(a.x+b.x)/2-R.left,(a.y+b.y)/2-R.top);MP.pin.d=d;return}
+  const d=MP.drag;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>7)d.moved=true;if(d.moved){MP.tx=null;MP.x=d.mx-dx;MP.y=d.my-dy;mapClamp(mapGeo())}});
+ const up=e=>{MP.pts.delete(e.pointerId);if(MP.pin){if(MP.pts.size<2)MP.pin=null;MP.drag=null;return}const d=MP.drag;if(!d||d.id!==e.pointerId)return;MP.drag=null;if(!d.moved){const R=c.getBoundingClientRect();mapPick(e.clientX-R.left,e.clientY-R.top)}};
+ c.addEventListener('pointerup',up);c.addEventListener('pointercancel',e=>{MP.pts.delete(e.pointerId);MP.drag=null;if(MP.pts.size<2)MP.pin=null});
+ c.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey){const R=c.getBoundingClientRect();mapZoom(e.deltaY<0?1.12:1/1.12,e.clientX-R.left,e.clientY-R.top);return}MP.tx=null;MP.x+=e.deltaX||e.deltaY;MP.y+=e.shiftKey?e.deltaY:0;mapClamp(mapGeo())},{passive:false});
+ const zc=f=>{const G=mapGeo(),v=mapView(G);mapZoom(f,(v.x0+v.x1)/2,(v.y0+v.y1)/2)};
+ $('mzin').addEventListener('click',()=>zc(1.2));$('mzout').addEventListener('click',()=>zc(1/1.2));$('mcen').addEventListener('click',()=>mapFocus(MSEL!==null?SAVE.map.nodes[MSEL]:curNode()));
+ $('minfo').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const id=+b.dataset.n;MNOTE='';if(id<0){MSEL=null;mapInfo();mapFocus(curNode());return}MSEL=id;mapInfo();mapFocus(SAVE.map.nodes[id])})}
 // значки станций на карте — рисуются кодом (эмодзи вроде ⛏ есть не на всех телефонах)
 function mapIcon(g,ty,x,y){g.save();g.translate(x,y);g.strokeStyle='#e8f4f2';g.fillStyle='#e8f4f2';g.lineWidth=2;g.lineCap='round';g.lineJoin='round';g.beginPath();
  if(ty==='trade'){g.moveTo(-9,-6);g.lineTo(-6,-6);g.lineTo(-3,4);g.lineTo(7,4);g.lineTo(9,-3);g.lineTo(-5,-3);g.stroke();g.beginPath();g.arc(-2,8,1.8,0,7);g.arc(6,8,1.8,0,7);g.fill()}
@@ -217,10 +247,18 @@ function mapIcon(g,ty,x,y){g.save();g.translate(x,y);g.strokeStyle='#e8f4f2';g.f
  else if(ty==='sos'){g.font='700 9px Inter';g.textAlign='center';g.fillStyle='#ff6b6b';g.fillText('SOS',0,3)}
  else if(ty==='sci'){g.moveTo(-3,-9);g.lineTo(3,-9);g.moveTo(-2,-9);g.lineTo(-2,-3);g.lineTo(-8,8);g.lineTo(8,8);g.lineTo(2,-3);g.lineTo(2,-9);g.stroke();g.fillStyle='rgba(120,240,255,.8)';g.beginPath();g.moveTo(-5,3);g.lineTo(5,3);g.lineTo(7,7);g.lineTo(-7,7);g.fill()}
  else{g.arc(0,0,4,0,7);g.fill()}g.restore()}
-function mapInfo(msg){const el=$('minfo');if(msg){el.innerHTML=`<p class="note">${esc(msg)}</p>`;return}
- if(MSEL===null){el.innerHTML=`<p class="note">Выбери станцию — пульсирующие узлы, в том числе назад. Выше на карте — ближе к поверхности, ниже — глубже: там опаснее, больше крупных хищников и стай. Маршрут между двумя станциями всегда один и тот же.</p>`;$('mgo').disabled=true;return}
- const n=SAVE.map.nodes[MSEL],r=routeOf(n),B=BIO[n.biome],S_=STYPE[n.type];$('mgo').disabled=false;
- el.innerHTML=`<div class="mi"><b>${S_.ic} ${esc(n.name)}</b><span>${S_.n} — ${S_.d}</span>${sosNode(n)?`<span style="color:#ff8a8a">📻 Перехват: «${esc(garble(n.sos.msg,.45))}»</span>`:n.type==='sos'?'<span>Сигнал затих — здесь уже побывали.</span>':''}${n.type!=='sos'?`<span>Услуги: <b>${svcLine(n)}</b></span>`:''}<span>${B.ic} Биом: <b>${B.n}</b>. ${B.d}</span><span>${n.known?'События: '+(n.ev.length?n.ev.map(e=>EVN[e]).join(', '):'спокойно'):'События: неизвестно — спроси в баре'}</span><span>Глубина станции: <b>${DEPTH(n.y)} м</b> · причал: ${DOCKN[dockMode(n)]}${r.back?' · обратный путь знакомой пещерой':''}</span><span>Путь: ~${Math.round(r.len/16)} м · Опасность: <span class="stars">${'★'.repeat(Math.min(5,Math.round(r.dg*2-1)))}</span></span></div>`}
+function mapInfo(msg){if(msg)MNOTE=msg;const el=$('minfo'),go=$('mgo'),RC=mapRoutes(),cn=curNode(),note=MNOTE?`<p class="mnote">${esc(MNOTE)}</p>`:'';
+ const dots=r=>{const l=dgLv(r);return`<span class="mdg" style="--c:${DGC[l-1]}">${'●'.repeat(l)}<s>${'●'.repeat(5-l)}</s></span>`};
+ if(MSEL===null){const L=nextNodes().sort((a,b)=>a.y-b.y);go.disabled=true;go.innerHTML='Выбери, куда плыть';
+  el.innerHTML=`<div class="mhd"><small>Ты в «${esc(cn.name)}»</small><b>Куда плывём?</b></div>${note}<div class="mlist">${L.map(n=>{const r=RC[n.id],T=STYPE[n.type];return`<button data-n="${n.id}"><i>${T.ic}</i><span><b>${esc(n.name)}</b><small>${r.back?'↩ назад · ':''}${T.n} · ${DEPTH(n.y)} м${sosNode(n)?' · 📻 SOS':''}</small></span><em>~${Math.round(r.len/16)} м${dots(r)}</em></button>`}).join('')}</div><p class="mhint">Выше на карте — мельче, ниже — глубже: там опаснее и больше крупных хищников. Путь между станциями всегда один и тот же.</p>`;return}
+ const n=SAVE.map.nodes[MSEL],r=RC[MSEL]||routeOf(n),B=BIO[n.biome],T=STYPE[n.type],l=dgLv(r),v=nodeSvc(n);go.disabled=false;go.innerHTML=`Плыть в «${esc(n.name)}»<small>~${Math.round(r.len/16)} м · ${DGN[l-1]}</small>`;
+ const tile=(ic,val,lab,c)=>`<div class="mtl"${c?` style="--c:${c}"`:''}><i>${ic}</i><b>${val}</b><small>${lab}</small></div>`;
+ el.innerHTML=`<div class="mhd sel"><button class="mbk" data-n="-1" aria-label="Все маршруты">‹</button><i>${T.ic}</i><div><b>${esc(n.name)}</b><small>${T.n}${r.back?' · обратный путь':''}</small></div></div>${note}
+  ${sosNode(n)?`<p class="msos">📻 Перехват: «${esc(garble(n.sos.msg,.45))}»</p>`:''}
+  <div class="mtls">${tile('🧭','~'+Math.round(r.len/16)+' м','путь')}${tile('⚠',DGN[l-1],'опасность',DGC[l-1])}${tile('⬇',DEPTH(n.y)+' м','глубина')}${tile(B.ic,B.n,'биом')}</div>
+  <p class="mdesc">${esc(T.d)} ${esc(B.d)}</p>
+  ${n.type!=='sos'?`<div class="msvc">${v.length?v.map(k=>`<span>${SVC[k][0]} ${SVC[k][1]}</span>`).join(''):'<span class="off">станция молчит</span>'}</div>`:n.type==='sos'&&!sosNode(n)?'<p class="mdesc">Сигнал затих — здесь уже побывали.</p>':''}
+  <div class="mrow2"><span>${n.known?(n.ev.length?n.ev.map(e=>EVN[e]).join(' · '):'🌙 в пути спокойно'):'❔ что в пути — неизвестно, спроси в баре'}</span><span>⚓ причал: ${DOCKN[dockMode(n)]}</span>${SAVE.missions.length?`<span>📋 задания засчитаются по прибытии: ${SAVE.missions.length}</span>`:''}</div>`}
 /* --- станция, по которой можно ходить --- */
 let ST=null;
 const NPCL=['Слышал, в Бездне пропал ещё один бот…','Цены на стержни опять выросли.','Говорят, у жерл видели огромную тень.','Береги щиты в светящемся лесу.','Моему брату буравчик прогрыз каюту.','Хорошая у вас лодка!','Нужен экипаж — заходи к вербовщику.','Обломки на дне — лёгкие деньги, если не боишься.'];
