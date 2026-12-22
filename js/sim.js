@@ -22,7 +22,7 @@ const TURP=[{n:'Верхнее орудие',lx:26.5*T,ly:-6,c:-Math.PI/2,hw:Mat
 const START={cap:[['light'],['pistol'],['rounds',12]],eng:[['screw'],['wrench'],['wire',2],['tst']],mech:[['weld'],['wrench'],['fuel']],med:[['med',2],['band',3],['splint']],gun:[['baton'],['smg'],['rounds',30],['ammo']],sec:[['baton'],['smg'],['rounds',30],['band',2]]};
 // броня охраны — в рюкзаке с начала рейса
 function flatTer(L){const N=Math.ceil((L+5000)/100)+1;return{C:new Array(N).fill(-4000),F:new Array(N).fill(4000),chunks:[]}}
-function genSpawns(){const L=S.L,dg=RUN.dg*DF().m;S.spawns=[];for(let x=1500;x<L-900;x+=rnd(1050,1700)/dg){const g=[],n=1+Math.random()*(1+dg*.8)|0,mw0=BIO[x<L*.5?RUN.b[0]:RUN.b[1]].mon,dp=RUN.deep||0,mw=Object.assign({},mw0,{levi:(mw0.levi||0)+(dp>.6?(dp-.6)*1.6:0)});for(let k=0;k<n;k++){const t=wpick(mw);g.push(t==='levi'&&k>0?'dart':t)}
+function genSpawns(){const L=S.L,dg=RUN.dg*DF().m;S.spawns=[];for(let x=2600;x<L-900;x+=rnd(1050,1700)/dg){const g=[],n=1+Math.random()*(1+dg*.8)|0,mw0=BIO[x<L*.5?RUN.b[0]:RUN.b[1]].mon,dp=RUN.deep||0,mw=Object.assign({},mw0,{levi:(mw0.levi||0)+(dp>.6?(dp-.6)*1.6:0)});for(let k=0;k<n;k++){const t=wpick(mw);g.push(t==='levi'&&k>0?'dart':t)}
   if(dp>.45&&Math.random()<.1+dp*.2){const m=5+Math.round(Math.random()*5);for(let k=0;k<m;k++)g.push('mite')}
   if(dp>.45&&Math.random()<(dp-.45)*.9){const sw=pick(['dart','spine','jelly']),m=3+Math.round(dp*4*Math.random());for(let k=0;k<m;k++)g.push(sw)}S.spawns.push({x,g})}
  S.evT=rnd(30,45);if(dg>1.45||Math.random()<.35+(RUN.deep||0)*.4)S.spawns.push({x:L*rnd(.45,.65),g:['levi']});if((RUN.deep||0)>.8&&Math.random()<.6)S.spawns.push({x:L*rnd(.7,.85),g:['levi']});if((RUN.deep||0)>.7&&Math.random()<.5)S.spawns.push({x:L*rnd(.4,.8),g:['grab']});{const nl=(RUN.deep||0)>.35?Math.round((RUN.deep||0)*3):0;for(let k=0;k<nl;k++)S.lurkers=(S.lurkers||[]).concat([rnd(L*.15,L*.9)])}
@@ -390,9 +390,11 @@ function update(dt){
  // --- навигация и движение
  const N=D.nav,cx=sub.x+SCX,cy=sub.y+SCY;
  if(sub.auto&&ok(N)){let tgt=0,wsum=0,gmin=1e9;
-  for(const la of[0,250,550,900]){let hi=-1e9,lo=1e9;for(let q=-640;q<=640;q+=128){const x=cx+la+q;hi=Math.max(hi,tAt(S.ter.C,x));lo=Math.min(lo,tAt(S.ter.F,x))}
+  for(const la of[0,250,550,900,1300]){let hi=-1e9,lo=1e9;for(let q=-640;q<=640;q+=128){const x=cx+la+q;hi=Math.max(hi,tAt(S.ter.C,x));lo=Math.min(lo,tAt(S.ter.F,x))}
    const w=la===0?2:1;tgt+=((hi+lo)/2+10)*w;wsum+=w;gmin=Math.min(gmin,lo-hi)}
   tgt/=wsum;let slow=1;
+  // крутой спуск или подъём впереди (v164): сбавляем ход, чтобы балласт успел
+  {let hi=-1e9,lo=1e9;for(let q=-640;q<=640;q+=128){const x=cx+1500+q;hi=Math.max(hi,tAt(S.ter.C,x));lo=Math.min(lo,tAt(S.ter.F,x))}const dv=Math.abs(Math.max(Math.abs((hi+lo)/2-cy),Math.abs(tgt-cy)));slow=clamp(1-(dv-500)/1600,.7,1);if(dv>500&&!sub.steepW){sub.steepW=1;capSay(((hi+lo)/2>cy?'Впереди спуск':'Впереди подъём')+' — сбавляю ход, работаю балластом.','steep',40)}else if(dv<250)sub.steepW=0}
   // мины: известные после пинга (или видимые рядом) обходим сверху или снизу, у большой сбавляем ход
   {let bm=null,bd=1e9;for(const m of S.mines||[]){if(m.dead)continue;const dx=m.x-cx;if(dx<-HB.hx-60||dx>HB.hx+1300)continue;if(!m.known&&hyp(dx,m.y-cy)>450)continue;const M=MINE[m.s||2],clr=HB.hy+M.r+(M.prox||0)+150;if(Math.abs(m.y-cy)>clr*1.3)continue;if(m.s===3&&dx<HB.hx+600&&Math.abs(m.y-cy)<clr)slow=Math.min(slow,.55);if(dx<bd){bd=dx;bm=[m,clr]}}
    if(bm){const[m,clr]=bm,up=m.y-tAt(S.ter.C,m.x),dn=tAt(S.ter.F,m.x)-m.y,need=clr+HB.hy*.6;let sd=m.y>cy?-1:1;if(sd<0&&up<need&&dn>up)sd=1;else if(sd>0&&dn<need&&up>dn)sd=-1;tgt=m.y+sd*clr;if(!m.avoid){m.avoid=1;capSay((m.s===3?'Большая мина по курсу! Сбавляю ход, обходим ':'Мина по курсу — обходим ')+(sd<0?'сверху.':'снизу.'),'mineav'+Math.round(m.x),30)}}}
@@ -443,7 +445,7 @@ function update(dt){
   if(wy-12<c){pd=Math.max(pd,c-(wy-12));hitT.push(h)}if(wy+12>f){pu=Math.max(pu,wy+12-f);hitT.push(h)}}
  sub.onFloor=false;if(pu>0&&sub.vy>=-5&&Math.abs(sub.vx)<60){const xs=sub.x+SCX-SCX*.8,xn=sub.x+SCX+SCX*.8,sl=clamp(Math.atan2(tAt(S.ter.F,xn)-tAt(S.ter.F,xs),xn-xs),-.5,.5);sub.p+=(sl-sub.p)*Math.min(1,1.2*dt);sub.onFloor=true}
  if(hitT.length){const sp=hyp(sub.vx,sub.vy);
-  if(sub.hitCd<=0&&sp>10){sub.hitCd=.6;S.rockN=(S.rockN||0)+1;if(sp>40&&S.pfs&&S.pfs.length)pfShake(Math.min(.9,sp/120));if(sp>40)for(const c of S.crew)if(!c.dead&&!c.out&&!c.climb){const f=Math.min(1,sp/160);if(c.rag){for(const q of c.rag.p)q.ox+=Math.sign(sub.vx||1)*f*6}else{c.vx-=Math.sign(sub.vx||1)*f*220;c.vy=Math.min(c.vy,-f*120);c.knock=.2+f*.3;if(f>.6){c.downT=1;c.rag=null}}}hitT.slice(0,6).forEach(h=>dmgTile(h,sp*.45));shake=.5;toast('Удар о скалу!','rock');sfx('rock')}
+  if(sub.hitCd<=0&&sp>10){sub.hitCd=.6;S.rockN=(S.rockN||0)+1;if(sp>40&&S.pfs&&S.pfs.length)pfShake(Math.min(.9,sp/120));if(sp>40)for(const c of S.crew)if(!c.dead&&!c.out&&!c.climb){const f=Math.min(1,sp/160);if(c.rag){for(const q of c.rag.p)q.ox+=Math.sign(sub.vx||1)*f*6}else{c.vx-=Math.sign(sub.vx||1)*f*220;c.vy=Math.min(c.vy,-f*120);c.knock=.2+f*.3;if(f>.6){c.downT=1;c.rag=null}}}hitT.slice(0,6).forEach(h=>dmgTile(h,sp*.45));shake=.5;S.noise=Math.max(S.noise||0,1);toast('Удар о скалу!','rock');sfx('rock')}
   sub.y+=pd-pu;if(pd>0&&sub.vy<0)sub.vy=-sub.vy*.3;if(pu>0&&sub.vy>0)sub.vy=-sub.vy*.3;sub.vx*=1-1.5*dt}
  // --- вода
  const depth=sub.depth=2600+(sub.y+SCY)/16,pf=1+Math.max(0,depth-2600)/500;
@@ -522,9 +524,12 @@ function update(dt){
  S.spoilT=(S.spoilT||0)-dt;if(S.spoilT<=0){S.spoilT=1;spoilFood()}
  // --- твари
  if(S.lurkers&&S.lurkers.length){S.lurkers=S.lurkers.filter(x=>{if(cx>x-1600){spawnLurker(x);return false}return true})}
- while(S.spawns.length&&cx>S.spawns[0].x-1700){const s=S.spawns.shift();
-  s.g.forEach(t=>{if(s.boss){const x=cx+1500,c=tAt(S.ter.C,x),f=tAt(S.ter.F,x);spawnMon('levi',x,(c+f)/2);const m=S.mons[S.mons.length-1];m.boss=true;m.qboss=!!s.qboss;m.hp=m.mhp=m.hp*1.7;toast('Сонар: цель охоты — Матёрый Пастырь!');return}const behind=t!=='levi'&&Math.random()<.25,x=cx+(behind?-rnd(1100,1400):rnd(1200,1600)),c=tAt(S.ter.C,x),f=tAt(S.ter.F,x);spawnMon(t,x,rnd(c+60,f-60))});
-  if(s.g.includes('levi')){toast('Сонар: что-то огромное приближается…');shout(4,'leviathan');sfx('roar',1)}}
+ S.noise=Math.max(0,(S.noise||0)-dt*.25);
+ // стаи появляются у своего логова заранее (за 3400 по курсу) и ждут; цель охоты — как раньше, идёт навстречу
+ while(S.spawns.length&&cx>S.spawns[0].x-(S.spawns[0].boss?1700:3400)){const s=S.spawns.shift();
+  if(!s.boss){placeGroup(s);continue}
+  s.g.forEach(t=>{const x=cx+1500,c=tAt(S.ter.C,x),f=tAt(S.ter.F,x);spawnMon('levi',x,(c+f)/2);const m=S.mons[S.mons.length-1];m.boss=true;m.qboss=!!s.qboss;m.hp=m.mhp=m.hp*1.7;toast('Сонар: цель охоты — Матёрый Пастырь!')});
+  shout(4,'leviathan');sfx('roar',1)}
  S.evT-=dt;if(!S.docked&&S.evT<=0&&cx>800&&cx<S.L-600){S.evT=rnd(40,65)/((RUN?RUN.dg:1)*DF().m);monEvent()}
  for(const m of S.mons)mon(m,dt);
  for(const m of S.mons)if(m.boss&&m.hp<=0){S.bossDead=true;if(m.qboss)S.qbossDead=true}
@@ -721,7 +726,7 @@ function melee(c,dmg,stun){if(c.cd>0)return;c.cd=stun?.6:.5;let b=null,bd=48;for
  c.punch=.2;if(!b&&!c.out)knockMetal(c);if(b){dmg*=1+.1*lvOf(c,'f');b.hp-=dmg;gain(c,'f',b.hp<=0?6:1);b.flash=1;burst(c.out?S.pw:S.pl,b.x,b.y,'#c86bff',6,80);const it=held(c);if(stun&&it&&it.v>=10){it.v-=10;b.stun=b.kind===undefined&&b.t?1.3:b.kind==='crawl'?1.8:3.2;b.zapfx=.4;burst(c.out?S.pw:S.pl,b.x,b.y-6,'#a8c8ff',14,140);sfx('zap')}else sfx('hit')}}
 const MULTI=['engine','nav','o2','bilge','fab','stove','purif','magazine'];
 function hullZap(){const sub=S.sub,B=S.D.bat;if(S.t<(sub.zapT||0)){toast('Разрядник заряжается: '+Math.ceil(sub.zapT-S.t)+' с');return false}if(B.charge<20||B.cond<=0){toast('Мало заряда в аккумуляторе для разряда');return false}
- B.charge-=20;sub.zapT=S.t+20;S.zapFx=.6;shake=Math.max(shake,.35);sfx('discharge');let n=0;
+ B.charge-=20;sub.zapT=S.t+20;S.zapFx=.6;S.noise=Math.max(S.noise||0,1);shake=Math.max(shake,.35);sfx('discharge');let n=0;
  for(const m of S.mons){const[lx,ly]=W2L(m.x,m.y);if(sdSub(lx,ly)<MT[m.t].r+80){m.hp-=m.t==='levi'?25:40;m.stun=2.5;m.flash=1;n++;if(m.st==='latch'){m.st='go';m.life=-1;m.vx=(m.x-sub.x-SCX)*.5;m.vy=(m.y-sub.y-SCY)*.5}if(m.st==='grab'){m.st='bk';m.stT=6}}}
  for(const c of S.crew)if(c.out&&!c.dead)hurt(c,25,{burn:20,all:1});toast(n?'Разряд по корпусу! Задето тварей: '+n:'Разряд по корпусу');return true}
 
@@ -740,14 +745,14 @@ function spawnMon(t,x,y){const m={t,x,y,vx:0,vy:0,hp:MT[t].hp*(1+S.lvl*.15),cd:r
 function mon(m,dt){
  const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY,mt=MT[m.t];let tx=cx,ty=cy,tc=null;
  for(const c of S.crew)if(c.out&&!c.dead){const[wx,wy]=L2W(c.x,c.y-20);if(hyp(wx-m.x,wy-m.y)<520){tx=wx;ty=wy;tc=c;break}}
- m.cd-=dt;m.ph+=dt;m.stT-=dt;m.flash=Math.max(0,m.flash-dt*3);m.zap=Math.max(0,m.zap-dt);m.life-=dt;
+ m.cd-=dt;m.ph+=dt;m.stT-=dt;m.flash=Math.max(0,m.flash-dt*3);m.zap=Math.max(0,m.zap-dt);if(m.aggro||m.boss||!m.lair)m.life-=dt;
  if(m.stun>0&&(m.st==='pry'||m.st==='reach')){m.st='bk';m.stT=5;toast('Разряд! Взломщик отпустил иллюминатор','pryz')}
  if(m.stun>0&&m.st!=='latch'){m.stun-=dt;m.zapfx=Math.max(0,(m.zapfx||0)-dt);m.vx*=1-2*dt;m.vy*=1-2*dt;m.x+=m.vx*dt;m.y+=m.vy*dt;pushOut(m,MT[m.t].r);return}
  const[lx,ly]=W2L(m.x,m.y),sd=sdSub(lx,ly),touch=sd<mt.r+8,th=touch?nearHullL(lx,ly):null;
  const dx=tx-m.x,dy=ty-m.y,dd=hyp(dx,dy)||1;let vx=dx/dd*mt.sp,vy=dy/dd*mt.sp,k=2.5;
  if(HOLEN[m.t]&&sd<mt.r+30&&m.st!=='latch'&&m.st!=='leave'&&!m.boss){const h=breachFor(lx,ly,HOLEN[m.t]);if(h){const hp0=Math.max(8,m.hp);m.hp=0;m.gone=1;S.inside.push(swimIn(h,{kind:'fish',t:m.t,hp:hp0,mhp:m.mhp,ang:0}));toast(MN[m.t]+' заплыл в пробоину: '+ROOMS[h.room].n+'!','fish'+h.room);radio(null,MN[m.t]+' в затопленном отсеке «'+ROOMS[h.room].n+'»!','fish'+h.room,15);return}}
- const noise=Math.min(1,Math.abs(sub.thr)*.7+(S.t-sub.ping<4?.8:0)+(S.noise||0)*.5),hear=650+1700*noise;
- let quiet=false;if(!m.boss&&!tc&&m.st!=='latch'&&m.st!=='grab'&&m.st!=='pry'&&m.st!=='reach'&&m.t!=='lurk'&&dd>hear&&!m.aggro){vx=Math.cos(m.ph*.3+m.td)*mt.sp*.25;vy=Math.sin(m.ph*.4)*mt.sp*.15;quiet=true}else if(dd<hear)m.aggro=1;
+ // слух и тревога — lair.js (v164): спокойная тварь бродит у логова или проверяет шум, атакует только заметив лодку
+ let quiet=false;if(!m.boss&&!tc&&m.st!=='latch'&&m.st!=='grab'&&m.st!=='pry'&&m.st!=='reach'&&m.t!=='lurk'){const q=monSense(m,dt,dd,mt);if(q){vx=q[0];vy=q[1];quiet=true}}
  if(quiet){}
  else if(!m.boss&&(m.life<0||m.hp<m.mhp*.3)){if(dd>1800){m.hp=0;return}m.st='leave';vx=-dx/dd*mt.sp*.8;vy=-dy/dd*mt.sp*.8}
  else if(m.t==='crawl'){
@@ -917,6 +922,7 @@ function turret(dt){const sub=S.sub;
   if(tu.trig&&!tu.over&&Math.abs(df)<.08&&e>0&&tu.ch>=.3&&tu.bcd<=0){if(!useRound(tu)){if(!tu.man.bot)toast('Орудие пустое — положи ящик снарядов в его пульт','ammo');tu.bcd=.5;continue}
    tu.firedAt=S.t; // только отрисовка отдачи и вспышки
    const ty=tu.type,wa=tu.a+sub.p,ca=Math.cos(wa),sa=Math.sin(wa),by_=tu.man.id;
+   S.noise=Math.max(S.noise||0,ty==='rail'||ty==='heavy'?.9:.6);
    if(ty==='rail'){tu.ch-=.6;tu.bcd=1.6;tu.heat+=.18;S.shots.push({x:bx+ca*30,y:by+sa*30,vx:ca*1700+sub.vx,vy:sa*1700+sub.vy,l:.9,dmg:95*(1+.2*UP('gun')),by:by_,rail:1,pierce:3});burst(S.pw,bx+ca*30,by+sa*30,'#9ae8ff',14,160);sfx('zap')}
    else if(ty==='heavy'){tu.ch-=.5;tu.bcd=2.2;tu.heat+=.2;S.shots.push({x:bx+ca*30,y:by+sa*30,vx:ca*760+sub.vx,vy:sa*760+sub.vy,l:1.8,dmg:90*(1+.2*UP('gun')),by:by_,heavy:1});burst(S.pw,bx+ca*30,by+sa*30,'#ffb050',16,180);sfx('boom',.6);shake=Math.max(shake,.25)}
    else if(ty==='flak'){tu.ch-=.15;tu.bcd=tu.man.bot?.45:.22;tu.heat+=.07;tu.alt=-(tu.alt||1);const ox=-sa*5*tu.alt,oy=ca*5*tu.alt; // два ствола — бьют по очереди
@@ -927,18 +933,19 @@ function turret(dt){const sub=S.sub;
 
 /* ===== внезапные атаки ===== */
 function spawnAt(t,ang,dist){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;let x=cx+Math.cos(ang)*dist,y=cy+Math.sin(ang)*dist;const c=tAt(S.ter.C,x)+60,f=tAt(S.ter.F,x)-60;y=clamp(y,c,Math.max(c,f));spawnMon(t,x,y);const m=S.mons[S.mons.length-1];m.life+=30;m.stT=0;if(t==='crawl'&&Math.random()<.45)m.y=tAt(S.ter.F,x)-16;return m}
-function monEvent(){const L=Math.max(0,Math.round(((RUN?RUN.dg:1)-1)*4)),r=Math.random(),fr=Math.random()<.65;const side=fr?0:Math.PI;
- if(r<.28){const n=3+(Math.random()*(2+L))|0;for(let k=0;k<n;k++)spawnAt('dart',side+rnd(-.6,.6),rnd(1200,1500));toast('Сонар: стая иглорыбов '+(fr?'спереди':'сзади')+'!');sfx('tension')}
- else if(r<.5){const n=2+(Math.random()*(1+L*.6))|0;for(let k=0;k<n;k++)spawnAt('crawl',rnd(0,6.28),rnd(900,1200));toast('Сонар: что-то мелкое кружит вокруг корпуса…');sfx('tension')}
- else if(r<.68){for(let k=0;k<3+L;k++)spawnAt('spine',side+rnd(-1,1),rnd(1100,1400));toast('Сонар: стая хребтовиков!');sfx('tension')}
- else if(r<.82){for(let k=0;k<2+(L>1?1:0);k++)spawnAt('jelly',side+rnd(-.5,.5),rnd(700,1000));toast('Сонар: скопление разрядниц по курсу — береги щиты');sfx('tension')}
- else if(Math.random()<.45){spawnAt('pry',side+rnd(-.5,.5),1300);toast('Сонар: крупная цель кружит, ищет окна…');sfx('big')}
- else{spawnAt('levi',side+rnd(-.4,.4),1600);toast('Сонар: огромная цель идёт на перехват!');sfx('big');shout(4,'leviathan')}}
+// встреча в пути (v164): стая приходит издалека (2200–2800, спереди или сзади) и сначала проверяет шум
+function monEvent(){if(S.mons.filter(m=>!m.lair&&!m.boss).length>=8)return;const L=Math.max(0,Math.round(((RUN?RUN.dg:1)-1)*4)),r=Math.random(),fr=Math.random()<.65,wh=fr?'спереди':'сзади';
+ if(r<.28){farGroup('dart',3+(Math.random()*(2+L))|0,fr,.5);toast('Сонар: стая иглорыбов '+wh+', далеко');sfx('tension')}
+ else if(r<.5){farGroup('crawl',2+(Math.random()*(1+L*.6))|0,fr,.4);toast('Сонар: мелкие цели '+wh+' — что-то ползёт по дну');sfx('tension')}
+ else if(r<.68){farGroup('spine',3+L,fr,.5);toast('Сонар: стая хребтовиков '+wh+'!');sfx('tension')}
+ else if(r<.82){farGroup('jelly',2+(L>1?1:0),true,0);toast('Сонар: скопление разрядниц по курсу — тише ход, обойди');sfx('tension')}
+ else if(Math.random()<.45){farGroup('pry',1,fr,.6);toast('Сонар: крупная цель '+wh+', ищет окна…');sfx('big')}
+ else{farGroup('levi',1,fr,.6);toast('Сонар: огромная цель '+wh+'!');sfx('big')}}
 function attractPing(){const sub=S.sub,cx=sub.x+SCX,cy=sub.y+SCY;
  const beam=S.helm&&S.son?.n?.mode==='sector'?S.son.n.bearing:null;
  const inScan=m=>beam==null||Math.cos(Math.atan2(m.y-cy,m.x-cx)-beam)>=Math.cos(SON_HALF);
  let n=0;{let nw=0,big=0;for(const m of S.mines||[])if(!m.dead&&inScan(m)&&hyp(m.x-cx,m.y-cy)<2600*(1+.3*UP('sonar'))){if(!m.known){nw++;if(m.s===3)big++}m.known=1;m.kt=S.t}if(nw)capSay('Сонар: '+nw+' '+(nw===1?'мина':nw<5?'мины':'мин')+' рядом'+(big?', среди них большая':'')+'. Отметил на экране.','minep',10,'')}for(const m of S.mons){if(hyp(m.x-cx,m.y-cy)<5200){m.life=Math.max(m.life,40);if(m.st==='leave'&&m.hp>m.mhp*.3)m.st='go';n++}}
- if(Math.random()<.12&&cx>800){const t=pick(['spine','dart','crawl']);for(let k=0;k<2;k++)spawnAt(t,rnd(0,6.28),rnd(1300,1600));toast('Пинг привлёк внимание…','pinga')}}
+ if(Math.random()<.12&&cx>800){farGroup(pick(['spine','dart','crawl']),2,Math.random()<.6,.7);toast('Пинг привлёк внимание…','pinga')}}
 
 /* ===== замена проводов ===== */
 function rewire(c,b,wi){const w=b.wires[wi];if(!w||w.hp>=100)return false;if(!has(c,'screw')){if(!c.bot)toast('Нужна отвёртка');return false}if(!has(c,'wire')){if(!c.bot)toast('Нужен провод в инвентаре');return false}

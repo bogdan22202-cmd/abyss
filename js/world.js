@@ -39,10 +39,17 @@ function spiderCrabPassage(run,length,time){
 }
 /* --- генерация пещеры кусками --- */
 function genCave(L,run){const C=[],F=[],N=Math.ceil((L+5000)/100)+1;let c=0,h=420;const pts=[];let x=-2000;
- while(x<L+3500){const bk=run&&x>L*.5?run.b[1]:run?run.b[0]:'shelf';const lv=Math.min(8,(run&&run.lv)||(typeof lvl!=='undefined'&&lvl)||1),w={bend:.8+lv*.25,tunnel:4,hall:bk==='abyss'||bk==='glow'?3:1.5,narrow:bk==='ice'?3:1.2,shaft:bk==='vent'?2.5:1}; const t=x<600?'tunnel':wpick(w);
-  const len=t==='bend'?rnd(2700,3600):t==='hall'?rnd(1400,2400):t==='narrow'?rnd(900,1500):rnd(1200,2200);
-  let tc=c,th;const amp=220+lv*20;if(t==='shaft')tc=c+(Math.random()<.5?-1:1)*rnd(400,700);else if(t==='bend')tc=c+(Math.random()<.5?-1:1)*rnd(350,480+lv*25);else tc=c+rnd(-amp,amp);if(t!=='tunnel'||x>600)tc=clamp(tc,-1800-lv*150,1800+lv*150);
-  th=t==='bend'?rnd(650,770):t==='hall'?rnd(750,930):t==='narrow'?rnd(380,410):rnd(450,570);pts.push({x,t,c:tc,h:th,len});c=tc;h=th;x+=len}
+ // v164: пещера уходит к глубине станции назначения (трасса base) и петляет вокруг неё крутыми спусками и подъёмами
+ const lv=Math.min(8,(run&&run.lv)||(typeof lvl!=='undefined'&&lvl)||1),D=clamp(((run&&run.dyv)||0)*3600,-2400,2400),base=xx=>D*clamp((xx-600)/Math.max(1,L-1200),0,1),R=2300+lv*150;
+ while(x<L+3500){const bk=run&&x>L*.5?run.b[1]:run?run.b[0]:'shelf',w={bend:.8+lv*.25,tunnel:3,hall:bk==='abyss'||bk==='glow'?3:1.5,narrow:bk==='ice'?3:1.2,shaft:bk==='vent'?2.5:1,drop:1.6+lv*.15,dip:1};const t=x<600||x>L-400?'tunnel':wpick(w);
+  let len=t==='bend'?rnd(2700,3600):t==='hall'?rnd(1400,2400):t==='narrow'?rnd(900,1500):rnd(1200,2200);
+  const b0=base(x),rel=c-b0,sgn=()=>{const toward=D?Math.sign(D):0,p=rel>R*.4?.15:rel<-R*.4?.85:toward>0?.65:toward<0?.35:.5;return Math.random()<p?1:-1};
+  let tc,th;const amp=220+lv*20;
+  if(t==='drop'){const dv=rnd(1100,1800+lv*60);tc=c+sgn()*dv;len=Math.abs(tc-c)/rnd(.25,.33)}
+  else if(t==='dip'){const dv=rnd(800,1400),sg=sgn();th=rnd(560,640);pts.push({x,t,c:c+sg*dv,h:th,len:dv/.3});x+=dv/.3;tc=c+sg*rnd(0,dv*.4);len=dv/.3}
+  else if(t==='shaft')tc=c+(Math.random()<.5?-1:1)*rnd(400,700);else if(t==='bend')tc=c+(Math.random()<.5?-1:1)*rnd(350,480+lv*25);else tc=c+(base(x+len)-c)*.3+rnd(-amp,amp);
+  {const b1=base(x+len);if(t!=='tunnel'||x>600)tc=clamp(tc,b1-R,b1+R);if(x<600)tc=c}
+  th=t==='drop'?rnd(560,660):t==='dip'?th:t==='bend'?rnd(650,770):t==='hall'?rnd(750,930):t==='narrow'?rnd(380,410):rnd(450,570);pts.push({x,t,c:tc,h:th,len});c=tc;h=th;x+=len}
  const at=xx=>{let i=0;while(i<pts.length-1&&pts[i+1].x<=xx)i++;const a=pts[i],b=pts[Math.min(i+1,pts.length-1)];const f=b===a?0:clamp((xx-a.x)/(b.x-a.x),0,1),s=(1-Math.cos(f*Math.PI))/2;return[a.c+(b.c-a.c)*s,a.h+(b.h-a.h)*s]};
  const p=[rnd(0,6),rnd(0,6),rnd(0,6)];
  for(let i=0;i<N;i++){const xx=i*100-2000,[cc,hh]=at(xx);const n=Math.sin(xx/530+p[0])*90+Math.sin(xx/233+p[1])*35,m=Math.sin(xx/410+p[2])*70;C.push(cc-hh+n);F.push(cc+hh+m)}
@@ -146,7 +153,7 @@ const curNode=()=>SAVE&&SAVE.map?SAVE.map.nodes[SAVE.map.pos]:{name:'Глубь-
 function nextNodes(){const M=SAVE.map,ids=new Set();for(const e of M.edges){if(e[0]===M.pos)ids.add(e[1]);else if(e[1]===M.pos)ids.add(e[0])}return[...ids].map(i=>M.nodes[i])}
 function edgeSeed(a,b){const M=SAVE&&SAVE.map,lo=Math.min(a,b),hi=Math.max(a,b);let h=((M&&M.seed)||12345)^(lo*73856093)^(hi*19349663);h=Math.imul(h^(h>>>16),2246822507);h=Math.imul(h^(h>>>13),3266489909);return(h^(h>>>16))>>>0||1}
 function routeOf(n){const c=curNode(),back=n.id<c.id,lo=back?n:c,hi=back?c:n,deep=clamp(Math.max(c.y||0,n.y||0)*.4+(n.y||0)*.6,0,1),dg=.9+n.layer*.05+deep*.65+BIO[n.biome].dg*.5;
- return{b:[c.biome||'shelf',n.biome],len:Math.round((17000+Math.max(c.layer,n.layer)*1600)*(hi.len||1)/100)*100,dg,deep,dest:n.id,ev:n.ev||[],seed:edgeSeed(c.id,n.id),lv:1+Math.round(Math.max(c.layer,n.layer)*.7+Math.max(c.y||0,n.y||0)*2),back,cb:[lo.biome||'shelf',hi.biome]}}
+ return{dyv:clamp((hi.y||0)-(lo.y||0),-1,1),b:[c.biome||'shelf',n.biome],len:Math.round((17000+Math.max(c.layer,n.layer)*1600)*(hi.len||1)/100)*100,dg,deep,dest:n.id,ev:n.ev||[],seed:edgeSeed(c.id,n.id),lv:1+Math.round(Math.max(c.layer,n.layer)*.7+Math.max(c.y||0,n.y||0)*2),back,cb:[lo.biome||'shelf',hi.biome]}}
 // пещера по сиду маршрута; при обратном пути — та же пещера, зеркально
 function seeded(seed,fn){const R=Math.random;let s=seed>>>0||1;Math.random=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296};try{return fn()}finally{Math.random=R}}
 function routeCave(L,run){if(!run||!run.seed)return clearStart(genCave(L,run));const ter=seeded(run.seed,()=>genCave(L,Object.assign({},run,{b:run.cb||run.b})));if(!run.back)return clearStart(ter);
