@@ -19,10 +19,9 @@ const MENU_CSS=`
 #menu{--px:0;--py:0;background:#010a0e!important;scrollbar-width:thin}
 #menu .mbg{transform:translate3d(calc(var(--px)*-16px),calc(var(--py)*-10px),0) scale(1.04);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
 #menu .mscdim{background:radial-gradient(ellipse at 50% 40%,rgba(1,12,16,.05),rgba(1,8,12,.5) 72%,rgba(0,4,7,.85)),linear-gradient(rgba(1,8,12,.35),rgba(1,8,12,0) 30%,rgba(1,8,12,0) 60%,rgba(1,6,9,.7))!important}
-.mcaust{position:absolute;inset:-20%;opacity:.13;mix-blend-mode:screen;pointer-events:none;
- background:radial-gradient(ellipse 120px 60px at 20% 30%,#9ff 0,transparent 70%),radial-gradient(ellipse 160px 70px at 70% 20%,#8ef 0,transparent 70%),radial-gradient(ellipse 90px 50px at 45% 55%,#aff 0,transparent 70%),radial-gradient(ellipse 140px 60px at 85% 60%,#9ef 0,transparent 70%),radial-gradient(ellipse 110px 50px at 10% 75%,#9ff 0,transparent 70%);
- background-size:640px 420px;filter:blur(6px);animation:mcaust 26s linear infinite}
-@keyframes mcaust{to{background-position:640px 420px}}
+/* v182: блики нарисованы заранее (menuCaust) и только сдвигаются — без filter и смешивания, их пересчёт каждый кадр съедал половину кадров */
+.mcaust{position:absolute;left:-640px;top:-420px;opacity:.13;pointer-events:none;will-change:transform;animation:mcaust 26s linear infinite}
+@keyframes mcaust{to{transform:translate3d(640px,420px,0)}}
 #msnow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .mgrain{position:absolute;inset:0;opacity:.05;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 #menu .msub{width:min(40vw,330px)!important;bottom:7%!important;left:0!important;opacity:.42!important;animation:mcruise 80s linear infinite!important;filter:drop-shadow(0 10px 24px rgba(0,0,0,.7)) blur(.3px)}
@@ -44,9 +43,8 @@ const MENU_CSS=`
 #mhome>.tag{display:none}
 /* панель с кнопками */
 .mpanel{position:relative;display:flex;flex-direction:column;gap:9px;padding:16px;border-radius:22px;
- background:linear-gradient(160deg,rgba(14,52,60,.55),rgba(3,16,22,.72));border:1px solid rgba(127,243,230,.2);
- box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 40px rgba(79,209,197,.05);
- -webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25)}
+ background:linear-gradient(160deg,rgba(14,52,60,.66),rgba(3,16,22,.82));border:1px solid rgba(127,243,230,.2);
+ box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 40px rgba(79,209,197,.05)}
 .mpanel:before,.mpanel:after,.mscreen.wide:before,.mscreen.wide:after,#mcloud:before,#mcloud:after{content:'';position:absolute;width:18px;height:18px;border:2px solid rgba(224,169,64,.75);pointer-events:none}
 .mpanel:before,.mscreen.wide:before,#mcloud:before{left:-1px;top:-1px;border-right:0;border-bottom:0;border-top-left-radius:22px}
 .mpanel:after,.mscreen.wide:after,#mcloud:after{right:-1px;bottom:-1px;border-left:0;border-top:0;border-bottom-right-radius:22px}
@@ -79,8 +77,8 @@ const MENU_CSS=`
 @keyframes mblink{50%{opacity:.25}}
 #mscap{left:auto!important;right:12px;bottom:10px!important;font-weight:500!important;color:rgba(224,169,64,.7)!important;max-width:60vw;text-align:right}
 /* внутренние экраны */
-.mscreen.wide,#mcloud{background:linear-gradient(165deg,rgba(10,40,48,.62),rgba(2,12,17,.8));border:1px solid rgba(127,243,230,.18);border-radius:22px;padding:16px 16px 20px!important;margin:16px 0;
- -webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 24px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07)}
+.mscreen.wide,#mcloud{background:linear-gradient(165deg,rgba(10,40,48,.8),rgba(2,12,17,.9));border:1px solid rgba(127,243,230,.18);border-radius:22px;padding:16px 16px 20px!important;margin:16px 0;
+ box-shadow:0 24px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07)}
 #mcloud{width:min(460px,92vw)}
 .mscreen .mhead{position:sticky;top:-16px;z-index:3;margin:-16px -16px 6px;padding:14px 16px 10px;border-radius:22px 22px 0 0;background:linear-gradient(rgba(6,26,32,.92),rgba(6,26,32,.6));border-bottom:1px solid rgba(127,243,230,.12)}
 .mscreen .mhead h2{font:700 26px Oswald,sans-serif;letter-spacing:.04em;background:linear-gradient(90deg,#f4d38a,#e0a940);-webkit-background-clip:text;background-clip:text;color:transparent!important}
@@ -112,12 +110,18 @@ const MENU_CSS=`
 @media (orientation:landscape) and (max-height:560px){#mstat{display:none}.mpanel .mbtn{min-height:42px}.mpanel .mbtn.primary{min-height:50px}#mhome .mtagline{margin-bottom:8px}}
 @media (prefers-reduced-motion:reduce){#menu .mbg{transform:none!important;transition:none}.mcaust,#menu .msub,#mt,#mhome .msonar i,.msc.kb{animation:none!important}.mpanel .mbtn,.mpanel .mrow{animation:none!important;opacity:1!important;transform:none!important}.menter{animation:none}}
 `;
+// блики каустики: плитка 640×420 в четверть размера, растянутая картинка сама даёт мягкие края
+function menuCaust(c){const k=4,tw=640/k,th=420/k,t=document.createElement('canvas');t.width=tw;t.height=th;const g=t.getContext('2d');
+ for(const[x,y,rx,ry,col]of[[.2,.3,120,60,'153,255,255'],[.7,.2,160,70,'136,238,255'],[.45,.55,90,50,'170,255,255'],[.85,.6,140,60,'153,238,255'],[.1,.75,110,50,'153,255,255']])
+  for(const dx of[-1,0,1])for(const dy of[-1,0,1]){g.save();g.translate((x+dx)*tw,(y+dy)*th);g.scale(rx/k,ry/k);const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba('+col+',1)');q.addColorStop(.7,'rgba('+col+',0)');g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()}
+ const nx=Math.ceil(innerWidth/640)+1,ny=Math.ceil(innerHeight/420)+1;c.width=nx*tw;c.height=ny*th;c.style.width=nx*640+'px';c.style.height=ny*420+'px';
+ const o=c.getContext('2d');for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)o.drawImage(t,i*tw,j*th)}
 function menuFx(){const m=document.getElementById('menu'),home=document.getElementById('mhome');if(!m||!home||document.getElementById('menufx-css'))return;
  const st=document.createElement('style');st.id='menufx-css';st.textContent=MENU_CSS;document.head.appendChild(st);
  const bg=m.querySelector('.mbg'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  // слои фона: каустика, снег, зерно (поверх заставки, под лодкой)
  const dim=bg.querySelector('.mscdim');const after=dim||bg.firstChild;
- const layers=document.createElement('div');layers.style.cssText='position:absolute;inset:0;pointer-events:none';layers.innerHTML='<div class="mcaust"></div><canvas id="msnow"></canvas><div class="mgrain"></div>';
+ const layers=document.createElement('div');layers.style.cssText='position:absolute;inset:0;pointer-events:none';layers.innerHTML='<canvas class="mcaust"></canvas><canvas id="msnow"></canvas><div class="mgrain"></div>';
  if(after&&after.nextSibling)bg.insertBefore(layers,after.nextSibling);else bg.appendChild(layers);
  // логотип: кольца сонара и подпись
  const h1=document.getElementById('mt'),tag=home.querySelector('.tag');
@@ -147,9 +151,10 @@ function menuFx(){const m=document.getElementById('menu'),home=document.getEleme
  m.addEventListener('click',e=>{if(e.target.closest('button')&&typeof tone==='function')try{tone('sine',920,640,.07,.045)}catch(_){}});
  // морской снег
  const cv=document.getElementById('msnow'),g=cv.getContext('2d');let P=[],w=0,h=0;
- const fit=()=>{const d=Math.min(2,devicePixelRatio||1);w=innerWidth;h=innerHeight;cv.width=w*d;cv.height=h*d;g.setTransform(d,0,0,d,0,0);const n=Math.round(Math.min(160,w*h/9000));P=[];for(let i=0;i<n;i++)P.push({x:Math.random()*w,y:Math.random()*h,z:.25+Math.random()*.9,ph:Math.random()*6.3})};
+ const fit=()=>{menuCaust(bg.querySelector('.mcaust'));const d=1;w=innerWidth;h=innerHeight;cv.width=w*d;cv.height=h*d;g.setTransform(d,0,0,d,0,0);const n=Math.round(Math.min(160,w*h/9000));P=[];for(let i=0;i<n;i++)P.push({x:Math.random()*w,y:Math.random()*h,z:.25+Math.random()*.9,ph:Math.random()*6.3})};
  fit();addEventListener('resize',fit);
- let last=performance.now();const loop=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;if(!m.hidden&&!document.hidden){g.clearRect(0,0,w,h);
+ // снег: 30 кадров в секунду хватает — он еле движется
+ let last=performance.now();const loop=t=>{if(t-last<30){requestAnimationFrame(loop);return}const dt=Math.min(.05,(t-last)/1000);last=t;if(!m.hidden&&!document.hidden){g.clearRect(0,0,w,h);
   const px=+m.style.getPropertyValue('--px')||0,py=+m.style.getPropertyValue('--py')||0;
   for(const q of P){if(!still){q.y+=(6+q.z*14)*dt;q.x+=Math.sin(t/2400+q.ph)*q.z*6*dt;if(q.y>h+6){q.y=-6;q.x=Math.random()*w}}
    const x=q.x-px*q.z*22,y=q.y-py*q.z*14,a=(.25+.45*q.z)*(.6+.4*Math.sin(t/900+q.ph));g.fillStyle='rgba(200,240,235,'+a.toFixed(3)+')';g.beginPath();g.arc(x,y,.6+q.z*1.3,0,6.283);g.fill()}}

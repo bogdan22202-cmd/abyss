@@ -760,7 +760,7 @@ function loop(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(type
   if(S.gun){const tu=S.turs[S.gi];if(tu.aimT){if(!tu.aim)tu.aim=tu.aimT.slice();tu.aim[0]+=(tu.aimT[0]-tu.aim[0])*.3;tu.aim[1]+=(tu.aimT[1]-tu.aim[1])*.3}}
   hudT-=dt;if(hudT<=0){hudT=.2;hud();hudFast();conT++;if(invDirty||conT%2===0)renderInv()}
   updCon();if(HPC){hpT-=dt;if(hpT<=0){hpT=.5;if(!ptr)renderHealth()}}}
- audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);if(!S?.helm)draw(now/1000);handSonar();gunMap();requestAnimationFrame(loop)}
+ audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);/* под главным меню сцену не видно — не рисуем */if(!S?.helm&&$('menu').hidden)draw(now/1000);handSonar();gunMap();requestAnimationFrame(loop)}
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;last=performance.now()});
 
 // предметы, которых больше нет в игре (старое сохранение, переименование), убираются, чтобы окна шкафа и сумки не падали
