@@ -51,7 +51,6 @@ function armF(c){const al=armsLost(c);if(al)return al>=2?.15:.6;if(armFrac(c))re
 /* препараты */
 const MEDK=['band','tourn','hemo','suture','splint','gel','med','anti','abx','plasma','morph','adr','heat','implant'];
 const MEDG={anti:1,abx:1,plasma:1,morph:1,adr:1,heat:1,hemo:1};
-const MEDT={tourn:'Культя: остановить кровь',hemo:'Сильное кровотечение (всё тело)',implant:'Протез вместо потерянной конечности (нужен хирург)',band:'Кровотечение (на часть тела)',suture:'Глубокие раны (на часть тела)',splint:'Переломы рук и ног',gel:'Ожоги (на часть тела)',med:'Раны и общее здоровье',anti:'Отравление ядом тварей',abx:'Инфекция в ранах',plasma:'Кровопотеря',morph:'Боль: с переломом легче двигаться',adr:'Приводит в сознание',heat:'Переохлаждение'};
 function partNeed(L,k){switch(k){case'tourn':return L.lost&&!L.imp&&L.bl>0?95:0;case'implant':return L.lost&&!L.imp&&L.bl<=0?60:0;case'band':return L.bl>0?50+L.bl*20:L.w>20&&L.bd<=0?20:0;case'suture':return L.w>40?L.w:0;case'splint':return L.fr&&!L.sp?80:0;case'gel':return L.bu>10?L.bu:0;case'med':return L.w>12?L.w*.6+L.bl*10:0}return 0}
 function bestPart(o,k){let b=null,bs=0;for(const[p]of LIMBS){const s=partNeed(o.lb[p],k);if(s>bs){bs=s;b=p}}return b}
 function needs(o,k){const a=o.aff;if(MEDG[k])switch(k){case'anti':return a.pois>8||(a.zom||0)>4;case'abx':return a.inf>8;case'plasma':return a.blood<85;case'morph':return(legFrac(o)||armFrac(o)||o.hp<50)&&a.morph<=0;case'adr':return o.uncon;case'heat':return a.cold>25;case'hemo':return bleedSum(o)>1.4}

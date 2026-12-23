@@ -605,9 +605,13 @@ $('hpbtn').addEventListener('click',()=>{if(S&&state==='play')openHealth(S.P)});
 $('crewt').addEventListener('click',()=>{const on=document.body.classList.toggle('nocrew');$('crewt').textContent=on?'Экипаж ▸':'Экипаж ▾'});
 if(innerHeight<500&&innerWidth>innerHeight){document.body.classList.add('nocrew');$('crewt').textContent='Экипаж ▸'}$('fs2').addEventListener('click',goFS);
 /* ----- меню здоровья ----- */
-let HPC=null,HPP='torso',hpT=0;
-function openHealth(c){closeAll();HPC=c;HPP=bestPart(c,'band')||bestPart(c,'splint')||bestPart(c,'med')||'torso';$('sheet').hidden=false;$('sheet').classList.add('wide');
- $('sh').innerHTML=`<div class="ch"><h2>Здоровье: ${esc(c===S.P?'ты':c.name)} <span class="cst" id="hpst"></span></h2><button data-a="x" aria-label="Закрыть">✕</button></div><div id="hpb"></div>`;renderHealth()}
+let HPC=null,HPP='',hpT=0,hpLast='';
+function openHealth(c){
+ closeAll();HPC=c;HPP='';hpLast='';
+ const sheet=$('sheet');sheet.hidden=false;sheet.classList.add('wide','healthSheet');sheet.scrollTop=0;
+ $('sh').innerHTML=`<div class="ch healthHead"><h2>${esc(c===S.P?'Моё здоровье':c.name)} <span class="cst" id="hpst"></span></h2><button data-a="x" aria-label="Закрыть">✕</button></div><div id="hpb"></div>`;
+ renderHealth()
+}
 function sevCol(v){return v<5?'#2f6a58':v<30?'#a8a030':v<60?'#d07a20':'#d03030'}
 // фигура: части тела и точки для значков травм
 const HPB={head:['<circle cx="70" cy="26" r="18"/>',70,26],torso:['<path d="M47 50 Q70 43 93 50 L97 114 Q70 124 43 114 Z"/>',70,82],
@@ -618,30 +622,87 @@ function hpMarks(L,x,y){let m='';if(L.bd>0)m+=`<path d="M${x-9} ${y-4} l18 -3 M$
  if(L.bu>10)m+=`<path d="M${x-12} ${y+4} q-3 -6 2 -10 q0 4 3 5 q1 -3 -1 -6 q6 3 4 9 q-2 4 -8 2z" fill="#ff9a3a"/>`;return m}
 function hpState(c){if(c.dead)return['Погиб','bad'];if(c.uncon)return['Без сознания','bad'];const w=Math.max(...LIMBS.map(([k])=>partSev(c.lb[k]))),bl=LIMBS.some(([k])=>c.lb[k].bl>0);
  if(c.hp<35||c.aff.blood<55)return['Тяжёлое состояние','bad'];if(bl)return['Кровотечение','warn'];if(c.hp<75||w>30)return['Ранен','warn'];return['Стабилен','ok']}
-function hpRec(c,L){const r=[];for(const k of['tourn','band','suture','splint','gel','med','implant'])if(partNeed(L,k)>0)r.push(k);for(const k of['adr','hemo','plasma','anti','abx','heat','morph'])if(needs(c,k))r.push(k);return r}
-function renderHealth(){const c=HPC,el=$('hpb');if(!c||!el)return;const a=c.aff,L=c.lb[HPP];
- const st=hpState(c),chip=$('hpst');if(chip){chip.textContent=st[0];chip.className='cst '+st[1]}
- const svg=`<svg viewBox="0 0 140 232" class="body2"><rect x="62" y="40" width="16" height="12" fill="#3a4448"/>${LIMBS.map(([k])=>{const Lk=c.lb[k],v=partSev(Lk),[sh,mx,my]=HPB[k];return`<g class="bp ${HPP===k?'sel':''}" data-p="${k}">${Lk.lost&&!Lk.imp?sh.replace('/>',` fill="rgba(20,20,20,.35)" stroke-dasharray="3 3"/>`):Lk.imp?sh.replace('/>',` fill="#8a949a"/>`):sh.replace('/>',` fill="${sevCol(v)}"/>`)}${hpMarks(c.lb[k],mx,my)}</g>`}).join('')}</svg>`;
- const det=[];if(L.lost)det.push([L.imp?'Протез: '+LOSTN[HPP][L.lost]:'Потеряна: '+LOSTN[HPP][L.lost],L.imp?0:90]);if(L.tq)det.push(['Жгут',0]);if(L.w>2)det.push(['Рана',L.w]);if(L.bl>0)det.push(['Кровотечение',L.bl*33]);if(L.bu>2)det.push(['Ожог',L.bu]);if(L.fr)det.push([L.sp?'Перелом (шина)':'Перелом',L.sp?35:80]);if(L.bd>0)det.push(['Перевязано',0]);
- const glob=[['Кровь',a.blood,'#c03040'],['Яд',a.pois,'#6ab04a'],['Инфекция',a.inf,'#c8b030'],['Сотрясение',a.conc,'#a080d0'],['Холод',a.cold,'#6ab0e0'],['Заражение',a.zom||0,'#7ab83a']].filter(g=>g[0]==='Кровь'||g[1]>3);
- const inv=[...S.P.belt,...S.P.bag].filter(t=>t&&MEDK.includes(t.k));const cnt={};for(const t of inv)cnt[t.k]=(cnt[t.k]||0)+(t.n||1);
- const rec=hpRec(c,L),far=c!==S.P&&(c.out!==S.P.out||hyp(c.x-S.P.x,c.y-S.P.y)>80);
- const medBtn=(k,big)=>{const n=cnt[k]||0,use=rec.includes(k);return`<button data-mk="${k}" class="${use?'use':''} ${big?'big':''}" ${n?'':'disabled'}><img src="${ICONURL[k]}" alt=""><b>${esc(IT[k].s)}</b><small>${n?'×'+n:'нет'}</small><em>${esc(MEDT[k])}</em></button>`};
- el.innerHTML=`<div class="cg"><div class="cgl"><div class="hpfig">${svg}<div class="hplg"><span><i style="background:#2f6a58"></i>цел</span><span><i style="background:#a8a030"></i>легко</span><span><i style="background:#d07a20"></i>средне</span><span><i style="background:#d03030"></i>тяжело</span></div></div>
-  <div class="gau"><span>Здоровье</span><s><i style="width:${c.hp}%;background:${c.hp<35?'#ff4f4f':'#6cc94a'}"></i></s><span class="num">${Math.round(c.hp)}%</span></div>
-  ${glob.map(g=>`<div class="gau"><span>${g[0]}</span><s><i style="width:${g[1]}%;background:${g[2]}"></i></s><span class="num">${Math.round(g[1])}%</span></div>`).join('')}
-  ${c.uncon?'<p class="note warn">Без сознания — нужен адреналин или аптечка</p>':''}${a.morph>0?'<p class="note">💊 Обезболен ещё '+Math.ceil(a.morph)+' с</p>':''}</div>
-  <div class="cgr"><div class="hpcard"><div class="hph"><b>${LN[HPP]}</b><span style="color:${sevCol(partSev(L))}">${partSev(L)<5?'без повреждений':partSev(L)<30?'лёгкие повреждения':partSev(L)<60?'средние повреждения':'тяжёлые повреждения'}</span></div>
-   ${det.length?det.map(d=>`<div class="dl"><span>${d[0]}</span>${d[1]?`<s><i style="width:${Math.min(100,d[1])}%;background:${sevCol(d[1])}"></i></s>`:'<b>✔</b>'}</div>`).join(''):'<p class="note">Всё в порядке. Нажми на другую часть тела.</p>'}
-   <div class="sec">Рекомендуется${far?' — подойди ближе':''}</div><div class="meds rec">${rec.length?rec.map(k=>medBtn(k,1)).join(''):'<p class="note">Лечение сейчас не нужно</p>'}</div></div>
-  <div class="sec">Все препараты у тебя</div><div class="meds">${MEDK.filter(k=>!rec.includes(k)).map(k=>medBtn(k,0)).join('')}</div>
-  <details class="hlp"><summary>Как лечить</summary><p class="note">Нажми на часть тела на фигуре. Бинт, швы, шина, гель и аптечка применяются к выбранной части, остальное — на всё тело. Подсвечены препараты, которые нужны сейчас. Нет препаратов — возьми в Медотсеке, Караульной или сделай на фабрикаторе.</p></details></div></div>`}
-$('sh').addEventListener('click',e=>{if(!HPC)return;const p=e.target.closest('[data-p]');if(p){HPP=p.dataset.p;renderHealth();return}
- const m=e.target.closest('[data-mk]');if(!m)return;const k=m.dataset.mk,c=HPC;if(c!==S.P&&(c.out!==S.P.out||hyp(c.x-S.P.x,c.y-S.P.y)>80)){toast('Подойди ближе к '+c.name);return}
- if(!needs(c,k)&&!(MEDG[k]?false:partNeed(c.lb[HPP],k)>0)){toast('Сейчас это не нужно');return}
- if(k==='implant'&&lvOf(S.P,'m')<3){toast('Протез ставит только хирург — медик с навыком ★★★ (или госпиталь)');return}
- const it=takeOne(S.P,k);if(!it)return;applyMed(S.P,c,k,MEDG[k]?null:HPP);invDirty=1;renderHealth()});
-function closeAll(){HPC=null;$('sheet').classList.remove('wide','navw');if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.helm)exitHelm();if(S.gun)exitGun()}}
+function hpFindings(c){
+ const rows=[],a=c.aff;
+ function add(part,label,priority,...meds){rows.push({part,label,priority,meds})}
+ if(c.dead)return rows;
+ if(c.uncon)add('','Без сознания',94,'adr','med');
+ for(const [part] of LIMBS){
+  const l=c.lb[part];
+  if(l.lost&&!l.imp&&l.bl>0)add(part,'Кровотечение из культи',100,'tourn','band');
+  else if(l.bl>0)add(part,'Кровотечение',80,'band');
+  if(l.fr)add(part,l.sp?'Перелом зафиксирован':'Перелом',l.sp?10:65,...(l.sp?[]:['splint']));
+  if(l.bu>2)add(part,'Ожог',l.bu>40?62:38,'gel');
+  if(l.w>2)add(part,l.bd>0?'Рана перевязана':l.w>40?'Глубокая рана':'Рана',l.w>40?60:25,
+   ...(l.w>40?['suture','med']:l.bl>0?['med']:['band','med']));
+  if(l.lost&&!l.imp&&!l.bl)add(part,'Потеря конечности',35,'implant');
+  if(l.imp)add(part,'Установлен протез',5)
+ }
+ if(needs(c,'plasma'))add('','Кровопотеря '+Math.round(100-a.blood)+'%',a.blood<55?88:50,'plasma');
+ if(needs(c,'hemo'))add('','Сильное кровотечение',84,'hemo');
+ if(needs(c,'anti'))add('',(a.zom||0)>4?'Заражение':'Отравление',76,'anti');
+ if(needs(c,'abx'))add('','Инфекция',55,'abx');
+ if(needs(c,'heat'))add('','Переохлаждение',45,'heat');
+ if(a.conc>30)add('','Сотрясение',45);
+ if(needs(c,'morph'))add('','Боль',30,'morph');
+ if(!c.uncon&&c.hp<85)add('','Снижено здоровье',22,'med');
+ return rows.sort((a,b)=>b.priority-a.priority)
+}
+function hpApplicable(c,k,part){
+ return MEDG[k]||!part?needs(c,k):partNeed(c.lb[part],k)>0
+}
+function hpInReach(c){
+ const p=S.P;
+ return c===p||c.out===p.out&&hyp(c.x-p.x,c.y-p.y)<=80
+}
+function renderHealth(){
+ const c=HPC,el=$('hpb');if(!c||!el)return;
+ const st=hpState(c),chip=$('hpst');chip.textContent=st[0];chip.className='cst '+st[1];
+ const symptoms=hpFindings(c),far=!hpInReach(c),blood=Math.round(c.aff.blood);
+ const counts={};
+ for(const it of [...S.P.belt,...S.P.bag])if(it&&MEDK.includes(it.k))counts[it.k]=(counts[it.k]||0)+(it.n||1);
+ const svg=`<svg viewBox="0 0 140 232" class="body2" aria-hidden="true"><rect x="62" y="40" width="16" height="12" fill="#3a4448"/>${LIMBS.map(([k])=>{
+  const l=c.lb[k],[shape,x,y]=HPB[k],fill=l.imp?'#8a949a':l.lost?'#273237':sevCol(partSev(l));
+  return `<g class="bp ${HPP===k?'sel':''}" data-p="${k}">${shape.replace('/>',` fill="${fill}"/>`)}${hpMarks(l,x,y)}</g>`
+ }).join('')}</svg>`;
+ const tabs=[['','Все'],...LIMBS].map(([k,label])=>`<button data-p="${k}" aria-pressed="${HPP===k}"${HPP===k?' class="on"':''}>${label}</button>`).join('');
+ const rows=symptoms.filter(row=>!HPP||row.part===HPP);
+ const body=rows.map(({part,label,priority,meds})=>{
+  const actions=meds.filter(k=>hpApplicable(c,k,part)).map(k=>{
+   const n=counts[k]||0,surgeon=k==='implant'&&lvOf(S.P,'m')<3;
+   return `<button data-mk="${k}" data-part="${part}" ${far||!n||surgeon?'disabled':''}><img src="${ICONURL[k]}" alt=""><span>${esc(IT[k].s)}</span><small>${surgeon?'Нужен хирург':n?'×'+n:'Нет в сумке'}</small></button>`
+  }).join('');
+  return `<article class="healthFinding" style="--severity:${priority>=75?'#ff7e78':priority>=40?'#f4b753':'#6a9894'}"><div class="healthLabel"><b>${label}</b>${part?`<span>${LN[part]}</span>`:''}</div>${actions?`<div class="healthActions">${actions}</div>`:''}</article>`
+ }).join('');
+ const stock=MEDK.filter(k=>counts[k]).map(k=>`<span><img src="${ICONURL[k]}" alt="">${esc(IT[k].s)} ×${counts[k]}</span>`).join('');
+ const markup=`<div class="healthGrid"><aside class="healthVitals"><div class="healthMeters"><div><span>Здоровье</span><strong>${Math.round(c.hp)}%</strong></div><div><span>Объём крови</span><strong>${blood}%</strong></div></div>${svg}</aside>
+ <section class="healthCases"><div class="healthFilters" aria-label="Часть тела">${tabs}</div>
+ ${far&&!c.dead?'<p class="healthNotice">Подойди ближе к пациенту, чтобы лечить.</p>':''}
+ <div class="healthRows">${body||(c.dead?'':`<p class="healthNotice">${HPP?'Здесь нет повреждений.':'Лечение сейчас не требуется.'}</p>`)}</div>
+ ${stock?`<details class="healthStock"><summary>Медикаменты при себе</summary><div>${stock}</div></details>`:''}
+ </section></div>`;
+ if(markup===hpLast)return;
+ hpLast=markup;
+ const details=el.querySelector('details')?.open,scroller=el.querySelector('.healthCases'),scroll=scroller?.scrollTop||0;
+ const focused=document.activeElement?.closest('[data-mk],[data-p]');
+ const selector=focused&&el.contains(focused)?(focused.dataset.mk?`[data-mk="${focused.dataset.mk}"][data-part="${focused.dataset.part}"]`:`button[data-p="${focused.dataset.p}"]`):'';
+ el.innerHTML=markup;
+ if(details&&el.querySelector('details'))el.querySelector('details').open=true;
+ el.querySelector('.healthCases').scrollTop=scroll;
+ if(selector)el.querySelector(selector)?.focus({preventScroll:true})
+}
+$('sh').addEventListener('click',e=>{
+ if(!HPC)return;
+ const p=e.target.closest('[data-p]');
+ if(p){HPP=p.dataset.p;renderHealth();return}
+ const button=e.target.closest('[data-mk]');
+ if(!button)return;
+ const {mk:k,part}=button.dataset,c=HPC;
+ if(c.dead||S.P.dead||!hpInReach(c)||!hpApplicable(c,k,part)||k==='implant'&&lvOf(S.P,'m')<3){renderHealth();return}
+ if(!takeOne(S.P,k))return;
+ applyMed(S.P,c,k,part||null);invDirty=1;renderHealth()
+});
+function closeAll(){HPC=null;$('sheet').classList.remove('wide','navw','healthSheet');if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.helm)exitHelm();if(S.gun)exitGun()}}
 
 /* ----- HUD ----- */
 let hudT=0;

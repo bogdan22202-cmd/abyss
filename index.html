@@ -84,9 +84,33 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hpfig{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:6px}
 svg.body2{width:130px;height:216px;display:block}svg.body2 .bp{cursor:pointer}svg.body2 .bp>*:first-child{stroke:#0b1215;stroke-width:2}svg.body2 .bp.sel>*:first-child{stroke:#e0a940;stroke-width:4;filter:drop-shadow(0 0 4px rgba(224,169,64,.7))}
 svg.body2 .drop{animation:drp 1s ease-in-out infinite}@keyframes drp{50%{opacity:.35}}
-.hplg{display:flex;flex-direction:column;gap:4px;font-size:10px;opacity:.75}.hplg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.hpcard{background:rgba(6,26,32,.85);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 10px;margin-bottom:6px}.hph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}.hph b{font:600 15px Oswald,Inter,sans-serif;color:var(--brass)}.hph span{font-size:11px}
-.meds.rec button{min-height:56px!important}.cst.ok{color:#6effb0}.cst.warn{color:#ffb84a}.cst.bad{color:#ff6b6b}
+.cst.ok{color:#92d7b4}.cst.warn{color:#ffbd68}.cst.bad{color:#ff827e}
+#sheet.healthSheet{background:#0a1c23;color:#e7f2f0}
+.healthHead{padding:0 0 9px;border-bottom:1px solid #29434d}
+.healthHead .cst{font:600 12px Inter,sans-serif;margin-left:8px}
+.healthGrid{display:grid;grid-template-columns:155px minmax(0,1fr);gap:14px}
+.healthVitals{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;background:#102731;border:1px solid #29434d;border-radius:12px}
+.healthMeters{display:grid;gap:7px;width:100%}
+.healthMeters div{display:flex;justify-content:space-between;align-items:baseline;gap:5px;font-size:11px;color:#a9c7ca}
+.healthMeters strong{font:600 19px Oswald,sans-serif;color:#eaf5f3}
+.healthCases{min-width:0;overflow:auto;scrollbar-width:thin}
+.healthFilters{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:9px}
+#sheet .healthFilters button{min-height:36px;padding:4px 8px;font-size:11px}
+.healthRows{display:grid;gap:6px}
+.healthFinding{padding:7px 9px;border:1px solid #29434d;border-left:3px solid var(--severity);border-radius:8px;background:#102731}
+.healthLabel{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap}
+.healthLabel b{font-size:13px}
+.healthLabel span,.healthNotice,.healthStock{color:#a9c7ca;font-size:12px}
+.healthActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+#sheet .healthActions button{display:flex;align-items:center;gap:5px;padding:4px 7px;font-size:12px;min-height:40px;text-align:left}
+.healthActions img,.healthStock img{width:25px;height:25px;object-fit:contain}
+.healthActions small{font-size:10px;color:#f5c784}
+.healthNotice{margin:8px 0}
+.healthStock{margin:10px 0}
+.healthStock div{display:flex;gap:6px 12px;flex-wrap:wrap;padding-top:5px}
+.healthStock span{display:flex;align-items:center;gap:4px}
+@media(orientation:landscape){.healthCases{max-height:calc(100dvh - 80px)}}
+@media(orientation:portrait){.healthGrid{grid-template-columns:1fr;gap:8px}.healthVitals{display:block;padding:7px}.healthVitals .body2{display:none}.healthMeters{grid-template-columns:1fr 1fr;gap:12px}.healthCases{overflow:visible}}
 .tabs.tw{display:flex!important;flex-wrap:wrap;overflow:visible}.tabs.tw button{flex:1 1 auto}
 .npcc{display:flex;gap:12px;align-items:center;background:linear-gradient(90deg,rgba(40,30,15,.9),rgba(10,30,36,.85));border:1px solid rgba(224,169,64,.45);border-radius:14px;padding:8px 12px;margin:8px 0}.npcc img{width:56px;height:56px;border-radius:50%;border:2px solid var(--brass);flex:0 0 auto}.npcc b{font:600 16px Oswald,sans-serif;color:var(--brass)}.npcc p{margin:2px 0 0;font-size:13px;opacity:.9;font-style:italic}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:6px 0}
@@ -251,10 +275,6 @@ body.gm #hpbtn{display:none}
 svg.body{width:120px;height:210px;display:block;margin:0 auto}
 svg.body .bp{cursor:pointer}svg.body .bp>*:first-child{stroke:#0b1215;stroke-width:2}svg.body .bp.sel>*:first-child{stroke:#e0a940;stroke-width:4}
 .dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center;font-size:12px;margin:3px 0}.dl s{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;text-decoration:none}.dl s i{display:block;height:100%}.dl b{color:#6effb0}
-.meds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:6px 0}
-.meds button{display:grid!important;grid-template-columns:30px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:0 6px;align-items:center;text-align:left;padding:4px 8px!important;min-height:48px!important}
-.meds img{width:28px;height:28px;grid-row:1/span 2}.meds b{font:600 12px Inter,sans-serif}.meds small{font-size:11px;color:var(--brass)}.meds em{grid-column:2/span 2;font-style:normal;font-size:10px;opacity:.7}
-.meds button.use{border-color:#6effb0!important;box-shadow:0 0 0 1px #6effb0;background:#163d2c!important}.meds button[disabled]{opacity:.35}
 @media(orientation:landscape) and (max-height:560px){#hpbtn{top:calc(34px + env(safe-area-inset-top))}#me{top:calc(60px + env(safe-area-inset-top))!important}}
 
 /* --- главное меню --- */
