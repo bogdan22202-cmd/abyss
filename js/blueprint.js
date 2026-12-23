@@ -108,7 +108,7 @@ function peRuns(g,t,drag,onlyTrays=false){
   const p=peBoxXY(b),f=peFeed(i),src=boxes[f],q=src?peBoxXY(src):R;
   if(!p||PE.wf?.has(i))return;
   const off=peLost(i),color=colors[i%colors.length];
-  if(!onlyTrays&&q&&!(PE.drag?.t==='feed'&&PE.drag.b===i&&PE.drag.mv))
+  if(!onlyTrays&&!PE.wl?.feed&&q&&!(PE.drag?.t==='feed'&&PE.drag.b===i&&PE.drag.mv))
    trace([q[0]+(src?8:20-i*3),q[1]],src?src.r:PE.pos[ri].r,[p[0]+5,p[1]-10],b.r,4+i*2.8,color,true,off);
   let lane=0;
   PE.devs.forEach((d,j)=>{
@@ -119,7 +119,7 @@ function peRuns(g,t,drag,onlyTrays=false){
    if(tray&&!paths.has(key))paths.set(key,trayRoute(net,b.r,pose.r,from,s));
    const covered=tray&&paths.get(key);
    const bridge=pose.r===b.r&&PE.devs.some((v,k)=>v.k==='nav'&&PE.pos[k].r===pose.r)&&consoleCablePort(pose,r);
-   if(!onlyTrays||covered)trace([p[0]-6+lane*3,p[1]],b.r,s,pose.r,22+lane*2.8,color,false,off,PE.wsel===j,
+   if(onlyTrays?covered:!PE.wl?.dev)trace([p[0]-6+lane*3,p[1]],b.r,s,pose.r,22+lane*2.8,color,false,off,PE.wsel===j,
     covered||(bridge&&bridgeBranch(box,s,r,lane)));
    lane++
   })
