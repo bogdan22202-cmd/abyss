@@ -89,7 +89,7 @@ function peSignalPath(g,a,b,lane){
 function peRuns(g,t,drag,onlyTrays=false){
  const boxes=peBoxes(),colors=PEBC(),rc={},R=peReac(),ri=PE.devs.findIndex(d=>d.k==='reactor');
  if(PE.trayRoutes?.dc!==PE.D.dc||PE.trayRoutes.rooms!==PE.rooms)
-  PE.trayRoutes={dc:PE.D.dc,rooms:PE.rooms,net:trayNetwork(PE.D,PE.rooms),paths:new Map()};
+  PE.trayRoutes={dc:PE.D.dc,rooms:PE.rooms,net:trayNetwork(PE.D,PE.rooms,PE.doors),paths:new Map()};
  const {net,paths}=PE.trayRoutes;
  function trace(a,r,b,s,h,color,main,off,selected,route){
   const points=route||wirePath(...a,r,...b,s,h,()=>{
@@ -115,8 +115,8 @@ function peRuns(g,t,drag,onlyTrays=false){
    if(peBox(d)!==i||drag?.i===j&&drag.mv)return;
    const s=peSock(j);if(!s)return;
    const pose=peDevicePose(j),r=PE.rooms[pose.r],box={px:p[0],py:p[1]},from=branchStart(box,s);
-   const tray=pose.r===b.r&&net.get(b.r),key=[b.r,...from,...s].join(',');
-   if(tray&&!paths.has(key))paths.set(key,trayRoute(tray,from,s));
+   const tray=net.has(b.r)&&net.has(pose.r),key=[b.r,pose.r,...from,...s].join(',');
+   if(tray&&!paths.has(key))paths.set(key,trayRoute(net,b.r,pose.r,from,s));
    const covered=tray&&paths.get(key);
    const bridge=pose.r===b.r&&PE.devs.some((v,k)=>v.k==='nav'&&PE.pos[k].r===pose.r)&&consoleCablePort(pose,r);
    if(!onlyTrays||covered)trace([p[0]-6+lane*3,p[1]],b.r,s,pose.r,22+lane*2.8,color,false,off,PE.wsel===j,

@@ -343,6 +343,7 @@ function peDraw(g,c,V){const t=PE.t,z=V.z;
   if(d.ol&&d.k===0&&PE.D.shape&&d.v&&!peDhOn()){const R=PE.rooms[d.a],lf=R&&d.x<R.x0;g.font='700 16px Inter, sans-serif';g.textAlign='center';g.fillStyle='#ffd28a';g.fillText('⚓',d.x*T+12+(lf?-20:20),d.y0*T+14);g.textAlign='start'}}
  if(PE.D.shape&&PE.D.dh){const q=PE.D.dh,okh=!!dhGeo(PE.rooms,PE.D),hx=q[0]*T,hy=q[1]*T;g.fillStyle=okh?'#e0a940':'#ff5a4a';g.fillRect(hx-4,hy+8,T+8,8);g.fillStyle='#1a1a1a';for(let k=0;k<4;k++)g.fillRect(hx-2+k*8,hy+8,4,8);g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=1;g.strokeRect(hx-4,hy+8,T+8,8);if(peDhOn()){g.font='700 16px Inter, sans-serif';g.textAlign='center';g.fillStyle='#ffd28a';g.fillText('⚓',hx+T/2,q[2]<0?hy-4:hy+T+18);g.textAlign='start'}}
  if(PE.drag&&PE.drag.t==='plat'){const c=pePfCand(PE.drag);if(c.L!==undefined){g.save();g.globalAlpha=.7;pfDraw(g,c.L,c.R,c.y,0);g.strokeStyle=c.why?'#ff6a5a':'#6effb0';g.lineWidth=2;g.setLineDash([5,3]);g.strokeRect(c.L,c.y-3,c.R-c.L,12);g.setLineDash([]);g.restore()}}
+ if(!PE.plain&&!PE.clean)drawTrayPassages(g,PE.D,PE.rooms,PE.doors);
  if(PE.drag?.t==='tray'&&PE.drag.part){
   g.save();g.globalAlpha=.7;drawCableTray(g,PE.drag.part,PE.rooms[PE.drag.r]);g.restore()
  }
@@ -414,6 +415,7 @@ function planDown(e){if(!PE)return;const c=$('planc');try{c.setPointerCapture(e.
  if(e.button===1||e.button===2){PE.down.rb=1;PE.drag={t:'pan',cx:PE.vw.cx,cy:PE.vw.cy};return}
  if(tool==='tray'){
   const r=roomAt(x,y),R=PE.rooms[r],k=PE.tray||'trayStraight';
+  if(k==='trayPass'||k==='remove'){PE.drag={t:'trayTap',k};return}
   if(R&&!R.bal){
    const [ax,ay]=peTrayPoint(R,r,x,y);
    PE.drag={t:'tray',r,k,x:ax,y:ay};return
@@ -457,7 +459,7 @@ function planMove(e){if(!PE||!PE.ptr.has(e.pointerId))return;const[x,y,sx,sy]=pl
  if(PE.pinch){if(PE.ptr.size===2){const[a,b]=[...PE.ptr.values()],d=hyp(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,P=PE.pinch;
   PE.vw.cx-=(mx-P.mx)/PE.vw.z;PE.vw.cy-=(my-P.my)/PE.vw.z;if(P.d>10)peZoom(d/P.d,mx,my);P.d=d;P.mx=mx;P.my=my}return}
  const D=PE.drag;if(!D)return;if(PE.down&&hyp(sx-PE.down.sx,sy-PE.down.sy)>8*PE.k)PE.down.moved=true;
- if(D.t==='tray'){if(D.k!=='remove')D.part=peTrayDrag(D,x,y);return}
+ if(D.t==='tray'){D.part=peTrayDrag(D,x,y);return}
  if(D.t==='pano'){pePanorama(x,y);return}
  if(D.t==='paint'){pePaint(x,y);return}
  if(D.t==='wire'||D.t==='feed'){D.x=x;D.y=y;if(PE.down.moved)D.mv=1;return}
@@ -488,10 +490,12 @@ function peMoveDrag(D,x,y){const dx=Math.round((x-D.x0)/T),dy=Math.round((y-D.y0
  if(why){setLen(PE.D.len||0);if(PE.D.shape)setHt(PE.D.ht||0);D.bad=1;peMsg('Сюда нельзя: '+why,1);return}D.bad=0;
  PE.cache=null;if(PE.D.shape){PE.vw.cy+=(k-(D.k0||0))*T;D.k0=k}PE.D=D0;PE.pos=pos;D.last=key;peBuild();peCatUI();peMsg(PE.rooms[i].n+' переезжает'+(lost?' · двери к нему убраны ('+lost+') — поставь новые':''))}
 function planUp(e){if(!PE||!PE.ptr.has(e.pointerId))return;PE.ptr.delete(e.pointerId);if(PE.pinch){if(!PE.ptr.size)PE.pinch=null;PE.drag=null;return}const D=PE.drag;PE.drag=null;if(!D)return;const dn=PE.down||{};if(D.t==='pano'){peCatUI();return}
+ if(D.t==='trayTap'){
+  if(!dn.moved)(D.k==='trayPass'?peTrayPassTap:peTrayRemove)(...planPt(e));
+  return
+ }
  if(D.t==='tray'){
-  const [x,y]=planPt(e);
-  if(D.k==='remove'){if(!dn.moved)peTrayRemove(x,y);return}
-  const part=peTrayDrag(D,x,y);
+  const part=peTrayDrag(D,...planPt(e));
   if(!part){peMsg(TRAY_TOOLS[D.k][2],1);return}
   if(!PE.D.dc.some(q=>q.length===part.length&&q.every((v,i)=>v===part[i]))){
    PE.D.dc=[...PE.D.dc,part];peCostUI();peMsg('Лоток установлен')
@@ -872,7 +876,7 @@ function peDupRoom(i){const R=PE.rooms[i];if(!R)return;const w=R.x1-R.x0,h=R.y1-
   const rs=PE.rooms.concat([mkRoom(Object.assign({n:'?'},q))]);if(peCheckRooms(rs,!!PE.D.shape))continue;
   const n=PE.rooms.length,L1=peNeedLen(rs,PE.D.len||0);if(L1!==(PE.D.len||0)){PE.D.len=L1;setLen(L1)}
   PE.D.add.push([R.n.replace(/ \(копия\)$/,'')+' (копия)',q.x0,q.x1,q.y0,q.y1]);const dx=(q.x0-R.x0)*T;
-  for(const d of PE.D.dc.filter(d=>d[1]===i))PE.D.dc.push([d[0],n,d[2]+dx,...d.slice(3)]);
+  for(const d of PE.D.dc.filter(d=>d[1]===i&&d[0]!=='trayPass'))PE.D.dc.push([d[0],n,d[2]+dx,...d.slice(3)]);
   let skip=0;PE.devs.slice().forEach((d,j)=>{if(!d.ex||PE.pos[j].r!==i||d.tank)return;const k=d.ek||d.k;if(EXK[k]?.one){skip++;return}const nd=exMk(k,n,PE.pos[j].px+dx,R);PE.devs.push(nd);PE.pos.push({r:n,px:PE.pos[j].px+dx})});
   PE.cache=null;peBuild();peEx();PE.ver++;peTool('wall');PE.sel=PE.rooms.length-1;peCatUI();
   peMsg('Копия «'+R.n+'» готова'+(skip?' · машины не скопированы — они одна на лодку':'')+'. Поставь дверь или люк (🚪)');return}

@@ -126,13 +126,13 @@ function bridgeBranch(b,end,r,lane){
  return [[sourceX,sourceY],[sourceX,track],[end[0],track],end]
 }
 function wireTerminal(d,r=ROOMS[d.r]){if(d.k==='pump'){if(d.small&&paintedReady('ship_small-pump'))return[d.px+8,d.py-20];if(typeof paintedReady!=='function'||!paintedReady('pump'))return[d.px,d.py-(d.small?48:25)];const w=d.small?34:40,h=w*PAINTED.images.pump.naturalHeight/PAINTED.images.pump.naturalWidth;return[d.px-w*.27,d.py-8-h*.45]}if(d.k==='engine')return[d.px-30,d.py-38];const port=consoleCablePort(d,r);if(port)return port;return[d.px,d.py-(d.k==='balA'||d.k==='balB'?24:d.k==='bilge'?30:50)]}
-function wires(){if(S.wires)return S.wires;const W_=[];const R=S.D.reactor,rc={},nets=trayNetwork(shipD(),ROOMS);
+function wires(){if(S.wires)return S.wires;const W_=[];const R=S.D.reactor,rc={},nets=trayNetwork(shipD(),ROOMS,S.doors);
  const riser=x=>()=>{const sh=Math.abs(x-LX)<Math.abs(x-LX2)?LX:LX2;rc[sh]=(rc[sh]||0)+1;return sh+12+rc[sh]*3.2};
  S.boxes.forEach((b,i)=>{const F=b.feed>=0&&S.boxes[b.feed];W_.push(F?{p:wirePath(F.px+8,F.py-16,F.r,b.px+5,b.py-16,b.r,4+i*2.8,riser(b.px)),box:b.feed,main:1,c:BOXC[i%BOXC.length]}:{p:wirePath(R.px+20-i*3,R.py-45,R.r,b.px+5,b.py-16,b.r,4+i*2.8,riser(b.px)),box:-2,main:1,c:BOXC[i%BOXC.length]});
   let lane=0;
   for(const d of S.dev)if(d.box===i&&d.wi!==-1){
    const end=wireTerminal(d),[tx,ty]=end,same=b.r===d.r;
-   const covered=same&&trayRoute(nets.get(b.r),branchStart(b,end),end);
+   const covered=trayRoute(nets,b.r,d.r,branchStart(b,end),end);
    const bridge=same&&d.r===S.D.nav?.r&&consoleCablePort(d);
    const p=covered||(bridge&&bridgeBranch(b,end,ROOMS[d.r],lane))||
     wirePath(b.px-6+lane*3,b.py-16,b.r,tx,ty,d.r,22+lane*2.8,riser(tx));

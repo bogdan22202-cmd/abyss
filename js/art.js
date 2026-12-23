@@ -281,7 +281,7 @@ function buildArt(){INT=document.createElement('canvas');INT.width=NOSE*ASC;INT.
  paintPanoramas(g,panes,'inner');
  S.cableLoops=(shipD()?.dc||[]).filter(([k,i,x])=>k==='cableLoop'&&ROOMS[i]&&cableAnchor(ROOMS[i],x,S.shape?S.grid:null));
  ROOMS.forEach((r,i)=>{r.fixtures=roomLamps(r,i,shipD())});
- decoPaint(g);paintWalls(g);
+ decoPaint(g);paintWalls(g);drawTrayPassages(g,shipD(),ROOMS,S.doors);
  EXT=document.createElement('canvas');EXT.width=(NOSE+EXM*2)*ASC;EXT.height=(GH*T+EXM*2)*ASC;const e=EXT.getContext('2d');e.scale(ASC,ASC);e.translate(EXM,EXM);paintHull(e);paintPanoramas(e,panes,'outer')}
 function paintHull(g){if(S.shape){g.fillStyle="#243b46";g.beginPath();skinPath(g);g.fill();return}const x0=HB.cx-HB.hx,y0=HB.cy-HB.hy,w=HB.hx*2,h=HB.hy*2;
  // плавники и рули
