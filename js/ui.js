@@ -612,14 +612,43 @@ function openHealth(c){
  $('sh').innerHTML=`<div class="ch healthHead"><h2>${esc(c===S.P?'Моё здоровье':c.name)} <span class="cst" id="hpst"></span></h2><button data-a="x" aria-label="Закрыть">✕</button></div><div id="hpb"></div>`;
  renderHealth()
 }
-function sevCol(v){return v<5?'#2f6a58':v<30?'#a8a030':v<60?'#d07a20':'#d03030'}
-// фигура: части тела и точки для значков травм
-const HPB={head:['<circle cx="70" cy="26" r="18"/>',70,26],torso:['<path d="M47 50 Q70 43 93 50 L97 114 Q70 124 43 114 Z"/>',70,82],
- la:['<rect x="25" y="52" width="17" height="74" rx="8.5" transform="rotate(9 33 52)"/>',28,90],ra:['<rect x="98" y="52" width="17" height="74" rx="8.5" transform="rotate(-9 107 52)"/>',112,90],
- ll:['<rect x="48" y="118" width="20" height="104" rx="10"/>',58,170],rl:['<rect x="72" y="118" width="20" height="104" rx="10"/>',82,170]};
-function hpMarks(L,x,y){let m='';if(L.bd>0)m+=`<path d="M${x-9} ${y-4} l18 -3 M${x-9} ${y+2} l18 -3" stroke="#f4efe2" stroke-width="3" opacity=".85"/>`;if(L.sp)m+=`<path d="M${x-8} ${y-16} v30 M${x+8} ${y-16} v30" stroke="#c8b890" stroke-width="2.5"/>`;
- if(L.bl>0)m+=`<path class="drop" d="M${x+10} ${y-12} q-5 7 0 10 q5 -3 0 -10z" fill="#ff3040"/>`;if(L.fr)m+=`<path d="M${x-7} ${y+8} l4 -5 l3 4 l4 -6 l3 4" stroke="${L.sp?'#e0c070':'#fff'}" stroke-width="2" fill="none"/>`;
- if(L.bu>10)m+=`<path d="M${x-12} ${y+4} q-3 -6 2 -10 q0 4 3 5 q1 -3 -1 -6 q6 3 4 9 q-2 4 -8 2z" fill="#ff9a3a"/>`;return m}
+// Координаты поверхности на рисунке 320×480, в анатомической системе пациента.
+const HEALTH_BODY={
+ head:['M132 9 Q157 -3 180 9 L183 73 H130Z',157,39],
+ torso:['M134 69 H180 L204 103 L190 165 L204 235 L174 254 H138 L108 235 L124 165 L110 103Z',157,150],
+ ra:['M111 81 L127 111 L116 171 L89 225 L93 277 H53 L54 221 L72 159 L83 106Z',89,172],
+ la:['M203 81 L189 111 L200 171 L225 225 L221 277 H261 L260 221 L242 159 L231 106Z',224,172],
+ rl:['M107 233 L149 239 L159 258 L144 319 L137 404 L125 478 H80 L77 453 L94 396 L92 323Z',116,326],
+ ll:['M207 233 L165 239 L155 258 L170 319 L177 404 L189 478 H234 L237 453 L220 396 L222 323Z',197,326]
+};
+// Контуры уровней потери на правых конечностях пациента. Левые зеркальны.
+const HEALTH_LOSS={
+ arm:['M56 229 L94 233 L94 284 H52Z','M65 173 L109 187 L91 228 L94 284 H50Z',HEALTH_BODY.ra[0]],
+ leg:['M91 432 L125 438 L123 478 H77Z','M93 318 L141 328 L125 438 L123 478 H77 L88 421Z',HEALTH_BODY.rl[0]]
+};
+function healthFigure(c){
+ const img='assets/painted/injuries/body-chart.webp',loss=[],prosthetics=[];
+ const targets=LIMBS.map(([k,name])=>{
+  const l=c.lb[k],[hit,x,y]=HEALTH_BODY[k],sev=partSev(l);
+  if(LOSTN[k]&&l.lost){
+   const d=HEALTH_LOSS[k.endsWith('a')?'arm':'leg'][l.lost-1];
+   if(d){
+    const mark=`<path d="${d}" ${k.startsWith('l')?'transform="translate(314 0) scale(-1 1)"':''}/>`;
+    (l.imp?prosthetics:loss).push(mark)
+   }
+  }
+  const color=l.bl>0?'#ff837a':sev>=30?'#ffc46d':sev>4?'#91d5cf':'#a0bfbe';
+  return `<g class="bodyTarget${HPP===k?' sel':''}" data-p="${k}" role="button" aria-label="${name}" aria-pressed="${HPP===k}" tabindex="0">
+   <path class="bodyHit" d="${hit}"/><circle class="bodyRing" cx="${x}" cy="${y}" r="12" stroke="${color}"/><circle class="bodyDot" cx="${x}" cy="${y}" r="3.5" fill="${color}"/>
+  </g>`
+ }).join('');
+ return `<svg viewBox="47 0 219 480" class="body2" aria-label="Схема тела">
+  <defs><mask id="healthCut" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="480"><rect width="320" height="480" fill="white"/>${loss.join('')}</mask><clipPath id="healthProsthesis">${prosthetics.join('')}</clipPath></defs>
+  <image href="${img}" width="320" height="480" mask="url(#healthCut)"/>
+  ${prosthetics.length?`<image class="bodyProsthesis" href="${img}" width="320" height="480" clip-path="url(#healthProsthesis)"/>`:''}
+  ${targets}
+ </svg>`
+}
 function hpState(c){if(c.dead)return['Погиб','bad'];if(c.uncon)return['Без сознания','bad'];const w=Math.max(...LIMBS.map(([k])=>partSev(c.lb[k]))),bl=LIMBS.some(([k])=>c.lb[k].bl>0);
  if(c.hp<35||c.aff.blood<55)return['Тяжёлое состояние','bad'];if(bl)return['Кровотечение','warn'];if(c.hp<75||w>30)return['Ранен','warn'];return['Стабилен','ok']}
 function hpFindings(c){
@@ -629,14 +658,14 @@ function hpFindings(c){
  if(c.uncon)add('','Без сознания',94,'adr','med');
  for(const [part] of LIMBS){
   const l=c.lb[part];
-  if(l.lost&&!l.imp&&l.bl>0)add(part,'Кровотечение из культи',100,'tourn','band');
+  if(l.lost&&!l.imp&&l.bl>0)add(part,'Кровотечение из культи · потеря: '+LOSTN[part][l.lost],100,'tourn','band');
   else if(l.bl>0)add(part,'Кровотечение',80,'band');
   if(l.fr)add(part,l.sp?'Перелом зафиксирован':'Перелом',l.sp?10:65,...(l.sp?[]:['splint']));
   if(l.bu>2)add(part,'Ожог',l.bu>40?62:38,'gel');
   if(l.w>2)add(part,l.bd>0?'Рана перевязана':l.w>40?'Глубокая рана':'Рана',l.w>40?60:25,
    ...(l.w>40?['suture','med']:l.bl>0?['med']:['band','med']));
-  if(l.lost&&!l.imp&&!l.bl)add(part,'Потеря конечности',35,'implant');
-  if(l.imp)add(part,'Установлен протез',5)
+  if(l.lost&&!l.imp&&!l.bl)add(part,'Потеря: '+LOSTN[part][l.lost],35,'implant');
+  if(l.imp)add(part,'Протез · '+LOSTN[part][l.lost],5)
  }
  if(needs(c,'plasma'))add('','Кровопотеря '+Math.round(100-a.blood)+'%',a.blood<55?88:50,'plasma');
  if(needs(c,'hemo'))add('','Сильное кровотечение',84,'hemo');
@@ -661,11 +690,6 @@ function renderHealth(){
  const symptoms=hpFindings(c),far=!hpInReach(c),blood=Math.round(c.aff.blood);
  const counts={};
  for(const it of [...S.P.belt,...S.P.bag])if(it&&MEDK.includes(it.k))counts[it.k]=(counts[it.k]||0)+(it.n||1);
- const svg=`<svg viewBox="0 0 140 232" class="body2" aria-hidden="true"><rect x="62" y="40" width="16" height="12" fill="#3a4448"/>${LIMBS.map(([k])=>{
-  const l=c.lb[k],[shape,x,y]=HPB[k],fill=l.imp?'#8a949a':l.lost?'#273237':sevCol(partSev(l));
-  return `<g class="bp ${HPP===k?'sel':''}" data-p="${k}">${shape.replace('/>',` fill="${fill}"/>`)}${hpMarks(l,x,y)}</g>`
- }).join('')}</svg>`;
- const tabs=[['','Все'],...LIMBS].map(([k,label])=>`<button data-p="${k}" aria-pressed="${HPP===k}"${HPP===k?' class="on"':''}>${label}</button>`).join('');
  const rows=symptoms.filter(row=>!HPP||row.part===HPP);
  const body=rows.map(({part,label,priority,meds})=>{
   const actions=meds.filter(k=>hpApplicable(c,k,part)).map(k=>{
@@ -675,8 +699,8 @@ function renderHealth(){
   return `<article class="healthFinding" style="--severity:${priority>=75?'#ff7e78':priority>=40?'#f4b753':'#6a9894'}"><div class="healthLabel"><b>${label}</b>${part?`<span>${LN[part]}</span>`:''}</div>${actions?`<div class="healthActions">${actions}</div>`:''}</article>`
  }).join('');
  const stock=MEDK.filter(k=>counts[k]).map(k=>`<span><img src="${ICONURL[k]}" alt="">${esc(IT[k].s)} ×${counts[k]}</span>`).join('');
- const markup=`<div class="healthGrid"><aside class="healthVitals"><div class="healthMeters"><div><span>Здоровье</span><strong>${Math.round(c.hp)}%</strong></div><div><span>Объём крови</span><strong>${blood}%</strong></div></div>${svg}</aside>
- <section class="healthCases"><div class="healthFilters" aria-label="Часть тела">${tabs}</div>
+ const markup=`<div class="healthGrid"><aside class="healthVitals"><div class="healthMeters"><div><span>Здоровье</span><strong>${Math.round(c.hp)}%</strong></div><div><span>Объём крови</span><strong>${blood}%</strong></div></div>${healthFigure(c)}</aside>
+ <section class="healthCases"><div class="healthOverview"><h3>${HPP?LN[HPP]:'Состояние пациента'}</h3>${HPP?'<button data-p="">Все травмы</button>':''}</div>
  ${far&&!c.dead?'<p class="healthNotice">Подойди ближе к пациенту, чтобы лечить.</p>':''}
  <div class="healthRows">${body||(c.dead?'':`<p class="healthNotice">${HPP?'Здесь нет повреждений.':'Лечение сейчас не требуется.'}</p>`)}</div>
  ${stock?`<details class="healthStock"><summary>Медикаменты при себе</summary><div>${stock}</div></details>`:''}
@@ -685,7 +709,7 @@ function renderHealth(){
  hpLast=markup;
  const details=el.querySelector('details')?.open,scroller=el.querySelector('.healthCases'),scroll=scroller?.scrollTop||0;
  const focused=document.activeElement?.closest('[data-mk],[data-p]');
- const selector=focused&&el.contains(focused)?(focused.dataset.mk?`[data-mk="${focused.dataset.mk}"][data-part="${focused.dataset.part}"]`:`button[data-p="${focused.dataset.p}"]`):'';
+ const selector=focused&&el.contains(focused)?(focused.dataset.mk?`[data-mk="${focused.dataset.mk}"][data-part="${focused.dataset.part}"]`:`[data-p="${focused.dataset.p}"]`):'';
  el.innerHTML=markup;
  if(details&&el.querySelector('details'))el.querySelector('details').open=true;
  el.querySelector('.healthCases').scrollTop=scroll;
@@ -701,6 +725,10 @@ $('sh').addEventListener('click',e=>{
  if(c.dead||S.P.dead||!hpInReach(c)||!hpApplicable(c,k,part)||k==='implant'&&lvOf(S.P,'m')<3){renderHealth();return}
  if(!takeOne(S.P,k))return;
  applyMed(S.P,c,k,part||null);invDirty=1;renderHealth()
+});
+$('sh').addEventListener('keydown',e=>{
+ const zone=e.target.closest('.bodyTarget');
+ if(zone&&(e.key==='Enter'||e.key===' ')){e.preventDefault();HPP=zone.dataset.p;renderHealth()}
 });
 function closeAll(){HPC=null;$('sheet').classList.remove('wide','navw','healthSheet');if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.helm)exitHelm();if(S.gun)exitGun()}}
 

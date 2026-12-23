@@ -82,8 +82,6 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:5px;margin:3px 0 6px}#sheet button.rcp{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:62px;padding:4px 2px;font-size:10.5px}.rcp img{width:24px;height:24px}.rcp small{font-size:9px;opacity:.65}
 #sheet button.rcp.on{background:#3b3c2b;border-color:var(--brass)}
 .hpfig{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:6px}
-svg.body2{width:130px;height:216px;display:block}svg.body2 .bp{cursor:pointer}svg.body2 .bp>*:first-child{stroke:#0b1215;stroke-width:2}svg.body2 .bp.sel>*:first-child{stroke:#e0a940;stroke-width:4;filter:drop-shadow(0 0 4px rgba(224,169,64,.7))}
-svg.body2 .drop{animation:drp 1s ease-in-out infinite}@keyframes drp{50%{opacity:.35}}
 .cst.ok{color:#92d7b4}.cst.warn{color:#ffbd68}.cst.bad{color:#ff827e}
 #sheet.healthSheet{background:#0a1c23;color:#e7f2f0}
 .healthHead{padding:0 0 9px;border-bottom:1px solid #29434d}
@@ -94,8 +92,9 @@ svg.body2 .drop{animation:drp 1s ease-in-out infinite}@keyframes drp{50%{opacity
 .healthMeters div{display:flex;justify-content:space-between;align-items:baseline;gap:5px;font-size:11px;color:#a9c7ca}
 .healthMeters strong{font:600 19px Oswald,sans-serif;color:#eaf5f3}
 .healthCases{min-width:0;overflow:auto;scrollbar-width:thin}
-.healthFilters{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:9px}
-#sheet .healthFilters button{min-height:36px;padding:4px 8px;font-size:11px}
+ .healthOverview{display:flex;justify-content:space-between;align-items:center;min-height:38px;margin-bottom:7px;gap:8px}
+.healthOverview h3{font:600 17px Oswald,sans-serif;margin:0}
+#sheet .healthOverview button{min-height:34px;padding:3px 9px;font-size:12px}
 .healthRows{display:grid;gap:6px}
 .healthFinding{padding:7px 9px;border:1px solid #29434d;border-left:3px solid var(--severity);border-radius:8px;background:#102731}
 .healthLabel{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap}
@@ -109,8 +108,35 @@ svg.body2 .drop{animation:drp 1s ease-in-out infinite}@keyframes drp{50%{opacity
 .healthStock{margin:10px 0}
 .healthStock div{display:flex;gap:6px 12px;flex-wrap:wrap;padding-top:5px}
 .healthStock span{display:flex;align-items:center;gap:4px}
-@media(orientation:landscape){.healthCases{max-height:calc(100dvh - 80px)}}
-@media(orientation:portrait){.healthGrid{grid-template-columns:1fr;gap:8px}.healthVitals{display:block;padding:7px}.healthVitals .body2{display:none}.healthMeters{grid-template-columns:1fr 1fr;gap:12px}.healthCases{overflow:visible}}
+#sheet.healthSheet{top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(850px,96vw)!important;max-height:94dvh;border:1px solid #39555d;border-radius:16px;overflow:auto;box-shadow:0 18px 80px #020d12b0}
+.healthGrid{grid-template-columns:minmax(180px,32%) minmax(0,1fr);gap:12px}
+.healthVitals{padding:9px 10px;background:radial-gradient(ellipse at 50% 62%,#24454d,#102630 74%);gap:4px}
+.healthMeters{grid-template-columns:1fr 1fr;gap:8px}
+.healthMeters div{flex-direction:column;gap:1px}
+svg.body2{width:100%;height:clamp(185px,54dvh,395px);display:block}
+svg.body2 image{pointer-events:none}
+.bodyTarget{cursor:pointer;outline:none}
+.bodyHit{fill:transparent}
+.bodyRing{fill:#102b33b8;stroke-width:1.8}
+.bodyDot,.bodyRing{pointer-events:none}
+.bodyTarget:is(:hover,:focus-visible,.sel) .bodyHit{fill:#e9c56d36;stroke:#f3cd81;stroke-width:1.4}
+.bodyTarget:is(:hover,:focus-visible,.sel) .bodyRing{stroke:#ffdc91;stroke-width:3}
+.bodyProsthesis{filter:grayscale(.9) brightness(1.35) sepia(.16) hue-rotate(142deg)}
+@media(orientation:landscape){.healthCases{max-height:calc(91dvh - 72px)}}
+@media(min-width:650px){
+ .healthFinding{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:49px}
+ .healthLabel{display:grid;gap:1px}
+ .healthActions{justify-content:flex-end;margin-top:0}
+}
+@media(orientation:portrait){
+ .healthGrid{grid-template-columns:1fr;gap:7px}
+ .healthVitals{padding:5px 10px}
+ .healthMeters{grid-template-columns:1fr 1fr}
+ .healthMeters div{flex-direction:row}
+ svg.body2{height:clamp(165px,31dvh,260px)}
+ .healthCases{overflow:visible}
+}
+
 .tabs.tw{display:flex!important;flex-wrap:wrap;overflow:visible}.tabs.tw button{flex:1 1 auto}
 .npcc{display:flex;gap:12px;align-items:center;background:linear-gradient(90deg,rgba(40,30,15,.9),rgba(10,30,36,.85));border:1px solid rgba(224,169,64,.45);border-radius:14px;padding:8px 12px;margin:8px 0}.npcc img{width:56px;height:56px;border-radius:50%;border:2px solid var(--brass);flex:0 0 auto}.npcc b{font:600 16px Oswald,sans-serif;color:var(--brass)}.npcc p{margin:2px 0 0;font-size:13px;opacity:.9;font-style:italic}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:6px 0}

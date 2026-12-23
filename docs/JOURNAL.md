@@ -1,5 +1,12 @@
 # Журнал разработки «Бездны»
 
+## v184 — Codex, медицинская схема
+Для окна осмотра подготовлена рисованная фигура в костюме. Шесть зон доступны прямо на фигуре, в карточке показаны кисть, предплечье, стопа или голень при соответствующей потере. Формат тела и механика травм прежние.
+
+Рисунок [body-chart.webp](../assets/painted/injuries/body-chart.webp) сделан встроенным ImageGen. Промпт приведён ниже.
+
+> Original UI asset in stylized-concept category for a submarine survival game's medical diagnostic panel. A single whole adult human in a plain slate-teal fitted fabric thermal undersuit, completely covered including gloves and soft sock boots apart from the face. Centered, strictly straight front orthographic view, symmetrical relaxed A-pose, arms angled just 14 degrees away from vertical with clear gaps at elbows/forearms, palms inward, legs slightly apart with clear gap all the way down. Full body clearly visible, toes and fingertips included. Athletic but ordinary realistic human proportions, natural shoulders, elbows, knees, hands, ankles and feet distinct. Painterly near-realism, cool gray ocean teal fabric with a visible lit face and delicate pale blue edge lighting, contrasting restrained dark seams around knees and elbows. Neutral expression. No helmet, equipment, armor, exposed injuries, gore, text, labels, chart, graphics, shadows cast on ground, objects, or backdrop. Fit the full figure in frame with little margin above and below, transparent isolated background.
+
 ## v183 — Claude, проводка в конструкторе
 - `js/wirehelp.js` — обёртки над `peCircuitTabs`, `peCircuitClick`, `peTool`, `peWireDraw`. Формат чертежа не менялся.
 - `PE.wf` — спрятанные щиты (как было), `PE.wl={feed,dev}` — спрятанные слои, проверяются в `peRuns` (blueprint.js, две строки).
