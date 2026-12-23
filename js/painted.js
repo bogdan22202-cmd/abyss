@@ -1014,7 +1014,7 @@ function hullSurface(g,x,y,type,mask=0){
  }
  return true
 }
-PAINTED.hullLoaded=Promise.all([...Object.values(HULL_SURFACES),'tower','sonar-dome','headlamp'].map(name=>new Promise(resolve=>{
+PAINTED.hullLoaded=Promise.all([...Object.values(HULL_SURFACES),'tower','sonar-dome','headlamp','shaft','blade','hub'].map(name=>new Promise(resolve=>{
  const im=new Image();
  PAINTED.images['hull_'+name]=im;
  im.onload=im.onerror=()=>resolve();
@@ -1078,7 +1078,36 @@ function motorVent(g,phase,live){
  }
  g.restore()
 }
+function sternGuard(g){
+ // Кольцо закреплено вокруг диска винта; передняя кромка остаётся видна в профиль.
+ g.save();
+ g.beginPath();g.ellipse(-4,0,8,29,0,0,Math.PI*2);
+ g.lineWidth=4;g.strokeStyle='#27363a';g.stroke();
+ g.lineWidth=1;g.strokeStyle='#80908b';g.stroke();
+ g.restore()
+}
+function paintedSternParts(g,phase){
+ if(!['shaft','blade','hub'].every(name=>paintedReady('hull_'+name)))return false;
+ hullPart(g,'shaft',0,-7,43,14);
+ const blade=PAINTED.images.hull_blade;
+ const angles=Array.from({length:5},(_,i)=>phase+i*Math.PI*2/5).sort((a,b)=>Math.cos(a)-Math.cos(b));
+ for(const a of angles){
+  const depth=Math.cos(a),rise=Math.sin(a);
+  g.save();
+  g.globalAlpha*=.8+.2*depth;
+  g.transform(1,0,depth*.13,rise,0,0);
+  g.drawImage(blade,-10,0,12,27);
+  g.restore()
+ }
+ hullPart(g,'hub',-7,-6.5,14,13);
+ return true
+}
 function paintedSternDrive(g,phase){
+ sternGuard(g);
+ if(paintedSternParts(g,phase)){
+  driveCollar(g,35,0,8,21);
+  return
+ }
  drawDriveShaft(g,0,0,39,6);
  shaftMarks(g,5,0,17,6,phase);
  // Втулка проходит через кормовую плиту. Фланец закрывает стык корпуса и вала.
