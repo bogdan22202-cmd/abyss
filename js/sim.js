@@ -28,7 +28,7 @@ function genSpawns(){const L=S.L,dg=RUN.dg*DF().m;S.spawns=[];for(let x=2600;x<L
  S.evT=rnd(30,45);if(dg>1.45||Math.random()<.35+(RUN.deep||0)*.4)S.spawns.push({x:L*rnd(.45,.65),g:['levi']});if((RUN.deep||0)>.8&&Math.random()<.6)S.spawns.push({x:L*rnd(.7,.85),g:['levi']});if((RUN.deep||0)>.7&&Math.random()<.5)S.spawns.push({x:L*rnd(.4,.8),g:['grab']});{const nl=(RUN.deep||0)>.35?Math.round((RUN.deep||0)*3):0;for(let k=0;k<nl;k++)S.lurkers=(S.lurkers||[]).concat([rnd(L*.15,L*.9)])}
  worldFeatures();S.spawns.sort((a,b)=>a.x-b.x)}
 function shipBlankG(){return typeof shipBlank==='function'&&shipBlank()}
-function newGame(opt){const dock=!!(opt&&opt.dock);
+function newGame(opt){const dock=!!(opt&&opt.dock);if(typeof holdSnap==='function')holdSnap();
  if(typeof shipApply==='function')shipApply();
  const grid=[],ra=[],da=[];
  for(let y=0;y<GH;y++){grid.push(new Array(GW).fill(0));ra.push(new Array(GW).fill(-1));da.push(new Array(GW).fill(-1))}
@@ -123,6 +123,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
  S.adj=ROOMS.map(()=>[]);doors.forEach(d=>{if(d.outer)return;S.adj[d.a].push({d,to:d.b});S.adj[d.b].push({d,to:d.a})});
  S.seen={};S.up=(typeof SAVE!=='undefined'&&SAVE)?SAVE.up:{};
  if(typeof SAVE!=='undefined'&&SAVE){S.crew=S.crew.filter(c=>!c.bot||(SAVE.crew[c.slot]&&SAVE.crew[c.slot].alive));S.crew.forEach(c=>{if(c.bot&&SAVE.crew[c.slot])c.name=SAVE.crew[c.slot].n})}
+ if(typeof holdApply==='function')holdApply();
  if(dock){S.docked=true;S.onSt=true;if(S.doors[0])S.doors[0].open=!ST||!ST.dm||ST.dm==='side';S.mis=[];if(!SAVE?.sbx&&typeof campCrew==='function')campCrew()}else if(typeof campSetup==='function')campSetup();
 }
 
