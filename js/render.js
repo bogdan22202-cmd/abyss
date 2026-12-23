@@ -107,11 +107,32 @@ function wirePath(fx,fy,fr,tx,ty,tr,yo,riser,rs=ROOMS){
  const grid=rs===ROOMS?(S.shape?S.grid:null):PE.skin;
  if(grid)return skinWire(grid,fx,fy,tx,ty,yo);
  const a=rs[fr].top+yo,b=rs[tr].top+yo,p=[[fx,fy],[fx,a]];if(rs[fr].y0!==rs[tr].y0){const sx=riser();p.push([sx,a],[sx,b])}p.push([tx,b],[tx,ty]);return p}
-function wireTerminal(d){if(d.k==='pump'){if(d.small&&paintedReady('ship_small-pump'))return[d.px+8,d.py-20];if(typeof paintedReady!=='function'||!paintedReady('pump'))return[d.px,d.py-(d.small?48:25)];const w=d.small?34:40,h=w*PAINTED.images.pump.naturalHeight/PAINTED.images.pump.naturalWidth;return[d.px-w*.27,d.py-8-h*.45]}if(d.k==='engine')return[d.px-30,d.py-38];return[d.px,d.py-(d.k==='balA'||d.k==='balB'?24:d.k==='bilge'?30:50)]}
+function bridgeCablePort(d){
+ if(d.k==='nav'){
+  const h=EQUIP_ART.nav[2],scale=Math.min(1,(ROOMS[d.r].ht*T-10)/h);
+  return [d.px-9*scale,d.py-8-h*scale]
+ }
+ if(d.k==='turret'){
+  const im=PAINTED.images.cabinet;
+  if(im?.naturalWidth&&ROOMS[d.r].ht>=3)return [d.px+9,d.py-22-34*im.naturalHeight/im.naturalWidth]
+ }
+ return null
+}
+function bridgeBranch(b,d,lane){
+ if(b.r!==d.r||b.r!==S.D.nav?.r)return null;
+ const end=bridgeCablePort(d);
+ if(!end)return null;
+ const top=ROOMS[d.r].top;
+ if(Math.min(end[1],b.py-19)<top+9)return null;
+ const sourceX=b.px+(end[0]<b.px?-6:6);
+ const track=Math.max(top+5,Math.min(top+12+lane*4,end[1]-4,b.py-24));
+ return [[sourceX,b.py-19],[sourceX,track],[end[0],track],end]
+}
+function wireTerminal(d){if(d.k==='pump'){if(d.small&&paintedReady('ship_small-pump'))return[d.px+8,d.py-20];if(typeof paintedReady!=='function'||!paintedReady('pump'))return[d.px,d.py-(d.small?48:25)];const w=d.small?34:40,h=w*PAINTED.images.pump.naturalHeight/PAINTED.images.pump.naturalWidth;return[d.px-w*.27,d.py-8-h*.45]}if(d.k==='engine')return[d.px-30,d.py-38];if(d.r===S.D.nav?.r){const port=bridgeCablePort(d);if(port)return port}return[d.px,d.py-(d.k==='balA'||d.k==='balB'?24:d.k==='bilge'?30:50)]}
 function wires(){if(S.wires)return S.wires;const W_=[];const R=S.D.reactor,rc={};
  const riser=x=>()=>{const sh=Math.abs(x-LX)<Math.abs(x-LX2)?LX:LX2;rc[sh]=(rc[sh]||0)+1;return sh+12+rc[sh]*3.2};
  S.boxes.forEach((b,i)=>{const F=b.feed>=0&&S.boxes[b.feed];W_.push(F?{p:wirePath(F.px+8,F.py-16,F.r,b.px+5,b.py-16,b.r,4+i*2.8,riser(b.px)),box:b.feed,main:1,c:BOXC[i%BOXC.length]}:{p:wirePath(R.px+20-i*3,R.py-45,R.r,b.px+5,b.py-16,b.r,4+i*2.8,riser(b.px)),box:-2,main:1,c:BOXC[i%BOXC.length]});
-  let lane=0;for(const d of S.dev)if(d.box===i&&d.wi!==-1){const[tx,ty]=wireTerminal(d);const sx=b.px-6+lane*3;W_.push({p:wirePath(sx,b.py-16,b.r,tx,ty,d.r,22+lane*2.8,riser(tx)),box:i,d,lane,c:BOXC[i%BOXC.length]});lane++}});
+  let lane=0;for(const d of S.dev)if(d.box===i&&d.wi!==-1){const[tx,ty]=wireTerminal(d);const sx=b.px-6+lane*3;W_.push({p:bridgeBranch(b,d,lane)||wirePath(sx,b.py-16,b.r,tx,ty,d.r,22+lane*2.8,riser(tx)),box:i,d,lane,c:BOXC[i%BOXC.length]});lane++}});
  W_.push({p:wirePath(R.px-18,R.py-60,R.r,S.D.bat.px,S.D.bat.py-50,S.D.bat.r,4+6*2.8,riser(S.D.bat.px)),box:-2,main:1,c:'#8a8a80'});
  return S.wires=W_}
 function drawWires(t){

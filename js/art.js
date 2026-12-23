@@ -185,7 +185,7 @@ function props(g,i,r){const x0=r.L,fl=r.floor-8,y0=r.top,w=r.wd*T;
   case 1:bunk(g,x0+3*T,fl,2*T,'#5a6a8a');bunk(g,x0+5.3*T,fl,2*T,'#6a5a7a');g.fillStyle='#ddd';g.fillRect(x0+5.5*T,y0+40,10,8);g.fillStyle='#8ab';g.fillRect(x0+5.5*T+1,y0+41,8,6);break;
   case 2:stencil(g,'НОС →',x0+w-50,y0+32,9,'rgba(255,220,120,.35)');stencil(g,'← КОРМА',x0+8,y0+32,9,'rgba(255,220,120,.3)');break;
   case 3:for(let k=0;k<6;k++){const sx=x0+2*T+k*9;g.fillStyle=G(g,sx,0,sx+6,0,'#c8a040','#8a6a20');g.beginPath();g.roundRect(sx,fl-30,6,20,[3,3,0,0]);g.fill();g.fillStyle='#555';g.fillRect(sx,fl-12,6,4)}g.fillStyle='#3a3a2a';g.fillRect(x0+2*T-3,fl-10,62,4);break;
-  case 4:g.fillStyle='#3a3226';g.fillRect(x0+10,fl-26,44,4);g.fillStyle='#d8c8a0';g.fillRect(x0+12,fl-30,40,4);g.strokeStyle='#6a5030';g.lineWidth=.8;g.beginPath();g.moveTo(x0+16,fl-29);g.lineTo(x0+30,fl-27);g.lineTo(x0+44,fl-29);g.stroke();g.fillStyle='#2a2420';g.fillRect(x0+28,fl-22,4,22);screenS(g,x0+w-70,y0+40,26,16,'#0a3a2a');pipe(g,x0+w*0.55,y0,x0+w*.55,y0+40,6,'#6a7a80');break;
+  case 4:break; // В рубке видны только рабочие пульты и проводка.
   case 5:break; // В машинном верхние трубы оставляют спуск к палубе свободным.
   case 6:for(const sx of[x0+18,x0+w-40]){g.fillStyle='#e0c020';g.beginPath();g.arc(sx,y0+48,10,0,7);g.fill();g.fillStyle='#1a1a1a';for(let k=0;k<3;k++){g.beginPath();g.moveTo(sx,y0+48);g.arc(sx,y0+48,9,k*2.09-.5,k*2.09+.5);g.fill()}g.fillStyle='#e0c020';g.beginPath();g.arc(sx,y0+48,2.5,0,7);g.fill()}
    for(let k=0;k<w/12;k++){g.fillStyle=k%2?'#1a1a1a':'#c9a227';g.fillRect(x0+k*12,fl-14,12,4)}break;

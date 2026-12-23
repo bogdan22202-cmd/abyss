@@ -65,7 +65,7 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('locker',1,9,{px:ROOMS[1].L+52,cont:{n:20,items:[mk('mask'),mk('mask'),mk('weld'),mk('wrench'),mk('screw'),mk('ext'),mk('ext'),mk('fuel'),mk('fuel'),mk('wire',4),mk('med',2),mk('band',6),mk('rod'),mk('rod'),mk('ammo'),mk('ammo'),mk('harp'),mk('spear',12),mk('tank')]}}),
   dv('turret',3,26,{box:1,tool:'e',ti:0,cont:{n:3,acc:['ammo'],items:[mk('ammo'),mk('ammo')]}}),
   dv('turret',17,24,{box:3,tool:'e',ti:1,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
-  dv('turret',4,44,{box:4,tool:'e',ti:2,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
+  dv('turret',4,45,{px:ROOMS[4].R-24,box:4,tool:'e',ti:2,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
   dv('turret',1,13,{box:0,tool:'e',ti:3,cont:{n:2,acc:['ammo'],items:[mk('ammo')]}}),
   dv('nav',4,41,{box:4,tool:'e'}),
   dv('cargo',11,21,{px:ROOMS[11].R-22,cont:{n:16,items:[]}}),
@@ -96,8 +96,8 @@ function newGame(opt){const dock=!!(opt&&opt.dock);
   dv('ebox',6,11,{tool:'e'})];
  if(typeof shipStock==='function')shipStock(devList);const dev=typeof shipBlank==='function'&&shipBlank()?blankDevs(dv):devList();if(typeof shipExtra==='function')shipExtra(dev,dv);
  if(typeof shipRI==='function')shipRI(dev,doors);
- const boxes=(typeof shipBlank==='function'&&shipBlank()?[]:[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29],['Щит Д',4,45],['Щит Е',18,45]]).map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:panelY(ROOMS[b[1]]),cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
- if(boxes.length){boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;boxes[4].px=ROOMS[4].R-16;boxes[5].px=ROOMS[18].L+16}boxes.forEach(b=>{const r=ROOMS[b.r];b.px=clamp(b.px,r.L+14,r.R-14)});if(typeof shipBoxes==='function')shipBoxes(boxes);if(typeof shipFeeds==='function')shipFeeds(boxes);
+ const boxes=(typeof shipBlank==='function'&&shipBlank()?[]:[['Щит А',1,14],['Щит Б',3,29],['Щит В',7,21],['Щит Г',8,29],['Щит Д',4,43],['Щит Е',18,45]]).map((b,i)=>({k:'box',i,n:b[0],r:b[1],x:b[2],px:(b[2]+.5)*T,py:panelY(ROOMS[b[1]]),cond:100,wet:false,spark:0,tool:'e',main:true,offBot:null,wires:[]}));
+ if(boxes.length){boxes[0].px=ROOMS[1].R-18;boxes[2].px=ROOMS[7].R-16;boxes[3].px=ROOMS[8].R-16;boxes[4].px=ROOMS[4].R-62;boxes[5].px=ROOMS[18].L+16}boxes.forEach(b=>{const r=ROOMS[b.r];b.px=clamp(b.px,r.L+14,r.R-14)});if(typeof shipBoxes==='function')shipBoxes(boxes);if(typeof shipFeeds==='function')shipFeeds(boxes);
  if(!RUN&&!dock)RUN={b:['shelf','shelf'],len:19000+lvl*2500,dg:1+lvl*.12,dest:-1};
  const L=dock?4000:RUN.len,ter=dock?flatTer(L):routeCave(L,RUN),cy0=dock?SCY:(tAt(ter.C,0)+tAt(ter.F,0))/2;
  const start=START;
