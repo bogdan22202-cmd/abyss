@@ -254,11 +254,14 @@ function props(g,i,r){const x0=r.L,fl=r.floor-8,y0=r.top,w=r.wd*T;
   case 19:g.fillStyle='#6a3a2a';g.fillRect(x0+6,fl-2,w*.5,2);g.fillStyle='#4a3020';g.fillRect(x0+10,fl-24,40,4);g.fillRect(x0+14,fl-20,3,20);g.fillRect(x0+44,fl-20,3,20);g.fillStyle='#d8c8a0';g.fillRect(x0+14,fl-27,18,3);g.fillStyle='#e0c060';g.beginPath();g.arc(x0+42,fl-30,4,Math.PI,0);g.fill();
    g.fillStyle='#3a2a1e';g.fillRect(x0+10,y0+26,40,28);for(let k=0;k<2;k++)for(let s=0;s<7;s++){g.fillStyle=['#8a3a2a','#2a4a6a','#4a6a3a','#6a5a2a'][(k+s)%4];g.fillRect(x0+12+s*5.5,y0+29+k*13,4,10)}break}}
 function interiorPanel(g,x,y,vertical){
+ if(typeof CMP!=='undefined'&&(CMP.walls==='bro'||CMP.walls==='hybrid'&&!vertical)){
+  rib13(g,x,y,'deck',(x/T+3*y/T)%6,vertical);return true
+ }
  return shipFixture(g,vertical?'bulkhead':'deck-plate',x,y,T,T)
 }
 function paintWalls(g){for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){const q=S.grid[y][x];if(q!==2||S.da[y][x]>=0)continue;const X0=x*T,Y0=y*T;
-  if(typeof CMP!=='undefined'&&CMP.walls==='bro'){rib13(g,X0,Y0,'deck',(x+3*y)%6,S.grid[y][x-1]===3||S.grid[y][x+1]===3);continue}
-  if(interiorPanel(g,X0,Y0,S.grid[y][x-1]===3||S.grid[y][x+1]===3))continue;
+  const vertical=S.grid[y][x-1]===3||S.grid[y][x+1]===3;
+  if(interiorPanel(g,X0,Y0,vertical))continue;
   g.fillStyle=G(g,X0,0,X0+T,0,'#4a565c','#64727a','#3e484e');g.fillRect(X0,Y0,T,T);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(X0,Y0+T-1,T,1);g.fillStyle='rgba(255,255,255,.08)';g.fillRect(X0,Y0,T,1);
   if(S.grid[y][x-1]===3||S.grid[y][x+1]===3){rivet(g,X0+5,Y0+6);rivet(g,X0+T-5,Y0+T-6)}else{rivet(g,X0+6,Y0+12)}
   if(S.grid[y-1]&&S.grid[y-1][x]===3){g.fillStyle='rgba(255,255,255,.1)';g.fillRect(X0,Y0,T,2)}}

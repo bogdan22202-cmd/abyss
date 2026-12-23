@@ -178,7 +178,10 @@ function peArmTap(x,y,quiet){const best=peArmPick(x,y);if(best&&PE.drag&&PE.drag
 // соседние панели сливаются в одно стекло: биты 1 — слева, 2 — справа, 4 — сверху, 8 — снизу
 function peQMask(x,y){const q=(a,b)=>peRing(a,b)&&peHullType(a,b)==='q'&&!!PE.rooms[peHullAt(a,b)]&&!PE.rooms[peHullAt(a,b)].bal;return(q(x-1,y)?1:0)|(q(x+1,y)?2:0)|(q(x,y-1)?4:0)|(q(x,y+1)?8:0)}
 // один блок корпуса в редакторе (и значок материала на кнопке)
-function peHullTile(g,X0,Y0,ty,m){if(hullSurface(g,X0,Y0,ty,m))return;const h2=T/2;g.fillStyle='#232c31';g.fillRect(X0,Y0,T,T);g.fillStyle='#2f3a41';for(const[a,b]of[[0,0],[h2,0],[0,h2],[h2,h2]])g.fillRect(X0+a+1,Y0+b+1,h2-2,h2-2);g.fillStyle='#5a6870';g.fillRect(X0+h2-1,Y0+h2-1,2,2);
+function peHullTile(g,X0,Y0,ty,m){
+ const brother=ty!=='q'&&ty!=='v'&&(CMP.hull==='bro'||CMP.hull==='hybrid'&&ty==='h');
+ if(brother){rib13(g,X0,Y0,ty==='w'?'view':ty==='h'?'armor':'skin',(X0/T+3*Y0/T)%6);return}
+ if(hullSurface(g,X0,Y0,ty,m))return;const h2=T/2;g.fillStyle='#232c31';g.fillRect(X0,Y0,T,T);g.fillStyle='#2f3a41';for(const[a,b]of[[0,0],[h2,0],[0,h2],[h2,h2]])g.fillRect(X0+a+1,Y0+b+1,h2-2,h2-2);g.fillStyle='#5a6870';g.fillRect(X0+h2-1,Y0+h2-1,2,2);
  if(ty==='h'){g.fillStyle='#4a3a22';g.fillRect(X0+1,Y0+1,T-2,T-2);g.strokeStyle='#c08a3a';g.lineWidth=1.5;g.strokeRect(X0+2.5,Y0+2.5,T-5,T-5);
   g.beginPath();g.moveTo(X0+3,Y0+3);g.lineTo(X0+T-3,Y0+T-3);g.moveTo(X0+T-3,Y0+3);g.lineTo(X0+3,Y0+T-3);g.stroke();g.fillStyle='#e0b060';for(const[a,b]of[[4,4],[T-6,4],[4,T-6],[T-6,T-6]])g.fillRect(X0+a,Y0+b,2,2)}
  else if(ty==='w'){g.fillStyle='#2a3438';g.beginPath();g.arc(X0+h2,Y0+h2,9,0,7);g.fill();g.strokeStyle='#c39a3a';g.lineWidth=2;g.stroke();g.fillStyle='#3d7a88';g.beginPath();g.arc(X0+h2,Y0+h2,6.5,0,7);g.fill()}

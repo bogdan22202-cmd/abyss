@@ -127,22 +127,32 @@ function drawWires(t){
   const end=w.p[w.p.length-1];X.fillStyle=live?'#bda26d':'#6a6050';X.fillRect(end[0]-1.8,end[1]-1.5,3.6,3)}}
 // Угол зависит от времени, прошедшего с предыдущего кадра этой лодки.
 const propMotion=new WeakMap();
-function drawPropeller(t){
- const sub=S.sub,drive=sub.thr*eff(S.D.engine);
+function engineDriveMotion(t){
+ const sub=S.sub,d=S.D.engine;
+ const power=d.on!==false&&ok(d);
+ const drive=power?sub.thr*eff(d):0;
  let motion=propMotion.get(sub);
- if(!motion){motion={phase:0,t};propMotion.set(sub,motion)}
- motion.phase=(motion.phase+clamp(t-motion.t,0,.1)*9*drive)%(2*Math.PI);
+ if(!motion){motion={phase:0,fan:0,t};propMotion.set(sub,motion)}
+ const dt=clamp(t-motion.t,0,.1);
+ motion.load=Math.min(1,Math.abs(drive));
+ motion.phase=(motion.phase+dt*9*drive)%(2*Math.PI);
+ if(power)motion.fan=(motion.fan+dt*(5+7*motion.load))%(2*Math.PI);
  motion.t=t;
+ return motion
+}
+function drawPropeller(t){
+ const motion=engineDriveMotion(t);
  const [x,y]=S.shape?skinEnd(true):[HB.cx-HB.hx,PRY];
  X.save();X.translate(x-35,y);paintedSternDrive(X,motion.phase);X.restore();
 }
-function drawEngineDrive(){
+function drawEngineDrive(t){
  const d=S.D.engine,r=ROOMS[d.r];
  const [stern,y]=S.shape?skinEnd(true):[HB.cx-HB.hx,PRY];
  if(!r||d.px-34<r.L||y<r.top+6||y>r.floor-6||
     (S.shape?(Math.abs(stern-(r.L-T))>1||Math.abs(y-(d.py-32))>5):d.r!==5))return;
  // В разрезе виден только участок за обшивкой, в той же оси, что и винт.
  drawDriveShaft(X,r.L,y,d.px-30-r.L,4);
+ const motion=engineDriveMotion(t);shaftMarks(X,r.L+3,y,d.px-32-r.L,4,motion.phase);
  driveCollar(X,r.L+3,y,7,12);
  driveCollar(X,d.px-34,y,5,10);
 }
@@ -221,7 +231,7 @@ function drawSub(t){
  if(!S.shape||shipD()?.dh)drawDockHatches();
  {const E=extParts();if(E.prop.hp<60&&Math.random()<.3)S.pl.push({x:(S.shape?skinEnd(true)[0]:HB.cx-HB.hx)-32+rnd(-6,6),y:(S.shape?skinEnd(true)[1]:PRY)+rnd(-10,10),vx:rnd(-20,-5),vy:-rnd(5,20),l:.8,c:'rgba(200,240,255,.5)',s:2,bub:1});if(E.prop.hp<60){X.strokeStyle='rgba(255,90,60,.8)';X.lineWidth=1.5;X.beginPath();X.moveTo(-22,SCY-10);X.lineTo(-12,SCY+4);X.lineTo(-20,SCY+12);X.stroke()}
   if(E.sonar.hp<60){X.strokeStyle=`rgba(255,90,60,${.5+.4*Math.sin(S.t*5)})`;X.lineWidth=1.6;X.beginPath();X.moveTo(NOSE-14,SCY-12);X.lineTo(NOSE-6,SCY-2);X.lineTo(NOSE-12,SCY+8);X.moveTo(NOSE-6,SCY-2);X.lineTo(NOSE+2,SCY+2);X.stroke()}}
- drawEngineDrive();
+ drawEngineDrive(t);
  for(const d of S.dev)if(onScr(d.px-70,d.py-130,140,150))drawDev(d,t);
  for(const b of S.boxes)drawBox(b,t);
  if(typeof eDraw==='function')eDraw(t);if(typeof ventDraw==='function')ventDraw(t);if(typeof alarmDraw==='function')alarmDraw(t);if(typeof brkDraw==='function')brkDraw(t);
@@ -826,10 +836,11 @@ function drawTile(h,t,raw){
   X.restore();return
  }
 if(h.rectWin&&h.hp>=100){rib13(X,h.x*T,h.y*T,'view');return}
- if(!raw&&h.hp>=100&&!h.sq&&typeof CMP!=='undefined'&&CMP.hull==='bro'){rib13(X,h.x*T,h.y*T,h.win?'view':h.hv?'armor':'skin',(h.x+3*h.y)%6,!h.win&&Math.abs(h.nx)>Math.abs(h.ny));return}
+ const brotherHull=!raw&&typeof CMP!=='undefined'&&(CMP.hull==='bro'||CMP.hull==='hybrid'&&h.hv&&!h.win);
+ if(!raw&&h.hp>=100&&!h.sq&&brotherHull){rib13(X,h.x*T,h.y*T,h.win?'view':h.hv?'armor':'skin',(h.x+3*h.y)%6,!h.win&&Math.abs(h.nx)>Math.abs(h.ny));return}
 if(!raw&&h.hp>=100){X.drawImage(tileSpr(h.sq?3:h.win?1:h.hv?2:0,h.sq?h.sm:0),h.x*T,h.y*T,T,T);return}
  const x=h.x*T,y=h.y*T,f=h.hp/100,sd=h.x*13+h.y*7,cx=x+T/2,cy=y+T/2;
- const painted=h.hp>0&&(!h.sq&&typeof CMP!=='undefined'&&CMP.hull==='bro'?(rib13(X,x,y,h.win?'view':h.hv?'armor':'skin',(h.x+3*h.y)%6,!h.win&&Math.abs(h.nx)>Math.abs(h.ny)),true):hullSurface(X,x,y,h.rectWin?'v':h.sq?'q':h.win?'w':h.hv?'h':'n',h.sq?h.sm:0));
+ const painted=h.hp>0&&(!h.sq&&brotherHull?(rib13(X,x,y,h.win?'view':h.hv?'armor':'skin',(h.x+3*h.y)%6,!h.win&&Math.abs(h.nx)>Math.abs(h.ny)),true):hullSurface(X,x,y,h.rectWin?'v':h.sq?'q':h.win?'w':h.hv?'h':'n',h.sq?h.sm:0));
  if(painted){
   if(f===1)return;
   if(!h.win&&!h.sq){
