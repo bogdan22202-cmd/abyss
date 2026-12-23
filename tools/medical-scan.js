@@ -39,7 +39,7 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
     const o=S.crew.find(q=>q!==S.P);o.lb=newBody();o.out=S.P.out;o.x=S.P.x+200;o.y=S.P.y;
     hurt(o,1,{part:'lt',bleed:1});S.P.belt[0]=mk('band');openHealth(o);
     const apply=()=>document.querySelector('.scanApply');
-    check(apply().disabled,'дальность');o.x=S.P.x;o.dead=true;renderHealth();check(apply().disabled,'смерть');
+    check(apply().disabled,'дальность');o.x=S.P.x;renderHealth();if(o.room!==S.P.room)check(apply().disabled,'переборка');o.room=S.P.room;o.dead=true;renderHealth();check(apply().disabled,'смерть');
     o.dead=false;renderHealth();apply().click();check(!o.lb.lt.bl&&o.lb.lt.bd&&!S.P.belt[0],'помощь');
     hurt(o,1,{part:'rh',sever:1,lv:2});check(limbLost(o,'ra')===2&&bestPart(o,'tourn')==='ra','ампутация');
     applyMed(S.P,o,'tourn','ra');check(!bleedSum(o),'жгут')

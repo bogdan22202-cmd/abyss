@@ -19,7 +19,7 @@ const tAt=(A,x)=>{const f=(x+2000)/100,i=clamp(Math.floor(f),0,A.length-2),t=cla
 const WINS0=['N,2','N,7','42,0','49,0','11,0','24,0','35,0','1,7','20,13','25,13','14,13','31,13','N,3','4,0','54,0','54,13'],WINS=[HR+',2',HR+',7','42,0','49,0','11,0','24,0','35,0','1,7','20,13','25,13','14,13','31,13',HR+',3','4,0','54,0','54,13'];
 const UP=k=>(S&&S.up&&S.up[k])||0;
 const TURP=[{n:'Верхнее орудие',lx:26.5*T,ly:-6,c:-Math.PI/2,hw:Math.PI/2-.06},{n:'Нижнее орудие',lx:24.5*T,ly:GH*T+6,c:Math.PI/2,hw:Math.PI/2-.06},{n:'Носовое орудие',lx:NOSE+8,ly:SCY+60,c:0,hw:1.35},{n:'Кормовое орудие',lx:-8,ly:SCY+96,c:Math.PI,hw:1.35}];
-const START={cap:[['light'],['pistol'],['rounds',12]],eng:[['screw'],['wrench'],['wire',2],['tst']],mech:[['weld'],['wrench'],['fuel']],med:[['med',2],['band',3],['splint']],gun:[['baton'],['smg'],['rounds',30],['ammo']],sec:[['baton'],['smg'],['rounds',30],['band',2]]};
+const START={cap:[['light'],['pistol'],['rounds',12]],eng:[['screw'],['wrench'],['wire',2],['tst']],mech:[['weld'],['wrench'],['fuel']],med:[['med',2],['band',3],['splint'],['defib']],gun:[['baton'],['smg'],['rounds',30],['ammo']],sec:[['baton'],['smg'],['rounds',30],['band',2]]};
 // броня охраны — в рюкзаке с начала рейса
 function flatTer(L){const N=Math.ceil((L+5000)/100)+1;return{C:new Array(N).fill(-4000),F:new Array(N).fill(4000),chunks:[]}}
 function genSpawns(){const L=S.L,dg=RUN.dg*DF().m;S.spawns=[];for(let x=2600;x<L-900;x+=rnd(1050,1700)/dg){const g=[],n=1+Math.random()*(1+dg*.8)|0,mw0=BIO[x<L*.5?RUN.b[0]:RUN.b[1]].mon,dp=RUN.deep||0,mw=Object.assign({},mw0,{levi:(mw0.levi||0)+(dp>.6?(dp-.6)*1.6:0)});for(let k=0;k<n;k++){const t=wpick(mw);g.push(t==='levi'&&k>0?'dart':t)}
@@ -72,12 +72,12 @@ function newGame(opt){const dock=!!(opt&&opt.dock);if(typeof holdSnap==='functio
   dv('bilge',13,16,{px:ROOMS[13].R-35,box:2,tool:'m'}),
   dv('engine',5,3,{box:2,tool:'m',px:ROOMS[5].L+41}),
   dv('bat',6,10,{box:-1,tool:'e',charge:60,rate:10}),
-  dv('charger',6,15,{px:ROOMS[6].R-16,box:2,tool:'e',cont:{n:4,acc:['fuel'],items:[mk('fuel'),Object.assign(mk('fuel'),{v:40})]}}),
+  dv('charger',6,15,{px:ROOMS[6].R-16,box:2,tool:'e',cont:{n:4,acc:['fuel','defib'],items:[mk('fuel'),Object.assign(mk('fuel'),{v:40})]}}),
   dv('reactor',6,13,{tool:'m',cont:{n:4,acc:['rod'],items:[rodA,rodB]}}),
   dv('o2',8,24,{box:3,tool:'e'}),
   dv('pump',13,12,{px:ROOMS[13].L+30,box:2,tool:'m',serve:[13,11,6,7]}),dv('pump',14,31,{box:3,tool:'m',serve:[14,17,8]}),
   dv('pump',5,7,{box:2,tool:'m',serve:[5],small:1,px:ROOMS[5].R-30}),dv('pump',2,17,{px:ROOMS[2].L+18,box:0,tool:'m',serve:[2,1,3],small:1}),dv('pump',15,39,{box:5,tool:'m',serve:[15,18],small:1}),
-  dv('med',9,35,{cont:{n:16,items:[mk('tourn',3),mk('hemo',2),mk('med',3),mk('band',6),mk('suture',3),mk('splint',3),mk('gel',2),mk('anti',2),mk('abx',2),mk('plasma',2),mk('morph',2),mk('adr',2),mk('heat',2)]}}),
+  dv('med',9,35,{cont:{n:16,items:[mk('tourn',3),mk('hemo',2),mk('med',3),mk('band',6),mk('suture',3),mk('splint',3),mk('gel',2),mk('anti',2),mk('abx',2),mk('plasma',2),mk('morph',2),mk('adr',2),mk('heat',2),mk('defib')]}}),
   dv('balA',10,5,{box:2,tool:'m'}),dv('balB',12,45,{box:5,tool:'m'}),
   dv('fab',15,41,{box:5,tool:'e',cont:{n:4,items:[]},job:null}),
   dv('stove',16,33,{px:ROOMS[16].L+46,box:1,tool:'e',job:null}),
@@ -514,7 +514,7 @@ function update(dt){
   hunger(c,dt);
   afflict(c,dt);if(c.stimT>0)c.stimT-=dt;for(const it of c.belt)if(it&&it.k==='baton'&&it.v<100)it.v=Math.min(100,it.v+3*dt);
   c.cd-=dt;if(c.act&&!c.uncon&&!(c.stunT>0))action(c,dt);
-  if(c.hp<=0){c.dead=true;sfx('death');c.hp=0;if(typeof fearDeath==='function')fearDeath(c);if(c.drag){c.drag.dragBy=null;c.drag=null}toast(c.bot?c.name+' погиб(ла)':'Ты погиб');if(!c.bot){const al=S.crew.filter(q=>!q.dead&&!q.pris);if(!al.length)return end(false,'Весь экипаж погиб');S.pick=true;if(typeof showPick==='function')showPick()}else if(S.P.dead&&!S.crew.some(q=>!q.dead&&!q.pris))return end(false,'Весь экипаж погиб')}
+  if(criticalStep(c,dt)){c.dead=true;sfx('death');c.hp=0;if(typeof fearDeath==='function')fearDeath(c);if(c.drag){c.drag.dragBy=null;c.drag=null}toast(c.bot?c.name+' погиб(ла)':'Ты погиб');if(!c.bot){const al=S.crew.filter(q=>!q.dead&&!q.pris);if(!al.length)return end(false,'Весь экипаж погиб');S.pick=true;if(typeof showPick==='function')showPick()}else if(S.P.dead&&!S.crew.some(q=>!q.dead&&!q.pris))return end(false,'Весь экипаж погиб')}
  }
  if(S.docked&&typeof ST!=='undefined'&&ST&&ST.drain>0)stDrainTick(dt);
   for(const d of S.dev)if(d.k==='charger'){const e=eff(d);if(e>0)for(const q of d.cont.items)q.v=Math.min(100,q.v+4*e*dt)}
@@ -637,8 +637,8 @@ function breathe(c,dt){
  else{/* мало воздуха в отсеке: ниже 40% не надышаться вдоволь (v137) */const o2=c.out?100:S.rs[c.room].o2,cap=o2>=40?100:40+(o2-15)*2.4;if(c.ox<cap)c.ox=Math.min(cap,c.ox+18*dt);else c.ox=Math.max(cap,c.ox-4*dt)}
  if(c.suit&&!c.bot&&(!tk||tk.v<20))toast(tk?'Баллон скафандра почти пуст':'В скафандре нет баллона!','tank');
  if(c.ox<=0){c.ox=0;if(!c.uncon){c.uncon=true;c.koWhy=airWhy(c)||'нехватка воздуха';sfxC('thud',c);toast((c.bot?c.name:'Ты')+' без сознания');if(c.bot)say(c,'…')}c.hp-=5*dt}
- else if(c.uncon&&c.ox>35&&c.hp>15&&c.aff.blood>=30&&c.aff.conc<65)c.uncon=false;
- if(!c.uncon&&c.ox>60&&c.hp<100&&!c.out)c.hp=Math.min(100,c.hp+.4*dt);
+ else if(c.uncon&&!critical(c)&&c.ox>35&&c.hp>15&&c.aff.blood>=30&&c.aff.conc<65)c.uncon=false;
+ if(!c.uncon&&c.ox>60&&c.hp>0&&c.hp<100&&!c.out)c.hp=Math.min(100,c.hp+.4*dt);
 }
 function skill(c,k){return armF(c)*skill0(c,k)*(typeof sleepK==='function'?sleepK(c):1)*(typeof fearK==='function'?fearK(c):1)}
 function skill0(c,k){return(typeof CHEER!=='undefined'&&CHEER?1.15:1)*skill00(c,k)}
@@ -682,9 +682,13 @@ function action(c,dt){
   const ax=c.aim?c.aim[0]-c.x:c.face*60,ay=c.aim?c.aim[1]-(c.y-30):-20,al=Math.max(1,hyp(ax,ay));S.items.push({it:g,x:c.x+c.face*10,y:c.y-30,vx:ax/al*160,vy:ay/al*160-60});sfx('latch');if(!c.bot){toast('Химсвет горит — около четырёх минут','glw');invDirty=1}return}
  if(k==='hose'){hoseUse(c,it,dt);return}
  if(k==='ext'){if(!c.out&&it.v>0){S.rs[c.room].fire=Math.max(0,S.rs[c.room].fire-.45*dt);it.v=Math.max(0,it.v-7*dt);c.using=c.aim||[c.x+c.face*40,c.y-24];{const ax=c.using[0]-c.x,ay=c.using[1]-c.y+26,al=hyp(ax,ay)||1;S.pl.push({x:c.x+c.face*14,y:c.y-26,vx:ax/al*rnd(90,190),vy:ay/al*rnd(90,190)+rnd(-20,20),l:.5,c:'#e8f4ff',s:4})}}else if(!c.bot)toast('Огнетушитель пуст','extE');return}
+ if(k==='defib'){c.act=false;if(!c.bot)toast('Открой осмотр пострадавшего → Разряд');return}
  if(k==='implant'&&lvOf(c,'m')<3){if(!c.bot)toast('Протез ставит только хирург — медик с навыком медицины ★★★ (или госпиталь на станции)','imp');c.act=false;return}
  if(armsLost(c)>=2&&k&&!FOOD[k]){if(!c.bot)toast('Без рук инструмент не удержать','noarm');c.act=false;return}
- if(MEDK.includes(k)){let tg=null,bd=50;for(const o of S.crew)if(!o.dead&&o!==c&&o.out===c.out&&needs(o,k)){const q=hyp(o.x-c.x,o.y-c.y);if(q<bd){bd=q;tg=o}}if(!tg&&needs(c,k))tg=c;
+ if(MEDK.includes(k)){let tg=null,bd=50;
+  const assigned=c.bot&&c.task?.t==='heal'?c.task.c:null;
+  if(assigned){if(!canAid(c,assigned)||!needs(assigned,k)||critical(assigned)){c.act=false;c.think=0;return}tg=assigned}
+  else for(const o of S.crew)if(o!==c&&canAid(c,o)&&needs(o,k)){const q=hyp(o.x-c.x,o.y-c.y);if(q<bd){bd=q;tg=o}}if(!tg&&needs(c,k))tg=c;
   if(!tg){if(!c.bot)toast('Сейчас это лекарство никому рядом не нужно','medn');c.act=false;return}
   applyMed(c,tg,k);if(it.n>1)it.n--;else c.belt[c.hand]=null;c.act=false;burst(S.pl,tg.x,tg.y-26,'#ff5c7a',10,60);if(c.bot&&tg!==c)say(c,pick(['Держись, ','Сейчас подлатаю, ','Терпи, '])+tg.name);return}
  if(k==='baton'){melee(c,12,true);return}

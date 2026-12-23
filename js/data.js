@@ -56,6 +56,7 @@ const IT={
  gel:{n:'Гель от ожогов',s:'Ожог-гель',d:'Лечит ожоги.',c:'#ffb070',st:3},
  anti:{n:'Антитоксин',s:'Антитоксин',d:'Выводит яд тварей из крови.',c:'#7ad870',st:3},
  morph:{n:'Обезболивающее',s:'Обезбол.',d:'Снимает боль: с переломом можно двигаться почти нормально. +10 здоровья.',c:'#d0d0ff',st:3},
+ defib:{n:'Дефибриллятор',s:'Дефиб.',d:'Два разряда. При остановке сердца открой осмотр пациента и нажми «Разряд». Заряжается на зарядной станции.',c:'#ffbd55'},
  adr:{n:'Адреналин',s:'Адреналин',d:'Мгновенно приводит в сознание и даёт воздух на время.',c:'#ff5a7a',st:3},
  suture:{n:'Шовный набор',s:'Швы',d:'Зашивает глубокие рваные раны, останавливает сильное кровотечение.',c:'#c0e0ff',st:3},
  abx:{n:'Антибиотик',s:'Антибиотик',d:'Лечит инфекцию в незакрытых ранах.',c:'#f0e070',st:3},
@@ -176,6 +177,11 @@ function drawIcon(g,k,s){
  case'anti':case'morph':case'adr':{const col={anti:['#a0ffa0','#2a8a2a'],morph:['#e8e8ff','#7a7ac8'],adr:['#ffa0b0','#c02040']}[k];g.translate(24,24);g.rotate(-.7);g.fillStyle=gr(-5,0,5,0,col[0],col[1]);g.beginPath();g.roundRect(-5,-14,10,24,3);g.fill();ol();g.fillStyle='#ccc';g.fillRect(-1,-22,2,8);g.fillStyle='#555';g.fillRect(-7,10,14,3);g.fillRect(-2,13,4,7);break}
  case'suture':g.fillStyle=gr(0,10,0,40,'#eef6ff','#9ab0c8');g.beginPath();g.roundRect(8,14,32,22,4);g.fill();ol();g.strokeStyle='#335';g.lineWidth=2;g.beginPath();g.arc(20,25,7,Math.PI*1.1,Math.PI*1.9);g.stroke();g.strokeStyle='#888';g.beginPath();g.moveTo(28,18);g.lineTo(36,32);g.stroke();break;
  case'abx':g.fillStyle=gr(14,0,34,0,'#fff8c0','#c8a020');g.beginPath();g.roundRect(15,12,18,30,4);g.fill();ol();g.fillStyle='#fff';g.fillRect(17,20,14,10);g.fillStyle='#c33';g.font='700 8px Inter';g.textAlign='center';g.fillText('АБ',24,28);g.fillStyle='#ddd';g.fillRect(18,6,12,7);break;
+ case'defib':{
+  g.fillStyle=gr(0,6,0,42,'#ffdc80','#af5d19');g.beginPath();g.roundRect(3,7,42,35,6);g.fill();ol();
+  g.fillStyle='#12262a';g.fillRect(8,12,32,18);g.strokeStyle='#74ffd4';g.lineWidth=2;
+  g.beginPath();g.moveTo(10,22);for(const [x,y] of [[17,22],[20,15],[24,27],[28,20],[31,22],[38,22]])g.lineTo(x,y);g.stroke();
+  g.fillStyle='#9c3722';g.fillRect(11,33,9,5);g.fillStyle='#284746';g.fillRect(25,33,12,5);break}
  case'plasma':g.fillStyle=gr(0,8,0,40,'#ff6080','#900020');g.beginPath();g.roundRect(11,8,26,28,7);g.fill();ol();g.fillStyle='rgba(255,255,255,.4)';g.fillRect(15,12,5,18);g.strokeStyle='#ccc';g.lineWidth=2;g.beginPath();g.moveTo(24,36);g.lineTo(24,46);g.stroke();break;
  case'heat':g.fillStyle=gr(0,10,0,40,'#ffb070','#d05010');g.beginPath();g.roundRect(9,12,30,26,9);g.fill();ol();g.strokeStyle='#fff8';g.lineWidth=2;for(const x of[18,24,30]){g.beginPath();g.moveTo(x,30);g.quadraticCurveTo(x-3,24,x,18);g.stroke()}break;
  case'jug':g.fillStyle=gr(10,0,38,0,'#5ab0ff','#1a5aa8');g.beginPath();g.roundRect(10,12,28,32,5);g.fill();ol();g.fillStyle='#333';g.fillRect(18,5,12,8);g.strokeStyle='#333';g.lineWidth=3;g.beginPath();g.moveTo(30,9);g.quadraticCurveTo(42,8,40,22);g.stroke();g.fillStyle='rgba(255,255,255,.5)';g.fillRect(14,16,4,22);break;

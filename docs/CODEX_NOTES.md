@@ -1,5 +1,7 @@
 # Заметки для Codex (и любого, кто рисует)
 
+v188 · Codex. Реанимация в js/med.js, rescuePanel в js/ui.js, дефибриллятор defib с иконкой Canvas в js/data.js. Тесты tools/rescue.js и tools/medical-scan.js.
+
 v187 · Codex. Звук кардиограммы в js/audio.js и js/ui.js. Проверка синхронизации и прекращения звука — node tools/ecg.js.
 
 v186 · Codex. Кардиограмма в js/ui.js — hpRhythm, advanceTrace и tickECG. Проверка ритма и смены состояния — tools/ecg.js.

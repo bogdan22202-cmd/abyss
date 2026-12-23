@@ -26,7 +26,7 @@ function buildTasks(){
  (S.airv||[]).forEach(V=>{if(V&&V.cond<60&&!V.wet&&lvlT(V.r)/ROOMS[V.r].ht<.4)add({t:'fix_m',id:'vt'+V.i,d:V,r:V.r,x:V.px,pr:30+(100-V.cond)*.4,max:1,need:'wrench',txt:'Чиню вентиляцию: '+ROOMS[V.r].n})});
  (S.elamps||[]).forEach(L=>{if(L&&L.cond<60)add({t:'box',id:'el'+L.i,d:L,r:L.r,x:L.px,pr:22+(100-L.cond)*.3,max:1,need:'screw',txt:'Чиню аварийную лампу'})});
  for(const c of S.crew){if(c.dead||c.out)continue;if(c.pris&&(c.pst!=='cell'||(!c.uncon&&c.hp>55&&bleedSum(c)<=0)))continue;
-  if(c.uncon&&!safeRoom(c.room)){add({t:'rescue',id:'c'+c.id,c,r:c.room,x:c.x,pr:95,max:1,txt:'Вытаскиваю '+c.name})}
+  if(c.uncon&&(!safeRoom(c.room)||c.dragBy)){add({t:'rescue',id:'c'+c.id,c,r:c.room,x:c.x,pr:critical(c)?250:95,max:1,txt:'Вытаскиваю '+c.name})}
   else{const nd=treatPlan(c);if(nd)add({t:'heal',id:'c'+c.id,c,r:c.room,x:c.x,pr:nd[1],max:1,need:nd[0],txt:nd[2]+(c===S.P?'тебя':c.name)})}}
  S.crew.forEach(q=>{if(q.pris&&!q.dead&&q.pst==='esc'&&!q.out)add({t:'fight',id:'p'+q.id,m:q,r:q.room,x:q.x,pr:84,max:3,txt:'Ловлю беглеца!'})});
  S.inside.forEach((m,i)=>add(m.kind==='claw'&&m.hold?{t:'fight',id:'m'+i,m,r:m.room,x:m.x,pr:99,max:3,txt:'Рублю клешню!'}:{t:'fight',id:'m'+i,m,r:m.room,x:m.x,pr:88,max:3,txt:m.kind==='claw'?'Рублю клешню!':'Бью тварь!'}));
@@ -70,7 +70,7 @@ function fetchPlan(b,k){
  return best}
 const usable=it=>it.k==='hlamp'||it.k==='light'?it.v>15:it.k==='fuel'?it.v>30:it.k==='ext'?it.v>5:it.k==='weld'?it.v>5:it.k==='tank'?it.v>40:it.k==='rod'?it.v>5:true;
 function hasUsable(b,k){return k.split('|').some(k1=>allInv(b).some(t=>t&&t.k===k1&&usable(t)))}
-function claimed(id,me){let n=0;for(const c of S.crew)if(c!==me&&!c.dead&&c.task&&c.task.id===id)n++;return n}
+function claimed(id,me){let n=0;for(const c of S.crew)if(c!==me&&!c.dead&&!c.uncon&&c.task&&c.task.id===id)n++;return n}
 function personal(b){
  const r=b.room,R=ROOMS[r];
  if(b.out)return null;
@@ -79,6 +79,7 @@ function personal(b){
  const deep=lvlT(r)/R.ht>.45||S.rs[r].smoke>.55&&!hasMask(b)||S.rs[r].o2<22||S.rs[r].fire>.35&&!hasUsable(b,'ext');
  if(!armed(b)&&b.order!=='fight'&&b.order!=='hold'&&(pryRoom(r)||S.inside.some(m=>m.kind==='claw'&&m.room===r&&m.hp>0))){const s=nearestRoom(r,i=>i!==r&&safeRoom(i)&&!pryRoom(i)&&!monRoom(i));if(s>=0){if(pryRoom(r))radio(b,'Взломщик лезет в окно «'+ROOMS[r].n+'»! Кто без оружия — уходите оттуда, охрана — сюда!','pryfl'+r,30);else radio(b,'Клешня шарит в «'+ROOMS[r].n+'»! Нужна охрана!','clawr'+r,25)}if(s>=0)return{t:'flee',id:'flee'+b.id,r:s,x:ROOMS[s].cx+rnd(-20,20),txt:'Отхожу от окна!',say:pick(['Он лезет в окно! Отхожу!','Клешня! Назад!','Без оружия тут делать нечего — ухожу'])}}
  if(deep&&!b.suit){const s=nearestRoom(r,safeRoom);if(s>=0&&s!==r)return{t:'flee',id:'flee'+b.id,r:s,x:ROOMS[s].cx+rnd(-20,20),txt:'Ухожу отсюда!',say:'Тону! Ухожу!'}}
+ if(b.role==='med'&&!b.drag&&S.tasks.some(t=>t.c!==b&&critical(t.c)))return null;
  const lock=S.locks.find(l=>l.r===r);
  if(lock&&b.suit&&!lock.id?.open&&b.task?.t!=='exweld'&&(lock.od.open||S.rs[r].w>ROOMS[r].vol*.12))return{t:'drain',id:'drain'+r,r,x:ROOMS[r].cx,txt:'Откачиваю шлюз'};
  if(b.suit&&(!b.suit.tank||b.suit.tank.v<30)){if(hasUsable(b,'tank')){const f=allInv(b).find(t=>t&&t.k==='tank'&&usable(t));const a=b.belt.includes(f)?b.belt:b.bag,i=a.indexOf(f);const o=b.suit.tank;b.suit.tank=f;a[i]=o;return null}
@@ -150,6 +151,7 @@ function decide(b){
  if(b.out&&b.task&&b.task.t==='exweld'&&b.task.h.hp<100&&b.suit&&b.suit.tank&&b.suit.tank.v>55&&safeOut(450)&&!S.mons.some(m=>m.st!=='leave'&&hyp(...(()=>{const[wx,wy]=L2W(b.x,b.y);return[m.x-wx,m.y-wy]})())<450))return b.task;
  if(b.out)return{t:'goin',id:'in'+b.id,txt:'Возвращаюсь'};
  const pe=personal(b);if(pe)return pe;
+ if(b.drag&&!b.drag.dead&&b.drag.uncon)return {t:'rescue',id:'c'+b.drag.id,c:b.drag,txt:'Эвакуирую '+b.drag.name};
  if(b.order==='follow'){const p=S.P;if(!p.dead&&!p.out)return{t:'follow',id:'fl'+b.id,r:p.room,x:p.x-26*p.face,txt:'Иду за тобой'}}
  if(b.order==='hold')return{t:'hold',id:'hd'+b.id,r:b.holdR,x:b.holdX,txt:'Стою здесь'};
  if(b.order==='suit'&&!b.suit){if(hasUsable(b,'suit')){wear(b,(toHand(b,'suit'),b.hand));}else{const p=fetchPlan(b,'suit');if(p)return Object.assign({t:'get',id:'gs'+b.id,txt:'Беру скафандр',wear:1},p)}}
@@ -161,6 +163,10 @@ function decide(b){
   if(t.t!=='fight'&&t.t!=='rescue'&&t.r!==undefined&&(monRoom(t.r)||pryRoom(t.r))&&!arm&&b.order!=='fight')continue;
   if(t.t==='exweld'&&(S.docked||!botLock(b,t.h)||b.role!=='mech'&&b.order!=='weld'||!safeOut()))continue;
   if(t.c===b)continue;
+  if(t.t==='heal'&&critical(t.c)){
+   if(armsLost(b)>=2||t.c.cpr&&t.c.rescuer!==b.id)continue;
+   if(b.role!=='med'&&!t.c.cpr&&S.crew.some(m=>m.bot&&m.role==='med'&&!m.dead&&!m.uncon&&!m.out&&!m.order&&!m.drag&&!(m.stunT>0)&&armsLost(m)<2&&(!critical(m.task?.c)||m.task.c===t.c)&&bfs(m.room,t.r,m)))continue
+  }
   if(t.t==='tur'||t.t==='ammo'){const own=S.crew.find(c=>c.ti===t.ti&&c.role==='gun'&&!c.dead&&!c.uncon);if(own&&own!==b&&(own.bot||t.t==='tur'))continue;if(b.role==='gun'&&b.ti!==t.ti&&own)continue}
   const mine=b.task&&b.task.id===t.id;if(!mine&&claimed(t.id,b)>=t.max+(t.t==='fight'&&b.suit&&b.suit.hv?1:0))continue;
   let cost=0;if(t.r!==undefined){const p=bfs(b.room,t.r,b);if(!p)continue;cost=p.length*6}else cost=20;
@@ -203,7 +209,7 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
  const need=t.need&&!hasUsable(b,t.need)?t.need:t.need2&&!has(b,t.need2)?t.need2:null;
  if(need&&!t.take){const f=fetchPlan(b,need);if(!f){b.think=0;return}if(go(b,f.r,f.x,16))doTake(b,f.take,t.wear);return}
  if(t.take){if(go(b,t.r,t.x,16)){doTake(b,t.take,t.wear);b.think=0}return}
- if(t.t==='rescue'&&b.drag===t.c){const dest=nearestRoom(b.room,i=>i===9&&safeRoom(9))>=0?9:nearestRoom(b.room,safeRoom);if(dest<0)return;if(go(b,dest,ROOMS[dest].cx,20)){t.c.dragBy=null;b.drag=null;say(b,'Донёс '+t.c.name);b.think=0}return}
+ if(t.t==='rescue'&&b.drag===t.c){const dest=nearestRoom(b.room,i=>i===RI.med&&safeRoom(i))>=0?RI.med:nearestRoom(b.room,safeRoom);if(dest<0)return;if(go(b,dest,ROOMS[dest].cx,20)){t.c.dragBy=null;b.drag=null;say(b,'Донёс '+t.c.name);b.think=0}return}
  const tx=t.t==='fight'?t.m.x:t.t==='heal'||t.t==='rescue'?t.c.x:['weld','weldd','fire','vent','roam','eat','valve','hold'].includes(t.t)?spreadX(b,t.x,t.r):t.x,near=t.t==='fight'&&b.room===t.m.room&&!t.m.pris&&['smg','pistol'].some(k=>{const f=findItem(b,k);return f&&(f.a[f.i].v>0||findItem(b,'rounds'))})?150:t.t==='close'?18:['weld','fire','fix_e','fix_m','box','fight','heal','rescue'].includes(t.t)?20:30;
  if(!go(b,t.t==='fight'?t.m.room:t.t==='heal'||t.t==='rescue'?t.c.room:t.r,tx,near))return;
  if(t.d&&t.d.gl>0&&['nav','zap','craft','dis','cook','pumpon','tur','reactor','reac','charge'].includes(t.t)){b.face=Math.sign(t.d.px-b.x)||b.face;b.st='Жду: прибор сбоит';if(!b.glSay||S.t-b.glSay>20){b.glSay=S.t;say(b,pick(['Прибор сбоит — жду','Приборы глючат, переждём','Опять помехи…']))}return}
@@ -234,7 +240,16 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
    if(bt&&(dist<44||!hv||hv.v<=0)){toHand(b,'baton');if(dist<36)b.act=true;else b.inp.mx=Math.sign(dx)}
    else if(hv&&hv.v>0){toHand(b,'harp');b.act=true}
    else{if(!toHand(b,'wrench'))b.hand=b.belt.findIndex(s=>!s)>=0?b.belt.findIndex(s=>!s):b.hand;melee(b,b.belt[b.hand]&&b.belt[b.hand].k==='wrench'?14:8)}break}
-  case'heal':{const k=t.need.split('|').find(k=>hasUsable(b,k)&&needs(t.c,k));if(k&&toHand(b,k)){b.act=true;b.think=.4}else b.think=0;break}
+  case'heal':{
+   if(t.c.dead||!canAid(b,t.c)||t.c.cpr&&t.c.rescuer!==b.id){b.think=0;break}
+   if(critical(t.c)){
+    if(arrested(t.c)&&defibUnit(b)&&(!t.c.cpr||t.c.aff.critical<=CPR_TIME-t.c.cpr))revivePatient(b,t.c,true);
+    else startCPR(b,t.c);
+    if(!critical(t.c))b.think=0;
+    break
+   }
+   if(!t.need){b.think=0;break}
+   const k=t.need.split('|').find(k=>hasUsable(b,k)&&needs(t.c,k));if(k&&toHand(b,k)){b.act=true;b.think=.4}else b.think=0;break}
   case'rescue':if(!t.c.dragBy){t.c.dragBy=b;b.drag=t.c;say(b,'Держу тебя, '+t.c.name)}break;
   case'trip':{b.face=Math.sign(t.d.px-b.x)||b.face;for(const w of t.d.wires)if(w.m&&w.m.tr&&!w.g){w.m.on=true;w.m.tr=0}sfx('switch');say(b,'Взвёл автомат на '+t.d.n);b.think=0;break}
   case'pumpon':t.d.on=true;b.think=0;break;
