@@ -77,9 +77,9 @@ const EXK={
  firectl:{cat:'c',hide:1,n:'Пульт огня',i:'🎛',p:120,o:R=>({box:R.box,tool:'e'})}};
 function exMk(k,r,px,R,dv){const o=Object.assign({px,ex:1,ek:k},EXK[k].o(R,r)),kk=EXK[k].kk||k;if('box' in o&&o.box!==-1)o.pwr=1;return dv?dv(kk,r,Math.floor(px/T),o):Object.assign({k:kk,r,x:Math.floor(px/T),cond:100,on:true,py:R.floor,need:0,pw:0},o)}
 function shipExtra(dev,dv){const D=shipD();((D&&D.ex)||[]).forEach(e=>{const[k,r,px]=e,R=ROOMS[r];if(!R||!EXK[k]||!!R.bal!==(EXK[k].cat==="tank"))return;const d=exMk(k,r,px,R,dv);if(e[3]&&pfAt(pfList(ROOMS,D),r,px,e[3])){d.py=pfFloor(R,e[3]);d.pf=e[3]}dev.push(d)})}
-// тип блока наружной брони: 'h' — усиленная, 'w' — иллюминатор, 'n' — простая (убран заводской иллюминатор); null — как с завода
-function shipHull(x,y){const D=shipD();return(D&&D.hb&&D.hb[x+','+y])||null}
-const HB_STOCK=(x,y)=>WINS.includes(x+','+y)?'w':'n',HB_N={n:'обычная броня',h:'усиленная броня',w:'иллюминатор',v:'прямоугольное окно',q:'панель'};
+// Заводские иллюминаторы и материалы игрока читаются одинаково в рейсе и редакторе.
+const HB_STOCK=(x,y)=>WINS.includes(x+','+y)?'v':'n',HB_N={n:'обычная броня',h:'усиленная броня',w:'круглый иллюминатор',v:'квадратный иллюминатор',q:'панель'};
+function hullMaterial(D,x,y){return D?.hb?.[x+','+y]||(D?.shape?'n':HB_STOCK(x,y))}
 // цена проекта в кредитах (перестройка оплачивается разницей, снос возвращает половину)
 const SHIPPRICE={lock:150,len:25,room:30,tile:2,wall:10,door:20,hatch:30,lad:10,h:12,w:15,v:15,q:18,n:5,gun:40,wire:5};
 function shipCost(D){let c=Object.keys(shipPanorama(D)).length*SHIPPRICE.q;if(!D)return c;(D.add||[]).forEach(a=>{c+=SHIPPRICE.room+SHIPPRICE.tile*(a[2]-a[1]+1)*(a[4]-a[3]+1)});c+=Object.keys(D.rm||{}).length*SHIPPRICE.wall;
@@ -147,7 +147,7 @@ const TOOLS=[['wall','👆','Выбрать','Нажми отсек — появ
  ['plat','▤','Платформа','Тяни вбок внутри отсека от 4 блоков высотой — встанет решётка-настил: на неё можно ставить мебель и декор, подниматься по лестнице, спрыгивать вниз (вниз на стике). От сильного удара по лодке с неё можно слететь. Нажми платформу — уберёшь.'],
  ['del','✖','Убрать','Нажми свой отсек, дверь, люк, лестницу, поставленную мебель или декор — уберёшь. Заводские отсеки не сносятся, у них двигаются переборки.']];
 const GROUPS=[['rooms','🧱','Отсеки',['wall','room','plat','del']],['furn','🗄','Оборудование',['dev','buym','buy','buyc','bx','deco','del']],['pass','🚪','Проходы',['door','lad','olock','dhatch','del']],['hull','🛡','Корпус',['arm','pano']],['guns','🎯','Пушки',['gun','gadd','gdel']],['wires','⚡','Проводка',['wire','bx','ctl']],['crew','👥','Экипаж',['spawn']]];
-const HB_MAT=[['n','▫','Обычный'],['h','▣','Усиленный'],['w','◉','Иллюминатор'],['q','▢','Панель'],['v','▭','Прямое окно']];
+const HB_MAT=[['n','▫','Обычный'],['h','▣','Усиленный'],['w','◉','Круглый'],['q','▢','Панель'],['v','▣','Квадратный']];
 function cloneD(D){const pg=shipPanorama(D);D=D||{};const c=v=>JSON.parse(JSON.stringify(v));return{square:!!D.square,shape:D.shape?1:0,ht:D.ht||0,rm:c(D.rm||{}),add:c(D.add||[]),dr:c(D.dr||[]),lad:c(D.lad||[]),sd:c(D.sd||{}),hb:c(D.hb||{}),pg:c(pg),ex:c(D.ex||[]),len:D.len||0,nm:c(D.nm||{}),tp:c(D.tp||{}),rel:c(D.rel||{}),wr:c(D.wr||{}),tl:c(D.tl||{}),xd:c(D.xd||[]),tg:c(D.tg||[]),tx:c(D.tx||[]),bx:c(D.bx||[]),bf:c(D.bf||{}),cl:D.cl?c(D.cl):null,dc:c(D.dc||[]),np:c(D.np||[]),ol:c(D.ol||[]),dh:D.dh?c(D.dh):null,sp:c(D.sp||[]),gt:c(D.gt||{}),pf:c(D.pf||[]),blank:D.blank?1:0}}
 function stockAB(D,i){const d=DOORS0[i];return(D.sd&&D.sd[i])||[d.a,d.b]}
 // заводскую дверь можно убрать, кроме шлюза, цистерн, тюремного люка и люков в шахтах
@@ -169,7 +169,7 @@ function peCostUI(){const e=$('plancost');if(!e||!PE)return;if(PE.free){if(!PE.h
 function peHullAt(tx,ty){if(!PE.D.shape&&(!(ty===0||ty===GH-1||tx===1||tx===HR)||tx<1||tx>HR||ty<0||ty>=GH))return -1;if(!PE.D.shape&&tx===1&&ty>=2&&ty<=4)return -1;let r=-1;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=PE.ra[ty+dy]&&PE.ra[ty+dy][tx+dx];if(q>=0){r=q;break}}return r}
 // любой блок наружного кольца корпуса (и угловые, и стыки с переборками), кроме проёма шлюза
 function peRing(tx,ty){if(PE.skin)return PE.skin[ty]?.[tx]===1&&!PE.doors.some(d=>d.outer&&tx===d.x&&ty>=d.y0&&ty<=d.y1);return(ty===0||ty===GH-1||tx===1||tx===HR)&&tx>=1&&tx<=HR&&ty>=0&&ty<GH&&!(tx===1&&ty>=2&&ty<=4)}
-function peHullType(tx,ty){return PE.D.hb[tx+','+ty]||(PE.D.shape?'n':HB_STOCK(tx,ty))}
+function peHullType(tx,ty){return hullMaterial(PE.D,tx,ty)}
 // блок корпуса под курсором: сама клетка, а если она не корпус — ближайший блок корпуса вокруг
 function peArmPick(x,y){const[t0,u0]=peTile(x,y);if(peRing(t0,u0))return[t0,u0];let best=null,bd=1e9;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const tx=t0+dx,ty=u0+dy;if(!peRing(tx,ty))continue;const d=hyp((tx+.5)*T-x,(ty+.5)*T-y);if(d<bd){bd=d;best=[tx,ty]}}return best}
 function peArmTap(x,y,quiet){const best=peArmPick(x,y);if(best&&PE.drag&&PE.drag.t==='paint'){PE.drag.set=PE.drag.set||new Set();PE.drag.set.add(best[0]+','+best[1])}
@@ -179,8 +179,8 @@ function peArmTap(x,y,quiet){const best=peArmPick(x,y);if(best&&PE.drag&&PE.drag
 function peQMask(x,y){const q=(a,b)=>peRing(a,b)&&peHullType(a,b)==='q'&&!!PE.rooms[peHullAt(a,b)]&&!PE.rooms[peHullAt(a,b)].bal;return(q(x-1,y)?1:0)|(q(x+1,y)?2:0)|(q(x,y-1)?4:0)|(q(x,y+1)?8:0)}
 // один блок корпуса в редакторе (и значок материала на кнопке)
 function peHullTile(g,X0,Y0,ty,m){
- const brother=ty!=='q'&&ty!=='v'&&(CMP.hull==='bro'||CMP.hull==='hybrid'&&ty==='h');
- if(brother){rib13(g,X0,Y0,ty==='w'?'view':ty==='h'?'armor':'skin',(X0/T+3*Y0/T)%6);return}
+ const brother=(ty==='n'||ty==='h')&&(CMP.hull==='bro'||CMP.hull==='hybrid'&&ty==='h');
+ if(brother){rib13(g,X0,Y0,ty==='h'?'armor':'skin',(X0/T+3*Y0/T)%6);return}
  if(hullSurface(g,X0,Y0,ty,m))return;const h2=T/2;g.fillStyle='#232c31';g.fillRect(X0,Y0,T,T);g.fillStyle='#2f3a41';for(const[a,b]of[[0,0],[h2,0],[0,h2],[h2,h2]])g.fillRect(X0+a+1,Y0+b+1,h2-2,h2-2);g.fillStyle='#5a6870';g.fillRect(X0+h2-1,Y0+h2-1,2,2);
  if(ty==='h'){g.fillStyle='#4a3a22';g.fillRect(X0+1,Y0+1,T-2,T-2);g.strokeStyle='#c08a3a';g.lineWidth=1.5;g.strokeRect(X0+2.5,Y0+2.5,T-5,T-5);
   g.beginPath();g.moveTo(X0+3,Y0+3);g.lineTo(X0+T-3,Y0+T-3);g.moveTo(X0+T-3,Y0+3);g.lineTo(X0+3,Y0+T-3);g.stroke();g.fillStyle='#e0b060';for(const[a,b]of[[4,4],[T-6,4],[4,T-6],[T-6,T-6]])g.fillRect(X0+a,Y0+b,2,2)}

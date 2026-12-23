@@ -51,19 +51,19 @@ function rib13(g,x,y,profile,n=0,vertical=false){
     c.moveTo(a+r,b);for(const [sx,sy] of [[a+w-r,b],[a+w,b+r],[a+w,b+h-r],[a+w-r,b+h],[a+r,b+h],[a,b+h-r],[a,b+r]])c.lineTo(sx,sy)
     c.closePath();c.fill()
    }
-   cut(24,20,3,'#040709')
-   cut(23,19,3,G(c,0,2,0,22,'#a2acaa','#434c50','#252d33','#10191e','#515b5d'))
-   cut(20,15,2,'#0a0e10')
-   cut(18,13,1.8,G(c,0,6,0,18,'#03060a','#12252f','#62777b'))
-   cut(16,11,1.5,G(c,6,5,16,19,'#040c14','#123748','#0e222d','#070e16'))
+   cut(24,24,3,'#040709')
+   cut(23,23,3,G(c,0,1,0,23,'#a2acaa','#434c50','#252d33','#10191e','#515b5d'))
+   cut(20,20,2,'#0a0e10')
+   cut(18,18,1.8,G(c,0,3,0,21,'#03060a','#12252f','#62777b'))
+   cut(16,16,1.5,G(c,6,4,16,20,'#040c14','#123748','#0e222d','#070e16'))
    c.save();c.clip()
    for(let j=0;j<3;j++){
     c.fillStyle=['#92ecff20','#acecff0c','#cefaff12'][j]
     c.beginPath();c.moveTo(7+j*5,6);c.lineTo(10+j*5,6);c.lineTo(3+j*5,18);c.lineTo(j*5,18);c.fill()
    }
-   rect(4,6.5,16,1.6,'#03080c99');rect(5,16.5,14,.36,'#7edadcc9')
+   rect(4,4.5,16,1.6,'#03080c99');rect(5,19,14,.36,'#7edadcc9')
    c.restore()
-   for(const a of [3,8,16,21])for(const b of [4.3,19.7])bolt(a,b)
+   for(const a of [3,8,16,21])for(const b of [2.5,21.5])bolt(a,b)
    for(const a of [1.4,22.6])bolt(a,12)
   }
   let seed=100+n
