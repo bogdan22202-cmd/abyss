@@ -346,7 +346,7 @@ function peDraw(g,c,V){const t=PE.t,z=V.z;
  if(PE.drag?.t==='tray'&&PE.drag.part){
   g.save();g.globalAlpha=.7;drawCableTray(g,PE.drag.part,PE.rooms[PE.drag.r]);g.restore()
  }
- peSpawnDraw(g,t);peGunsDraw(g,t);if(PE.tool==='wire'||PE.tool==='ctl'||PE.tool==='bx')peWireDraw(g,t);
+ peSpawnDraw(g,t);peGunsDraw(g,t);if(PE.tool==='wire'||PE.tool==='ctl'||PE.tool==='bx')peWireDraw(g,t);else if(PE.tool==='tray')peRuns(g,t,null,true);
  g.textBaseline='top';const fs=clamp(10*PE.k/z,8,18);PE.rooms.forEach(r=>{g.font='600 '+fs+'px Inter, sans-serif';g.fillStyle=r.user?'rgba(120,230,255,.95)':'rgba(230,200,120,.9)';
   if((PE.tool&&PE.grp==='wires')||r.wd*T<fs*2.6)return;g.fillText(PE.D.shape&&r.bal?(PE.D.add[r.idx][5]==="balA"?"Балласт 1":"Балласт 2"):r.n,r.L+3,r.top+3,r.wd*T-7);g.fillStyle='rgba(200,220,230,.5)';g.font='500 '+(fs*.85)+'px Inter, sans-serif';g.fillText(r.wd+'×'+r.ht,r.L+3,r.top+4+fs)});g.textBaseline='alphabetic';
  if(PE.tool==='dev')PE.devs.forEach((d,i)=>{const b=peBBof(i);if(!b)return;const p=PE.pos[i],r=PE.rooms[p.r],mv=planMovable(d),sel=PE.drag&&PE.drag.i===i||PE.fsel===i,bad=PE.drag&&PE.drag.i===i&&peHit(i,p.r,p.px);if(!mv&&!sel)return;
@@ -494,7 +494,7 @@ function planUp(e){if(!PE||!PE.ptr.has(e.pointerId))return;PE.ptr.delete(e.point
   const part=peTrayDrag(D,x,y);
   if(!part){peMsg(TRAY_TOOLS[D.k][2],1);return}
   if(!PE.D.dc.some(q=>q.length===part.length&&q.every((v,i)=>v===part[i]))){
-   PE.D.dc.push(part);peCostUI();peMsg('Лоток установлен')
+   PE.D.dc=[...PE.D.dc,part];peCostUI();peMsg('Лоток установлен')
   }
   return
  }
@@ -978,7 +978,8 @@ function peBox(d){return PE.wb.has(d)?PE.wb.get(d):d.box}
 function peTi(d){return PE.wt.has(d)?PE.wt.get(d):d.ti}
 function peWires(){const K=wireKeys(PE.devs),wr={},tl={};PE.devs.forEach((d,i)=>{const b=peBox(d),q=peTi(d);if(b!==undefined&&b>=0&&(d.ex?b!==(PE.rooms[PE.pos[i].r]||{}).box:b!==d.box0))wr[K[i]]=b;if(d.k==='turret'&&q!==d.ti0)tl[K[i]]=q});PE.D.wr=wr;PE.D.tl=tl;peCostUI()}
 function peBoxXY(b){const r=PE.rooms[b.r];if(!r)return null;return[clamp(b.px,r.L+14,r.R-14),panelY(r,b.height)]}
-function peSock(i){const p=PE.pos[i],r=PE.rooms[p.r];if(!r)return null;const k=PE.devs[i].k;return[p.px,pfFloor(r,p.pf)-(k==="balA"||k==="balB"?30:Math.min(60,((TALL[k]||1.6)*T)|0)+8)]}
+function peDevicePose(i){const p=PE.pos[i];return {k:PE.devs[i].k,small:PE.devs[i].small,r:p.r,px:p.px,py:pfFloor(PE.rooms[p.r],p.pf)}}
+function peSock(i){const p=PE.pos[i],r=PE.rooms[p.r];if(!r)return null;const k=PE.devs[i].k,port=peWMode()==='pow'&&wireTerminal(peDevicePose(i),r);return port||[p.px,pfFloor(r,p.pf)-(k==="balA"||k==="balB"?30:Math.min(60,((TALL[k]||1.6)*T)|0)+8)]}
 const PEBC=()=>typeof BOXC!=='undefined'?BOXC:['#e05a4a','#e0c040','#4ac0e0','#6ad06a','#c070e0','#e0904a'];
 function peCl(k){return!PE.D.cl||!!PE.D.cl[k]}
 function peNavSock(){const i=PE.devs.findIndex(d=>d.k==='nav');return i<0?null:peSock(i)}

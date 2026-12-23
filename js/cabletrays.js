@@ -26,6 +26,67 @@ function trayPoints([kind,,x,,,height,dx,dy],r){
  return kind==='trayCorner'?[[x,y],[tx,y],[tx,ty]]:[[x,y],[tx,ty]]
 }
 
+// Узлы — стыки секций. Ответвление может упираться в середину прямого лотка.
+function trayNetwork(D,rooms){
+ const nets=new Map();
+ for(const part of shipDecor(D)){
+  if(!isTray(part[0]))continue;
+  const i=part[1],pts=trayPoints(part,rooms[i]);
+  if(!pts)continue;
+  if(!nets.has(i))nets.set(i,{nodes:new Map(),segments:[]});
+  const net=nets.get(i);
+  const ends=pts.map(p=>{
+   const key=p.join(',');
+   if(!net.nodes.has(key))net.nodes.set(key,{p,links:new Map()});
+   return net.nodes.get(key)
+  });
+  ends.slice(1).forEach((b,j)=>net.segments.push([ends[j],b]))
+ }
+ for(const {nodes,segments} of nets.values()){
+  for(const [a,b] of segments){
+   const [ax,ay]=a.p,[bx,by]=b.p,coord=ax===bx?1:0;
+   const line=[...nodes.values()].filter(({p:[x,y]})=>
+    x>=Math.min(ax,bx)&&x<=Math.max(ax,bx)&&y>=Math.min(ay,by)&&y<=Math.max(ay,by)
+   ).sort((u,v)=>u.p[coord]-v.p[coord]);
+   line.slice(1).forEach((v,j)=>{
+    const u=line[j],len=v.p[coord]-u.p[coord];
+    u.links.set(v,len);v.links.set(u,len)
+   })
+  }
+ }
+ return nets
+}
+
+// Короткие открытые подводы допустимы только у щита и клеммы, не между секциями.
+function trayRoute(net,start,end){
+ if(!net)return null;
+ const reach=18,lead=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1]);
+ const entries=[...net.nodes.values()].filter(n=>lead(start,n.p)<=reach);
+ const exits=new Map([...net.nodes.values()].map(n=>[n,lead(end,n.p)]).filter(([,d])=>d<=reach));
+ if(!entries.length||!exits.size)return null;
+ const cost=new Map(entries.map(n=>[n,4*lead(start,n.p)])),prev=new Map(),pending=new Set(entries);
+ let last=null,best=Infinity;
+ while(pending.size){
+  let u=null;
+  for(const v of pending)if(!u||cost.get(v)<cost.get(u))u=v;
+  const c=cost.get(u);if(c>=best)break;
+  pending.delete(u);
+  const total=c+4*(exits.get(u)??Infinity);
+  if(prev.has(u)&&total<best){last=u;best=total}
+  for(const [v,len] of u.links){
+   const d=c+len;
+   if(d>=(cost.get(v)??Infinity))continue;
+   cost.set(v,d);prev.set(v,u);pending.add(v)
+  }
+ }
+ if(!last)return null;
+ const path=[];
+ for(let n=last;n;n=prev.get(n))path.unshift(n.p);
+ const first=path[0],finish=path.at(-1);
+ return [start,[first[0],start[1]],...path,[finish[0],end[1]],end]
+  .filter((p,i,a)=>!i||p[0]!==a[i-1][0]||p[1]!==a[i-1][1])
+}
+
 function drawCableTray(g,part,r){
  const pts=trayPoints(part,r);if(!pts)return;
  g.save();g.lineCap='square';g.lineJoin='round';
@@ -46,9 +107,15 @@ function peTrayPoint(r,i,x,y){
  let best=[px,py],dist=5;
  for(const part of PE.D.dc){
   if(part[1]!==i||!isTray(part[0]))continue;
-  for(const point of trayPoints(part,r)||[]){
+  const points=trayPoints(part,r)||[];
+  for(const point of points){
    const d=hyp(x-point[0],y-point[1]);if(d<dist){best=point;dist=d}
   }
+  points.slice(1).forEach(([bx,by],j)=>{
+   const [ax,ay]=points[j];
+   const point=[clamp(px,Math.min(ax,bx),Math.max(ax,bx)),clamp(py,Math.min(ay,by),Math.max(ay,by))];
+   const d=hyp(x-point[0],y-point[1]);if(d<dist){best=point;dist=d}
+  })
  }
  return best
 }
@@ -71,7 +138,7 @@ function peTrayRemove(x,y){
    const [ax,ay]=pts[j];
    return hyp(x-clamp(x,Math.min(ax,bx),Math.max(ax,bx)),y-clamp(y,Math.min(ay,by),Math.max(ay,by)))<=5
   }))continue;
-  PE.D.dc.splice(i,1);peCostUI();peMsg('Секция лотка убрана');return
+  PE.D.dc=PE.D.dc.filter((_,j)=>i!==j);peCostUI();peMsg('Секция лотка убрана');return
  }
  peMsg('Нажми на секцию лотка',1)
 }

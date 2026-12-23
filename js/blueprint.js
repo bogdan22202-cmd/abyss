@@ -86,10 +86,13 @@ function peSignalPath(g,a,b,lane){
  const y=Math.min(a[1],b[1])-13-lane*4;
  g.moveTo(...a);g.lineTo(a[0],y);g.lineTo(b[0],y);g.lineTo(...b)
 }
-function peRuns(g,t,drag){
+function peRuns(g,t,drag,onlyTrays=false){
  const boxes=peBoxes(),colors=PEBC(),rc={},R=peReac(),ri=PE.devs.findIndex(d=>d.k==='reactor');
- function trace(a,r,b,s,h,color,main,off,selected){
-  const points=wirePath(...a,r,...b,s,h,()=>{
+ if(PE.trayRoutes?.dc!==PE.D.dc||PE.trayRoutes.rooms!==PE.rooms)
+  PE.trayRoutes={dc:PE.D.dc,rooms:PE.rooms,net:trayNetwork(PE.D,PE.rooms),paths:new Map()};
+ const {net,paths}=PE.trayRoutes;
+ function trace(a,r,b,s,h,color,main,off,selected,route){
+  const points=route||wirePath(...a,r,...b,s,h,()=>{
    const sh=Math.abs(b[0]-LX)<Math.abs(b[0]-LX2)?LX:LX2;
    rc[sh]=(rc[sh]||0)+1;return sh+12+rc[sh]*3.2
   },PE.rooms);
@@ -105,13 +108,20 @@ function peRuns(g,t,drag){
   const p=peBoxXY(b),f=peFeed(i),src=boxes[f],q=src?peBoxXY(src):R;
   if(!p||PE.wf?.has(i))return;
   const off=peLost(i),color=colors[i%colors.length];
-  if(q&&!(PE.drag?.t==='feed'&&PE.drag.b===i&&PE.drag.mv))
+  if(!onlyTrays&&q&&!(PE.drag?.t==='feed'&&PE.drag.b===i&&PE.drag.mv))
    trace([q[0]+(src?8:20-i*3),q[1]],src?src.r:PE.pos[ri].r,[p[0]+5,p[1]-10],b.r,4+i*2.8,color,true,off);
   let lane=0;
   PE.devs.forEach((d,j)=>{
    if(peBox(d)!==i||drag?.i===j&&drag.mv)return;
    const s=peSock(j);if(!s)return;
-   trace([p[0]-6+lane*3,p[1]],b.r,s,PE.pos[j].r,22+lane*2.8,color,false,off,PE.wsel===j);lane++
+   const pose=peDevicePose(j),r=PE.rooms[pose.r],box={px:p[0],py:p[1]},from=branchStart(box,s);
+   const tray=pose.r===b.r&&net.get(b.r),key=[b.r,...from,...s].join(',');
+   if(tray&&!paths.has(key))paths.set(key,trayRoute(tray,from,s));
+   const covered=tray&&paths.get(key);
+   const bridge=pose.r===b.r&&PE.devs.some((v,k)=>v.k==='nav'&&PE.pos[k].r===pose.r)&&consoleCablePort(pose,r);
+   if(!onlyTrays||covered)trace([p[0]-6+lane*3,p[1]],b.r,s,pose.r,22+lane*2.8,color,false,off,PE.wsel===j,
+    covered||(bridge&&bridgeBranch(box,s,r,lane)));
+   lane++
   })
  });
  g.restore()
