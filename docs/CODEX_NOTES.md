@@ -1,5 +1,7 @@
 # Заметки для Codex (и любого, кто рисует)
 
+v185 · Codex. Медотсек. scan.webp (887×1774), kit.webp (атлас 2×2) в assets/painted/injuries. Координаты SCAN в js/ui.js. Проверка — node tools/medical-scan.js.
+
 v184 · Codex. assets/painted/injuries/body-chart.webp и выбор зоны прямо на медицинском рисунке.
 
 v180 · Codex. Медицинский осмотр и лечение по карточке травмы, включая бинты и шины.

@@ -490,7 +490,7 @@ function update(dt){
   if(lvlT(i)>.5)rs.fire-=.6*dt;else if(rs.o2<15)rs.fire-=.3*dt;else rs.fire+=.025*dt;rs.fire=clamp(rs.fire,0,1);if(rs.fire<=0)rs.fx=undefined;
   for(const d of S.dev)if(d.r===i&&!(d.k==='bat'&&S.blastT!==undefined&&S.t-S.blastT<120))d.cond=Math.max(0,d.cond-rs.fire*4*dt);// v149: после взрыва реактора аккумулятор в бронекожухе 2 мин не горит
   for(const b of S.boxes)if(b.r===i){b.cond=Math.max(0,b.cond-rs.fire*3*dt);if(Math.random()<dt*rs.fire)wireDmg(b,rs.fire*6)}
-  for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){const f=inFire(c)?rs.fire:rs.fire*.15;c.hp-=f*(c.suit?4:12)*dt;for(const[k]of LIMBS)c.lb[k].bu=Math.min(100,c.lb[k].bu+f*(c.suit?1:5)*dt)}
+  for(const c of S.crew)if(!c.dead&&!c.out&&c.room===i){const f=inFire(c)?rs.fire:rs.fire*.15;c.hp-=f*(c.suit?4:12)*dt;burnBody(c,f*(c.suit?1:5)*dt)}
   if(Math.random()<rs.fire*dt*20){const r=ROOMS[i];S.pl.push({x:rnd(r.L,r.R),y:r.floor-rnd(0,10),vx:rnd(-10,10),vy:-rnd(30,70),l:1,c:'#555',s:5,smoke:1})}}});
  for(const d of S.dev){if(d.tool==='e'&&d.k!=='airlock'&&lvlT(d.r)>.9)d.cond=Math.max(0,d.cond-1.2*dt);
   if(d.tool==='e'&&d.box>=0&&d.cond<20&&powered(d)&&Math.random()<dt*.006){ignite(d.r,d.px,.15);toast('Замыкание в приборе — пожар: '+DN[d.k],'df'+d.k)}

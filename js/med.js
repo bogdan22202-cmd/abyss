@@ -1,6 +1,16 @@
 'use strict';
 /* ===== медицина: части тела, травмы, препараты ===== */
-const LIMBS=[['head','Голова'],['torso','Туловище'],['la','Левая рука'],['ra','Правая рука'],['ll','Левая нога'],['rl','Правая нога']];
+const LIMBS=[['head','Голова'],['torso','Грудь'],['abd','Живот'],['pel','Таз'],
+ ['lua','Левое плечо'],['la','Левое предплечье'],['lh','Левая кисть'],
+ ['rua','Правое плечо'],['ra','Правое предплечье'],['rh','Правая кисть'],
+ ['lt','Левое бедро'],['ll','Левая голень'],['lf','Левая стопа'],
+ ['rt','Правое бедро'],['rl','Правая голень'],['rf','Правая стопа']];
+// Порядок от дистального конца. Старые ключи остаются носителями данных об ампутациях.
+const BODY_GROUPS={head:['head'],torso:['torso','abd','pel'],la:['lh','la','lua'],ra:['rh','ra','rua'],ll:['lf','ll','lt'],rl:['rf','rl','rt']};
+const ROOT_PART=Object.fromEntries(Object.entries(BODY_GROUPS).flatMap(([root,keys])=>keys.map(k=>[k,root])));
+function restoreBody(lb){return Object.assign(newBody(),lb)}
+function missingPart(c,k){const root=ROOT_PART[k];return BODY_GROUPS[root].indexOf(k)<limbLost(c,root)}
+function fractureIn(c,root,fixed=false){return BODY_GROUPS[root].some(k=>c.lb[k].fr&&!!c.lb[k].sp===fixed)}
 const LN=Object.fromEntries(LIMBS);
 function newBody(){const b={};for(const[k]of LIMBS)b[k]={w:0,bl:0,bu:0,fr:0,sp:0,bd:0,lost:0,imp:0,tq:0};return b}
 // потеря конечности: 1 — кисть/стопа, 2 — до локтя/колена, 3 — вся; imp — бионический протез
@@ -9,10 +19,16 @@ const limbLost=(c,k)=>c.lb[k]&&c.lb[k].lost&&!c.lb[k].imp?c.lb[k].lost:0;
 const armsLost=c=>(limbLost(c,'la')?1:0)+(limbLost(c,'ra')?1:0);
 function newAff(){return{pois:0,cold:0,morph:0,inf:0,blood:100,conc:0}}
 const bleedSum=c=>LIMBS.reduce((a,[k])=>a+c.lb[k].bl,0);
-const legFrac=c=>(c.lb.ll.fr&&!c.lb.ll.sp)||(c.lb.rl.fr&&!c.lb.rl.sp),legSpl=c=>(c.lb.ll.fr&&c.lb.ll.sp)||(c.lb.rl.fr&&c.lb.rl.sp);
-const armFrac=c=>(c.lb.la.fr&&!c.lb.la.sp)||(c.lb.ra.fr&&!c.lb.ra.sp),armSpl=c=>(c.lb.la.fr&&c.lb.la.sp)||(c.lb.ra.fr&&c.lb.ra.sp);
+const legFrac=c=>fractureIn(c,'ll')||fractureIn(c,'rl'),legSpl=c=>fractureIn(c,'ll',true)||fractureIn(c,'rl',true);
+const armFrac=c=>fractureIn(c,'la')||fractureIn(c,'ra'),armSpl=c=>fractureIn(c,'la',true)||fractureIn(c,'ra',true);
 const burnMax=c=>Math.max(...LIMBS.map(([k])=>c.lb[k].bu));
-function pickPart(kind){const r=Math.random();if(kind==='fall')return r<.5?'ll':'rl';if(kind==='bite')return r<.2?'la':r<.4?'ra':r<.6?'ll':r<.8?'rl':'torso';return r<.1?'head':r<.45?'torso':r<.6?'la':r<.75?'ra':r<.88?'ll':'rl'}
+function pickGroup(kind){const r=Math.random();if(kind==='fall')return r<.5?'ll':'rl';if(kind==='bite')return r<.2?'la':r<.4?'ra':r<.6?'ll':r<.8?'rl':'torso';return r<.1?'head':r<.45?'torso':r<.6?'la':r<.75?'ra':r<.88?'ll':'rl'}
+function pickPart(kind){const keys=BODY_GROUPS[pickGroup(kind)];return keys[Math.floor(Math.random()*keys.length)]}
+// Общий ожог по-прежнему приходится на шесть областей.
+function burnBody(c,amount){for(const [root,keys] of Object.entries(BODY_GROUPS)){
+ const k=missingPart(c,root)?keys.find(p=>!missingPart(c,p)):root;
+ if(k)c.lb[k].bu=Math.min(100,c.lb[k].bu+amount)
+}}
 // отбрасывание: от сильного удара персонаж отлетает, отскакивает от стен; лежачее тело толкает как куклу
 function knock(c,dmg,kx,kind){if(c.out||kind==='fall'||dmg<5)return;const dir=kx!==undefined&&kx!==0?Math.sign(kx):(Math.random()<.5?-1:1),f=Math.min(1,dmg/30);
  if(c.rag){for(const q of c.rag.p){q.ox-=dir*(2+f*5);q.oy+=1+f*3}return}
@@ -20,12 +36,16 @@ function knock(c,dmg,kx,kind){if(c.out||kind==='fall'||dmg<5)return;const dir=kx
 // защита: скафандр (боевой — сильнее), бронежилет и каска в инвентаре
 function armorK(c,part,o){let k=1;if(o&&(o.kind==='fall'||o.all&&o.burn&&!o.kind))return k;if(c.suit)k*=c.suit.hv?.3:c.suit.arm?.5:.8;
  if(typeof findItem==='function'){if(part==='head'){if(worn(c,'helmet'))k*=.5}else if(worn(c,'vest'))k*=.66}return k}
-function hurt(c,dmg,o){if(c.dead)return;o=o||{};dmg*=DF().d;const part=o.part||pickPart(o.kind);dmg*=armorK(c,part,o);c.hp-=dmg;knock(c,dmg,o.kx,o.kind);const a=c.aff,L=c.lb[part];
+function hurt(c,dmg,o){if(c.dead)return;o=o||{};dmg*=DF().d;let part=o.part||pickPart(o.kind);const root=ROOT_PART[part];
+ if(missingPart(c,part))part=BODY_GROUPS[root].find(k=>!missingPart(c,k))||'torso';dmg*=armorK(c,part,o);c.hp-=dmg;knock(c,dmg,o.kx,o.kind);const a=c.aff;let L=c.lb[part];
  L.w=Math.min(100,L.w+dmg*1.6);if(o.bleed)L.bl=Math.min(3,L.bl+o.bleed);
- if(o.sever&&LOSTN[part]&&!L.lost&&!c.dead&&Math.random()<o.sever*(L.w>60?1.6:1)){const lv=o.lv||(Math.random()<.5?1:Math.random()<.6?2:3);L.lost=lv;L.imp=0;L.tq=0;L.fr=0;L.sp=0;L.bl=3;c.hp-=8;toast((c.bot?c.name:'Ты')+': откушена '+LOSTN[part][lv]+'!');sfx('bite');if(typeof radio==='function'&&c.bot)radio(c,'Мне оторвало '+LOSTN[part][lv]+'! Нужен жгут!','lost'+c.id,10)}
+ if(o.sever&&LOSTN[root]&&!c.lb[root].lost&&!c.dead&&Math.random()<o.sever*(L.w>60?1.6:1)){const lv=o.lv||(Math.random()<.5?1:Math.random()<.6?2:3);
+ const wound=L.w;part=root;L=c.lb[root];
+ for(const k of BODY_GROUPS[root].slice(0,lv))if(k!==root)c.lb[k]=newBody()[k];
+ L.w=Math.max(L.w,wound);L.bd=0;L.lost=lv;L.imp=0;L.tq=0;L.fr=0;L.sp=0;L.bl=3;c.hp-=8;toast((c.bot?c.name:'Ты')+': откушена '+LOSTN[root][lv]+'!');sfx('bite');if(typeof radio==='function'&&c.bot)radio(c,'Мне оторвало '+LOSTN[root][lv]+'! Нужен жгут!','lost'+c.id,10)}
  if(o.pois)a.pois=Math.min(100,a.pois+o.pois);if(o.zom)a.zom=Math.min(100,(a.zom||0)+o.zom);
- if(o.burn){if(o.all)for(const[k]of LIMBS)c.lb[k].bu=Math.min(100,c.lb[k].bu+o.burn*.6);else L.bu=Math.min(100,L.bu+o.burn)}
- if(o.frac&&part!=='head'&&part!=='torso'&&!L.fr&&Math.random()<o.frac){L.fr=1;L.sp=0;toast((c.bot?c.name:'Ты')+': перелом — '+LN[part].toLowerCase()+'!');sfx('thud')}
+ if(o.burn){if(o.all)burnBody(c,o.burn*.6);else L.bu=Math.min(100,L.bu+o.burn)}
+ if(o.frac&&LOSTN[ROOT_PART[part]]&&!missingPart(c,part)&&!L.lost&&!L.fr&&Math.random()<o.frac){L.fr=1;L.sp=0;toast((c.bot?c.name:'Ты')+': перелом — '+LN[part].toLowerCase()+'!');sfx('thud')}
  if(part==='head'&&dmg>7)a.conc=Math.min(100,a.conc+dmg*2.5);
  if(c.bot&&dmg>6&&Math.random()<.5)say(c,pick(['А-а!','Чёрт!','Больно!','Меня ранило!','Кровь!']));
  if(c===S.P){shake=Math.max(shake,.25);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}

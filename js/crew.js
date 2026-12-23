@@ -112,8 +112,8 @@ function stepPose(c,low,t){
  const limit=f=>f.y-Math.sqrt(Math.max(0,21.74**2-f.x**2))
  let drop=Math.max(limit(l),limit(r),move*(.64+.65*run-(.58+run*1.45)*Math.cos(tau*(cycle-.77))))
  // сломанная нога: без шины — поджата, прыжки на здоровой; с шиной — короткий шаг и проседание; обе — идёт на корточках
- const LB=c.lb&&c.lb.rl&&c.lb.ll?c.lb:null,bR=LB&&LB.rl.fr&&!LB.rl.lost,bL=LB&&LB.ll.fr&&!LB.ll.lost,limp=grip>0||low||c.swim?0:(bR&&bL?3:bR?1:bL?2:0)
- if(limp===1||limp===2){const bad=limp===1?r:l,good=limp===1?l:r,sp=LB[limp===1?'rl':'ll'].sp,pb=limp===1?(phase+.5)%1:phase
+ const LB=c.lb&&c.lb.rl&&c.lb.ll?c.lb:null,bR=LB&&(fractureIn(c,'rl')||fractureIn(c,'rl',true)),bL=LB&&(fractureIn(c,'ll')||fractureIn(c,'ll',true)),limp=grip>0||low||c.swim?0:(bR&&bL?3:bR?1:bL?2:0)
+ if(limp===1||limp===2){const bad=limp===1?r:l,good=limp===1?l:r,sp=!fractureIn(c,limp===1?'rl':'ll'),pb=limp===1?(phase+.5)%1:phase
   if(sp){bad.x*=.45;const st=pb<duration?Math.sin(Math.PI*pb/duration):0;drop=Math.max(limit(good),limit(bad))+move*2.2*st}
   else{bad.x=lerp(bad.x,limp===1?-3.5:-2.5,.85);bad.y=hip-1.65-5.5-move*1.5*Math.sin(tau*phase);bad.roll=.35
    drop=Math.max(limit(good),move*(1.6-2.6*Math.cos(tau*cycle)))}}
@@ -126,7 +126,7 @@ function stepPose(c,low,t){
  let aa=-.12-arm*(.42+.27*run)-run*move*.4-.3*ck,ab=.39+move*(.14+run*.9)+.3*ck
  ba-=.25*ck;bb+=.3*ck
  // обе ноги сломаны (хоть одна без шины): ползёт на руках, ноги волочатся; тело лёжа рисует drawChar (pose.crawl)
- if(limp===3&&!(LB.rl.sp&&LB.ll.sp)){const s=Math.sin(tau*phase)*move,leg=bendTo(.8,hip-1.65,11.2,10.6,1),leg2=bendTo(-.8,hip-1.65,11.2,10.6,1)
+ if(limp===3&&legFrac(c)){const s=Math.sin(tau*phase)*move,leg=bendTo(.8,hip-1.65,11.2,10.6,1),leg2=bendTo(-.8,hip-1.65,11.2,10.6,1)
   return {left:leg,right:leg2,aa:2.25+.6*s,ab:.35+.5*Math.max(0,-s),ba:2.25-.6*s,bb:.35+.5*Math.max(0,s),shift:0,drop:0,cdrop:0,lean:0,sway:0,breath,rollL:0,rollR:0,crawl:1}}
  let shift=0
  if(grip>0){

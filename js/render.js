@@ -479,9 +479,16 @@ function drawChar(c,t){
  // ноги
  let [la1,la2]=pose?pose.left:[.2+w*.4,.3], [ra1,ra2]=pose?pose.right:[.2-w*.4,.3]
  if(pose)X.translate(pose.shift,pose.drop)
- const lb=c.lb,fL=lb.ll.fr||lb.rl.fr;if(!pose&&fL&&mv&&!(lb.ll.sp||lb.rl.sp)){ra1=w*.25;ra2=.05}
+ const lb=c.lb,fL=legFrac(c)||legSpl(c);if(!pose&&legFrac(c)&&mv){ra1=w*.25;ra2=.05}
  SHINMARK=null;const LR=c.lb&&c.lb.rl,[rfx,rfy]=limbX(LR,-1,-23,ra1,11.2,-ra2,10.6,suit?6:4.5,shade(pants,.8),pose?.rollR);SHINMARK=null;if(!c.swim&&(!LR||!LR.lost||LR.imp))boot(rfx,rfy,LR&&LR.imp?'#5a6268':suit?'#3a3a3a':'#1e1e22');
  // раны на голени: бинт — полоски поперёк, шина — планка сбоку, кровь — пятно; ткань штанин остаётся видна
+ const extraWrap=(root,x,y,a,len,fx,fy,w)=>{
+  const [tip,,upper]=BODY_GROUPS[root],mx=x+Math.sin(a)*len,my=y+Math.cos(a)*len;
+  if(!missingPart(c,upper))injuryWrap(lb[upper],x,y,mx,my,w);
+  if(!missingPart(c,tip))injuryWrap(lb[tip],fx,fy-2,fx,fy+3,w);
+  if(root==='la')injuryWrap(lb.la,mx,my,fx,fy,w)
+ };
+ extraWrap('rl',-1,-23,ra1,11.2,rfx,rfy,7);
  const legMark=(L,x0,a1,fx,fy)=>{if(!(L.fr||L.bd>0||L.bl>0))return;const kx=x0+Math.sin(a1)*11.2,ky=-23+Math.cos(a1)*11.2,dx=fx-kx,dy=fy-ky,n=Math.hypot(dx,dy)||1,px=-dy/n*3.2,py=dx/n*3.2,at=k=>[kx+dx*k,ky+dy*k];X.save();X.lineCap='round';
   const wrapped=injuryWrap(L,kx,ky,fx,fy,7);if(!wrapped&&L.fr&&L.sp){X.strokeStyle='#6e5a3e';X.lineWidth=1.3;X.beginPath();X.moveTo(kx+px*.9,ky+py*.9);X.lineTo(fx+px*.9-dx*.12,fy+py*.9-dy*.12);X.stroke()}
   if(!wrapped&&(L.bd>0||L.fr&&L.sp)){X.strokeStyle='rgba(222,212,190,.92)';X.lineWidth=1.7;for(const k of[.28,.5,.72]){const[x,y]=at(k);X.beginPath();X.moveTo(x-px,y-py);X.lineTo(x+px,y+py);X.stroke()}}
@@ -497,7 +504,7 @@ function drawChar(c,t){
  if(GUN){let th=Math.PI/2-.12;if(c.aim&&(c.aimHold||c.act))th=Math.atan2((c.aim[0]-c.x)*c.face,c.aim[1]-(c.y-33));else if(act&&c.using)th=Math.atan2((c.using[0]-c.x)*c.face-2,c.using[1]-c.y+32);else if(c.look!=null)th=Math.atan2(ldx,ldy);th=clamp(th,.45,2.7);const g1=th-1.15;GA=[g1,1.15,-1+Math.sin(g1)*8.5+Math.sin(th)*9,-37+Math.cos(g1)*8.5+Math.cos(th)*9,th]}
  if(pose&&pose.crawl){}else if(it&&!c.climb&&!c.swim&&(it.k==='harp'||it.k==='weld'||it.k==='ext'||it.k==='hose')){ba1=.9;ba2=.7}else if(c.lh&&!c.climb&&!c.swim){if(c.look!=null){ba1=Math.atan2(ldx,ldy);ba2=.1}else{ba1=.55;ba2=.95}}
  if(GA&&it.k!=='pistol'){const r=bendTo(GA[2]+Math.sin(GA[4])*5+1.6,GA[3]+Math.cos(GA[4])*5+37,8.5,9,GUNSIDE);ba1=r[0];ba2=r[1]}
- {const LA=c.lb&&c.lb.la,[hx2,hy2]=limbX(LA,-1.6,-37,ba1,8.5,ba2,9,suit?5.5:4,shade(arm,.75));if((!pressureArt.gear.naturalWidth||LA?.imp)&&(!LA||!LA.lost||LA.imp))cap(hx2,hy2,suit?3:2.4,LA&&LA.imp?'#8a949a':suit?'#555':shade(c.skin,.85));
+ {const LA=c.lb&&c.lb.la,[hx2,hy2]=limbX(LA,-1.6,-37,ba1,8.5,ba2,9,suit?5.5:4,shade(arm,.75));extraWrap('la',-1.6,-37,ba1,8.5,hx2,hy2,6);if((!pressureArt.gear.naturalWidth||LA?.imp)&&(!LA||!LA.lost||LA.imp))cap(hx2,hy2,suit?3:2.4,LA&&LA.imp?'#8a949a':suit?'#555':shade(c.skin,.85));
   if(c.lh&&!c.climb&&(!LA||!LA.lost||LA.imp)){X.save();X.translate(hx2,hy2);X.globalAlpha=.92;
    if(!paintedToolInHand(c.lh,ba1+ba2)){X.rotate(Math.PI/2-(ba1+ba2)+.78);X.drawImage(handIcon(c.lh.k),-5,-10,15,15)}
    X.restore()}}
@@ -531,9 +538,10 @@ function drawChar(c,t){
  const suitedArt=crewArt.naturalWidth&&(suit||c.role==="eng"&&c.skin!=="#9ab48a");if(suitedArt&&!(rigReady&&vest14))workwear(suit);
  X.save();X.translate(0,-5);X.scale(.94,1);const T_=lb.torso;if(T_.bl>0&&!suit){X.fillStyle='rgba(150,10,10,.75)';X.beginPath();X.arc(-1,-27,2+T_.bl*1.2,0,7);X.arc(3,-23,1.5+T_.bl,0,7);X.fill()}
  {const bm=burnMax(c);if(bm>20){X.fillStyle=`rgba(30,15,5,${Math.min(.7,bm/100)})`;X.beginPath();X.arc(-3,-30,4,0,7);X.arc(3,-22,3,0,7);X.fill()}}
+ if(!suit){injuryWrap(lb.abd,0,-27,0,-22,13);injuryWrap(lb.pel,0,-22,0,-18,13)}
  if(T_.bd>0&&!suit){X.fillStyle='#f4f0e8';X.fillRect(-6.5,-30,13,3)}
  if(!suit&&!rigReady&&c.belt&&worn(c,'vest')&&metal.vest)X.drawImage(metal.vest,-6.7,-35,13.4,16)
- X.restore();X.restore();{SHINMARK=null;const LL=c.lb&&c.lb.ll,[fx,fy]=limbX(LL,1,-23,la1,11.2,-la2,10.6,suit?6:4.5,pants,pose?.rollL);SHINMARK=null;if(!LL||!LL.lost)legMark(lb.ll,1,la1,fx,fy);if(!c.swim&&(!LL||!LL.lost||LL.imp))boot(fx,fy,LL&&LL.imp?'#5a6268':suit?'#444':'#26262a')}
+ X.restore();X.restore();{SHINMARK=null;const LL=c.lb&&c.lb.ll,[fx,fy]=limbX(LL,1,-23,la1,11.2,-la2,10.6,suit?6:4.5,pants,pose?.rollL);SHINMARK=null;extraWrap('ll',1,-23,la1,11.2,fx,fy,7);if(!LL||!LL.lost)legMark(lb.ll,1,la1,fx,fy);if(!c.swim&&(!LL||!LL.lost||LL.imp))boot(fx,fy,LL&&LL.imp?'#5a6268':suit?'#444':'#26262a')}
  // голова
  upperPose(X,pose);const hb=pose?(pose.drop-(pose.cdrop||0))*.62:Math.abs(w)*.8;X.translate(0,-hb*.5);X.save();if(pt&&!c.climb){X.translate(0,-40);X.rotate(clamp(pt,-.7,.7)*.75);X.translate(0,40)}if(!rigReady&&!suit){X.translate(0,-42);X.scale(.88,.9);X.translate(0,42)}
  if(suitedArt&&!(rigReady&&helmet14)){hardhat(suit)}else if(rigReady&&!suit){profileHead(c,helmet14)
@@ -550,7 +558,7 @@ function drawChar(c,t){
   X.fillStyle=c.hair;const hs=c.id%4;X.beginPath();X.arc(-.5,-43,6.6,Math.PI*1.05,Math.PI*2.05);X.fill();X.fillRect(-6.8,-44,3,5);if(hs===1){X.beginPath();X.ellipse(-6,-38,2.5,6,.2,0,7);X.fill()}if(hs===2){X.beginPath();X.arc(-6,-47,3,0,7);X.fill()}if(hs===3){X.fillRect(1,-37,5,2.5)}
   X.fillStyle=shade(c.skin,.8);X.beginPath();X.moveTo(6,-42);X.lineTo(7.6,-39.5);X.lineTo(5.6,-39.3);X.fill();X.strokeStyle=shade(c.hair,1.1);X.lineWidth=1;X.beginPath();X.moveTo(2.2,-44.6);X.lineTo(5.4,-44.9);X.stroke();
   const blink=(t*.7+c.id*.37)%3<.08;X.fillStyle='#fff';if(!blink)X.fillRect(2.5,-43,2.6,2.2);X.fillStyle='#111';X.fillRect(3.6,blink?-42:-42.6,1.3,blink?.6:1.6);
-  X.strokeStyle='rgba(60,20,20,.7)';X.lineWidth=1;X.beginPath();if(c.hp<50||fL||lb.la.fr||lb.ra.fr){X.moveTo(2.5,-38);X.lineTo(5,-38.8)}else if(c.sayT>0&&Math.sin(t*18)>0){X.ellipse(3.8,-38.3,1.3,1,0,0,7)}else{X.moveTo(2.5,-38.6);X.lineTo(5,-38.3)}X.stroke();if(lb.head.bl>0||lb.head.w>40){X.fillStyle='rgba(150,10,10,.8)';X.fillRect(-2,-46,3,3+lb.head.bl*2)}
+  X.strokeStyle='rgba(60,20,20,.7)';X.lineWidth=1;X.beginPath();if(c.hp<50||fL||armFrac(c)||armSpl(c)){X.moveTo(2.5,-38);X.lineTo(5,-38.8)}else if(c.sayT>0&&Math.sin(t*18)>0){X.ellipse(3.8,-38.3,1.3,1,0,0,7)}else{X.moveTo(2.5,-38.6);X.lineTo(5,-38.3)}X.stroke();if(lb.head.bl>0||lb.head.w>40){X.fillStyle='rgba(150,10,10,.8)';X.fillRect(-2,-46,3,3+lb.head.bl*2)}
   const h=ro.hat;X.lineWidth=1.4;X.strokeStyle=OL;
   if(h==='cap'){X.fillStyle='#1a2a4a';X.beginPath();X.ellipse(0,-47,7.5,3,0,0,7);X.fill();X.stroke();X.fillRect(1,-47,9,2);X.fillStyle='#e0a940';X.fillRect(-1,-48,3,2)}
   if(h==='hard'){X.fillStyle='#ffd02a';X.beginPath();X.arc(0,-45,7,Math.PI,0);X.fill();X.stroke();X.fillRect(-8,-45.5,17,2)}
@@ -576,9 +584,9 @@ function drawChar(c,t){
  else if(it&&c.look!=null){a1=Math.atan2(ldx,ldy);a2=.05}
  else if(it){a1=.45+br*.03;a2=1.0}
  else{a1=pose?pose.aa:w*.39-.135;a2=pose?pose.ab:.38+br*.05}
- const AF=lb.ra.fr&&!lb.ra.sp;if(AF){a1*=.6}
+ const AF=fractureIn(c,'ra');if(AF){a1*=.6}
  const LRA=c.lb&&c.lb.ra,[hx,hy]=limbX(LRA,-1,-37,a1,8.5,a2,9,suit?5.5:4,arm);if((!pressureArt.gear.naturalWidth||LRA?.imp)&&(!LRA||!LRA.lost||LRA.imp))cap(hx,hy,suit?3:2.5,LRA&&LRA.imp?'#8a949a':suit?'#5a5a5a':c.skin);
- if((lb.ra.fr||lb.ra.bd>0||lb.ra.bl>0)&&!injuryWrap(lb.ra,2+Math.sin(a1)*8,-37+Math.cos(a1)*8.5,hx,hy,6)){X.strokeStyle=lb.ra.fr&&lb.ra.sp?'#e8dcc0':lb.ra.bd>0?'#f4f0e8':'#b02020';X.lineWidth=lb.ra.sp?3:2;X.beginPath();X.moveTo(2+Math.sin(a1)*8,-37+Math.cos(a1)*8.5);X.lineTo(hx,hy);X.stroke()}
+ extraWrap('ra',-1,-37,a1,8.5,hx,hy,6);if((lb.ra.fr||lb.ra.bd>0||lb.ra.bl>0)&&!injuryWrap(lb.ra,2+Math.sin(a1)*8,-37+Math.cos(a1)*8.5,hx,hy,6)){X.strokeStyle=lb.ra.fr&&lb.ra.sp?'#e8dcc0':lb.ra.bd>0?'#f4f0e8':'#b02020';X.lineWidth=lb.ra.sp?3:2;X.beginPath();X.moveTo(2+Math.sin(a1)*8,-37+Math.cos(a1)*8.5);X.lineTo(hx,hy);X.stroke()}
  if(it&&!c.climb){const A=a1+a2;X.save();X.translate(hx,hy);
   if(GUN){const z=it.k==='pistol'?10:it.k==='smg'?13:15;X.rotate(Math.PI/2-A);X.drawImage(ICON[it.k],-z*.3,-z*.55,z,z);/* точка дула в координатах лодки — отсюда вылетает пуля */const mp=M0.inverse().transformPoint(X.getTransform().transformPoint(new DOMPoint(z*.72,-z*.18)));c._mz=[mp.x,mp.y,S.t]}else if(it.k==='baton'){X.rotate(Math.PI/2-A+2.36);X.drawImage(ICON[it.k],-13,-13,17,17)}else if(!paintedToolInHand(it,A)){X.rotate(Math.PI/2-A+.78);X.drawImage(handIcon(it.k),-6,-12,18,18)}
   X.restore();

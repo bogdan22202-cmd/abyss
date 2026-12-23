@@ -1,5 +1,12 @@
 # Журнал разработки «Бездны»
 
+## v185 — 23.12.2026 · Codex, медотсек
+По просьбе владельца перенесены два макета. На скане 16 зон, две выноски и полный список по кнопке «Осмотр». Пульс расчётный, линия ЭКГ иллюстративная. Объём крови записывается при осмотре.
+В js/med.js группы BODY_GROUPS сохраняют прежние вероятности по областям и ключи ампутаций. Старые la/ra соответствуют предплечьям, ll/rl голеням, torso груди. Для остальных зон restoreBody добавляет здоровые записи. Общие ожоги по-прежнему затрагивают до шести областей.
+Проверки tools/medical-scan.js (мышь и эмуляция касаний, сохранения, травмы, помощь экипажу), два прогона botrun eng 600 (прибытие и тайм-аут).
+ImageGen, исходник — утверждённый макет ПК. Фигура: Extract and recreate ONLY the large central illustrated full-body male character as a clean transparent game sprite, vertical portrait 1:2 composition. Preserve exactly his face, front view relaxed symmetrical A pose arms separated, open fingers, boots, dark graphite thermal undersuit and luminous translucent turquoise x-ray bones through the fabric, subtle fine engraved anatomical detail. Restore completely HEALTHY symmetrical limbs, intact tibia and arms, cyan bone scan throughout. Remove ALL injury colors, red, yellow, injuries, fracture, UI, annotations, grid, brackets, scales, lines, text, shadows and backdrop. One single centered person, head and both feet entirely in frame, tight crop, TRANSPARENT background.
+Атлас: Extract the four medical inventory sprites as a 2×2 transparent square atlas. Rolled gauze, orthopedic splint, open leather suture kit, golden plasma bag. No labels, numbers or frames.
+
 ## v184 — Codex, медицинская схема
 Для окна осмотра подготовлена рисованная фигура в костюме. Шесть зон доступны прямо на фигуре, в карточке показаны кисть, предплечье, стопа или голень при соответствующей потере. Формат тела и механика травм прежние.
 

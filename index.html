@@ -83,60 +83,67 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #sheet button.rcp.on{background:#3b3c2b;border-color:var(--brass)}
 .hpfig{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:6px}
 .cst.ok{color:#92d7b4}.cst.warn{color:#ffbd68}.cst.bad{color:#ff827e}
-#sheet.healthSheet{background:#0a1c23;color:#e7f2f0}
-.healthHead{padding:0 0 9px;border-bottom:1px solid #29434d}
-.healthHead .cst{font:600 12px Inter,sans-serif;margin-left:8px}
-.healthGrid{display:grid;grid-template-columns:155px minmax(0,1fr);gap:14px}
-.healthVitals{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;background:#102731;border:1px solid #29434d;border-radius:12px}
-.healthMeters{display:grid;gap:7px;width:100%}
-.healthMeters div{display:flex;justify-content:space-between;align-items:baseline;gap:5px;font-size:11px;color:#a9c7ca}
-.healthMeters strong{font:600 19px Oswald,sans-serif;color:#eaf5f3}
-.healthCases{min-width:0;overflow:auto;scrollbar-width:thin}
- .healthOverview{display:flex;justify-content:space-between;align-items:center;min-height:38px;margin-bottom:7px;gap:8px}
-.healthOverview h3{font:600 17px Oswald,sans-serif;margin:0}
-#sheet .healthOverview button{min-height:34px;padding:3px 9px;font-size:12px}
-.healthRows{display:grid;gap:6px}
-.healthFinding{padding:7px 9px;border:1px solid #29434d;border-left:3px solid var(--severity);border-radius:8px;background:#102731}
-.healthLabel{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap}
-.healthLabel b{font-size:13px}
-.healthLabel span,.healthNotice,.healthStock{color:#a9c7ca;font-size:12px}
-.healthActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
-#sheet .healthActions button{display:flex;align-items:center;gap:5px;padding:4px 7px;font-size:12px;min-height:40px;text-align:left}
-.healthActions img,.healthStock img{width:25px;height:25px;object-fit:contain}
-.healthActions small{font-size:10px;color:#f5c784}
-.healthNotice{margin:8px 0}
-.healthStock{margin:10px 0}
-.healthStock div{display:flex;gap:6px 12px;flex-wrap:wrap;padding-top:5px}
-.healthStock span{display:flex;align-items:center;gap:4px}
-#sheet.healthSheet{top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(850px,96vw)!important;max-height:94dvh;border:1px solid #39555d;border-radius:16px;overflow:auto;box-shadow:0 18px 80px #020d12b0}
-.healthGrid{grid-template-columns:minmax(180px,32%) minmax(0,1fr);gap:12px}
-.healthVitals{padding:9px 10px;background:radial-gradient(ellipse at 50% 62%,#24454d,#102630 74%);gap:4px}
-.healthMeters{grid-template-columns:1fr 1fr;gap:8px}
-.healthMeters div{flex-direction:column;gap:1px}
-svg.body2{width:100%;height:clamp(185px,54dvh,395px);display:block}
-svg.body2 image{pointer-events:none}
-.bodyTarget{cursor:pointer;outline:none}
-.bodyHit{fill:transparent}
-.bodyRing{fill:#102b33b8;stroke-width:1.8}
-.bodyDot,.bodyRing{pointer-events:none}
-.bodyTarget:is(:hover,:focus-visible,.sel) .bodyHit{fill:#e9c56d36;stroke:#f3cd81;stroke-width:1.4}
-.bodyTarget:is(:hover,:focus-visible,.sel) .bodyRing{stroke:#ffdc91;stroke-width:3}
-.bodyProsthesis{filter:grayscale(.9) brightness(1.35) sepia(.16) hue-rotate(142deg)}
-@media(orientation:landscape){.healthCases{max-height:calc(91dvh - 72px)}}
-@media(min-width:650px){
- .healthFinding{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:49px}
- .healthLabel{display:grid;gap:1px}
- .healthActions{justify-content:flex-end;margin-top:0}
+#sheet.healthSheet{inset:0;width:100%!important;max-height:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#031419;color:#f5ecd4;z-index:18;border:0}
+.healthSheet #sh{height:100%;max-width:1900px;margin:auto}
+#hpb{--edge:#326266;--gap:clamp(7px,1.4vh,18px);--mesh:linear-gradient(#65cab30b 1px,transparent 1px),linear-gradient(90deg,#65cab30b 1px,transparent 1px);display:grid;height:100%;grid-template-columns:25% 1fr 29%;grid-template-rows:auto minmax(0,1fr);padding:var(--gap);gap:var(--gap);font:500 clamp(15px,min(2vw,3.1vh),32px) Oswald,sans-serif;background:var(--mesh),radial-gradient(ellipse,#123237,#021114 75%);background-size:32px 32px,32px 32px,auto}
+#sheet #hpb header,.scanTitle,.scanMeter div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#sheet #hpb header{grid-column:1/-1;padding:0 .6em .26em;border-bottom:1px solid var(--edge);letter-spacing:.08em}
+#sheet #hpb header span{margin-left:auto;font-size:.78em}
+#sheet #hpb button{font:inherit;color:inherit;padding:0;min-height:0;border:1px solid var(--edge);background:#061c20;border-radius:6px;touch-action:manipulation}
+#sheet #hpb button:is(:hover,:focus-visible){border-color:#e1b970}
+#sheet #hpb [data-a=x]{font-size:22px;width:42px;height:42px}
+#sheet #hpb aside{display:flex;flex-direction:column;gap:var(--gap);padding:var(--gap);border:1px solid var(--edge);border-radius:10px;background:linear-gradient(130deg,#10323999,#021015e8);box-shadow:inset 0 0 18px #0006;min-height:0;min-width:0}
+.scanVitals{justify-content:space-evenly;overflow:auto}
+.scanVitals strong,.scanTitle b{text-transform:uppercase;letter-spacing:.07em}
+.ecg,.bloodTrend{width:100%;background:var(--mesh),#031415;background-size:15px 15px;border:1px solid var(--edge);min-height:30px}
+.ecg path{filter:drop-shadow(0 0 4px #29ff99)}
+.scanPulse{color:#ff7768;font-size:1.15em}
+.scanPulse b{font-size:1.35em}
+.scanMeter{font-size:.85em}
+.scanMeter b{color:var(--ink);font-size:1.18em}
+.scanMeter i{background:var(--ink);display:block;height:.52em;box-shadow:0 0 9px #fff2;border-radius:2px}
+.scanMeter:after{content:'';display:block;height:.52em;margin-top:-.52em;outline:1px solid #639295;outline-offset:2px}
+.scanStatus{font-size:.86em;border-top:1px solid var(--edge);padding-top:.4em}
+.scanSlots i{display:block;background:url(assets/painted/injuries/kit.webp) no-repeat;background-size:200% 200%;height:72%;aspect-ratio:1;max-width:94%;max-height:92cqw;flex:none}
+#sheet #hpb [data-drug]{container-type:inline-size}
+.scanPane{position:relative;min-height:0;min-width:0}
+.scanLead{pointer-events:none;stroke:#f8f0d2bb;fill:none;vector-effect:non-scaling-stroke;stroke-width:1.25}
+.scanBody{width:100%;height:100%;display:block;overflow:visible}
+.bodyTarget{fill:transparent;cursor:pointer}
+.bodyTarget:is(:hover,:focus-visible){fill:#fff2;stroke:#ffdba3;stroke-width:3;outline:0}
+#sheet #hpb .scanLabel{position:absolute;transform:translateY(-50%);padding:.35em .48em;font-size:.69em;line-height:1.24;border:1px solid var(--tone);color:var(--tone);background:#031216ef;max-width:32%;overflow-wrap:anywhere;pointer-events:auto}
+.scanLabel span{display:block;color:#fff1dd}
+.scanTitle{flex:none}
+#sheet #hpb .scanTitle [data-a]{display:none}
+#sheet #hpb [data-list]{font-size:.68em;min-height:36px;padding:0 .5em;color:#b8dfdd}
+.scanSlots{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:calc((100% - var(--gap))/2);gap:var(--gap);overflow:auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#558085 #091a21}
+#sheet #hpb [data-drug]{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25em;min-width:0;background:radial-gradient(#1b3639,#030f13);font-size:.84em;touch-action:pan-y}
+#sheet #hpb [data-drug] img{object-fit:contain;width:92%;height:72%;min-height:0;pointer-events:none}
+#sheet #hpb [data-drug] em{font-style:normal}
+#sheet #hpb [aria-pressed=true][data-drug]{border:2px solid #ffcf66;box-shadow:inset 0 0 19px #eba53645;color:#ffde89}
+#sheet #hpb .scanApply{font-size:1.07em;color:#ffe4a3;text-transform:uppercase;letter-spacing:.04em;min-height:12%;border:2px solid #ecad42;background:linear-gradient(#73480e,#392302);box-shadow:inset 0 0 12px #f2a62b52}
+#sheet #hpb .scanApply:disabled{filter:grayscale(.8);opacity:.75}
+.scanSlots.findings{display:flex;flex-direction:column;font-size:.78em}
+#sheet #hpb .findings button{padding:.6em;flex:none;touch-action:pan-y}
+@media(max-height:560px),(max-width:850px){
+ #hpb{grid-template-rows:minmax(0,1fr);font-size:clamp(14px,min(2.24vw,5vh),22px);--gap:6px;grid-template-columns:25% 1fr 30%}
+ #sheet #hpb header,.bloodTrend,#sheet #hpb [data-drug] em{display:none}
+ #sheet #hpb .scanTitle [data-a]{display:block;width:36px;height:36px}
+ #sheet #hpb .scanTitle b{font-size:.86em;letter-spacing:0}
+ #sheet #hpb [data-drug] span{position:absolute;bottom:2%;right:4%;text-shadow:1px 2px 3px black;font-size:1.15em}
+ #sheet #hpb [data-drug] img{height:82%}
+ #sheet #hpb .scanApply{min-height:16%;font-size:.99em}
+ .scanSlots i{height:90%}.scanStatus{padding-top:.1em}
 }
 @media(orientation:portrait){
- .healthGrid{grid-template-columns:1fr;gap:7px}
- .healthVitals{padding:5px 10px}
- .healthMeters{grid-template-columns:1fr 1fr}
- .healthMeters div{flex-direction:row}
- svg.body2{height:clamp(165px,31dvh,260px)}
- .healthCases{overflow:visible}
+ #hpb{grid-template-columns:1fr;grid-template-rows:auto minmax(235px,1fr) 28%;font-size:clamp(15px,4vw,22px)}
+ #sheet #hpb header,.bloodTrend,.ecg{display:none}
+ #sheet #hpb .scanVitals{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 12px;align-items:center;padding-bottom:12px}
+ .scanStatus{grid-area:1/3;border:none}.scanPulse{font-size:.9em}.scanMeter{font-size:.76em}
+ #sheet #hpb .scanTitle [data-a]{display:block}
+ .scanSlots{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:100%}
+ #sheet #hpb .scanApply{min-height:42px}
 }
-
 .tabs.tw{display:flex!important;flex-wrap:wrap;overflow:visible}.tabs.tw button{flex:1 1 auto}
 .npcc{display:flex;gap:12px;align-items:center;background:linear-gradient(90deg,rgba(40,30,15,.9),rgba(10,30,36,.85));border:1px solid rgba(224,169,64,.45);border-radius:14px;padding:8px 12px;margin:8px 0}.npcc img{width:56px;height:56px;border-radius:50%;border:2px solid var(--brass);flex:0 0 auto}.npcc b{font:600 16px Oswald,sans-serif;color:var(--brass)}.npcc p{margin:2px 0 0;font-size:13px;opacity:.9;font-style:italic}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:6px 0}
