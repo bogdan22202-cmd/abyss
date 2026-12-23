@@ -3,8 +3,7 @@
 const TRAY_TOOLS={
  trayStraight:['━','Прямая','Тяни вдоль стены.'],
  trayCorner:['┓','Угол','Тяни по диагонали. Сначала идёт горизонталь, затем вертикаль.'],
- trayDrop:['╿','Спуск','Тяни вниз к прибору.'],
- trayPass:['⇥','Проходка','Нажми на общую переборку между отсеками, выше или ниже двери.']
+ trayDrop:['╿','Спуск','Тяни вниз к прибору.']
 };
 // Две ветки от Щита Д до клемм носового пульта и штурвала.
 const STOCK_TRAYS=[
@@ -18,34 +17,18 @@ const STOCK_TRAYS=[
  ['trayDrop',4,987,0,0,21,0,6]
 ];
 const isTray=k=>Object.hasOwn(TRAY_TOOLS,k);
-const shipDecor=D=>D==null?STOCK_TRAYS:D.dc||[];
+const shipDecor=D=>D==null?STOCK_TRAYS:(D.dc||[]).filter(q=>q[0]!=='trayPass');
 
-// Проходка хранится со стороны левого отсека. Правая сторона ищется по стене.
-function trayPassage(part,rooms,doors){
- const [,i,x,,,height]=part,left=rooms[i];
- if(!left||left.bal||x!==left.R+T/2||!Number.isFinite(height))return null;
- const y=left.top+height;
- if(y<left.top+4||y>left.floor-4)return null;
- const j=rooms.findIndex(r=>!r.bal&&r.L===left.R+T&&y>=r.top+4&&y<=r.floor-4);
- if(j<0||doors.some(d=>d.v&&d.x*T===left.R&&y+6>d.y0*T&&y-6<(d.y1+1)*T))return null;
- return {i,j,x,y,a:[left.R-4,y],b:[rooms[j].L+4,y]}
+function trayBulkhead(left,right,y,doors){
+ return !left.bal&&!right.bal&&right.L===left.R+T&&
+  y>=Math.max(left.top,right.top)+4&&y<=Math.min(left.floor,right.floor)-4&&
+  !doors.some(d=>d.v&&d.x*T===left.R&&y+4>d.y0*T&&y-4<(d.y1+1)*T)
 }
 
-function drawTrayPassages(g,D,rooms,doors){
- for(const part of shipDecor(D)){
-  if(part[0]!=='trayPass')continue;
-  const slot=trayPassage(part,rooms,doors);if(!slot)continue;
-  const {x,y,a,b}=slot,w=b[0]-a[0];
-  g.save();
-  g.fillStyle='#142029';g.fillRect(a[0]-2,y-5,w+4,10);
-  g.fillStyle='#83979b';g.fillRect(a[0],y-4,w,8);
-  g.fillStyle='#4c606c';g.fillRect(a[0],y-2.8,w,5.6);
-  for(const collar of [x-T/2+3,x+T/2-3]){
-   g.fillStyle='#17212a';g.fillRect(collar-2.5,y-6,5,12);
-   g.fillStyle='#ad9364';g.fillRect(collar-1.4,y-5,2.8,10)
-  }
-  g.restore()
- }
+function wireRoomMask(rooms){
+ const mask=new Path2D();
+ for(const r of rooms)mask.rect(r.L,r.top,r.R-r.L,r.floor-r.top);
+ return mask
 }
 
 function trayPoints([kind,,x,,,height,dx,dy],r){
@@ -57,17 +40,12 @@ function trayPoints([kind,,x,,,height,dx,dy],r){
 
 // Узлы — стыки секций. Ответвление может упираться в середину прямого лотка.
 function trayNetwork(D,rooms,doors){
- const nets=new Map(),passes=[];
+ const nets=new Map();
  function node(i,p){
   if(!nets.has(i))nets.set(i,{nodes:new Map(),segments:[]});
   const nodes=nets.get(i).nodes,key=p.join(',');
   if(!nodes.has(key))nodes.set(key,{p,links:new Map()});
   return nodes.get(key)
- }
- for(const part of shipDecor(D)){
-  if(part[0]!=='trayPass')continue;
-  const slot=trayPassage(part,rooms,doors);
-  if(slot)passes.push([node(slot.i,slot.a),node(slot.j,slot.b)])
  }
  for(const part of shipDecor(D)){
   if(!isTray(part[0]))continue;
@@ -88,9 +66,20 @@ function trayNetwork(D,rooms,doors){
    })
   }
  }
- for(const [a,b] of passes){
-  if(!a.links.size||!b.links.size)continue;
-  const len=b.p[0]-a.p[0];a.links.set(b,len);b.links.set(a,len)
+ // Секции подходят к граням одной клетки переборки на одной высоте.
+ for(const [i,{nodes}] of nets){
+  const left=rooms[i];
+  const neighbors=rooms.map((r,j)=>[r,j]).filter(([r,j])=>r.L===left.R+T&&nets.has(j));
+  if(!neighbors.length)continue;
+  for(const a of nodes.values()){
+   const [x,y]=a.p;if(x!==left.R-4||!a.links.size)continue;
+   for(const [right,j] of neighbors){
+    if(!trayBulkhead(left,right,y,doors))continue;
+    const b=nets.get(j).nodes.get([right.L+4,y].join(','));
+    if(!b?.links.size)continue;
+    const len=b.p[0]-x;a.links.set(b,len);b.links.set(a,len)
+   }
+  }
  }
  return nets
 }
@@ -145,16 +134,18 @@ function peTrayPoint(r,i,x,y){
  const px=clamp(Math.round(x/2)*2,r.L+4,r.R-4),py=clamp(Math.round(y/2)*2,r.top+4,r.floor-4);
  let best=[px,py],dist=5;
  for(const part of PE.D.dc){
-  if(part[0]==='trayPass'){
-   const slot=trayPassage(part,PE.rooms,PE.doors);
-   const point=slot&&(slot.i===i?slot.a:slot.j===i?slot.b:null);
-   if(point){
-    const d=hyp(x-point[0],y-point[1]);if(d<dist){best=point;dist=d}
+  if(!isTray(part[0]))continue;
+  const other=PE.rooms[part[1]],points=trayPoints(part,other)||[];
+  if(part[1]!==i){
+   for(const [ox,oy] of points){
+    const left=other.L<r.L?other:r,right=left===r?other:r;
+    const leftSide=left===r;
+    if(ox!==(leftSide?other.L+4:other.R-4)||!trayBulkhead(left,right,oy,PE.doors))continue;
+    const edge=leftSide?r.R-4:r.L+4,d=hyp(x-edge,y-oy);
+    if(d<dist){best=[edge,oy];dist=d}
    }
    continue
   }
-  if(part[1]!==i||!isTray(part[0]))continue;
-  const points=trayPoints(part,r)||[];
   for(const point of points){
    const d=hyp(x-point[0],y-point[1]);if(d<dist){best=point;dist=d}
   }
@@ -175,31 +166,7 @@ function peTrayDrag(d,x,y){
  return longEnough?[d.k,d.r,d.x,0,0,d.y-r.top,dx,dy]:null
 }
 
-function peTrayPassTap(x,y){
- for(let i=0;i<PE.rooms.length;i++){
-  const r=PE.rooms[i],mid=r.R+T/2;
-  if(Math.abs(x-mid)>T/2)continue;
-  const part=['trayPass',i,mid,0,0,Math.round(y/2)*2-r.top];
-  const slot=trayPassage(part,PE.rooms,PE.doors);
-  if(!slot)continue;
-  if(PE.D.dc.some(q=>q[0]==='trayPass'&&q[1]===i&&q[2]===mid&&Math.abs(q[5]-part[5])<10)){
-   peMsg('Здесь уже стоит проходка',1);return
-  }
-  PE.D.dc=[...PE.D.dc,part];peCostUI();
-  peMsg('Проходка установлена. Подведи лотки к обоим концам.');return
- }
- peMsg('Нужна общая переборка, свободная от двери',1)
-}
-
 function peTrayRemove(x,y){
- const pass=PE.D.dc.findIndex(part=>{
-  if(part[0]!=='trayPass')return false;
-  const r=PE.rooms[part[1]];
-  return r&&Math.abs(x-part[2])<=T/2&&Math.abs(y-r.top-part[5])<=6
- });
- if(pass>=0){
-  PE.D.dc=PE.D.dc.filter((_,i)=>i!==pass);peCostUI();peMsg('Кабельная проходка убрана');return
- }
  const room=roomAt(x,y),r=PE.rooms[room];
  for(let i=PE.D.dc.length-1;i>=0;i--){
   const part=PE.D.dc[i];

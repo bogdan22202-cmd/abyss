@@ -89,7 +89,7 @@ function peSignalPath(g,a,b,lane){
 function peRuns(g,t,drag,onlyTrays=false){
  const boxes=peBoxes(),colors=PEBC(),rc={},R=peReac(),ri=PE.devs.findIndex(d=>d.k==='reactor');
  if(PE.trayRoutes?.dc!==PE.D.dc||PE.trayRoutes.rooms!==PE.rooms)
-  PE.trayRoutes={dc:PE.D.dc,rooms:PE.rooms,net:trayNetwork(PE.D,PE.rooms,PE.doors),paths:new Map()};
+  PE.trayRoutes={dc:PE.D.dc,rooms:PE.rooms,net:trayNetwork(PE.D,PE.rooms,PE.doors),mask:wireRoomMask(PE.rooms),paths:new Map()};
  const {net,paths}=PE.trayRoutes;
  function trace(a,r,b,s,h,color,main,off,selected,route){
   const points=route||wirePath(...a,r,...b,s,h,()=>{
@@ -103,7 +103,7 @@ function peRuns(g,t,drag,onlyTrays=false){
   if(main||off){g.setLineDash(off?[4,6]:[10,5]);g.lineDashOffset=off?0:-t*16}
   g.stroke();g.setLineDash([])
  }
- g.save();g.lineJoin='round';
+ g.save();g.clip(PE.trayRoutes.mask);g.lineJoin='round';
  boxes.forEach((b,i)=>{
   const p=peBoxXY(b),f=peFeed(i),src=boxes[f],q=src?peBoxXY(src):R;
   if(!p||PE.wf?.has(i))return;

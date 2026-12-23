@@ -142,6 +142,7 @@ function wires(){if(S.wires)return S.wires;const W_=[];const R=S.D.reactor,rc={}
  W_.push({p:wirePath(R.px-18,R.py-60,R.r,S.D.bat.px,S.D.bat.py-50,S.D.bat.r,4+6*2.8,riser(S.D.bat.px)),box:-2,main:1,c:'#8a8a80'});
  return S.wires=W_}
 function drawWires(t){
+ X.save();X.clip(S.wireMask??=wireRoomMask(ROOMS));
  const inspect=S.P.role==='eng'&&held(S.P)&&held(S.P).k==='screw';X.lineJoin='round';X.lineCap='round';
  for(const w of wires()){const live=w.box===-2?S.sub.out>1:(w.d?powered(w.d):boxLive(S.boxes[w.box]))&&S.sub.pw>0;
   const path=()=>{X.beginPath();w.p.forEach((q,i)=>i?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]))};
@@ -151,7 +152,9 @@ function drawWires(t){
   // скобы крепления на горизонтальных участках
   X.fillStyle='#57595a';for(let i=1;!w.covered&&i<w.p.length;i++){const[a0,b0]=w.p[i-1],[a1,b1]=w.p[i];if(Math.abs(b1-b0)<.5&&Math.abs(a1-a0)>30){const s=Math.sign(a1-a0);for(let x=a0+s*18;s>0?x<a1-8:x>a1+8;x+=s*42)X.fillRect(x-1,b0-2.2,2,4.4)}}
   if(live&&inspect){path();X.setLineDash([2,18]);X.lineDashOffset=-t*24;X.strokeStyle='rgba(238,209,140,.8)';X.lineWidth=1.2;X.stroke();X.setLineDash([])}
-  const end=w.p[w.p.length-1];X.fillStyle=live?'#bda26d':'#6a6050';X.fillRect(end[0]-1.8,end[1]-1.5,3.6,3)}}
+  const end=w.p[w.p.length-1];X.fillStyle=live?'#bda26d':'#6a6050';X.fillRect(end[0]-1.8,end[1]-1.5,3.6,3)}
+ X.restore()
+}
 // Угол зависит от времени, прошедшего с предыдущего кадра этой лодки.
 const propMotion=new WeakMap();
 function engineDriveMotion(t){
