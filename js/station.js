@@ -359,6 +359,9 @@ function stTruss(st){const d=st.decks[st.decks.length-1],xs=[d.x0+60,(d.x0+d.x1)
  X.fillStyle='#26323a';X.fillRect(xs[0]-14,-150,xs[2]-xs[0]+28,8);X.strokeStyle='#2c383e';X.lineWidth=2;X.beginPath();for(let i=0;i<xs.length-1;i++){X.moveTo(xs[i],-142);X.lineTo((xs[i]+xs[i+1])/2,-60);X.lineTo(xs[i+1],-142)}X.stroke();X.restore()}
 function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=st.floors[1],pf=st.pf||fl0,Wp=st.w,Hp=st.H;
  if(!STBUF||STBUF_FOR!==st)stBuildBuf();
+ // v189: видимая часть станции в её координатах — двери, люки, свет отсеков и люди за краем экрана не рисуются
+ let SV=null;try{const m=X.getTransform().inverse(),p0=m.transformPoint({x:0,y:0}),p1=m.transformPoint({x:cv.width,y:cv.height});SV=[Math.min(p0.x,p1.x)-140,Math.max(p0.x,p1.x)+140,Math.min(p0.y,p1.y)-160,Math.max(p0.y,p1.y)+160]}catch(e){}
+ const sIn=(x0,x1,y0,y1)=>!SV||(x1>SV[0]&&x0<SV[1]&&y1>SV[2]&&y0<SV[3]);
  for(let k=0;k<10;k++){const fx=((t*18+k*170)%(Wp+900))-300,fy=-180+k*37%300+(k%3)*130;X.fillStyle='rgba(120,200,210,.25)';X.beginPath();X.ellipse(fx,fy,7,2.5,0,0,7);X.moveTo(fx-7,fy);X.lineTo(fx-12,fy-3);X.lineTo(fx-12,fy+3);X.fill()}
  // опоры до дна (у висячей станции — тросы к своду)
  if(st.dm!=='bottom')stTruss(st);
@@ -373,12 +376,12 @@ function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=
  X.drawImage(STBUF,-SB_PAD.l,-SB_PAD.t,Wp+T+SB_PAD.l+SB_PAD.r,Hp+SB_PAD.t+SB_PAD.b);
  if(typeof stCones13==='function')stCones13(st,t);
  // двери переборок (открыты) и наружная дверь шлюза
- for(const s of st.secs){if(!st.secs.some(q=>q.f===s.f&&q.c0===s.c1+2))continue;const dx=(s.c1+1)*T,y=s.y0+T;stDoorway(dx,y,3*T);drawDoorV({oa:1,i:20+s.c1+s.f*7,hp:100},dx,y,3*T,t)}
+ for(const s of st.secs){if(!st.secs.some(q=>q.f===s.f&&q.c0===s.c1+2))continue;const dx=(s.c1+1)*T,y=s.y0+T;if(!sIn(dx-T,dx+2*T,y,y+3*T))continue;stDoorway(dx,y,3*T);drawDoorV({oa:1,i:20+s.c1+s.f*7,hp:100},dx,y,3*T,t)}
  if(st.dm==='side')drawDoorV({oa:tube&&!(st.drain>0)?1:0,i:9},st.mir?st.decks[0].x0-T:st.W*T,st.decks[0].y0+T,3*T,t);
  if(st.dm!=='side'){const hy=st.dm==='top'?Hp-T:0,sx=Math.floor(st.hatch/T)*T;if(st.dm==='bottom'){X.strokeStyle='#8a9aa0';X.lineWidth=2;X.beginPath();X.moveTo(sx+3,hy+T);X.lineTo(sx+3,st.floors[st.df]);X.moveTo(sx+T-3,hy+T);X.lineTo(sx+T-3,st.floors[st.df]);for(let y=hy+T+6;y<st.floors[st.df];y+=9){X.moveTo(sx+3,y);X.lineTo(sx+T-3,y)}X.stroke()}drawHatch({oa:tube&&!(st.drain>0)?.95:0},sx,hy)}
- for(const l of st.lads)drawHatch({oa:.95},l.c*T,st.floors[l.b]);
+ for(const l of st.lads){const hx=l.c*T,hy=st.floors[l.b];if(sIn(hx-T,hx+2*T,hy-2*T,hy+2*T))drawHatch({oa:.95},hx,hy)}
  // живое освещение
- if(!st.dead)for(const s of st.secs){const cx=(s.x0+s.x1)/2,g2=X.createRadialGradient(cx,s.y0+16,2,cx,s.y0+16,(s.x1-s.x0)*.75);g2.addColorStop(0,'rgba(255,240,200,.15)');g2.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g2;X.fillRect(s.x0,s.y0,s.x1-s.x0,s.fl-s.y0);
+ if(!st.dead)for(const s of st.secs){if(!sIn(s.x0,s.x1,s.y0,s.fl))continue;const cx=(s.x0+s.x1)/2,g2=X.createRadialGradient(cx,s.y0+16,2,cx,s.y0+16,(s.x1-s.x0)*.75);g2.addColorStop(0,'rgba(255,240,200,.15)');g2.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g2;X.fillRect(s.x0,s.y0,s.x1-s.x0,s.fl-s.y0);
   if(s.k==='bar'){const a=.75+.25*Math.sin(t*7)*(Math.sin(t*1.3)>.8?1:0);X.save();X.shadowColor='#ff7ab0';X.shadowBlur=10;X.fillStyle=`rgba(255,140,190,${a})`;X.font='700 15px Oswald,Inter';X.fillText('БАР',s.x0+46,s.y0+48);X.restore();X.fillStyle=`rgba(255,170,90,${.08+.03*Math.sin(t*2)})`;X.fillRect(s.x0,s.y0,s.x1-s.x0,s.fl-s.y0)}
   if(s.k==='hall'){const wx=s.x0+18,wy=s.y0+24,ww=s.x1-s.x0-36;X.save();X.beginPath();X.roundRect(wx,wy,ww,40,7);X.clip();for(let i=0;i<4;i++){const fx=wx+((t*(14+i*5)+i*60)%(ww+40))-20,fy=wy+10+i*8+Math.sin(t+i)*3;X.fillStyle='rgba(150,220,220,.5)';X.beginPath();X.ellipse(fx,fy,6,2.2,0,0,7);X.moveTo(fx-6,fy);X.lineTo(fx-10,fy-3);X.lineTo(fx-10,fy+3);X.fill()}X.restore()}
   if(s.k==='sci')for(let i=0;i<3;i++){const tx=s.x0+30+i*30,q=X.createRadialGradient(tx,s.fl-40,1,tx,s.fl-40,18);q.addColorStop(0,`rgba(120,240,255,${.35+.15*Math.sin(t*2+i)})`);q.addColorStop(1,'rgba(120,240,255,0)');X.fillStyle=q;X.fillRect(tx-18,s.fl-70,36,60)}
@@ -389,6 +392,6 @@ function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=
  if(typeof outpostDraw==='function')outpostDraw(t);
  // люди
  if(showP){p.y=p.tube?p.tube.y:pf;if(p.lad)p.x=p.lad.x}
- const all=showP?[...st.npcs,p]:st.npcs;for(const c of all){if(c!==p)c.y=stNpcY(c);drawChar(c,t)}
- X.font='600 9px Inter';X.textAlign='center';for(const c of st.npcs){const fy=stNpcY(c);X.fillStyle=c.job?'#ffd98a':'rgba(220,240,240,.7)';X.fillText(c.name,c.x,fy-58);if(c.sayT>0&&c.sayS){X.font='600 10px Inter';const w=X.measureText(c.sayS).width+12;X.fillStyle='rgba(255,255,255,.95)';rr(c.x-w/2,fy-92,w,18,8);X.fill();X.fillStyle='#10202a';X.fillText(c.sayS,c.x,fy-79);X.font='600 9px Inter'}}
+ const all=showP?[...st.npcs,p]:st.npcs;for(const c of all){if(c!==p)c.y=stNpcY(c);if(c===p||sIn(c.x-40,c.x+40,c.y-110,c.y+20))drawChar(c,t)}
+ X.font='600 9px Inter';X.textAlign='center';for(const c of st.npcs){const fy=stNpcY(c);if(!sIn(c.x-80,c.x+80,fy-110,fy))continue;X.fillStyle=c.job?'#ffd98a':'rgba(220,240,240,.7)';X.fillText(c.name,c.x,fy-58);if(c.sayT>0&&c.sayS){X.font='600 10px Inter';const w=X.measureText(c.sayS).width+12;X.fillStyle='rgba(255,255,255,.95)';rr(c.x-w/2,fy-92,w,18,8);X.fill();X.fillStyle='#10202a';X.fillText(c.sayS,c.x,fy-79);X.font='600 9px Inter'}}
  if(showP){X.fillStyle='#fff';X.fillText('▼',p.x,pf-56)}X.textAlign='start'}

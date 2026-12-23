@@ -904,10 +904,11 @@ function hudFast(){if(S&&S.onSt&&ST)return;const t=state==='play'&&!S.gun?target
 let last=performance.now();
 // «Авто»-качество: окно 2 с; два плохих окна подряд (<48 к/с) — снижаем плотность пикселей ступенью. Счётчик кадров по желанию
 const QA={n:0,s:0,bad:0,hold:3,fps:0,ft:0};
-function qAuto(raw){if(raw>250||raw<=0)return;QA.ft+=raw;QA.fps++;if(QA.ft>=500){if(SET.fps){const e=$('fpsc');e.hidden=false;e.textContent=Math.round(QA.fps*1000/QA.ft)+' к/с · '+dpr.toFixed(2)+'× '+({auto:'авто',hi:'высокое',mid:'среднее',lo:'низкое'}[SET.q]||SET.q)}QA.ft=0;QA.fps=0}
+// v189: кадры до 2 с тоже учитываются — раньше при 1–4 к/с (кадр >250 мс) автокачество не срабатывало вовсе
+function qAuto(raw){if(raw<=0)return;raw=Math.min(raw,2000);QA.ft+=raw;QA.fps++;if(QA.ft>=500){if(SET.fps){const e=$('fpsc');e.hidden=false;e.textContent=Math.round(QA.fps*1000/QA.ft)+' к/с · '+dpr.toFixed(2)+'× '+({auto:'авто',hi:'высокое',mid:'среднее',lo:'низкое'}[SET.q]||SET.q)}QA.ft=0;QA.fps=0}
  if(SET.q!=='auto'||state!=='play'||paused||!S){QA.n=0;QA.s=0;return}if(QA.hold>0){QA.hold-=raw/1000;return}
  QA.n++;QA.s+=raw;if(QA.s<2000)return;const avg=QA.s/QA.n;QA.n=0;QA.s=0;
- if(avg>20.8){if((++QA.bad>=2||avg>28)&&QCAP>1){QCAP=QCAP>1.5?1.5:QCAP>1.25?1.25:1;fit();QA.bad=0;QA.hold=1.5;try{localStorage.setItem('abyss-qcap',QCAP)}catch(e){}glog('Качество авто: плотность '+QCAP,'fps')}}else QA.bad=0}
+ if(avg>20.8){if((++QA.bad>=2||avg>28)&&QCAP>QMIN){const L=QLEV.filter(v=>v<QCAP);QCAP=avg>90&&L.length>1?L[1]:L[0];fit();QA.bad=0;QA.hold=1.5;try{localStorage.setItem('abyss-qcap',QCAP)}catch(e){}glog('Качество авто: плотность '+QCAP,'fps')}}else QA.bad=0}
 function loop(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(typeof PE!=='undefined'&&PE&&!PE.test){requestAnimationFrame(loop);return}qAuto(raw);
  if(S&&state==='play'&&!paused&&!S.pick){readInput();if(S.onSt&&ST){if(S.P.act&&ST.dead&&typeof stAttack==='function')stAttack();S.P.inp.mx=0;S.P.inp.my=0;S.P.act=false;let mx=jo.mx;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;let my=jo.my;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;const fr=$('station').hidden&&$('wmap').hidden;J.mx=fr?mx:0;J.my=fr?my:0;updateStation(dt);if(S.onSt&&ST){const tg=stationTarget(),lab=tg?tg.lab:'—';if(useB.textContent!==lab)useB.textContent=lab;useB.disabled=!tg}}const n=dt>.025?2:1;for(let i=0;i<n&&state==='play';i++)update(dt/n);shake=Math.max(0,shake-dt*1.5);
   if(S.gun&&(S.P.uncon||S.P.dead))exitGun();

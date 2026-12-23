@@ -806,12 +806,23 @@ function paintedBiomeStrip(g,im,w,h,x,y,zoom,alpha){
  g.save();g.globalAlpha*=alpha;g.fillStyle=pattern;g.fillRect(0,0,w,h);g.restore();
  return true
 }
+// v189: при плотности >1× дальний фон рисуется в буфер 1× и растягивается одним drawImage —
+// заливка узором шла по всем пикселям холста (×2,25 при 1,5×), а фон и так размыт и лежит под темнотой
+let BIOB=null;
 function paintedBiomeBack(g,w,h,x,y,zoom,route,length){
  const [a,b]=route?.b||['shelf','shelf'],fade=a===b?0:clamp((x-length/2+480)/960,0,1);
  const first=biomeBackImage(a),second=biomeBackImage(b);
  const withSecond=fade>0&&second.complete&&second.naturalWidth;
  const nextAlpha=withSecond?fade*.90:0;
  const baseAlpha=withSecond ? .90*(1-fade)/(1-nextAlpha) : .90;
+ const ready=im=>im&&im.complete&&im.naturalWidth;
+ if(g===X&&typeof dpr==='number'&&dpr>1.05&&(ready(first)||ready(second))){
+  const bw=Math.ceil(w),bh=Math.ceil(h);if(!BIOB)BIOB=document.createElement('canvas');if(BIOB.width!==bw||BIOB.height!==bh){BIOB.width=bw;BIOB.height=bh}
+  const bg=BIOB.getContext('2d');bg.setTransform(1,0,0,1,0,0);bg.globalAlpha=1;bg.clearRect(0,0,bw,bh);
+  const base=paintedBiomeStrip(bg,first,w,h,x,y,zoom,baseAlpha),next=paintedBiomeStrip(bg,second,w,h,x,y,zoom,nextAlpha);
+  if(base||next){g.save();g.globalAlpha=1;g.drawImage(BIOB,0,0,w,h);g.restore()}
+  return base||next;
+ }
  const base=paintedBiomeStrip(g,first,w,h,x,y,zoom,baseAlpha);
  const next=paintedBiomeStrip(g,second,w,h,x,y,zoom,nextAlpha);
  return base||next;

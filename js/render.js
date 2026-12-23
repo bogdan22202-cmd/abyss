@@ -4,7 +4,9 @@ const cv=$('c');let X=cv.getContext('2d');
 let W=0,H=0,dpr=1,cam={x:0,y:0,z:1};
 // качество графики: предел плотности пикселей (на телефоне это главный расход кадра). «Авто» снижает сам, если кадры тормозят
 // v160: автокачество на телефоне стартует с 1.5× и помнит, до чего опустилось (abyss-qcap)
-const QTOUCH=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;let QCAP=(()=>{const v=+localStorage.getItem('abyss-qcap');return v>=1&&v<=2?v:QTOUCH?1.5:2})();const qCap=()=>SET.q==='hi'?2:SET.q==='mid'?1.5:SET.q==='lo'?1:QCAP;
+const QTOUCH=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;// v189: ступени автокачества опускаются до 0,75 (слабым телефонам не хватало 1×); «Низкое» — тоже 0,75
+const QLEV=[2,1.5,1.25,1,.75],QMIN=.75;
+let QCAP=(()=>{const v=+localStorage.getItem('abyss-qcap');return v>=QMIN&&v<=2?v:QTOUCH?1.5:2})();const qCap=()=>SET.q==='hi'?2:SET.q==='mid'?1.5:SET.q==='lo'?.75:QCAP;
 function fit(){dpr=Math.min(devicePixelRatio||1,qCap());W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr}
 addEventListener('resize',fit);fit();
 const snow=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:rnd(.3,1)}));
@@ -50,7 +52,8 @@ function draw(t){
  const sub=S.sub,[nx,ny]=L2W(...(S.shape?skinEnd(false):[NOSE,SCY])),la=sub.p;
  X.save();X.translate(nx,ny);X.rotate(la);const bg=X.createRadialGradient(0,0,10,0,0,720);bg.addColorStop(0,'rgba(170,240,230,.2)');bg.addColorStop(1,'rgba(170,240,230,0)');X.fillStyle=bg;X.beginPath();X.moveTo(0,-20);X.lineTo(720,-320);X.lineTo(720,320);X.lineTo(0,20);X.fill();X.restore();
  calcVis();calcLOS();if(S.onSt)VIS=ROOMS.map(()=>false);bgLayers(vx0,vx1,paintedBack);if(!S.docked){terrain(vx0,vx1,vy0,vy1);station()}
- {const so=stOff();if(so){const k=ST;ST=so[0];X.save();X.translate(ST.ox+so[1],ST.oy+so[2]);drawStationScene(t,!!(S.docked&&S.onSt),!!S.docked);X.restore();ST=k}}
+ // v189: станцию после отплытия не рисуем, когда она ушла за край экрана (раньше рисовалась целиком весь рейс — ~30% кадра)
+ {const so=stOff();if(so){const k=ST;ST=so[0];const ox=ST.ox+so[1];if(S.docked||(ox+(ST.w||0)+900>vx0&&ox-900<vx1)){X.save();X.translate(ox,ST.oy+so[2]);drawStationScene(t,!!(S.docked&&S.onSt),!!S.docked);X.restore()}ST=k}}
  if(crab&&crab.x>vx0-400&&crab.x<vx1+400){
   X.save();clipOutSub();
   paintedColossalCrab(crab.x,S.t,crab.face,CRAWL_GND,0,1.4);
@@ -97,7 +100,9 @@ function station(){const x=S.L+200,c=(tAt(S.ter.C,x)+tAt(S.ter.F,x))/2;X.save();
  X.fillStyle=lg(0,-200,0,200,'#56666e','#2a363c');X.fillRect(-60,-200,360,400);X.fillStyle='#55666e';X.fillRect(-140,-60,90,120);X.fillStyle='#e0a940';X.fillRect(-144,-64,8,128);
  X.fillStyle='#ffe9a8';for(let i=0;i<5;i++)for(let j=0;j<3;j++)X.fillRect(-30+i*60,-150+j*110,26,14);
  X.fillStyle='#e8f4f1';X.font='700 28px Oswald';X.fillText('СТАНЦИЯ «ГЛУБЬ-3»',-40,-220);X.restore()}
-function parts(A){for(const p of A){X.globalAlpha=clamp(p.l*1.6,0,1);X.fillStyle=p.c;if(p.shard){X.save();X.translate(p.x,p.y);X.rotate(p.l*12+p.s);X.fillRect(-p.s,-p.s*.3,p.s*2,p.s*.6);X.restore()}else if(p.smoke){X.beginPath();X.arc(p.x,p.y,p.s*(1+Math.max(0,1.6-p.l)),0,7);X.fill()}else if(p.bub){X.strokeStyle=p.c;X.lineWidth=1;X.beginPath();X.arc(p.x,p.y,p.s,0,7);X.stroke()}else X.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}X.globalAlpha=1}
+// v189: видимая область в текущих координатах холста (4 угла экрана через обратную матрицу); null — не удалось
+function viewBox(pad){try{const m=X.getTransform().inverse();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y]of[[0,0],[cv.width,0],[0,cv.height],[cv.width,cv.height]]){const q=m.transformPoint({x,y});if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y}return[x0-pad,x1+pad,y0-pad,y1+pad]}catch(e){return null}}
+function parts(A){if(!A.length)return;const V=viewBox(40);for(const p of A){if(V&&(p.x<V[0]||p.x>V[1]||p.y<V[2]||p.y>V[3]))continue;X.globalAlpha=clamp(p.l*1.6,0,1);X.fillStyle=p.c;if(p.shard){X.save();X.translate(p.x,p.y);X.rotate(p.l*12+p.s);X.fillRect(-p.s,-p.s*.3,p.s*2,p.s*.6);X.restore()}else if(p.smoke){X.beginPath();X.arc(p.x,p.y,p.s*(1+Math.max(0,1.6-p.l)),0,7);X.fill()}else if(p.bub){X.strokeStyle=p.c;X.lineWidth=1;X.beginPath();X.arc(p.x,p.y,p.s,0,7);X.stroke()}else X.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}X.globalAlpha=1}
 
 /* ----- лодка ----- */
 function hullPath(){X.beginPath();X.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r)}
