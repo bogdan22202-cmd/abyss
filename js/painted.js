@@ -1065,26 +1065,16 @@ function shaftMarks(g,x,y,w,h,phase){
   g.fillRect(x,y+Math.sin(phase+i*Math.PI*2/3)*h*.34,w,.65)
  }
 }
-function motorRotor(g,x,y,r,squash,phase,fan=false){
- g.save();g.translate(x,y);g.scale(squash,1);
- const rim=g.createLinearGradient(0,-r,0,r);
- rim.addColorStop(0,'#839caa');rim.addColorStop(.55,'#394d56');rim.addColorStop(1,'#182932');
- g.fillStyle=rim;g.strokeStyle='#15242b';g.lineWidth=1;
- g.beginPath();g.arc(0,0,r+1,0,Math.PI*2);g.fill();g.stroke();
- g.fillStyle='#101f28';g.beginPath();g.arc(0,0,r-1.25,0,Math.PI*2);g.fill();
- g.save();g.rotate(phase);
- const count=fan?5:3;
- for(let i=0;i<count;i++){
-  g.rotate(Math.PI*2/count);
-  g.fillStyle=i===0?'#cfb57d':'#77949c';
-  g.beginPath();g.moveTo(-.8,0);g.quadraticCurveTo(-2.8,-r*.46,1,-r*.79);
-  g.lineTo(r*.24,-r*.73);g.quadraticCurveTo(r*.33,-r*.33,1.4,0);g.closePath();g.fill()
- }
- g.restore();
- g.fillStyle='#b6c4bd';g.beginPath();g.arc(0,0,r*.21,0,Math.PI*2);g.fill();
- if(fan){
-  g.strokeStyle='rgba(126,147,151,.55)';g.lineWidth=.48;
-  for(const k of [.55,.83]){g.beginPath();g.arc(0,0,r*k,0,Math.PI*2);g.stroke()}
+function motorVent(g,phase,live){
+ // Узкая вентиляционная решётка утоплена в торцевую крышку.
+ const x=30.6,y=-39,w=3.5,h=18;
+ g.save();
+ g.fillStyle='#33434a';g.beginPath();g.roundRect(x-.5,y-.6,w+1,h+1.2,1.4);g.fill();
+ g.fillStyle='#18282d';g.beginPath();g.roundRect(x,y,w,h,1);g.fill();g.clip();
+ for(let i=0;i<6;i++){
+  const a=phase-i*.76;
+  g.fillStyle=live&&Math.cos(a)>.14?'#7c9193':'#3c5258';
+  g.fillRect(x+.5,y+1.6+i*2.55,w-1,.72)
  }
  g.restore()
 }
@@ -1120,14 +1110,10 @@ function paintedEngineRoomMachine(d,t,on,e){
   engineRoomSprite(X,'engine',-36,-58,72,54);
   const motion=engineDriveMotion(t),load=live?motion.load:0;
   // Вентилятор охлаждения вращается при питании, муфта — вместе с винтом.
-  motorRotor(X,28,-30,9.4,.78,motion.fan,true);
-  motorRotor(X,-33,-32,6.3,.53,motion.phase);
+  motorVent(X,motion.fan,live);
   X.restore();
-  X.fillStyle='#1c3038';X.fillRect(7,-18,15,4);
-  for(let i=0;i<5;i++){
-   X.fillStyle=live&&(i===0||load>i*.18)?(i<4?'#8de0b6':'#e1b379'):'#38525a';
-   X.fillRect(8+i*2.7,-17,1.8,2)
-  }
+  X.fillStyle='#243840';X.fillRect(13,-17,5,3);
+  X.fillStyle=!live?'#455555':load>.65?'#c6b17e':'#8cbca9';X.fillRect(14,-16,3,1);
   machineWear(d,t,10,-27);
   return true
  }
