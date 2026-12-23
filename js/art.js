@@ -107,7 +107,15 @@ function decoDraw(g,k,x,r){const q=DECO[k];if(!q)return;const fl=r.floor-8,wy=Ma
  if(Object.hasOwn(LAMP_ART,k))lampFixture(g,k,x,r.top,true);
  else if(!q.sprite||!shipFixture(g,q.sprite,x-q.w/2,wy,q.w,q.height))q.f(g,x,fl,wy,r.top)
 }finally{g.restore()}}
-function decoPaint(g){const D=typeof shipD==='function'&&shipD();for(const p of S.pfs||[])pfDraw(g,p.L,p.R,p.y,0);((D&&D.dc)||[]).forEach(q=>{const r=ROOMS[q[1]];if(r&&!r.bal&&q[0]!=='cableLoop'&&DECO[q[0]]&&!Object.hasOwn(LAMP_ART,q[0]))decoDraw(g,q[0],q[2],q[4]&&pfAt(S.pfs,q[1],q[2],q[4])?Object.assign({},r,{floor:pfFloor(r,q[4])}):r)})}
+function decoPaint(g){
+ for(const p of S.pfs||[])pfDraw(g,p.L,p.R,p.y,0);
+ for(const q of shipDecor(shipD())){
+  const [k,i,x,,h]=q,r=ROOMS[i];
+  if(!r||r.bal)continue;
+  if(isTray(k)){drawCableTray(g,q,r);continue}
+  if(k!=='cableLoop'&&DECO[k]&&!Object.hasOwn(LAMP_ART,k))decoDraw(g,k,x,h&&pfAt(S.pfs,i,x,h)?{...r,floor:pfFloor(r,h)}:r)
+ }
+}
 function paintRoom0(g,i,r){const x0=r.L,y0=r.top,w=r.wd*T,h=r.ht*T,th=({5:['#7c8078','#5e655e'],6:['#a0aa9a','#71836e'],8:['#9aa8a3','#687f79'],13:['#8b9790','#61746d'],14:['#8b9790','#61746d'],15:['#a19986','#78715f'],21:['#919785','#687461']}[i]||THEME(i)),fl=r.floor;
  if(r.bal){g.fillStyle=G(g,0,y0,0,fl,'#1a2a2e','#0e171a');g.fillRect(x0,y0,w,h);for(let x=x0+12;x<x0+w;x+=T*1.5){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,y0,5,h);g.fillStyle='rgba(255,255,255,.05)';g.fillRect(x,y0,1.5,h)}
   for(let k=0;k<w/14;k++){const x=x0+sr(i*50+k)*w;g.fillStyle=`rgba(120,70,30,${.08+sr(k+i)*.15})`;g.fillRect(x,y0+sr(k*3+i)*h*.6,2,10+sr(k)*h*.4)}stencil(g,'БАЛЛАСТ',x0+8,fl-8,16,'rgba(255,200,80,.12)');return}
