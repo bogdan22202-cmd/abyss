@@ -390,7 +390,8 @@ function update(dt){
  // --- навигация и движение
  const N=D.nav,cx=sub.x+SCX,cy=sub.y+SCY;
  if(sub.auto&&ok(N)){let tgt=0,wsum=0,gmin=1e9;
-  for(const la of[0,250,550,900,1300]){let hi=-1e9,lo=1e9;for(let q=-640;q<=640;q+=128){const x=cx+la+q;hi=Math.max(hi,tAt(S.ter.C,x));lo=Math.min(lo,tAt(S.ter.F,x))}
+  // v171: смотрим по всей длине корпуса с учётом дифферента — нос и корма при крене опускаются/поднимаются
+  const sp_=Math.sin(sub.p);for(const la of[0,250,550,900,1300]){let hi=-1e9,lo=1e9;for(let q=-HB.hx;q<=HB.hx;q+=HB.hx/6){const x=cx+la+q,k=q*sp_;hi=Math.max(hi,tAt(S.ter.C,x)-k);lo=Math.min(lo,tAt(S.ter.F,x)-k)}
    const w=la===0?2:1;tgt+=((hi+lo)/2+10)*w;wsum+=w;gmin=Math.min(gmin,lo-hi)}
   tgt/=wsum;let slow=1;
   // крутой спуск или подъём впереди (v164): сбавляем ход, чтобы балласт успел
@@ -440,12 +441,16 @@ function update(dt){
  // плескание воды при ускорении
  S.rs.forEach((rs,i)=>{if(rs.w<.05)return;const r=ROOMS[i];for(let c=0;c<r.nc;c++)rs.vel[c]+=(c/r.nc-.5)*(ax*.03+(tp-sub.p)*40)*dt*10})
  // --- скалы
- sub.hitCd-=dt;let pu=0,pd=0;const hitT=[];
+ sub.hitCd-=dt;let pu=0,pd=0,vn=0;const hitT=[];
  for(const h of S.hull){if(h.rear)continue;const[wx,wy]=tileW(h),c=tAt(S.ter.C,wx),f=tAt(S.ter.F,wx);
-  if(wy-12<c){pd=Math.max(pd,c-(wy-12));hitT.push(h)}if(wy+12>f){pu=Math.max(pu,wy+12-f);hitT.push(h)}}
+  if(wy-12<c){pd=Math.max(pd,c-(wy-12));hitT.push(h);const k=(tAt(S.ter.C,wx+50)-tAt(S.ter.C,wx-50))/100;vn=Math.max(vn,(-sub.vy+sub.vx*k)/Math.sqrt(1+k*k))}
+  if(wy+12>f){pu=Math.max(pu,wy+12-f);hitT.push(h);const k=(tAt(S.ter.F,wx+50)-tAt(S.ter.F,wx-50))/100;vn=Math.max(vn,(sub.vy-sub.vx*k)/Math.sqrt(1+k*k))}}
  sub.onFloor=false;if(pu>0&&sub.vy>=-5&&Math.abs(sub.vx)<60){const xs=sub.x+SCX-SCX*.8,xn=sub.x+SCX+SCX*.8,sl=clamp(Math.atan2(tAt(S.ter.F,xn)-tAt(S.ter.F,xs),xn-xs),-.5,.5);sub.p+=(sl-sub.p)*Math.min(1,1.2*dt);sub.onFloor=true}
  if(hitT.length){const sp=hyp(sub.vx,sub.vy);
-  if(sub.hitCd<=0&&sp>10){sub.hitCd=.6;S.rockN=(S.rockN||0)+1;if(sp>40&&S.pfs&&S.pfs.length)pfShake(Math.min(.9,sp/120));if(sp>40)for(const c of S.crew)if(!c.dead&&!c.out&&!c.climb){const f=Math.min(1,sp/160);if(c.rag){for(const q of c.rag.p)q.ox+=Math.sign(sub.vx||1)*f*6}else{c.vx-=Math.sign(sub.vx||1)*f*220;c.vy=Math.min(c.vy,-f*120);c.knock=.2+f*.3;if(f>.6){c.downT=1;c.rag=null}}}hitT.slice(0,6).forEach(h=>dmgTile(h,sp*.45));shake=.5;S.noise=Math.max(S.noise||0,1);toast('Удар о скалу!','rock');sfx('rock')}
+  // v171: удар считаем по скорости навстречу скале (поперёк склона). Лодка, скользящая вдоль дна, только скрежещет;
+  // раньше она получала урон по полной скорости и сотни «ударов» за рейс
+  if(vn<=10&&sp>4&&sub.hitCd<=0){sub.hitCd=1.2;sfx('rock',.25);toast('Скрежет о скалу — выровняй глубину','scrape')}
+  if(sub.hitCd<=0&&vn>10){const sp=vn;sub.hitCd=.6;S.rockN=(S.rockN||0)+1;if(sp>40&&S.pfs&&S.pfs.length)pfShake(Math.min(.9,sp/120));if(sp>40)for(const c of S.crew)if(!c.dead&&!c.out&&!c.climb){const f=Math.min(1,sp/160);if(c.rag){for(const q of c.rag.p)q.ox+=Math.sign(sub.vx||1)*f*6}else{c.vx-=Math.sign(sub.vx||1)*f*220;c.vy=Math.min(c.vy,-f*120);c.knock=.2+f*.3;if(f>.6){c.downT=1;c.rag=null}}}hitT.slice(0,6).forEach(h=>dmgTile(h,sp*.45));shake=.5;S.noise=Math.max(S.noise||0,1);toast('Удар о скалу!','rock');sfx('rock')}
   sub.y+=pd-pu;if(pd>0&&sub.vy<0)sub.vy=-sub.vy*.3;if(pu>0&&sub.vy>0)sub.vy=-sub.vy*.3;sub.vx*=1-1.5*dt}
  // --- вода
  const depth=sub.depth=2600+(sub.y+SCY)/16,pf=1+Math.max(0,depth-2600)/500;
