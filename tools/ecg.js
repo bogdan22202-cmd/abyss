@@ -39,6 +39,32 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
    openHealth(S.crew.find(o=>o!==c));check(hpTrace!==saved,'другой пациент');
    closeAll();check(!hpTrace,'закрытие')
   });
+  await p.touchscreen.tap(2,2);
+  await p.evaluate(async()=>{
+   await AC.resume();setSnd(true);paused=false;
+   const patient=S.crew.find(o=>o!==S.P);
+   patient.hp=patient.ox=patient.aff.blood=100;
+   openHealth(patient);
+   if(ecgVoice)throw Error('сигнал на начальной истории');
+   let beats=0;
+   for(let i=0;i<150;i++){
+    const previous=ecgVoice;tickECG(1/60);
+    if(previous!==ecgVoice){
+     if(hpTrace.phase<.32||hpTrace.phase>.37)throw Error('сигнал мимо пика');
+     beats++
+    }
+   }
+   if(beats!==3)throw Error('число сигналов при 72 уд/мин: '+beats);
+   setSnd(false);for(let i=0;i<30;i++)tickECG(.05);
+   if(ecgVoice)throw Error('звук выключен');
+   setSnd(true);patient.dead=true;tickECG(.05);const flat=ecgVoice;
+   if(!flat||flat.osc.frequency.value!==780)throw Error('длинный сигнал');
+   for(let i=0;i<60;i++)tickECG(.05);
+   renderHealth();if(ecgVoice!==flat)throw Error('повтор сигнала');
+   closeAll();if(ecgVoice)throw Error('остался звук после закрытия');
+   openHealth(patient);tickECG(.05);if(ecgVoice)throw Error('повтор при осмотре погибшего');
+   closeAll();playECGSound(false);if(ecgVoice)throw Error('звук вне меню')
+  });
   assert.deepEqual(errors,[]);console.log('ЭКГ OK')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

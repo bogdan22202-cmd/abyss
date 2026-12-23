@@ -729,22 +729,29 @@ function hpSample(phase){
  return 5*wave(.13,.075)-6*wave(.26,.035)+38*wave(.32,.043)-17*wave(.38,.045)+10*wave(.61,.135)
 }
 function advanceTrace(trace,r,n){
+ let beat=false;
  for(let i=0;i<n;i++){
-  trace.phase=(trace.phase+r.pulse/7200)%1;
+  const before=trace.phase;
+  trace.phase=(before+r.pulse/7200)%1;
+  if(before<.32&&trace.phase>=.32)beat=true;
   trace.samples[trace.cursor]=r.pulse?Math.round(49-r.gain*hpSample(trace.phase)):49;
   trace.cursor=(trace.cursor+1)%300
  }
+ return beat
 }
 function tickECG(dt){
  const r=hpRhythm(HPC);
  if(!hpTrace){
-  hpTrace={samples:new Uint8Array(300),phase:0,cursor:0,rest:0};
+  hpTrace={samples:new Uint8Array(300),phase:0,cursor:0,rest:0,dead:!!HPC.dead};
   advanceTrace(hpTrace,r,300)
  }
  const t=hpTrace;
+ if(HPC.dead&&!t.dead)playECGSound(true);
+ t.dead=!!HPC.dead;
  t.rest+=dt*120;
  if(dt&&t.rest<4)return;
- const n=Math.floor(t.rest);t.rest-=n;advanceTrace(t,r,n);
+ const n=Math.floor(t.rest);t.rest-=n;
+ if(advanceTrace(t,r,n))playECGSound(false);
  const svg=document.querySelector('#hpb .ecg');if(!svg)return;
  let d='M0 '+t.samples[t.cursor];
  for(let i=1;i<300;i++)d+='L'+i+' '+t.samples[(t.cursor+i)%300];
@@ -829,7 +836,7 @@ $('sh').addEventListener('keydown',e=>{
  const zone=e.target.closest('.bodyTarget');
  if(zone&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selectHealth(zone)}
 });
-function closeAll(){HPC=null;hpTrace=null;$('sheet').classList.remove('wide','navw','healthSheet');if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.helm)exitHelm();if(S.gun)exitGun()}}
+function closeAll(){stopECGSound();HPC=null;hpTrace=null;$('sheet').classList.remove('wide','navw','healthSheet');if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.helm)exitHelm();if(S.gun)exitGun()}}
 
 /* ----- HUD ----- */
 let hudT=0;
@@ -888,7 +895,7 @@ function loop(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(type
   hudT-=dt;if(hudT<=0){hudT=.2;hud();hudFast();conT++;if(invDirty||conT%2===0)renderInv()}
   updCon();if(HPC){tickECG(dt);hpT-=dt;if(hpT<=0){hpT=.5;if(!ptr)renderHealth()}}}
  audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);/* под главным меню сцену не видно — не рисуем */if(!S?.helm&&$('menu').hidden)draw(now/1000);handSonar();gunMap();requestAnimationFrame(loop)}
-document.addEventListener('visibilitychange',()=>{paused=document.hidden;last=performance.now()});
+document.addEventListener('visibilitychange',()=>{paused=document.hidden;if(paused)stopECGSound();last=performance.now()});
 
 // предметы, которых больше нет в игре (старое сохранение, переименование), убираются, чтобы окна шкафа и сумки не падали
 function fixItems(){if(!S)return;const ok=t=>!!(t&&IT[t.k]),nz=t=>t&&!IT[t.k]?null:t;

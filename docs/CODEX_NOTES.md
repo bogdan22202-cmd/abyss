@@ -1,5 +1,7 @@
 # Заметки для Codex (и любого, кто рисует)
 
+v187 · Codex. Звук кардиограммы в js/audio.js и js/ui.js. Проверка синхронизации и прекращения звука — node tools/ecg.js.
+
 v186 · Codex. Кардиограмма в js/ui.js — hpRhythm, advanceTrace и tickECG. Проверка ритма и смены состояния — tools/ecg.js.
 
 v185 · Codex. Медотсек. scan.webp (887×1774), kit.webp (атлас 2×2) в assets/painted/injuries. Координаты SCAN в js/ui.js. Проверка — node tools/medical-scan.js.

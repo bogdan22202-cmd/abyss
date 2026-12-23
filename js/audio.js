@@ -2,7 +2,7 @@
 /* ===== звук: записи CC0 (SFX Kit by Wyzowl) + синтез сонара ===== */
 let AC=null,MG=null,NB=null,DLY=null,LOOP={},BUF={},sndOn=true,creakT=10,stepT=0,lastPw=1,bubT=3;
 let MUSG=null;
-function setVol(){if(MG)MG.gain.value=sndOn?.9*SET.vol:0;if(MUSG)MUSG.gain.value=SET.mus}
+function setVol(){if(!SET.vol)stopECGSound();if(MG)MG.gain.value=sndOn?.9*SET.vol:0;if(MUSG)MUSG.gain.value=SET.mus}
 try{sndOn=localStorage.getItem('abyss-snd')!=='0'}catch(e){}
 const SNDS=['battle','hullhit','clang','ram','rock','breach','door','lock','switch','latch','click','gun','harp','zap','static','pdown','pup','splash','drip','fill','empty','bub1','bub2','bub3','rumble','rumbleL','subdrop','riser','death','fabric','glass','clip','pick','step','thud','stretch','deflate','bite','slam','thunder','zipin'];
 function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
@@ -21,11 +21,37 @@ function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
  {const g=AC.createGain();g.gain.value=0;const o=AC.createOscillator();o.type='sine';o.frequency.value=310;const fm=AC.createOscillator();fm.frequency.value=5.3;const fg=AC.createGain();fg.gain.value=60;fm.connect(fg);fg.connect(o.frequency);const o2=AC.createOscillator();o2.type='triangle';o2.frequency.value=93;o.connect(g);o2.connect(g);g.connect(DLY);g.connect(MG);o.start();o2.start();fm.start();LOOP.anom={g,src:o}}
  for(const k of SNDS)fetch('snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).then(bf=>{BUF[k]=bf;if(k==='rumbleL')LOOP.amb=sloop('rumbleL',.55);if(k==='static')LOOP.weld=sloop('static',1.6);if(k==='battle'){LOOP.bat=sloop('battle',1);LOOP.bat.g.disconnect();LOOP.bat.g.connect(MUSG)}}).catch(()=>{})}
 function sloop(k,rate){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=BUF[k];s.loop=true;s.playbackRate.value=rate;g.gain.value=0;s.connect(g);g.connect(MG);s.start();return{g,src:s}}
-function setSnd(on){sndOn=on;try{localStorage.setItem('abyss-snd',on?'1':'0')}catch(e){}if(MG)MG.gain.value=on?.9*SET.vol:0}
+function setSnd(on){if(!on)stopECGSound();sndOn=on;try{localStorage.setItem('abyss-snd',on?'1':'0')}catch(e){}if(MG)MG.gain.value=on?.9*SET.vol:0}
 addEventListener('pointerdown',audioInit,{passive:true});addEventListener('keydown',audioInit);
 function play(k,vol,rate,pan,delay){if(!AC||!sndOn||!BUF[k])return;const t=AC.currentTime+(delay||0),s=AC.createBufferSource(),g=AC.createGain();s.buffer=BUF[k];s.playbackRate.value=rate||1;g.gain.value=(vol===undefined?1:vol)*(POS?POS.v:1);s.connect(g);let n=g;
  if(POS){pan=POS.pan;if(POS.m){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=POS.m;g.connect(f);n=f}}
  if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);n.connect(p);n=p}n.connect(MG);s.start(t)}
+// Независимый от позиционного звука сигнал медотсека, без реверберации.
+let ecgVoice=null;
+function stopECGSound(){
+ if(!ecgVoice)return;
+ const {osc,level}=ecgVoice,now=AC.currentTime;
+ ecgVoice=null;
+ level.gain.cancelScheduledValues(now);
+ level.gain.setTargetAtTime(0,now,.002);
+ osc.stop(now+.012)
+}
+function playECGSound(flat){
+ stopECGSound();
+ if(!AC||AC.state!=='running'||!MG||!sndOn||!SET.vol||paused||document.hidden||
+    !HPC||$('sheet').hidden||!$('sheet').classList.contains('healthSheet'))return;
+ const osc=AC.createOscillator(),level=AC.createGain(),now=AC.currentTime;
+ const duration=flat ? 1.65:.083,peak=flat ? .062:.085;
+ osc.frequency.value=flat ? 780:960;
+ level.gain.setValueAtTime(0,now);
+ level.gain.linearRampToValueAtTime(peak,now+.006);
+ level.gain.setValueAtTime(peak,now+duration-(flat ? .09:.029));
+ level.gain.linearRampToValueAtTime(0,now+duration);
+ osc.connect(level);level.connect(MG);
+ ecgVoice={osc,level};
+ osc.onended=()=>{if(ecgVoice?.osc===osc)ecgVoice=null;osc.disconnect();level.disconnect()};
+ osc.start(now);osc.stop(now+duration)
+}
 function env(g,t,a,peak,dec){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0008,t+a+dec)}
 function tone(type,f0,f1,dur,vol,delay,toDly,pan){if(!AC||!sndOn)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,.008,vol*(POS?POS.v:1),dur);
  let n=g;if(POS){pan=POS.pan;if(POS.m){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=POS.m;g.connect(f);n=f}}if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);n.connect(p);n=p}o.connect(g);n.connect(MG);if(toDly)n.connect(DLY);o.start(t);o.stop(t+dur+.1)}
