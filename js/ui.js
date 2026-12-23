@@ -714,22 +714,65 @@ function scanLeaders(){
 }
 window.addEventListener('resize',()=>{if(HPC)requestAnimationFrame(scanLeaders)});
 const HP_ACTION={band:'Наложить бинт',splint:'Наложить шину',suture:'Зашить рану',plasma:'Перелить плазму',tourn:'Наложить жгут',implant:'Установить протез',gel:'Нанести гель',med:'Применить аптечку'};
+// ЭКГ — индикатор игрового состояния. 2,5 с на экран, 120 отсчётов в секунду.
+// История сохраняется при смене зоны и перерисовке инвентаря.
+let hpTrace=null;
+function hpRhythm(c){
+ const blood=clamp(Math.round(c.aff.blood),0,100),hp=clamp(Math.round(c.hp),0,100),ox=clamp(Math.round(c.ox),0,100);
+ const pulse=c.dead?0:Math.round(72+(100-blood)*.8+(100-hp)*.32+(100-ox)*.2);
+ const gain=(c.uncon ? .55 : 1)*(.55+.45*Math.min(blood,ox)/100);
+ const color=c.dead?'#98aaa9':c.uncon||blood<30||ox<25?'#ff7367':blood<70||pulse>=110||bleedSum(c)>0?'#ffc363':'#73ffce';
+ return {pulse,gain,color}
+}
+function hpSample(phase){
+ const wave=(center,width)=>Math.max(0,1-Math.abs(phase-center)/width);
+ return 5*wave(.13,.075)-6*wave(.26,.035)+38*wave(.32,.043)-17*wave(.38,.045)+10*wave(.61,.135)
+}
+function advanceTrace(trace,r,n){
+ for(let i=0;i<n;i++){
+  trace.phase=(trace.phase+r.pulse/7200)%1;
+  trace.samples[trace.cursor]=r.pulse?Math.round(49-r.gain*hpSample(trace.phase)):49;
+  trace.cursor=(trace.cursor+1)%300
+ }
+}
+function tickECG(dt){
+ const r=hpRhythm(HPC);
+ if(!hpTrace){
+  hpTrace={samples:new Uint8Array(300),phase:0,cursor:0,rest:0};
+  advanceTrace(hpTrace,r,300)
+ }
+ const t=hpTrace;
+ t.rest+=dt*120;
+ if(dt&&t.rest<4)return;
+ const n=Math.floor(t.rest);t.rest-=n;advanceTrace(t,r,n);
+ const svg=document.querySelector('#hpb .ecg');if(!svg)return;
+ let d='M0 '+t.samples[t.cursor];
+ for(let i=1;i<300;i++)d+='L'+i+' '+t.samples[(t.cursor+i)%300];
+ svg.querySelector('path').setAttribute('d',d);
+ svg.querySelector('circle').setAttribute('cy',t.samples[(t.cursor+299)%300]);
+ svg.style.color=r.color;
+ const counter=svg.nextElementSibling;
+ counter.querySelector('b').textContent=r.pulse;
+ counter.querySelector('i').style.transform='scale('+(1+(r.pulse ? .24 : 0)*Math.max(0,1-Math.abs(t.phase-.32)/.16))+')'
+}
 function hpMonitor(c,blood){
  const ox=clamp(Math.round(c.ox),0,100),hp=clamp(Math.round(c.hp),0,100);
- // Условный игровой пульс. График начинает запись с открытия осмотра.
- const pulse=c.dead?0:Math.round(72+(100-blood)*.8+(100-hp)*.32+(100-ox)*.2);
+ const {pulse}=hpRhythm(c);
  if(!hpTrend.length||S.t-hpTrend.at(-1)[0]>=.48)hpTrend.push([S.t,blood]);
  if(hpTrend.length>50)hpTrend.shift();
  const meter=(name,value,color)=>`<div class="scanMeter" style="--ink:${color}"><div>${name}<b>${value}%</b></div><i style="width:${value}%"></i></div>`;
  return `<aside class="scanVitals"><strong>${esc(ROLES[c.role]?.n||c.name)}</strong>
- <svg viewBox="0 0 300 85" class="ecg"><path stroke="#73ffce" stroke-width="2" fill="none" d="M0 50${pulse?'h16q6 -10 12 0h6l4 7 6 -49 6 65 5 -23h6q8 -20 18 0h21'.repeat(3):'H300'}"/></svg>
- <div class="scanPulse">♥ <b>${pulse}</b> уд/мин</div>
+ <svg viewBox="0 0 300 85" preserveAspectRatio="none" class="ecg" aria-label="Кардиограмма"><path stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none"/><circle cx="298" r="3.5" fill="currentColor"/></svg>
+ <div class="scanPulse"><i>♥</i> <b>${pulse}</b> уд/мин</div>
  ${meter('Кислород',ox,'#70e8c8')}${meter('Объём крови',blood,'#ff7768')}${meter('Здоровье',hp,'#c5e7c0')}
  <div class="scanStatus">${c.dead?'Погиб':c.uncon?'Без сознания':'✓ В сознании'}</div>
  <svg viewBox="0 0 300 84" class="bloodTrend"><text x="6" y="16" fill="#b3d1ce" font-size="12">Объём крови · 25 с</text><polyline stroke="#ff7768" stroke-width="2" fill="none" points="${hpTrend.map(([t,v])=>[298-(S.t-t)*11.8,81-v*.57]).join(' ')}"/><circle cx="297" cy="${81-blood*.57}" fill="#ff7768" r="3"/></svg>
  </aside>`
 }
 function renderHealth(){
+ drawHealthPanel();if(HPC)tickECG(0)
+}
+function drawHealthPanel(){
  const c=HPC,el=$('hpb');if(!c||!el)return;
  if(HPP&&missingPart(c,HPP))HPP=ROOT_PART[HPP];
  const rows=hpFindings(c),counts={};
@@ -786,7 +829,7 @@ $('sh').addEventListener('keydown',e=>{
  const zone=e.target.closest('.bodyTarget');
  if(zone&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selectHealth(zone)}
 });
-function closeAll(){HPC=null;$('sheet').classList.remove('wide','navw','healthSheet');if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.helm)exitHelm();if(S.gun)exitGun()}}
+function closeAll(){HPC=null;hpTrace=null;$('sheet').classList.remove('wide','navw','healthSheet');if($('radial'))$('radial').hidden=true;['sheet','info','ord'].forEach(i=>$(i).hidden=true);if(S){S.con=null;if(S.helm)exitHelm();if(S.gun)exitGun()}}
 
 /* ----- HUD ----- */
 let hudT=0;
@@ -843,7 +886,7 @@ function loop(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(type
   if(S.helm){if(S.P.uncon||S.P.dead||S.P.room!==S.helmNav.r||Math.abs(S.P.x-S.helmNav.px)>60)exitHelm();else{S._hh=(S._hh||0)-dt;if(S._hh<=0){S._hh=.05;helmHud()}}}
   if(S.gun){const tu=S.turs[S.gi];if(tu.aimT){if(!tu.aim)tu.aim=tu.aimT.slice();tu.aim[0]+=(tu.aimT[0]-tu.aim[0])*.3;tu.aim[1]+=(tu.aimT[1]-tu.aim[1])*.3}}
   hudT-=dt;if(hudT<=0){hudT=.2;hud();hudFast();conT++;if(invDirty||conT%2===0)renderInv()}
-  updCon();if(HPC){hpT-=dt;if(hpT<=0){hpT=.5;if(!ptr)renderHealth()}}}
+  updCon();if(HPC){tickECG(dt);hpT-=dt;if(hpT<=0){hpT=.5;if(!ptr)renderHealth()}}}
  audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);/* под главным меню сцену не видно — не рисуем */if(!S?.helm&&$('menu').hidden)draw(now/1000);handSonar();gunMap();requestAnimationFrame(loop)}
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;last=performance.now()});
 
