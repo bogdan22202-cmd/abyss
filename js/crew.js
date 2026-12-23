@@ -21,8 +21,11 @@ function joint(id,x,y,a,w,h){
  garment(id,-w*(id===6?.35:.5),-w*.29,w,h+w*.55)
  X.restore()
 }
+function crewFaceIndex(c,helmet14){
+ return helmet14?3:({cap:0,mech:1,med:2,sec:3,gun:4,pris:5,eng:6})[c.role]??(6+Math.abs(c.id||0)%3)
+}
 function profileHead(c,helmet14){
- const k=helmet14?3:({cap:0,mech:1,med:2,sec:3,gun:4,pris:5,eng:6})[c.role]??(6+Math.abs(c.id||0)%3)
+ const k=crewFaceIndex(c,helmet14);
  crewFrame(pressureArt.faces,k%3*209,Math.floor(k/3)*209,209,209,-3.55,-47.7,8.4,9.2)
 }
 // упавший человек (рэгдолл) теми же кусками одежды

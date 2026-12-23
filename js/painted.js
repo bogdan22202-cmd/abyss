@@ -950,6 +950,7 @@ function shipFixture(g,name,x,y,w,h){
 
 // Предметы используют один квадратный кадр для Canvas и HTML. До загрузки
 // (или при ошибке) остаются исходные значки из data.js.
+const MEDICAL_ART=['band','splint','suture','plasma','tourn','hemo','gel','anti','abx','morph','adr','heat','implant','defib'];
 const ITEM_ART=['weld','wrench','screw','wire','tank','fuel','band','tourn','mask',
  'hemo','implant','splint','gel','anti','morph','adr','suture','abx','plasma','heat','filter',
  'spear','baton','shells','sos','foamg','foamc','glow','glowl','pkg','valu','bbox','ration','rounds'];
@@ -988,12 +989,15 @@ PAINTED.itemsLoaded=Promise.all([
   im.onerror=()=>resolve();
   im.src='assets/painted/cloud-v152/inventory/'+file+'.webp'
  })),
- ...ITEM_ART.map(key=>new Promise(resolve=>{
+ ...[...ITEM_ART,'defib'].map(key=>new Promise(resolve=>{
   const im=new Image();
   PAINTED.images['item_'+key]=im;
   im.onload=()=>{installItemIcon(key,im);resolve()};
   im.onerror=()=>resolve();
-  im.src='assets/painted/items/'+key+'.webp'
+  if(MEDICAL_ART.includes(key)){
+   if(key!=='defib')im.onerror=()=>{im.onerror=()=>resolve();im.src='assets/painted/items/'+key+'.webp'};
+   im.src='assets/painted/medical/'+key+'.webp'
+  }else im.src='assets/painted/items/'+key+'.webp'
  })),
  PAINTED.shipFixturesLoaded.then(()=>{
   for(const [key,file] of [['med','aid-case'],['ext','extinguisher-bottle']]){

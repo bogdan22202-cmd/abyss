@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
    await p.goto(require('node:url').pathToFileURL(path.resolve('index.html')).href);
    const press=sel=>p.locator(sel)[mobile?'tap':'click']();
    const shot=async name=>{
-    if(process.env.RESCUE_SHOTS)await p.screenshot({path:path.join(process.env.RESCUE_SHOTS,width+'-'+name+'.png')})
+    await p.waitForTimeout(200);if(process.env.RESCUE_SHOTS)await p.screenshot({path:path.join(process.env.RESCUE_SHOTS,width+'-'+name+'.png')})
    };
    await p.evaluate(async()=>{
     await document.fonts.ready;SAVE=freshSave('med');SAVE.tut=-1;startRun();paused=true;
@@ -21,6 +21,16 @@ const {chromium}=require('playwright'),path=require('node:path'),assert=require(
     criticalStep(o,.05);openHealth(o);
     check(critical(o)&&o.uncon&&!arrested(o)&&defibUnit(S.P),'старт');
    });
+   await p.evaluate(async()=>{
+    await PAINTED.itemsLoaded;
+    check(!document.querySelector('.rescueClock,.rescueTrack')&&!/\d+ с(?![а-я])/.test(document.querySelector('.scanBag').innerText),'скрытый таймер');
+    check(document.querySelectorAll('.scanBag [data-drug]').length===14&&document.querySelector('[data-defib]'),'набор');
+    check(getComputedStyle($('sheet')).backgroundColor==='rgba(0, 0, 0, 0)','вид на отсек');
+    check(new Set(S.crew.map(c=>scanPortrait(c))).size>=5,'портреты экипажа');
+    check([...document.querySelectorAll('[data-drug] img')].every(im=>im.src===ICONURL[im.closest('button').dataset.drug]),'единые значки');
+   });
+   await press('[data-background]');assert.ok(await p.locator('#sheet').evaluate(e=>e.classList.contains('opaqueScan')));
+   await press('[data-background]');
    await press('[data-cpr]');
    await p.evaluate(()=>{for(let i=0;i<48;i++){criticalStep(HPC,.05);tickECG(.05)}renderHealth();check(HPC.cpr>2,'СЛР')});
    await shot('cpr');
