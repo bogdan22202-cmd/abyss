@@ -22,7 +22,7 @@ function cmpSave(){
  try{localStorage.setItem(CMP_KEY,JSON.stringify(Object.fromEntries(CMP_OPT.map(([key])=>[key,CMP[key]]))))}catch(e){}
 }
 const BRO={};
-function broImg(p){let i=BRO[p];if(!i){i=BRO[p]=new Image();i.onload=()=>{if(p.startsWith('rooms/'))STBUF=null};i.src='assets/bro/'+p+'.webp'}return i.complete&&i.naturalWidth?i:null}
+function broImg(p){let i=BRO[p];if(!i){i=BRO[p]=new Image();i.onload=()=>{if(p.startsWith('rooms/')){STBUF=null;INT=null}};i.src='assets/bro/'+p+'.webp'}return i.complete&&i.naturalWidth?i:null}
 // Границы цельных секций по ширине в тысячных долях исходного фона.
 // У узкого отсека оставляем целую секцию, у широкого продолжаем стальную стену.
 const BRO_SECTIONS={
@@ -60,7 +60,7 @@ function broPlate(g,id,x,y,w,h){
 }
 // отсеки лодки (по названию)
 const BRO_BOAT={'Кубрик':'bunks','Реактор':'atomic'};
-function cmpRooms(){if(CMP.rooms!=='bro')return;for(const r of ROOMS){const id=!r.bal&&BRO_BOAT[r.n];if(id)broPlate(X,id,r.L,r.top,r.wd*T,r.ht*T)}}
+function cmpRooms(g){if(CMP.rooms!=='bro')return;for(const r of ROOMS){const id=!r.bal&&BRO_BOAT[r.n];if(id)broPlate(g,id,r.L,r.top,r.wd*T,r.ht*T)}}
 // помещения станции: те же виды, что у брата; склады — его склад, генераторная — машинное
 const BRO_ST={food:'store',parts:'store',arms:'store',fuel:'store',gen:'motor',quarters:'bunks',lab:'sci'};
 function broStRoom(g,s,x0,y0,w,h,fl){if(CMP.st!=='bro')return false;const id=s.k in BRO_ST?BRO_ST[s.k]:'board shop crew med bar hall dock yard sci mine trade ward store shaft'.split(' ').includes(s.k)?s.k:null;

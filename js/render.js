@@ -200,7 +200,7 @@ function drawSub(t){
  X.restore();
  // интерьер
  const pw=sub.pw;
- drawInt();if(typeof cmpRooms==='function')cmpRooms();
+ drawInt();
  ROOMS.forEach((r,i)=>{const x0=r.L,y0=r.top,w=r.wd*T,h=r.ht*T;if(!onScr(x0,y0,w,h))return;const lit=r.bal||roomLit(i);
   if(!lit){X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x0,y0,w,h)}
   drawRoomLamps(X,r,lit);

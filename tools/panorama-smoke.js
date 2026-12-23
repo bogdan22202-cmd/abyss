@@ -7,6 +7,10 @@ const err=[];p.on('pageerror',e=>err.push(e.message));
 await p.goto(require('node:url').pathToFileURL(require('node:path').resolve(__dirname,'../index.html')).href);await p.evaluate(()=>freeOpen(-1,false));
 await p.tap('[data-g=hull]');await p.tap('[data-t=pano]');
 await p.evaluate(()=>{
+ const stock=panoramaGroups(PE.D,PE.rooms);
+ if(stock.length!==2||stock.some(g=>!g.rectangular)||S.hull.filter(h=>h.rear).length!==22)throw Error('stock panoramas');
+ if(shipPay(PE.D,null)!==0||panoramaCells(BLANKD(),PE.rooms).size)throw Error('stock baseline');
+ PE.D.pg={};peStart();
  const r=PE.rooms[4];Object.assign(PE.vw,{cx:r.cx,cy:r.top+48,z:PE.k*1.8});
  const c=$('planc'),b=c.getBoundingClientRect(),v=peV();
  function drag(x,y,u,w){

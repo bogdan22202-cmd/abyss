@@ -268,7 +268,8 @@ function paintWalls(g){for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){const q=S.gri
  // лестница
  for(const l of S.lads||[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}])drawLadder(g,l.x,l.y0,l.y1);}
 function buildArt(){INT=document.createElement('canvas');INT.width=NOSE*ASC;INT.height=GH*T*ASC;const g=INT.getContext('2d');g.scale(ASC,ASC);
- ROOMS.forEach((r,i)=>paintRoom(g,i,r));const panes=panoramaGroups(shipD(),ROOMS);
+ ROOMS.forEach((r,i)=>paintRoom(g,i,r));if(typeof cmpRooms==='function')cmpRooms(g);
+ const panes=panoramaGroups(shipD(),ROOMS);
  paintPanoramas(g,panes,'inner');
  S.cableLoops=(shipD()?.dc||[]).filter(([k,i,x])=>k==='cableLoop'&&ROOMS[i]&&cableAnchor(ROOMS[i],x,S.shape?S.grid:null));
  ROOMS.forEach((r,i)=>{r.fixtures=roomLamps(r,i,shipD())});

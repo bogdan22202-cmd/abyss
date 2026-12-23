@@ -1,8 +1,16 @@
 'use strict';
+// Заводской чертёж остекления. Копия в редакторе хранит обычные клетки pg.
+const STOCK_PANORAMA={
+ '40,1':1,'41,1':1,'42,1':1,'43,1':1,'44,1':1,
+ '40,2':1,'41,2':1,'42,2':1,'43,2':1,'44,2':1,
+ '10,6':1,'11,6':1,'12,6':1,'13,6':1,'14,6':1,'15,6':1,
+ '10,7':1,'11,7':1,'12,7':1,'13,7':1,'14,7':1,'15,7':1
+};
+const shipPanorama=D=>D==null?STOCK_PANORAMA:D.pg||{};
 // Адрес панели — клетка на задней стенке. Соседи через переборку не соединяются.
 function panoramaCells(D,rooms){
  const cells=new Map();
- for(const key of Object.keys(D?.pg||{})){
+ for(const key of Object.keys(shipPanorama(D))){
   const [x,y]=key.split(',').map(Number);
   if(!Number.isInteger(x)||!Number.isInteger(y)||key!==x+','+y)continue;
   const room=rooms.findIndex(r=>!r.bal&&x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1);
@@ -11,7 +19,7 @@ function panoramaCells(D,rooms){
  return cells
 }
 function panoramaGroups(D,rooms){
- const cells=panoramaCells(D,rooms),groups=[];
+ const cells=panoramaCells(D,rooms),pg=shipPanorama(D),groups=[];
  for(const [key,first] of cells){
   const r=rooms[first.room],list=[first],path=new Path2D(),rim=new Path2D();
   let left=Infinity,top=Infinity,right=0,bottom=0;
@@ -24,7 +32,7 @@ function panoramaGroups(D,rooms){
    for(const [u,v,x1,y1,x2,y2] of [[x-1,y,a,b,a,d],[x+1,y,c,b,c,d],[x,y-1,a,b,c,b],[x,y+1,a,d,c,d]]){
     const k=u+','+v,q=cells.get(k);
     if(q&&q.room===first.room){cells.delete(k);list.push(q)}
-    if(!D.pg[k]||u<r.x0||u>r.x1||v<r.y0||v>r.y1){rim.moveTo(x1,y1);rim.lineTo(x2,y2)}
+    if(!pg[k]||u<r.x0||u>r.x1||v<r.y0||v>r.y1){rim.moveTo(x1,y1);rim.lineTo(x2,y2)}
    }
   }
   const w=right-left,h=bottom-top;
