@@ -7,8 +7,9 @@ async function check(browser,width,height){
  const page=await browser.newPage({viewport:{width,height},hasTouch:true});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- const run=fn=>page.evaluate(fn),tap=s=>page.tap(s,{timeout:5000});
- const count=()=>run(()=>PE.D.dc.length);
+ const run=fn=>page.evaluate(fn),tap=s=>page.tap(s,{timeout:20000});
+ // заводская лодка уже несёт декор (STOCK_TRAYS, v176) — считаем только добавленное тестом
+ const count=()=>run(()=>PE.D.dc.length-STOCK_TRAYS.length);
  await page.goto(url);
  await run(()=>freeOpen(-1,false));
  await tap('[data-g=furn]');

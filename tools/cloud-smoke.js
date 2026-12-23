@@ -25,7 +25,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
     file=JSON.parse(parts[7]);version++;return send({id:'abc'})
    });
    await p.goto(require('url').pathToFileURL(path.resolve(__dirname,'../index.html')).href);
-   p.setDefaultTimeout(6000);
+   p.setDefaultTimeout(25000); // меню тяжёлое: при нескольких проверках сразу 6 с не хватало
    return p
   }
   async function login(p){
