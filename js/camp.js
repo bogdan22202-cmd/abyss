@@ -39,7 +39,13 @@ function genBoard(r,ty){if(ty==='sos')return[];const L=[],used={};const types={o
  if(SAVE&&SAVE.chain&&SAVE.chain.n>0&&L.length){const c=SAVE.chain,m=L.find(q=>q.t===c.t)||L[0];m.t=c.t===m.t?m.t:m.t;m.chain=c.n;m.reward=Math.round(m.reward*(1+.35*Math.min(4,c.n)));m.title='★'.repeat(Math.min(4,c.n))+' Повторный заказ: '+m.title;m.desc='Заказчик доволен прошлой работой и платит больше. Сорвёшь — цепочка прервётся. '+m.desc}
  return L}
 const mySlot=ro=>(SAVE&&SAVE.slot&&SAVE.crew[SAVE.slot]&&SAVE.crew[SAVE.slot].alive!==0)?SAVE.slot:(ro==='gun'?'g0':ro);
-function fixSave(s){if(!s.tt)s.tt=['std','std','std','std'];if(!s.rep)s.rep={};if(!s.logs)s.logs=[];if(!s.qdone)s.qdone=[];if(s.quest&&!s.quest.id)s.quest=null;if(!s.diff)s.diff='norm';if(s.qs===undefined)s.qs=0;if(!s.map)s.map=genMap();if(!s.goods)s.goods=[];SLOTS.forEach(([sl],i)=>{if(!s.crew[sl])s.crew[sl]={n:DEFN[i],alive:1}});return s}
+// чего нет или что повреждено — берём из новой кампании, остальное не трогаем
+function fixBase(s){const ob=v=>v&&typeof v==='object'&&!Array.isArray(v);if(!ob(s))return null;
+ if(!ROLES[s.role])s.role='mech';for(const k of['money','route'])if(!Number.isFinite(s[k]))s[k]=k==='money'?250:1;
+ if(!s.map||!Array.isArray(s.map.nodes)||!s.map.nodes[s.map.pos])s.map=null;
+ const d=freshSave(s.role,s.diff);for(const k of['up','crew','stats'])if(!ob(s[k]))s[k]=d[k];else for(const q in d[k])if(s[k][q]===undefined||s[k][q]===null)s[k][q]=d[k][q];
+ for(const k of['stock','board','missions'])if(!Array.isArray(s[k]))s[k]=d[k];return s}
+function fixSave(s){if(!fixBase(s))return null;if(!s.tt)s.tt=['std','std','std','std'];if(!s.rep)s.rep={};if(!s.logs)s.logs=[];if(!s.qdone)s.qdone=[];if(s.quest&&!s.quest.id)s.quest=null;if(!s.diff)s.diff='norm';if(s.qs===undefined)s.qs=0;if(!s.map)s.map=genMap();if(!s.goods)s.goods=[];SLOTS.forEach(([sl],i)=>{if(!s.crew[sl])s.crew[sl]={n:DEFN[i],alive:1}});return s}
 function freshSave(ro,df){const crew={};SLOTS.forEach(([sl],i)=>crew[sl]={n:DEFN[i],alive:1});
  return{v:1,role:ro,money:250,route:1,up:{hull:0,eng:0,pump:0,reac:0,gun:0,sonar:0,bat:0},crew,stock:[],board:genBoard(1,'trade'),missions:[],stats:{runs:0,done:0},map:genMap(),goods:[],diff:df||'norm',quest:null,qs:0,rep:{},logs:[],qdone:[]}}
 

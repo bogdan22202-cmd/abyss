@@ -201,6 +201,7 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
   if(S.rs[b.room].fire>.3)radio(b,'Пожар в отсеке «'+ROOMS[b.room].n+'»!','fi'+b.room,40)}
  b.think-=dt;if(b.think<=0){b.think=.5+Math.random()*.3;const n=decide(b);if(n&&(!b.task||n.id!==b.task.id)){if(n.say)say(b,n.say);else if(Math.random()<.5&&n.t!=='medpost'&&n.t!=='secpost'&&n.t!=='idle'&&n.t!=='roam'&&n.t!=='eat'&&n.t!=='reac'&&n.t!=='hold')say(b,n.txt)}b.task=n;b.st=n?n.txt:''}
  b.inp.mx=b.inp.my=0;b.act=false;
+ if(b.task&&b.task.t!=='fight'&&b.task.t!=='exweld')b.aim=null;// прицел от прошлой стрельбы уводил сварку и огнетушитель в пустоту
  if(b.dclose){const d=b.dclose.d,dd=d.v?Math.abs(b.x-(d.x+.5)*T):Math.abs(b.y-20-(d.y0+.5)*T);if(b.room!==b.dclose.from&&dd>34&&(!b.drag||b.drag.room===b.room)){setDoor(d,false);b.dclose=null}else if(S.t-b.dclose.t>12)b.dclose=null}
  const t=b.task;if(!t)return;
  if(t.t==='goin'){botReturn(b);return}
@@ -222,7 +223,8 @@ function bot(b,dt){if(b.pris){prisoner(b,dt);return}
    const full=C.items.findIndex(q=>q.v>=95);if(full>=0&&!allInv(b).some(q=>q&&q.k==='fuel'&&q.v>30)&&['mech','eng'].includes(b.role)){const q=C.items.splice(full,1)[0];if(!give(b,q))C.items.push(q)}sfx('click');b.think=0;break}
   case'cook':{b.face=Math.sign(t.d.px-b.x)||b.face;if(ok(t.d))cookStart();b.think=0;break}
   case'weldd':if(toHand(b,'weld')){b.act=true;b.face=Math.sign((t.door.x+.5)*T-b.x)||b.face;if(t.door.hp>=100)b.think=0}break;
-  case'weld':if(toHand(b,'weld')){b.act=true;b.face=Math.sign((t.h.x+.5)*T-b.x)||b.face;if(t.h.hp>=100)b.think=0}break;
+  case'weld':{const wx=(t.h.x+.5)*T;if(boxDist(b,wx,(t.h.y+.5)*T)-12>58&&Math.abs(wx-b.x)>8)b.inp.mx=Math.sign(wx-b.x)}// сварка не достаёт до угла — подойти вплотную
+   if(toHand(b,'weld')){b.act=true;b.face=Math.sign((t.h.x+.5)*T-b.x)||b.face;if(t.h.hp>=100)b.think=0}break;
   case'fire':if(toHand(b,'ext')){b.act=true;b.face=b.x<(S.rs[t.r].fx||ROOMS[t.r].cx)?1:-1;if(S.rs[t.r].fire<=0)b.think=0}break;
   case'fix_e':case'box':{const d=t.d;if(b.role==='eng'&&S.sub.out>1){if(d.k==='box'&&d.main){d.main=false;d.offBot=b.id;say(b,'Обесточиваю '+d.n)}else if(d.k!=='box'&&d.on&&powered(d)){d.on=false;d.offBot=b.id}}
    if(toHand(b,'screw')){b.act=true;if(d.cond>=100){b.think=0;if(d.offBot===b.id){if(d.k==='box')d.main=true;else d.on=true;d.offBot=null}}}break}
