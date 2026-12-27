@@ -18,15 +18,17 @@ const MENU_CSS=`
 #menu [hidden]{display:none!important}
 #menu{--px:0;--py:0;background:#010a0e!important;scrollbar-width:thin}
 #menu .mbg{transform:translate3d(calc(var(--px)*-16px),calc(var(--py)*-10px),0) scale(1.04);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
-#menu .mscdim{background:radial-gradient(ellipse at 50% 40%,rgba(1,12,16,.05),rgba(1,8,12,.5) 72%,rgba(0,4,7,.85)),linear-gradient(rgba(1,8,12,.35),rgba(1,8,12,0) 30%,rgba(1,8,12,0) 60%,rgba(1,6,9,.7))!important}
+#menu .mscdim{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E"),radial-gradient(ellipse at 50% 40%,rgba(1,12,16,.05),rgba(1,8,12,.5) 72%,rgba(0,4,7,.85)),linear-gradient(rgba(1,8,12,.35),rgba(1,8,12,0) 30%,rgba(1,8,12,0) 60%,rgba(1,6,9,.7))!important}
 /* v182: блики нарисованы заранее (menuCaust) и только сдвигаются — без filter и смешивания, их пересчёт каждый кадр съедал половину кадров */
 .mcaust{position:absolute;left:-640px;top:-420px;opacity:.13;pointer-events:none;will-change:transform;animation:mcaust 26s linear infinite}
 @keyframes mcaust{to{transform:translate3d(640px,420px,0)}}
 #msnow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.mgrain{position:absolute;inset:0;opacity:.05;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-#menu .msub{width:min(40vw,330px)!important;bottom:7%!important;left:0!important;opacity:.42!important;animation:mcruise 80s linear infinite!important;filter:drop-shadow(0 10px 24px rgba(0,0,0,.7)) blur(.3px)}
+#menu .msub{width:min(40vw,330px)!important;bottom:7%!important;left:0!important;opacity:.42!important;animation:mcruise 80s linear infinite!important;filter:none!important}
 @keyframes mcruise{0%{transform:translate(-110%,0) rotate(-.6deg)}25%{transform:translate(25vw,-10px) rotate(.4deg)}50%{transform:translate(55vw,4px) rotate(-.4deg)}75%{transform:translate(80vw,-8px) rotate(.5deg)}100%{transform:translate(110vw,0) rotate(0)}}
-#menu .ray{opacity:.5}
+#menu .ray{opacity:.5;filter:none;margin-left:-12px;padding:0 12px;background:var(--ray) 0 0/100% 100% no-repeat}/* размытие уже в картинке: menuRay */
+/* v193: ступени для медленных устройств, включает menuFx по счёту кадров */
+#menu.lite1 .mcaust,#menu.lite1 .ray,#menu.lite1 .msonar i,#menu.lite1 .mshine{animation:none}#menu.lite1 .mcaust{display:none}
+#menu.lite2 .msc.kb{animation-play-state:paused}#menu.lite2 .msub{display:none}
 /* логотип */
 #mhome{position:relative}
 #mhome .mlogo{position:relative;display:grid;place-items:center;margin:4px 0 2px}
@@ -34,9 +36,11 @@ const MENU_CSS=`
 #mhome .msonar i{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(127,243,230,.5);opacity:0;animation:msonar 5.5s cubic-bezier(.1,.6,.3,1) infinite}
 #mhome .msonar i:nth-child(2){animation-delay:1.8s}#mhome .msonar i:nth-child(3){animation-delay:3.6s}
 @keyframes msonar{0%{transform:scale(.25);opacity:.0}10%{opacity:.55}100%{transform:scale(1.9);opacity:0}}
-#mt{position:relative;background:linear-gradient(100deg,#6fe9db 0%,#c9fff7 22%,#6fe9db 38%,#3fb7ad 60%,#9ff6ec 82%,#6fe9db 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;
- text-shadow:none!important;filter:drop-shadow(0 0 22px rgba(79,209,197,.45)) drop-shadow(0 3px 0 #06262c);animation:mshine 9s ease-in-out infinite;letter-spacing:.16em!important;padding-left:.16em}
-@keyframes mshine{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+#mt{position:relative;background:linear-gradient(100deg,#6fe9db 0%,#c9fff7 22%,#6fe9db 38%,#3fb7ad 60%,#9ff6ec 82%,#6fe9db 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;
+ text-shadow:none!important;filter:drop-shadow(0 0 22px rgba(79,209,197,.45)) drop-shadow(0 3px 0 #06262c);letter-spacing:.16em!important;padding-left:.16em}
+/* v193: перелив — вторая надпись поверх, меняется только её прозрачность. Сдвиг градиента перерисовывал надпись с двумя тенями каждый кадр */
+#mhome .mshine{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;color:transparent;letter-spacing:.16em;padding-left:.16em;background:linear-gradient(100deg,#6fe9db 0%,#6fe9db 40%,#d8fffa 62%,#8ff2e6 82%,#6fe9db 100%);-webkit-background-clip:text;background-clip:text;opacity:0;will-change:opacity;animation:mshine 9s ease-in-out infinite}
+@keyframes mshine{0%,15%,100%{opacity:0}50%,65%{opacity:1}}
 #mhome .mtagline{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 14px;font:500 11px Inter,sans-serif;letter-spacing:.34em;text-transform:uppercase;color:rgba(200,245,240,.75)}
 #mhome .mtagline:before,#mhome .mtagline:after{content:'';height:1px;width:46px;background:linear-gradient(90deg,transparent,rgba(127,243,230,.6))}
 #mhome .mtagline:after{transform:scaleX(-1)}
@@ -108,7 +112,7 @@ const MENU_CSS=`
 #diffs button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:520px){#mhome .mtagline{letter-spacing:.2em;font-size:10px;gap:8px}#mhome .mtagline:before,#mhome .mtagline:after{width:22px}#diffs button{font-size:12px;padding:0 4px}#mstat{gap:10px;left:10px;top:8px;font-size:9.5px}#mstat b{font-size:13px}#mstat .m3{display:none}.mpanel{padding:12px}#mhome .msonar{width:200px;height:200px;margin:-100px 0 0 -100px}#mhow .how{grid-template-columns:1fr}#mscap{max-width:80vw;font-size:10px!important}}
 @media (orientation:landscape) and (max-height:560px){#mstat{display:none}.mpanel .mbtn{min-height:42px}.mpanel .mbtn.primary{min-height:50px}#mhome .mtagline{margin-bottom:8px}}
-@media (prefers-reduced-motion:reduce){#menu .mbg{transform:none!important;transition:none}.mcaust,#menu .msub,#mt,#mhome .msonar i,.msc.kb{animation:none!important}.mpanel .mbtn,.mpanel .mrow{animation:none!important;opacity:1!important;transform:none!important}.menter{animation:none}}
+@media (prefers-reduced-motion:reduce){#menu .mbg{transform:none!important;transition:none}.mcaust,#mhome .mshine,#menu .msub,#mt,#mhome .msonar i,.msc.kb{animation:none!important}.mpanel .mbtn,.mpanel .mrow{animation:none!important;opacity:1!important;transform:none!important}.menter{animation:none}}
 `;
 // блики каустики: плитка 640×420 в четверть размера, растянутая картинка сама даёт мягкие края
 function menuCaust(c){const k=4,tw=640/k,th=420/k,t=document.createElement('canvas');t.width=tw;t.height=th;const g=t.getContext('2d');
@@ -116,16 +120,22 @@ function menuCaust(c){const k=4,tw=640/k,th=420/k,t=document.createElement('canv
   for(const dx of[-1,0,1])for(const dy of[-1,0,1]){g.save();g.translate((x+dx)*tw,(y+dy)*th);g.scale(rx/k,ry/k);const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba('+col+',1)');q.addColorStop(.7,'rgba('+col+',0)');g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()}
  const nx=Math.ceil(innerWidth/640)+1,ny=Math.ceil(innerHeight/420)+1;c.width=nx*tw;c.height=ny*th;c.style.width=nx*640+'px';c.style.height=ny*420+'px';
  const o=c.getContext('2d');for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)o.drawImage(t,i*tw,j*th)}
+// луч: мягкие края нарисованы в маленькой картинке, растяжение их ещё сглаживает
+function menuRay(){const w=48,h=128,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(1,Math.min(x,w-1-x)/9),q=e*e*(3-2*e),i=(y*w+x)*4;d.data[i]=120;d.data[i+1]=230;d.data[i+2]=220;d.data[i+3]=255*.16*q*Math.max(0,1-y/h/.7)+Math.random()*q*(y/h<.7?1:0)}
+ g.putImageData(d,0,0);return'url('+c.toDataURL()+')'}
 function menuFx(){const m=document.getElementById('menu'),home=document.getElementById('mhome');if(!m||!home||document.getElementById('menufx-css'))return;
  const st=document.createElement('style');st.id='menufx-css';st.textContent=MENU_CSS;document.head.appendChild(st);
  const bg=m.querySelector('.mbg'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
- // слои фона: каустика, снег, зерно (поверх заставки, под лодкой)
+ m.style.setProperty('--ray',menuRay());
+ // слои фона: каустика, снег с пузырями (поверх заставки, под лодкой)
  const dim=bg.querySelector('.mscdim');const after=dim||bg.firstChild;
- const layers=document.createElement('div');layers.style.cssText='position:absolute;inset:0;pointer-events:none';layers.innerHTML='<canvas class="mcaust"></canvas><canvas id="msnow"></canvas><div class="mgrain"></div>';
+ const layers=document.createElement('div');layers.style.cssText='position:absolute;inset:0;pointer-events:none';layers.innerHTML='<canvas class="mcaust"></canvas><canvas id="msnow"></canvas>';
  if(after&&after.nextSibling)bg.insertBefore(layers,after.nextSibling);else bg.appendChild(layers);
  // логотип: кольца сонара и подпись
  const h1=document.getElementById('mt'),tag=home.querySelector('.tag');
  const logo=document.createElement('div');logo.className='mlogo';logo.innerHTML='<div class="msonar"><i></i><i></i><i></i></div>';home.insertBefore(logo,h1);logo.appendChild(h1);
+ const sh=document.createElement('div');sh.className='mshine';sh.setAttribute('aria-hidden','true');sh.textContent=h1.textContent;const fs=()=>{const c=getComputedStyle(h1);sh.style.font=c.font};fs();addEventListener('resize',fs);logo.appendChild(sh);
  const tl=document.createElement('div');tl.className='mtagline';tl.textContent=tag?tag.textContent:'Экипаж · Глубина · Выживание';logo.after(tl);
  // панель: всё после подписи
  m.dataset.scr='mhome';
@@ -150,13 +160,20 @@ function menuFx(){const m=document.getElementById('menu'),home=document.getEleme
  // тихий щелчок
  m.addEventListener('click',e=>{if(e.target.closest('button')&&typeof tone==='function')try{tone('sine',920,640,.07,.045)}catch(_){}});
  // морской снег
+ // пузыри рисуются тут же: 18 отдельных анимаций страницы стоили дороже
  const cv=document.getElementById('msnow'),g=cv.getContext('2d');let P=[],w=0,h=0;
+ const bb=document.getElementById('bubs');if(bb)bb.remove();
+ const B=Array.from({length:18},()=>({x:Math.random(),r:2+Math.random()*6,s:8+Math.random()*12,k:Math.random()}));
+ // счёт кадров: два раза подряд ниже 45 — меню упрощается на ступень
+ let fn=0,ft=0,slow=0,lite=0;const meter=t=>{if(m.hidden||document.hidden||document.getElementById('boot')){ft=0;return}if(!ft||t-ft>4000){ft=t+(ft?0:1500);fn=0;return}if(t<ft)return;
+  fn++;if(t-ft<1500)return;slow=fn*1000/(t-ft)<45?slow+1:0;ft=t;fn=0;if(slow>=2&&lite<2){lite++;slow=0;m.classList.add('lite'+lite)}};
  const fit=()=>{menuCaust(bg.querySelector('.mcaust'));const d=1;w=innerWidth;h=innerHeight;cv.width=w*d;cv.height=h*d;g.setTransform(d,0,0,d,0,0);const n=Math.round(Math.min(160,w*h/9000));P=[];for(let i=0;i<n;i++)P.push({x:Math.random()*w,y:Math.random()*h,z:.25+Math.random()*.9,ph:Math.random()*6.3})};
  fit();addEventListener('resize',fit);
  // снег: 30 кадров в секунду хватает — он еле движется
- let last=performance.now();const loop=t=>{if(t-last<30){requestAnimationFrame(loop);return}const dt=Math.min(.05,(t-last)/1000);last=t;if(!m.hidden&&!document.hidden){g.clearRect(0,0,w,h);
+ let last=performance.now();const loop=t=>{meter(t);if(t-last<(lite>1?60:30)){requestAnimationFrame(loop);return}const dt=Math.min(.05,(t-last)/1000);last=t;if(!m.hidden&&!document.hidden){g.clearRect(0,0,w,h);
   const px=+m.style.getPropertyValue('--px')||0,py=+m.style.getPropertyValue('--py')||0;
   for(const q of P){if(!still){q.y+=(6+q.z*14)*dt;q.x+=Math.sin(t/2400+q.ph)*q.z*6*dt;if(q.y>h+6){q.y=-6;q.x=Math.random()*w}}
-   const x=q.x-px*q.z*22,y=q.y-py*q.z*14,a=(.25+.45*q.z)*(.6+.4*Math.sin(t/900+q.ph));g.fillStyle='rgba(200,240,235,'+a.toFixed(3)+')';g.beginPath();g.arc(x,y,.6+q.z*1.3,0,6.283);g.fill()}}
+   const x=q.x-px*q.z*22,y=q.y-py*q.z*14,a=(.25+.45*q.z)*(.6+.4*Math.sin(t/900+q.ph));g.fillStyle='rgba(200,240,235,'+a.toFixed(3)+')';g.beginPath();g.arc(x,y,.6+q.z*1.3,0,6.283);g.fill()}
+  g.strokeStyle='rgba(200,245,255,.5)';g.lineWidth=1;for(const q of B){if(!still)q.k=(q.k+dt/q.s)%1;g.beginPath();g.arc(q.x*w+q.k*20,h+20-q.k*h*1.1,q.r,0,6.283);g.stroke()}}
   requestAnimationFrame(loop)};requestAnimationFrame(loop)}
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',menuFx);else menuFx();
