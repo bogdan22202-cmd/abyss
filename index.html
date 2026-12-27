@@ -11,6 +11,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="Мобильная кампания экипажа подводной лодки: станции, задания, торговля, улучшения. Симулятор в разрезе, вид сбоку. Водолаз ходит по палубам, лестницам и люкам, открывает двери, носит инвентарь: сварку, ключ, огнетушитель, скафандр, баллоны, топливные стержни. Реактор, балласт, насосы, кислород, сонар, орудия, выход наружу через шлюз, экипаж-боты с ролями и разные глубоководные твари в тёмной пещере.">
+<style>
+/* экран загрузки: стоит первым, чтобы закрыть сборку меню с первого кадра */
+#boot{position:fixed;inset:0;z-index:2147483000;background:radial-gradient(ellipse at 50% 42%,#06262e,#020a0e 70%);color:#a9cfd0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:14px/1.4 system-ui,sans-serif;transition:opacity .35s;touch-action:none}
+#boot.off{opacity:0;pointer-events:none}
+#boot h1{margin:0 0 30px;font:700 clamp(46px,15vw,84px)/1 Oswald,sans-serif;letter-spacing:.16em;margin-right:-.16em;color:#7ff3e6;opacity:0;transition:opacity .3s}
+#boot.f h1{opacity:1}
+#boot .bar{width:min(270px,68vw);height:6px;border-radius:3px;background:rgba(127,243,230,.14);overflow:hidden}
+#boot .bar i{display:block;height:100%;border-radius:3px;background:#e0a940;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s}
+#boot p{margin:14px 24px 0;text-align:center;min-height:20px}
+#boot button{margin:14px 6px 0;padding:11px 18px;border-radius:12px;border:1px solid #2f7a80;background:#0d3138;color:#e6f7f5;font:600 14px system-ui,sans-serif}
+</style>
 <link href="fonts/local.css" rel="stylesheet">
 <style>
 /* VOICE: тревожная глубина, приборная сосредоточенность, промышленная сталь
@@ -810,6 +821,33 @@ body.bare :is(#btns,#hot,#joy,#top,#me,#hpbtn,#crew,#crewt,#fs,#snd,#pz,#radio,#
 </style>
 </head>
 <body>
+<div id="boot" role="status"><h1>БЕЗДНА</h1><div class="bar"><i></i></div><p>Загрузка…</p><div id="bootb" hidden><button id="bootr">Повторить</button><button id="booto">Всё равно открыть</button></div></div>
+<script>
+/* Экран загрузки. Меню собирают последние скрипты, поэтому раньше игрок видел три разных меню подряд.
+   Ждём скрипты, шрифты и картинки, созданные при запуске. Картинки ждём не дольше PICS мс: остальные догрузятся сами. */
+(function boot(){
+ const el=document.getElementById('boot'),bar=el.querySelector('i'),tx=el.querySelector('p'),SCR=54,PICS=12000,imgs=[],Img=window.Image;
+ let n=0,bad=0,top=0,dom=0,fonts=false,over=false;
+ const show=(k,t)=>{top=Math.max(top,Math.min(1,k));bar.style.transform='scaleX('+top+')';tx.textContent=t+' '+Math.round(top*100)+'%'};
+ window.Image=function(w,h){const i=new Img(w,h);imgs.push(i);return i};window.Image.prototype=Img.prototype;
+ const mine=e=>e.target&&e.target.tagName==='SCRIPT'&&e.target.src.includes('/js/');
+ const onL=e=>{if(mine(e)){n++;show(.6*Math.min(1,n/SCR),'Загрузка игры')}},onE=e=>{if(mine(e))bad++};
+ document.addEventListener('load',onL,true);document.addEventListener('error',onE,true);
+ try{document.fonts.load('700 40px Oswald','БЕЗДНА').then(()=>el.classList.add('f'),()=>{})}catch(e){el.classList.add('f')}
+ const close=()=>{if(over)return;over=true;clearInterval(tm);window.Image=Img;imgs.length=0;document.removeEventListener('load',onL,true);document.removeEventListener('error',onE,true);
+  show(1,'Готово');el.classList.add('off');setTimeout(()=>el.remove(),400)};
+ document.getElementById('bootr').onclick=()=>location.reload();document.getElementById('booto').onclick=close;
+ // пейзаж меню задан через CSS: грузим его тем же списком и ставим сразу, без медленного проявления
+ const scene=()=>{const m=[...document.querySelectorAll('.msc')].find(e=>e.style.opacity==='1');if(!m)return;
+  const u=/url\("?([^")]+)/.exec(getComputedStyle(m).backgroundImage);if(u){const i=new Image();i.src=u[1]}
+  m.style.transition='none';setTimeout(()=>{m.style.transition=''},3000)};
+ document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{dom=performance.now();scene();try{document.fonts.ready.then(()=>{fonts=true})}catch(e){fonts=true}}));
+ const tm=setInterval(()=>{
+  if(!dom){if(performance.now()>20000)tx.textContent='Связь медленная, загрузка идёт… '+Math.round(top*100)+'%';return}
+  if(bad){clearInterval(tm);tx.textContent='Не все файлы игры загрузились. Проверь интернет.';document.getElementById('bootb').hidden=false;return}
+  const L=imgs.filter(i=>i.src),d=L.filter(i=>i.complete).length,t=performance.now()-dom;show(.6+.4*(L.length?d/L.length:1),'Загрузка картинок');
+  if(t>700&&(fonts&&d===L.length||t>PICS))close()},100)})();
+</script>
 <canvas id="c"></canvas>
 <div id="top"></div><button id="fs" aria-label="На весь экран">⛶</button><button id="snd" aria-label="Звук">🔊</button><button id="pz" aria-label="Пауза и меню">☰</button><div id="fpsc" hidden></div><div id="pause" hidden><div class="pzb"><h2>Пауза</h2><button id="pzc" class="primary">▶ Продолжить</button><button id="pzmap" hidden>🗺 Карта</button><button id="pzshop" hidden>🏪 Аванпост</button><button id="pzcrew">👥 Экипаж и навыки</button><button id="pzs">⚙ Настройки</button><div id="pzset" hidden><div class="srow"><span>Стик</span><div class="seg" data-k="stick"><button data-v="dyn">Плавающий</button><button data-v="fix">На месте</button></div></div><div class="srow"><span>Управление</span><div class="seg" data-k="ctl"><button data-v="auto">Авто</button><button data-v="pc">Компьютер</button><button data-v="touch">Телефон</button></div></div><div class="srow"><span>Интерфейс</span><div class="seg" data-k="ui"><button data-v="s">Мелкий</button><button data-v="m">Обычный</button><button data-v="l">Крупный</button><button data-v="xl">Огромный</button></div></div><div class="srow"><span>Громкость</span><input type="range" min="0" max="100" data-k="vol"></div><div class="srow"><span>Музыка</span><input type="range" min="0" max="100" data-k="mus"></div><div class="srow"><span>Графика</span><div class="seg" data-k="q"><button data-v="auto">Авто</button><button data-v="hi">Выс.</button><button data-v="mid">Сред.</button><button data-v="lo">Низк.</button></div></div><label class="srow"><span>Счётчик кадров</span><input type="checkbox" data-k="fps"></label></div><button id="pztow" hidden>🛟 Вызвать буксир</button><button id="pzadm">🛠 Админ-меню</button><button id="pzm">Выйти в главное меню</button><button id="pzl">📄 Скачать журнал событий</button><p class="note" id="pzn">Рейс сохранится — его можно продолжить из главного меню.</p></div></div>
 <div id="me"></div><div id="tut" hidden></div><div id="radio"></div><button id="hpbtn" aria-label="Здоровье">❤ Здоровье</button>
