@@ -90,7 +90,7 @@ function interactMark(t){HOVL=null;if(mouseLook&&S&&!S.P.out){const[wx,wy]=s2w(m
 const SIL=[document.createElement('canvas'),document.createElement('canvas')];
 function silhouette(q,al,glow){const m=X.getTransform(),[x,y,w,h]=q.o,P=Math.max(w,h)*.9+24; /* с запасом: рисунок прибора часто больше его рамки */const pts=[[x-P,y-P],[x+w+P,y-P],[x-P,y+h+P],[x+w+P,y+h+P]].map(([a,b])=>[m.a*a+m.c*b+m.e,m.b*a+m.d*b+m.f]);
  const bx=Math.floor(Math.min(...pts.map(p=>p[0]))),by=Math.floor(Math.min(...pts.map(p=>p[1]))),bw=Math.ceil(Math.max(...pts.map(p=>p[0])))-bx,bh=Math.ceil(Math.max(...pts.map(p=>p[1])))-by;if(bw<4||bh<4||bw>1600||bh>1600)return false;
- const[A,B]=SIL;for(const c of SIL)if(c.width<bw||c.height<bh){c.width=Math.max(c.width,bw);c.height=Math.max(c.height,bh)}const a=A.getContext('2d'),b=B.getContext('2d');a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,A.width,A.height);b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,B.width,B.height);
+ const[A,B]=SIL;for(const c of SIL)if(c.width<bw||c.height<bh){c.width=Math.max(c.width,bw);c.height=Math.max(c.height,bh)}const a=dynCtx(A),b=dynCtx(B);a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,A.width,A.height);b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,B.width,B.height);
  a.setTransform(m.a,m.b,m.c,m.d,m.e-bx,m.f-by);const X0=X,np=S.pl.length,nw=S.pw.length;X=a;try{q.dr()}catch(e){X=X0;return false}X=X0;S.pl.length=Math.min(S.pl.length,np);S.pw.length=Math.min(S.pw.length,nw);
  const k=Math.max(1.5,Math.hypot(m.a,m.b)*1.1);for(let i=0;i<8;i++){const an=i*Math.PI/4;b.drawImage(A,Math.cos(an)*k,Math.sin(an)*k)}
  b.globalCompositeOperation='source-in';b.fillStyle=`rgba(120,255,150,${al})`;b.fillRect(0,0,bw,bh);b.globalCompositeOperation='destination-out';b.drawImage(A,0,0);b.globalCompositeOperation='source-over';
@@ -585,7 +585,7 @@ applyUI();
 function setUI(){applyUI();for(const sg of document.querySelectorAll('#pzset .seg'))for(const b of sg.children)b.classList.toggle('on',SET[sg.dataset.k]===b.dataset.v);
  for(const r of document.querySelectorAll('#pzset input[type=range]'))r.value=Math.round(SET[r.dataset.k]*100);document.querySelector('#pzset input[data-k=fps]').checked=!!SET.fps}
 $('pzs').addEventListener('click',()=>{const p=$('pzset');p.hidden=!p.hidden;document.querySelector('.pzb').classList.toggle('wide',!p.hidden);if(!p.hidden)setUI()});
-for(const sg of document.querySelectorAll('#pzset .seg'))sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET[sg.dataset.k]=b.dataset.v;if(sg.dataset.k==='q'){if(b.dataset.v==='auto'){QCAP=QTOUCH?1.5:2;localStorage.removeItem('abyss-qcap')}fit()}setSave();setUI()});
+for(const sg of document.querySelectorAll('#pzset .seg'))sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SET[sg.dataset.k]=b.dataset.v;if(sg.dataset.k==='q'){if(b.dataset.v==='auto'){QCAP=QTOP;localStorage.removeItem(QKEY)}fit()}setSave();setUI()});
 for(const r of document.querySelectorAll('#pzset input[type=range]'))r.addEventListener('input',()=>{SET[r.dataset.k]=r.value/100;setVol();setSave()});
 document.querySelector('#pzset input[data-k=fps]').addEventListener('change',e=>{SET.fps=e.target.checked;if(!SET.fps)$('fpsc').hidden=true;setSave()});
 function openPause(){if(!S||state!=='play')return;closeAll();paused=true;$('pzn').textContent=S.docked?'Ты на станции — всё сохранено. Из главного меню можно вернуться сюда.':'Рейс сохранится — его можно продолжить из главного меню.';const dk=!!(S.docked&&!S.onSt&&typeof ST!=='undefined'&&ST);$('pzmap').hidden=!dk;$('pzshop').hidden=!dk||!!ST.dead;if(typeof towUI==='function')towUI();$('pause').hidden=false}
@@ -916,11 +916,18 @@ let last=performance.now();
 // «Авто»-качество: окно 2 с; два плохих окна подряд (<48 к/с) — снижаем плотность пикселей ступенью. Счётчик кадров по желанию
 const QA={n:0,s:0,bad:0,hold:3,fps:0,ft:0};
 // v189: кадры до 2 с тоже учитываются — раньше при 1–4 к/с (кадр >250 мс) автокачество не срабатывало вовсе
-function qAuto(raw){if(raw<=0)return;raw=Math.min(raw,2000);QA.ft+=raw;QA.fps++;if(QA.ft>=500){if(SET.fps){const e=$('fpsc');e.hidden=false;e.textContent=Math.round(QA.fps*1000/QA.ft)+' к/с · '+dpr.toFixed(2)+'× '+({auto:'авто',hi:'высокое',mid:'среднее',lo:'низкое'}[SET.q]||SET.q)}QA.ft=0;QA.fps=0}
- if(SET.q!=='auto'||state!=='play'||paused||!S){QA.n=0;QA.s=0;return}if(QA.hold>0){QA.hold-=raw/1000;return}
+function qAuto(raw){if(raw<=0)return;raw=Math.min(raw,2000);QA.ft+=raw;QA.fps++;if(QA.ft>=500){if(SET.fps){const e=$('fpsc');e.hidden=false;e.textContent=(GLX?'GPU ':'')+Math.round(QA.fps*1000/QA.ft)+' к/с · '+dpr.toFixed(2)+'× '+({auto:'авто',ultra:'ультра',hi:'высокое',mid:'среднее',lo:'низкое'}[SET.q]||SET.q)}QA.ft=0;QA.fps=0}
+ if(SET.q!=='auto'||state!=='play'||paused||!S){QA.n=0;QA.s=0;return}/* v196: первые секунды новой сцены не в счёт — там готовятся картинки */if(QA.S!==S||QA.d!==S.docked){QA.S=S;QA.d=S.docked;QA.hold=Math.max(QA.hold,3)}if(QA.hold>0){QA.hold-=raw/1000;return}
  QA.n++;QA.s+=raw;if(QA.s<2000)return;const avg=QA.s/QA.n;QA.n=0;QA.s=0;
- if(avg>20.8){if((++QA.bad>=2||avg>28)&&QCAP>QMIN){const L=QLEV.filter(v=>v<QCAP);QCAP=avg>90&&L.length>1?L[1]:L[0];fit();QA.bad=0;QA.hold=1.5;try{localStorage.setItem('abyss-qcap',QCAP)}catch(e){}glog('Качество авто: плотность '+QCAP,'fps')}}else QA.bad=0}
-function loop(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(typeof PE!=='undefined'&&PE&&!PE.test){requestAnimationFrame(loop);return}qAuto(raw);
+ if(avg>20.8){if((++QA.bad>=2||avg>28)&&QCAP>QMIN){const L=QLEV.filter(v=>v<QCAP);QCAP=avg>90&&L.length>1?L[1]:L[0];fit();QA.bad=0;QA.hold=1.5;try{localStorage.setItem(QKEY,QCAP)}catch(e){}glog('Качество авто: плотность '+QCAP,'fps')}}else QA.bad=0}
+/* v196: первый кадр новой игры собирает корпус, комнаты и станцию — это до секунды. Раньше игра в это время висела с 1 к/с,
+   теперь её прикрывает короткая заставка: уходит, как только кадры пошли ровно (не дольше 2,5 с). Нажатиям не мешает. */
+const VEIL={s:null,n:0,ok:0,t:0,el:null};
+function veil(raw,now){if(state!=='play'||!S||!$('menu').hidden)return false;
+ if(VEIL.s!==S){VEIL.s=S;VEIL.n=0;VEIL.ok=0;VEIL.t=now;VEIL.el?.remove();const e=VEIL.el=document.createElement('div');e.id='veil';e.innerHTML='<b>Готовим лодку…</b>';document.body.appendChild(e)}
+ if(!VEIL.el)return false;VEIL.n++;if(VEIL.n<3)return true;// сначала показать заставку, потом считать тяжёлый кадр
+ VEIL.ok=raw<70?VEIL.ok+1:0;if(VEIL.n>5&&VEIL.ok>=3||now-VEIL.t>2500){const e=VEIL.el;VEIL.el=null;e.classList.add('off');setTimeout(()=>e.remove(),350)}return false}
+function loop(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(typeof PE!=='undefined'&&PE&&!PE.test){requestAnimationFrame(loop);return}qAuto(raw);if(veil(raw,now)){requestAnimationFrame(loop);return}
  if(S&&state==='play'&&!paused&&!S.pick){readInput();if(S.onSt&&ST){if(S.P.act&&ST.dead&&typeof stAttack==='function')stAttack();S.P.inp.mx=0;S.P.inp.my=0;S.P.act=false;let mx=jo.mx;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;let my=jo.my;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;const fr=$('station').hidden&&$('wmap').hidden;J.mx=fr?mx:0;J.my=fr?my:0;updateStation(dt);if(S.onSt&&ST){const tg=stationTarget(),lab=tg?tg.lab:'—';if(useB.textContent!==lab)useB.textContent=lab;useB.disabled=!tg}}const n=dt>.025?2:1;for(let i=0;i<n&&state==='play';i++)update(dt/n);shake=Math.max(0,shake-dt*1.5);
   if(S.gun&&(S.P.uncon||S.P.dead))exitGun();
   if(S.helm){if(S.P.uncon||S.P.dead||S.P.room!==S.helmNav.r||Math.abs(S.P.x-S.helmNav.px)>60)exitHelm();else{S._hh=(S._hh||0)-dt;if(S._hh<=0){S._hh=.05;helmHud()}}}

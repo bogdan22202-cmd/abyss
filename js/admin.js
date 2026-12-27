@@ -22,7 +22,7 @@ function admPanel(){let p=$('cadm');if(p){p.remove();return}
  document.body.appendChild(p)}
 // репорт: текст + скриншот игры, скачиваются файлами (их можно прислать)
 function repPanel(){let p=$('crep');if(p){p.remove();return}
- let shot=null;try{shot=cv.toDataURL('image/png')}catch(e){}
+ let shot=null;try{if(GLX&&S)draw(performance.now()/1000);shot=(cv2||cv).toDataURL('image/png')}catch(e){}
  p=document.createElement('div');p.id='crep';p.style.cssText='position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:95;background:rgba(10,16,20,.97);border:1px solid #3a5058;border-radius:12px;padding:14px 18px;color:#dfe6e8;font:14px Inter,sans-serif;width:min(92vw,460px);display:flex;flex-direction:column;gap:8px';
  p.innerHTML='<div style="font:600 16px Oswald,Inter;color:#e0a940">Репорт</div>'+(shot?'<img style="width:100%;border-radius:6px;border:1px solid #22343a">':'<div style="opacity:.7">Скриншот не получился</div>')+
   '<div class="seg" style="display:flex;gap:6px"><label><input type="radio" name="rw" value="Claude" checked> для Claude</label><label><input type="radio" name="rw" value="Codex"> для Codex</label></div>'+

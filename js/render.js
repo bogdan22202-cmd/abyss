@@ -1,6 +1,6 @@
 'use strict';
 /* ===== рисование ===== */
-const cv=$('c');let X=cv.getContext('2d');
+let X=sceneContext($('c'));const cv=$('c');// видеочип (js/gl2d.js) или обычный холст
 /* v195: большие листы (снаряжение 1254×1254, реактор 1280×1424) на экране занимают 30–90 точек, а телефон держал в памяти
    и сжимал их целиком на каждом рисовании (до 76 раз за кадр). Для каждой картинки один раз готовим уменьшенную копию
    (в 2, 4 или 8 раз) не мельче, чем она видна на экране: вид тот же, памяти и работы в десятки раз меньше. */
@@ -10,21 +10,29 @@ function mipOf(im,k){let m=MIPS.get(im);if(!m)MIPS.set(im,m={src:im.currentSrc})
  // уменьшаем вдвое шаг за шагом — без ряби и потери тонких линий
  const from=k>2?mipOf(im,k/2):im,c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(im.naturalWidth/k));c.height=Math.max(1,Math.ceil(im.naturalHeight/k));
  const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(from,0,0,c.width,c.height);return m[k]=c}
-{const raw=X.drawImage;X.drawImage=function(im,a,b,c,d,e,f,g,h){const n=arguments.length;
+function mipCtx(X){const raw=X.drawImage;X.drawImage=function(im,a,b,c,d,e,f,g,h){const n=arguments.length;
  if(im instanceof HTMLImageElement&&im.naturalWidth*im.naturalHeight>16000){
   const w=im.naturalWidth,q=im.naturalHeight,m=this.getTransform();
   const rx=(n>5?Math.abs(g/c):n>3?Math.abs(c/w):1)*Math.hypot(m.a,m.b),ry=(n>5?Math.abs(h/d):n>3?Math.abs(d/q):1)*Math.hypot(m.c,m.d),r=Math.max(rx,ry);
   if(r>0&&r<=.5){const k=r>.25?2:r>.125?4:8,s=mipOf(im,k);
    if(n>5){const kx=s.width/w,ky=s.height/q;return raw.call(this,s,a*kx,b*ky,c*kx,d*ky,e,f,g,h)}
    return n>3?raw.call(this,s,a,b,c,d):raw.call(this,s,a,b,w,q)}}
- return n>5?raw.call(this,im,a,b,c,d,e,f,g,h):n>3?raw.call(this,im,a,b,c,d):raw.call(this,im,a,b)}}
+ return n>5?raw.call(this,im,a,b,c,d,e,f,g,h):n>3?raw.call(this,im,a,b,c,d):raw.call(this,im,a,b)};return X}
+if(!GLX)mipCtx(X);
+// браузер не отдаёт картинки видеочипу (игра открыта файлом или во вложенной странице чужого адреса): рисуем обычным холстом под прежним.
+// Прежний остаётся прозрачным и ловит касания
+let cv2=null;
+function glFallback(){if(!GLX)return;GLX=null;cv2=document.createElement('canvas');cv2.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';cv.before(cv2);cv.style.opacity='0';X=mipCtx(cv2.getContext('2d'));QCAP=Math.min(QCAP,QTOUCH?1.5:2);fit()}
 let W=0,H=0,dpr=1,cam={x:0,y:0,z:1};
 // качество графики: предел плотности пикселей (на телефоне это главный расход кадра). «Авто» снижает сам, если кадры тормозят
 // v160: автокачество на телефоне стартует с 1.5× и помнит, до чего опустилось (abyss-qcap)
 const QTOUCH=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;// v189: ступени автокачества опускаются до 0,75 (слабым телефонам не хватало 1×); «Низкое» — тоже 0,75
-const QLEV=[2,1.5,1.25,1,.75],QMIN=.75;
-let QCAP=(()=>{const v=+localStorage.getItem('abyss-qcap');return v>=QMIN&&v<=2?v:QTOUCH?1.5:2})();const qCap=()=>SET.q==='hi'?2:SET.q==='mid'?1.5:SET.q==='lo'?.75:QCAP;
-function fit(){dpr=Math.min(devicePixelRatio||1,qCap());W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+const QLEV=[3,2.5,2,1.5,1.25,1,.75],QMIN=.75;
+// v196: с видеочипом чёткость почти не стоит кадров — «Авто» начинает с родной чёткости экрана. Один раз возвращаем «Авто» тем, кто ставил низкое ради скорости
+const QKEY=GLX?'abyss-qcap-gl':'abyss-qcap',QTOP=GLX?3:QTOUCH?1.5:2;
+if(GLX&&!localStorage.getItem('abyss-gl-seen')){try{localStorage.setItem('abyss-gl-seen','1')}catch(e){}if(SET.q!=='auto'){SET.q='auto';try{localStorage.setItem('abyss-set',JSON.stringify(SET))}catch(e){}}}
+let QCAP=(()=>{const v=+localStorage.getItem(QKEY);return v>=QMIN&&v<=QTOP?v:QTOP})();const qCap=()=>SET.q==='ultra'?3:SET.q==='hi'?2:SET.q==='mid'?1.5:SET.q==='lo'?.75:QCAP;
+function fit(){dpr=Math.min(devicePixelRatio||1,qCap());W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;if(cv2){cv2.width=cv.width;cv2.height=cv.height}
  if(typeof artNeed==='function'&&ASC_MADE&&artNeed()>ASC_MADE){INT=null;EXT=null;STBUF=null;ASC_MADE=0}}
 addEventListener('resize',fit);fit();
 const snow=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:rnd(.3,1)}));
@@ -53,7 +61,8 @@ function camTarget(){const sub=S.sub,p=S.P;const base=clamp(Math.min(W,H*1.25)/(
  if(S.gun){const tu=S.turs[S.gi],[bx,by]=tu.pos,a=tu.c+sub.p;return[bx+Math.cos(a)*Math.min(320,W*.6),by+Math.sin(a)*Math.min(260,H*.35),Math.max(.42,Math.min(W/720,H/950))*(S.gunZ||1)]}
  if(S.view){const v=S.vpan||{x:0,y:0};return[sub.x+SCX+v.x,sub.y+SCY+v.y,Math.min(W/((GW+4)*T),H/((GH+8)*T))]}
  const[wx,wy]=L2W(p.x,p.y-30);return[wx,wy,base*wz]}
-function draw(t){
+function draw(t){if(!GLX)return drawScene(t);const G=GLX;G.begin();try{drawScene(t);G.end()}catch(e){X=G;if(e.name!=='SecurityError')throw e;glFallback();drawScene(t)}}
+function drawScene(t){
  labelBounds=[];
  X.setTransform(dpr,0,0,dpr,0,0);
  const sk=S?biomeAt(S.sub.x+SCX).sky:[6,40,50];
@@ -790,7 +799,7 @@ function calcVis(){DRN=ROOMS.map(()=>false);S.dev.forEach(d=>{if(d.k==='pump')d.
  VIS[p.room]=true;for(const e of S.adj[p.room])if(e.d.open){VIS[e.to]=true;
   if(!ROOMS[e.to].bal)for(const e2 of S.adj[e.to])if(e2.d.open&&e2.d.v===e.d.v&&e2.d!==e.d&&(e2.d.v?Math.sign(e2.d.x-e.d.x)===Math.sign(e.d.x*T-p.x):true))VIS[e2.to]=true}}
 const seen=c=>c.out?true:seeBody(c.x,c.y,c.room);
-const LM=document.createElement('canvas'),LG=LM.getContext('2d'),LS=.5;
+const LM=document.createElement('canvas'),LG=dynCtx(LM),LS=.5;
 function lamp(g,x,y,r,a){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(0,0,0,${a})`);q.addColorStop(.55,`rgba(0,0,0,${a*.55})`);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}
 const CONE_L=[[.3,.3],[.45,.22],[.6,.2],[.75,.17],[.9,.14],[1.05,.11],[1.2,.08]];
 // луч света: вложенные сектора — яркая середина и мягкие края, без резких треугольников

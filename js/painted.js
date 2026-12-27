@@ -815,9 +815,9 @@ function paintedBiomeBack(g,w,h,x,y,zoom,route,length){
  const nextAlpha=withSecond?fade*.90:0;
  const baseAlpha=withSecond ? .90*(1-fade)/(1-nextAlpha) : .90;
  const ready=im=>im&&im.complete&&im.naturalWidth;
- if(g===X&&typeof dpr==='number'&&dpr>1.05&&(ready(first)||ready(second))){
+ if(g===X&&!GLX&&typeof dpr==='number'&&dpr>1.05&&(ready(first)||ready(second))){
   const bw=Math.ceil(w),bh=Math.ceil(h);if(!BIOB)BIOB=document.createElement('canvas');if(BIOB.width!==bw||BIOB.height!==bh){BIOB.width=bw;BIOB.height=bh}
-  const bg=BIOB.getContext('2d');bg.setTransform(1,0,0,1,0,0);bg.globalAlpha=1;bg.clearRect(0,0,bw,bh);
+  const bg=dynCtx(BIOB);bg.setTransform(1,0,0,1,0,0);bg.globalAlpha=1;bg.clearRect(0,0,bw,bh);
   const base=paintedBiomeStrip(bg,first,w,h,x,y,zoom,baseAlpha),next=paintedBiomeStrip(bg,second,w,h,x,y,zoom,nextAlpha);
   if(base||next){g.save();g.globalAlpha=1;g.drawImage(BIOB,0,0,w,h);g.restore()}
   return base||next;

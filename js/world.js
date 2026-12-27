@@ -307,7 +307,7 @@ function waterBack(t,Z){if(!MURK)MURK=murkTex();const dt=Math.min(.1,Math.max(0,
  // v189: муть размыта сама по себе — слои рисуем в буфер в 1/4 размера и растягиваем одним drawImage.
  // Раньше было два полноэкранных заполнения узором за кадр: на телефоне без ускорения холста это самая дорогая часть кадра
  const bw=Math.max(1,Math.ceil(W/4)),bh=Math.max(1,Math.ceil(H/4));if(!MURKB)MURKB=document.createElement('canvas');if(MURKB.width!==bw||MURKB.height!==bh){MURKB.width=bw;MURKB.height=bh;MURKP=null}
- const mg=MURKB.getContext('2d');if(!MURKP)MURKP=mg.createPattern(MURK,'repeat');mg.setTransform(1,0,0,1,0,0);mg.globalAlpha=1;mg.clearRect(0,0,bw,bh);mg.setTransform(bw/W,0,0,bh/H,0,0);
+ const mg=dynCtx(MURKB);if(!MURKP)MURKP=mg.createPattern(MURK,'repeat');mg.setTransform(1,0,0,1,0,0);mg.globalAlpha=1;mg.clearRect(0,0,bw,bh);mg.setTransform(bw/W,0,0,bh/H,0,0);
  for(const[f,a]of(qCap()<=1?[[.15,1]]:[[.15,1],[.32,.7]])){const ox=-(cam.x*f*1.5)+WDR[0][0]*f*2+Math.sin(t*.07)*40*a,oy=-(cam.y*f*1.5)+WDR[0][1]*f*2,mx=((ox%512)+512)%512,my=((oy%512)+512)%512;mg.globalAlpha=.5*a;mg.save();mg.translate(mx,my);mg.fillStyle=MURKP;mg.fillRect(-mx,-my,W,H);mg.restore()}
  X.save();X.globalAlpha=1;X.imageSmoothingEnabled=true;X.drawImage(MURKB,0,0,W,H);X.restore();
  const vio=an>0?`rgba(200,140,255,`:`rgba(180,230,235,`;
