@@ -5,8 +5,20 @@ let MUSG=null;
 function setVol(){if(!SET.vol)stopECGSound();if(MG)MG.gain.value=sndOn?.9*SET.vol:0;if(MUSG)MUSG.gain.value=SET.mus}
 try{sndOn=localStorage.getItem('abyss-snd')!=='0'}catch(e){}
 const SNDS=['battle','hullhit','clang','ram','rock','breach','door','lock','switch','latch','click','gun','harp','zap','static','pdown','pup','splash','drip','fill','empty','bub1','bub2','bub3','rumble','rumbleL','subdrop','riser','death','fabric','glass','clip','pick','step','thud','stretch','deflate','bite','slam','thunder','zipin'];
+// Звуки скачиваются и раскодируются на экране загрузки. Раньше это начиналось с первого касания: 41 файл сразу, рывок и тишина.
+// Стык петли сводится плавно: mp3 добавляет в начало и конец тишину, на повторе был щелчок.
+function loopBuf(b,sec){const r=b.sampleRate,f=Math.min(b.length>>2,Math.round(sec*r)),n=b.length-f,o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:n,sampleRate:r});
+ for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),q=o.getChannelData(c);q.set(s.subarray(0,n));for(let i=0;i<f;i++){const k=i/f;q[i]=s[i]*Math.sqrt(k)+s[n+i]*Math.sqrt(1-k)}}return o}
+const SLOOP={rumbleL:['amb',.55,.25],static:['weld',1.6,.05],battle:['bat',1,.05]};
+function loopsUp(){if(!AC)return;for(const k in SLOOP){const[n,rate]=SLOOP[k];if(LOOP[n]||!BUF[k+'~'])continue;LOOP[n]=sloop(k+'~',rate);if(n==='bat'){LOOP.bat.g.disconnect();LOOP.bat.g.connect(MUSG)}}}
+const SNDP=(()=>{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!O||location.protocol==='file:')return null;let dc;try{dc=new O(1,1,48000)}catch(e){return null}
+ const one=k=>fetch('snd/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>dc.decodeAudioData(a,ok,no))).then(b=>{BUF[k]=b;if(SLOOP[k]){BUF[k+'~']=loopBuf(b,SLOOP[k][2]);loopsUp()}}).catch(()=>{});
+ // по четыре за раз, музыка последней
+ const L=SNDS.filter(k=>k!=='battle').concat('battle'),run=()=>L.length?one(L.shift()).then(run):0;return Promise.all([run(),run(),run(),run()])})();
+if(SNDP)(window.BOOTP=window.BOOTP||[]).push(SNDP);
 function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
- try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ // запас буфера: при занятом процессоре звук трещал
+ try{AC=new(window.AudioContext||window.webkitAudioContext)({latencyHint:matchMedia('(pointer:coarse)').matches?.08:'interactive'})}catch(e){return}
  MG=AC.createGain();MG.gain.value=sndOn?.9*SET.vol:0;MUSG=AC.createGain();MUSG.gain.value=SET.mus;MUSG.connect(MG);const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;UWF=AC.createBiquadFilter();UWF.type='lowpass';UWF.frequency.value=20000;UWF.Q.value=.7;MG.connect(UWF);UWF.connect(comp);comp.connect(AC.destination);
  NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=i%2?w:b*3.5}
  DLY=AC.createDelay(1);DLY.delayTime.value=.32;const fb=AC.createGain();fb.gain.value=.38;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;DLY.connect(lp);lp.connect(fb);fb.connect(DLY);const wet=AC.createGain();wet.gain.value=.5;lp.connect(wet);wet.connect(MG);
@@ -19,7 +31,7 @@ function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
  LOOP.sea=loop('noise',0,'lowpass',140);LOOP.flow=loop('noise',0,'bandpass',520);LOOP.cur=loop('noise',0,'bandpass',260);
  {const g=AC.createGain();g.gain.value=0;const n=AC.createBufferSource();n.buffer=NB;n.loop=true;n.playbackRate.value=.6;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=150;f.Q.value=2;const am=AC.createGain();am.gain.value=.5;const lfo=AC.createOscillator();lfo.frequency.value=4;const lg_=AC.createGain();lg_.gain.value=.5;lfo.connect(lg_);lg_.connect(am.gain);n.connect(f);f.connect(am);am.connect(g);g.connect(MG);n.start();lfo.start();LOOP.prop={g,src:lfo}}
  {const g=AC.createGain();g.gain.value=0;const o=AC.createOscillator();o.type='sine';o.frequency.value=310;const fm=AC.createOscillator();fm.frequency.value=5.3;const fg=AC.createGain();fg.gain.value=60;fm.connect(fg);fg.connect(o.frequency);const o2=AC.createOscillator();o2.type='triangle';o2.frequency.value=93;o.connect(g);o2.connect(g);g.connect(DLY);g.connect(MG);o.start();o2.start();fm.start();LOOP.anom={g,src:o}}
- for(const k of SNDS)fetch('snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).then(bf=>{BUF[k]=bf;if(k==='rumbleL')LOOP.amb=sloop('rumbleL',.55);if(k==='static')LOOP.weld=sloop('static',1.6);if(k==='battle'){LOOP.bat=sloop('battle',1);LOOP.bat.g.disconnect();LOOP.bat.g.connect(MUSG)}}).catch(()=>{})}
+ loopsUp()}
 function sloop(k,rate){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=BUF[k];s.loop=true;s.playbackRate.value=rate;g.gain.value=0;s.connect(g);g.connect(MG);s.start();return{g,src:s}}
 function setSnd(on){if(!on)stopECGSound();sndOn=on;try{localStorage.setItem('abyss-snd',on?'1':'0')}catch(e){}if(MG)MG.gain.value=on?.9*SET.vol:0}
 addEventListener('pointerdown',audioInit,{passive:true});addEventListener('keydown',audioInit);

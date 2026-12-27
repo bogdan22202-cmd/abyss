@@ -1,6 +1,7 @@
 // Быстрая проверка: страница грузится, новая кампания стартует, станция и рейс без ошибок.
 // Запуск: node tools/smoke.js   (нужен playwright с chromium)
 const {chromium}=require('playwright');const path=require('path');
+console.log(require('./files.js')());// список файлов для обновления на телефонах
 (async()=>{const url='file://'+path.resolve(__dirname,'..','index.html');const b=await chromium.launch();
  const errs=[];for(const [W,H] of [[390,844],[1280,720]]){const p=await b.newPage({viewport:{width:W,height:H}});
   p.on('pageerror',e=>errs.push(`${W}x${H}: ${e.message}\n${e.stack}`));

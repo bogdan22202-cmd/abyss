@@ -824,10 +824,10 @@ body.bare :is(#btns,#hot,#joy,#top,#me,#hpbtn,#crew,#crewt,#fs,#snd,#pz,#radio,#
 <div id="boot" role="status"><h1>БЕЗДНА</h1><div class="bar"><i></i></div><p>Загрузка…</p><div id="bootb" hidden><button id="bootr">Повторить</button><button id="booto">Всё равно открыть</button></div></div>
 <script>
 /* Экран загрузки. Меню собирают последние скрипты, поэтому раньше игрок видел три разных меню подряд.
-   Ждём скрипты, шрифты и картинки, созданные при запуске. Картинки ждём не дольше PICS мс: остальные догрузятся сами. */
+   Ждём скрипты, шрифты, звуки (window.BOOTP) и картинки, созданные при запуске. После скриптов ждём не дольше PICS мс: остальное догрузится само. */
 (function boot(){
- const el=document.getElementById('boot'),bar=el.querySelector('i'),tx=el.querySelector('p'),SCR=54,PICS=12000,imgs=[],Img=window.Image;
- let n=0,bad=0,top=0,dom=0,fonts=false,over=false;
+ const el=document.getElementById('boot'),bar=el.querySelector('i'),tx=el.querySelector('p'),SCR=55,PICS=12000,imgs=[],Img=window.Image;
+ let n=0,bad=0,top=0,dom=0,fonts=false,snd=false,over=false;
  const show=(k,t)=>{top=Math.max(top,Math.min(1,k));bar.style.transform='scaleX('+top+')';tx.textContent=t+' '+Math.round(top*100)+'%'};
  window.Image=function(w,h){const i=new Img(w,h);imgs.push(i);return i};window.Image.prototype=Img.prototype;
  const mine=e=>e.target&&e.target.tagName==='SCRIPT'&&e.target.src.includes('/js/');
@@ -841,12 +841,12 @@ body.bare :is(#btns,#hot,#joy,#top,#me,#hpbtn,#crew,#crewt,#fs,#snd,#pz,#radio,#
  const scene=()=>{const m=[...document.querySelectorAll('.msc')].find(e=>e.style.opacity==='1');if(!m)return;
   const u=/url\("?([^")]+)/.exec(getComputedStyle(m).backgroundImage);if(u){const i=new Image();i.src=u[1]}
   m.style.transition='none';setTimeout(()=>{m.style.transition=''},3000)};
- document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{dom=performance.now();scene();try{document.fonts.ready.then(()=>{fonts=true})}catch(e){fonts=true}}));
+ document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{dom=performance.now();scene();Promise.all(window.BOOTP||[]).then(()=>{snd=true});try{document.fonts.ready.then(()=>{fonts=true})}catch(e){fonts=true}}));
  const tm=setInterval(()=>{
   if(!dom){if(performance.now()>20000)tx.textContent='Связь медленная, загрузка идёт… '+Math.round(top*100)+'%';return}
   if(bad){clearInterval(tm);tx.textContent='Не все файлы игры загрузились. Проверь интернет.';document.getElementById('bootb').hidden=false;return}
-  const L=imgs.filter(i=>i.src),d=L.filter(i=>i.complete).length,t=performance.now()-dom;show(.6+.4*(L.length?d/L.length:1),'Загрузка картинок');
-  if(t>700&&(fonts&&d===L.length||t>PICS))close()},100)})();
+  const L=imgs.filter(i=>i.src),d=L.filter(i=>i.complete).length,t=performance.now()-dom;show(.6+.4*(L.length?d/L.length:1),L.length&&d===L.length?'Загрузка звуков':'Загрузка картинок');
+  if(t>700&&(fonts&&snd&&d===L.length||t>PICS))close()},100)})();
 </script>
 <canvas id="c"></canvas>
 <div id="top"></div><button id="fs" aria-label="На весь экран">⛶</button><button id="snd" aria-label="Звук">🔊</button><button id="pz" aria-label="Пауза и меню">☰</button><div id="fpsc" hidden></div><div id="pause" hidden><div class="pzb"><h2>Пауза</h2><button id="pzc" class="primary">▶ Продолжить</button><button id="pzmap" hidden>🗺 Карта</button><button id="pzshop" hidden>🏪 Аванпост</button><button id="pzcrew">👥 Экипаж и навыки</button><button id="pzs">⚙ Настройки</button><div id="pzset" hidden><div class="srow"><span>Стик</span><div class="seg" data-k="stick"><button data-v="dyn">Плавающий</button><button data-v="fix">На месте</button></div></div><div class="srow"><span>Управление</span><div class="seg" data-k="ctl"><button data-v="auto">Авто</button><button data-v="pc">Компьютер</button><button data-v="touch">Телефон</button></div></div><div class="srow"><span>Интерфейс</span><div class="seg" data-k="ui"><button data-v="s">Мелкий</button><button data-v="m">Обычный</button><button data-v="l">Крупный</button><button data-v="xl">Огромный</button></div></div><div class="srow"><span>Громкость</span><input type="range" min="0" max="100" data-k="vol"></div><div class="srow"><span>Музыка</span><input type="range" min="0" max="100" data-k="mus"></div><div class="srow"><span>Графика</span><div class="seg" data-k="q"><button data-v="auto">Авто</button><button data-v="hi">Выс.</button><button data-v="mid">Сред.</button><button data-v="lo">Низк.</button></div></div><label class="srow"><span>Счётчик кадров</span><input type="checkbox" data-k="fps"></label></div><button id="pztow" hidden>🛟 Вызвать буксир</button><button id="pzadm">🛠 Админ-меню</button><button id="pzm">Выйти в главное меню</button><button id="pzl">📄 Скачать журнал событий</button><p class="note" id="pzn">Рейс сохранится — его можно продолжить из главного меню.</p></div></div>
@@ -983,6 +983,6 @@ body.bare :is(#btns,#hot,#joy,#top,#me,#hpbtn,#crew,#crewt,#fs,#snd,#pz,#radio,#
 <script src="js/wirehelp.js"></script>
 <script src="js/gallery.js"></script>
 <script src="js/cloud.js"></script><script src="js/menufx.js"></script><script src="js/hudfx.js"></script>
-<script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window)navigator.serviceWorker.register('sw.js')}catch(e){}</script>
+<script src="js/update.js"></script>
 </body>
 </html>

@@ -16,26 +16,15 @@ const MENU_ICONS={
  resb:MENU_ICON('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>')};
 const MENU_CSS=`
 #menu [hidden]{display:none!important}
-#menu{--px:0;--py:0;background:#010a0e!important;scrollbar-width:thin}
-#menu .mbg{transform:translate3d(calc(var(--px)*-16px),calc(var(--py)*-10px),0) scale(1.04);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
-#menu .mscdim{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E"),radial-gradient(ellipse at 50% 40%,rgba(1,12,16,.05),rgba(1,8,12,.5) 72%,rgba(0,4,7,.85)),linear-gradient(rgba(1,8,12,.35),rgba(1,8,12,0) 30%,rgba(1,8,12,0) 60%,rgba(1,6,9,.7))!important}
-/* v182: блики нарисованы заранее (menuCaust) и только сдвигаются — без filter и смешивания, их пересчёт каждый кадр съедал половину кадров */
-.mcaust{position:absolute;left:-640px;top:-420px;opacity:.13;pointer-events:none;will-change:transform;animation:mcaust 26s linear infinite}
-@keyframes mcaust{to{transform:translate3d(640px,420px,0)}}
-#msnow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#menu .msub{width:min(40vw,330px)!important;bottom:7%!important;left:0!important;opacity:.42!important;animation:mcruise 80s linear infinite!important;filter:none!important}
-@keyframes mcruise{0%{transform:translate(-110%,0) rotate(-.6deg)}25%{transform:translate(25vw,-10px) rotate(.4deg)}50%{transform:translate(55vw,4px) rotate(-.4deg)}75%{transform:translate(80vw,-8px) rotate(.5deg)}100%{transform:translate(110vw,0) rotate(0)}}
-#menu .ray{opacity:.5;filter:none;margin-left:-12px;padding:0 12px;background:var(--ray) 0 0/100% 100% no-repeat}/* размытие уже в картинке: menuRay */
-/* v193: ступени для медленных устройств, включает menuFx по счёту кадров */
-#menu.lite1 .mcaust,#menu.lite1 .ray,#menu.lite1 .msonar i,#menu.lite1 .mshine{animation:none}#menu.lite1 .mcaust{display:none}
-#menu.lite2 .msc.kb{animation-play-state:paused}#menu.lite2 .msub{display:none}
+#menu{background:#010a0e!important;scrollbar-width:thin}
+#menu .mbg{transform:scale(1.04)}
+/* v194: весь подвижный фон — один холст #msnow, стили фона из index.html не нужны */
+#menu .ray,#menu #bubs,#menu .msub,#menu .mscdim{display:none!important}
+#msnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#menu.lite1 .mshine{animation:none}#menu.lite2 .msc.kb{animation-play-state:paused}
 /* логотип */
 #mhome{position:relative}
 #mhome .mlogo{position:relative;display:grid;place-items:center;margin:4px 0 2px}
-#mhome .msonar{position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px 0 0 -130px;pointer-events:none}
-#mhome .msonar i{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(127,243,230,.5);opacity:0;animation:msonar 5.5s cubic-bezier(.1,.6,.3,1) infinite}
-#mhome .msonar i:nth-child(2){animation-delay:1.8s}#mhome .msonar i:nth-child(3){animation-delay:3.6s}
-@keyframes msonar{0%{transform:scale(.25);opacity:.0}10%{opacity:.55}100%{transform:scale(1.9);opacity:0}}
 #mt{position:relative;background:linear-gradient(100deg,#6fe9db 0%,#c9fff7 22%,#6fe9db 38%,#3fb7ad 60%,#9ff6ec 82%,#6fe9db 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;
  text-shadow:none!important;filter:drop-shadow(0 0 22px rgba(79,209,197,.45)) drop-shadow(0 3px 0 #06262c);letter-spacing:.16em!important;padding-left:.16em}
 /* v193: перелив — вторая надпись поверх, меняется только её прозрачность. Сдвиг градиента перерисовывал надпись с двумя тенями каждый кадр */
@@ -55,7 +44,9 @@ const MENU_CSS=`
 .mpanel .mbtn{position:relative;overflow:hidden;min-height:52px;border-radius:14px;display:flex;align-items:center;gap:12px;padding:0 16px;text-align:left;
  background:linear-gradient(90deg,rgba(18,70,80,.72),rgba(8,34,42,.6));border:1px solid rgba(127,243,230,.22);font:600 16px Inter,sans-serif;letter-spacing:.01em;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 14px rgba(0,0,0,.3);transition:transform .18s ease,border-color .2s,background .25s,box-shadow .25s;
- opacity:0;transform:translateY(10px);animation:min .55s cubic-bezier(.2,.8,.2,1) forwards}
+}
+/* появление по очереди — только пока на панели класс go: потом у кнопок нет ни анимаций, ни своих слоёв */
+.mpanel.go .mbtn{animation:min .55s cubic-bezier(.2,.8,.2,1) backwards}
 .mpanel .mbtn:not(.sm):before{content:'';flex:0 0 24px;height:24px;background:#7ff3e6;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;filter:drop-shadow(0 0 6px rgba(127,243,230,.6))}
 .mpanel .mbtn:not(.sm):after{content:'›';margin-left:auto;font:400 26px/1 Inter,sans-serif;color:rgba(127,243,230,.55);transition:transform .2s,color .2s}
 .mpanel .mbtn .msh{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.14) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
@@ -69,11 +60,11 @@ const MENU_CSS=`
 .mpanel .mbtn.primary{display:grid;grid-template-columns:24px 1fr auto;grid-template-rows:auto auto;column-gap:12px;align-content:center;padding:8px 16px}
 .mpanel .mbtn.primary:before{grid-row:1/3;align-self:center}.mpanel .mbtn.primary:after{grid-column:3;grid-row:1/3;align-self:center}
 .mpanel .mbtn.primary small{grid-column:2;grid-row:2;display:block;font:500 12px/1.3 Inter,sans-serif;letter-spacing:0;opacity:.78}
-.mpanel .mrow{display:flex;gap:8px;margin-top:4px;opacity:0;animation:min .55s .5s cubic-bezier(.2,.8,.2,1) forwards}
-.mpanel .mrow .mbtn{opacity:1;animation:none;transform:none;justify-content:center;min-height:40px;font:500 13px Inter,sans-serif;padding:0 8px;background:rgba(6,28,34,.55);border-color:rgba(127,243,230,.16);border-radius:12px}
+.mpanel .mrow{display:flex;gap:8px;margin-top:4px}.mpanel.go .mrow{animation:min .55s .5s cubic-bezier(.2,.8,.2,1) backwards}
+.mpanel.go .mrow .mbtn{animation:none}.mpanel .mrow .mbtn{justify-content:center;min-height:40px;font:500 13px Inter,sans-serif;padding:0 8px;background:rgba(6,28,34,.55);border-color:rgba(127,243,230,.16);border-radius:12px}
 .mpanel #res{text-align:center;margin:0 0 4px}
 .mpanel #md:empty{display:none}
-@keyframes min{to{opacity:1;transform:none}}
+@keyframes min{from{opacity:0;transform:translateY(10px)}}
 /* приборы */
 #mstat{position:fixed;left:14px;top:12px;z-index:2;display:flex;gap:16px;font:600 10.5px/1.25 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:rgba(160,240,230,.72);text-shadow:0 1px 3px #000;pointer-events:none}
 #mstat b{display:block;font:700 15px Oswald,sans-serif;letter-spacing:.06em;color:#dffcf7}
@@ -110,31 +101,32 @@ const MENU_CSS=`
 #mcloud .cloudPair div{background:rgba(4,22,28,.62)!important;border-color:rgba(127,243,230,.18)!important}
 #menu:not([data-scr="mhome"]) #mstat{display:none}
 #diffs button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:520px){#mhome .mtagline{letter-spacing:.2em;font-size:10px;gap:8px}#mhome .mtagline:before,#mhome .mtagline:after{width:22px}#diffs button{font-size:12px;padding:0 4px}#mstat{gap:10px;left:10px;top:8px;font-size:9.5px}#mstat b{font-size:13px}#mstat .m3{display:none}.mpanel{padding:12px}#mhome .msonar{width:200px;height:200px;margin:-100px 0 0 -100px}#mhow .how{grid-template-columns:1fr}#mscap{max-width:80vw;font-size:10px!important}}
+@media (max-width:520px){#mhome .mtagline{letter-spacing:.2em;font-size:10px;gap:8px}#mhome .mtagline:before,#mhome .mtagline:after{width:22px}#diffs button{font-size:12px;padding:0 4px}#mstat{gap:10px;left:10px;top:8px;font-size:9.5px}#mstat b{font-size:13px}#mstat .m3{display:none}.mpanel{padding:12px}#mhow .how{grid-template-columns:1fr}#mscap{max-width:80vw;font-size:10px!important}}
 @media (orientation:landscape) and (max-height:560px){#mstat{display:none}.mpanel .mbtn{min-height:42px}.mpanel .mbtn.primary{min-height:50px}#mhome .mtagline{margin-bottom:8px}}
-@media (prefers-reduced-motion:reduce){#menu .mbg{transform:none!important;transition:none}.mcaust,#mhome .mshine,#menu .msub,#mt,#mhome .msonar i,.msc.kb{animation:none!important}.mpanel .mbtn,.mpanel .mrow{animation:none!important;opacity:1!important;transform:none!important}.menter{animation:none}}
+@media (prefers-reduced-motion:reduce){#mhome .mshine,.msc.kb,.mpanel.go .mbtn,.mpanel.go .mrow,.menter{animation:none!important}}
 `;
 // блики каустики: плитка 640×420 в четверть размера, растянутая картинка сама даёт мягкие края
-function menuCaust(c){const k=4,tw=640/k,th=420/k,t=document.createElement('canvas');t.width=tw;t.height=th;const g=t.getContext('2d');
+function menuCaust(){const k=4,tw=640/k,th=420/k,t=document.createElement('canvas');t.width=tw;t.height=th;const g=t.getContext('2d');
  for(const[x,y,rx,ry,col]of[[.2,.3,120,60,'153,255,255'],[.7,.2,160,70,'136,238,255'],[.45,.55,90,50,'170,255,255'],[.85,.6,140,60,'153,238,255'],[.1,.75,110,50,'153,255,255']])
   for(const dx of[-1,0,1])for(const dy of[-1,0,1]){g.save();g.translate((x+dx)*tw,(y+dy)*th);g.scale(rx/k,ry/k);const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba('+col+',1)');q.addColorStop(.7,'rgba('+col+',0)');g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()}
- const nx=Math.ceil(innerWidth/640)+1,ny=Math.ceil(innerHeight/420)+1;c.width=nx*tw;c.height=ny*th;c.style.width=nx*640+'px';c.style.height=ny*420+'px';
- const o=c.getContext('2d');for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)o.drawImage(t,i*tw,j*th)}
+ return t}
+// затемнение поверх пейзажа с лёгким зерном, чтобы переходы не полосили
+function menuDim(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+ let q=g.createLinearGradient(0,0,0,h);for(const[k,a]of[[0,.35],[.3,0],[.6,0],[1,.7]])q.addColorStop(k,'rgba(1,8,12,'+a+')');g.fillStyle=q;g.fillRect(0,0,w,h);
+ g.save();g.translate(w*.5,h*.4);g.scale(w*.5*1.4142,h*.6*1.4142);q=g.createRadialGradient(0,0,0,0,0,1);for(const[k,a]of[[0,.05],[.72,.5],[1,.85]])q.addColorStop(k,'rgba(1,8,12,'+a+')');g.fillStyle=q;g.fillRect(-2,-2,4,4);g.restore();
+ const d=g.getImageData(0,0,w,h),D=d.data;for(let i=0;i<D.length;i+=4){const n=Math.random()*6;D[i]+=n;D[i+1]+=n;D[i+2]+=n}g.putImageData(d,0,0);return c}
 // луч: мягкие края нарисованы в маленькой картинке, растяжение их ещё сглаживает
 function menuRay(){const w=48,h=128,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(1,Math.min(x,w-1-x)/9),q=e*e*(3-2*e),i=(y*w+x)*4;d.data[i]=120;d.data[i+1]=230;d.data[i+2]=220;d.data[i+3]=255*.16*q*Math.max(0,1-y/h/.7)+Math.random()*q*(y/h<.7?1:0)}
- g.putImageData(d,0,0);return'url('+c.toDataURL()+')'}
+ g.putImageData(d,0,0);return c}
 function menuFx(){const m=document.getElementById('menu'),home=document.getElementById('mhome');if(!m||!home||document.getElementById('menufx-css'))return;
  const st=document.createElement('style');st.id='menufx-css';st.textContent=MENU_CSS;document.head.appendChild(st);
  const bg=m.querySelector('.mbg'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
- m.style.setProperty('--ray',menuRay());
- // слои фона: каустика, снег с пузырями (поверх заставки, под лодкой)
- const dim=bg.querySelector('.mscdim');const after=dim||bg.firstChild;
- const layers=document.createElement('div');layers.style.cssText='position:absolute;inset:0;pointer-events:none';layers.innerHTML='<canvas class="mcaust"></canvas><canvas id="msnow"></canvas>';
- if(after&&after.nextSibling)bg.insertBefore(layers,after.nextSibling);else bg.appendChild(layers);
+ // подвижный фон: один холст поверх пейзажа
+ const cvs=document.createElement('canvas');cvs.id='msnow';bg.after(cvs);
  // логотип: кольца сонара и подпись
  const h1=document.getElementById('mt'),tag=home.querySelector('.tag');
- const logo=document.createElement('div');logo.className='mlogo';logo.innerHTML='<div class="msonar"><i></i><i></i><i></i></div>';home.insertBefore(logo,h1);logo.appendChild(h1);
+ const logo=document.createElement('div');logo.className='mlogo';home.insertBefore(logo,h1);logo.appendChild(h1);
  const sh=document.createElement('div');sh.className='mshine';sh.setAttribute('aria-hidden','true');sh.textContent=h1.textContent;const fs=()=>{const c=getComputedStyle(h1);sh.style.font=c.font};fs();addEventListener('resize',fs);logo.appendChild(sh);
  const tl=document.createElement('div');tl.className='mtagline';tl.textContent=tag?tag.textContent:'Экипаж · Глубина · Выживание';logo.after(tl);
  // панель: всё после подписи
@@ -147,33 +139,48 @@ function menuFx(){const m=document.getElementById('menu'),home=document.getEleme
  const sd=document.createElement('div');sd.id='mstat';sd.innerHTML='<div>ГЛУБИНА<b id="msd">2 614 м</b></div><div>ДАВЛЕНИЕ<b id="msp">262 атм</b></div><div class="m3">ЗА БОРТОМ<b id="mst">+2,1 °C</b></div><div class="m3">СОНАР<b><span class="dot"></span><span class="on">ЧИСТО</span></b></div>';m.appendChild(sd);
  let dep=2614;setInterval(()=>{if(m.hidden||document.hidden)return;dep+=Math.round((Math.random()-.45)*3);const f=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
   document.getElementById('msd').textContent=f(dep)+' м';document.getElementById('msp').textContent=f(Math.round(dep/10+1))+' атм';document.getElementById('mst').textContent='+'+(2+Math.sin(dep/7)*.3).toFixed(1).replace('.',',')+' °C'},1400);
+ // появление кнопок
+ let it=0;const intro=()=>{clearTimeout(it);pn.classList.remove('go');void pn.offsetWidth;pn.classList.add('go');it=setTimeout(()=>pn.classList.remove('go'),1300)};
  // переходы между экранами
  const mo=new MutationObserver(ms=>{for(const q of ms){const e=q.target;if(!e.hidden&&e.classList.contains('mscreen')){m.dataset.scr=e.id;e.classList.remove('menter');void e.offsetWidth;e.classList.add('menter');m.scrollTop=0;
-  if(e.id==='mhome')pn.querySelectorAll(':scope>.mbtn,:scope>.mrow').forEach(b=>{b.style.animation='none';void b.offsetWidth;b.style.animation=''})}}});
+  if(e.id==='mhome')intro()}}});
  const watch=()=>m.querySelectorAll('.mscreen').forEach(e=>{if(!e._mo){e._mo=1;mo.observe(e,{attributes:true,attributeFilter:['hidden']})}});watch();setTimeout(watch,1500);
- // параллакс
- if(!still){addEventListener('pointermove',e=>{if(m.hidden)return;m.style.setProperty('--px',(e.clientX/innerWidth-.5)*2);m.style.setProperty('--py',(e.clientY/innerHeight-.5)*2)},{passive:true});
-  addEventListener('deviceorientation',e=>{if(m.hidden||e.gamma==null)return;m.style.setProperty('--px',Math.max(-1,Math.min(1,e.gamma/25)));m.style.setProperty('--py',Math.max(-1,Math.min(1,(e.beta-45)/25)))},{passive:true})}
+ // параллакс: датчик наклона шлёт десятки событий в секунду, поэтому здесь только запоминаем, а двигает фон общий цикл
+ let tx=0,ty=0,px=0,py=0;
+ if(!still){addEventListener('pointermove',e=>{tx=(e.clientX/innerWidth-.5)*2;ty=(e.clientY/innerHeight-.5)*2},{passive:true});
+  addEventListener('deviceorientation',e=>{if(e.gamma==null)return;tx=Math.max(-1,Math.min(1,e.gamma/25));ty=Math.max(-1,Math.min(1,(e.beta-45)/25))},{passive:true})}
  // клавиатура: ↑↓ по кнопкам видимого экрана
  addEventListener('keydown',e=>{if(m.hidden||(e.code!=='ArrowDown'&&e.code!=='ArrowUp'))return;const scr=[...m.querySelectorAll('.mscreen')].find(s=>!s.hidden);if(!scr)return;
   const bs=[...scr.querySelectorAll('button')].filter(b=>!b.hidden&&b.offsetParent);if(!bs.length)return;e.preventDefault();let i=bs.indexOf(document.activeElement);i=i<0?0:(i+(e.code==='ArrowDown'?1:-1)+bs.length)%bs.length;bs[i].focus()});
  // тихий щелчок
  m.addEventListener('click',e=>{if(e.target.closest('button')&&typeof tone==='function')try{tone('sine',920,640,.07,.045)}catch(_){}});
- // морской снег
- // пузыри рисуются тут же: 18 отдельных анимаций страницы стоили дороже
- const cv=document.getElementById('msnow'),g=cv.getContext('2d');let P=[],w=0,h=0;
- const bb=document.getElementById('bubs');if(bb)bb.remove();
+ // холст фона: затемнение, блики, лучи, лодка, кольца сонара, снег, пузыри
+ const g=cvs.getContext('2d'),caust=menuCaust(),ray=menuRay(),TAU=6.2832;// low — размытая часть (затемнение, блики, лучи): в половину размера и 10 раз в секунду
+ const low=document.createElement('canvas'),lg=low.getContext('2d');let lowN=0,dim=null,P=[],w=0,h=0,d=1,boat=null,ring=null,rn=0;
  const B=Array.from({length:18},()=>({x:Math.random(),r:2+Math.random()*6,s:8+Math.random()*12,k:Math.random()}));
- // счёт кадров: два раза подряд ниже 45 — меню упрощается на ступень
- let fn=0,ft=0,slow=0,lite=0;const meter=t=>{if(m.hidden||document.hidden||document.getElementById('boot')){ft=0;return}if(!ft||t-ft>4000){ft=t+(ft?0:1500);fn=0;return}if(t<ft)return;
+ const svg=bg.querySelector('.msub');if(svg){const q=svg.cloneNode(true);q.setAttribute('width',1040);q.setAttribute('height',340);q.setAttribute('xmlns','http://www.w3.org/2000/svg');q.removeAttribute('class');const im=new Image();im.onload=()=>{boat=im};im.src='data:image/svg+xml,'+encodeURIComponent(new XMLSerializer().serializeToString(q))}
+ // счёт кадров: два раза подряд ниже 45 — фон упрощается на ступень. Лишнее гаснет плавно (fx, sb)
+ let fn=0,ft=0,slow=0,lite=0,fx=1,sb=1;
+ const meter=t=>{if(m.hidden||document.hidden||document.getElementById('boot')){ft=0;return}if(!ft||t-ft>4000){ft=t+(ft?0:1500);fn=0;return}if(t<ft)return;
   fn++;if(t-ft<1500)return;slow=fn*1000/(t-ft)<45?slow+1:0;ft=t;fn=0;if(slow>=2&&lite<2){lite++;slow=0;m.classList.add('lite'+lite)}};
- const fit=()=>{menuCaust(bg.querySelector('.mcaust'));const d=1;w=innerWidth;h=innerHeight;cv.width=w*d;cv.height=h*d;g.setTransform(d,0,0,d,0,0);const n=Math.round(Math.min(160,w*h/9000));P=[];for(let i=0;i<n;i++)P.push({x:Math.random()*w,y:Math.random()*h,z:.25+Math.random()*.9,ph:Math.random()*6.3})};
+ const fit=()=>{w=innerWidth;h=innerHeight;d=Math.min(1.25,window.devicePixelRatio||1);cvs.width=Math.round(w*d);cvs.height=Math.round(h*d);low.width=Math.max(1,w>>1);low.height=Math.max(1,h>>1);dim=menuDim(low.width,low.height);ring=null;lowN=0;
+  const n=Math.round(Math.min(160,w*h/9000));P=[];for(let i=0;i<n;i++)P.push({x:Math.random()*w,y:Math.random()*h,z:.25+Math.random()*.9,ph:Math.random()*6.3})};
  fit();addEventListener('resize',fit);
- // снег: 30 кадров в секунду хватает — он еле движется
- let last=performance.now();const loop=t=>{meter(t);if(t-last<(lite>1?60:30)){requestAnimationFrame(loop);return}const dt=Math.min(.05,(t-last)/1000);last=t;if(!m.hidden&&!document.hidden){g.clearRect(0,0,w,h);
-  const px=+m.style.getPropertyValue('--px')||0,py=+m.style.getPropertyValue('--py')||0;
-  for(const q of P){if(!still){q.y+=(6+q.z*14)*dt;q.x+=Math.sin(t/2400+q.ph)*q.z*6*dt;if(q.y>h+6){q.y=-6;q.x=Math.random()*w}}
-   const x=q.x-px*q.z*22,y=q.y-py*q.z*14,a=(.25+.45*q.z)*(.6+.4*Math.sin(t/900+q.ph));g.fillStyle='rgba(200,240,235,'+a.toFixed(3)+')';g.beginPath();g.arc(x,y,.6+q.z*1.3,0,6.283);g.fill()}
-  g.strokeStyle='rgba(200,245,255,.5)';g.lineWidth=1;for(const q of B){if(!still)q.k=(q.k+dt/q.s)%1;g.beginPath();g.arc(q.x*w+q.k*20,h+20-q.k*h*1.1,q.r,0,6.283);g.stroke()}}
-  requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+ const CR=[[0,-1.1,0,0,-.6],[.25,0,.25,-10,.4],[.5,0,.55,4,-.4],[.75,0,.8,-8,.5],[1,0,1.1,0,0]];// путь лодки: доля времени, сдвиг в своих ширинах и в ширинах экрана, высота, наклон
+ const blur=t=>{const g=lg;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,low.width,low.height);g.drawImage(dim,0,0);if(fx<=0)return;g.setTransform(low.width/w,0,0,low.height/h,0,0);
+  g.globalAlpha=.13*fx;const k=(t/26000)%1;for(let x=k*640-640;x<w;x+=640)for(let y=k*420-420;y<h;y+=420)g.drawImage(caust,x,y,640,420);
+  const rw=w*.26+24;[[.08,14,0],[.42,-6,3],[.72,-18,6]].forEach(([x,a,o])=>{const q=.5-.5*Math.cos((t/9000+o/9)*Math.PI);g.globalAlpha=(.35+.55*q)*fx;g.save();g.translate(w*x+w*.13,-h*.2);g.rotate(a*Math.PI/180);g.drawImage(ray,-rw/2,0,rw,h*1.4);g.restore()})};
+ const paint=(t,dt)=>{if(lowN--<=0){blur(t);lowN=fx>0?2:1e9}g.setTransform(d,0,0,d,0,0);g.globalAlpha=1;g.globalCompositeOperation='copy';g.drawImage(low,0,0,w,h);g.globalCompositeOperation='source-over';
+  if(boat&&sb>0){const bw=Math.min(w*.4,330),bh=bw*170/520,k=(t/80000)%1,i=Math.min(3,k*4|0),a=CR[i],b=CR[i+1],f=k*4-i,L=(u,v)=>u+(v-u)*f;
+   g.globalAlpha=.42*sb;g.save();g.translate(L(a[1],b[1])*bw+L(a[2],b[2])*w+bw/2,h*.93-bh/2+L(a[3],b[3]));g.rotate(L(a[4],b[4])*Math.PI/180);g.drawImage(boat,-bw/2,-bh/2,bw,bh);g.restore()}
+  if(m.dataset.scr==='mhome'){if(!ring||rn++%30===0){const q=logo.getBoundingClientRect();ring=[q.left+q.width/2,q.top+q.height/2]}
+   const R=w<=520?100:130;g.lineWidth=1.4;for(let i=0;i<3;i++){let k=((t/1000-i*1.8)/5.5)%1;if(k<0)k+=1;const e=1-Math.pow(1-k,2.6),a=k<.1?k/.1*.55:.55*(1-(k-.1)/.9);g.globalAlpha=1;g.strokeStyle='rgba(127,243,230,'+(a*.32).toFixed(3)+')';g.beginPath();g.arc(ring[0],ring[1],R*(.25+1.65*e),0,TAU);g.stroke()}}
+  g.globalAlpha=1;for(const q of P){if(dt){q.y+=(6+q.z*14)*dt;q.x+=Math.sin(t/2400+q.ph)*q.z*6*dt;if(q.y>h+6){q.y=-6;q.x=Math.random()*w}}
+   const x=q.x-px*q.z*22,y=q.y-py*q.z*14,a=(.25+.45*q.z)*(.6+.4*Math.sin(t/900+q.ph));g.fillStyle='rgba(200,240,235,'+a.toFixed(3)+')';g.beginPath();g.arc(x,y,.6+q.z*1.3,0,TAU);g.fill()}
+  g.strokeStyle='rgba(200,245,255,.5)';g.lineWidth=1;for(const q of B){if(dt)q.k=(q.k+dt/q.s)%1;g.beginPath();g.arc(q.x*w+q.k*20,h+20-q.k*h*1.1,q.r,0,TAU);g.stroke()}};
+ // фон еле движется: 30 кадров в секунду хватает, на второй ступени 20
+ let last=performance.now();const loop=t=>{requestAnimationFrame(loop);meter(t);if(t-last<(lite>1?45:30))return;const dt=Math.min(.05,(t-last)/1000);last=t;if(m.hidden||document.hidden)return;
+  if(lite>0)fx=Math.max(0,fx-dt/2);if(lite>1)sb=Math.max(0,sb-dt/2);
+  const ox=px,oy=py;px+=(tx-px)*Math.min(1,dt*4);py+=(ty-py)*Math.min(1,dt*4);if(Math.abs(px-ox)+Math.abs(py-oy)>.0015)bg.style.transform='translate3d('+(px*-16).toFixed(2)+'px,'+(py*-10).toFixed(2)+'px,0) scale(1.04)';
+  paint(still?4000:t,still?0:dt)};requestAnimationFrame(loop)}
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',menuFx);else menuFx();
