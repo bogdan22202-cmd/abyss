@@ -30,7 +30,7 @@ PAINTED.loaded=Promise.all(['engine','wall','battery','pump','reactor','cabinet'
   const path='assets/painted/'+name;
   if(name==='reactor')loadDetailedModel(img,path,resolve);
   else{img.onload=img.onerror=resolve;img.src=path+'.webp'}
-}))).then(()=>{if(typeof buildArt==='function'){INT=null;EXT=null}if(typeof S!=='undefined'&&S)S.wires=null});
+}))).then(()=>{if(typeof artDirty==='function')artDirty()});
 function paintedReady(name){const image=PAINTED.images[name];return image&&image.complete&&image.naturalWidth>0}
 const LURK_PARTS={body:{file:'body',pivot:[85,56],scale:[.35,.38]},jaw:{file:'jaw',pivot:[14,36],scale:[.28,.3]},stalk:{file:'stalk',pivot:[4,8],tip:[60,8]}};
 PAINTED.lurkLoaded=Promise.all(Object.values(LURK_PARTS).map(p=>new Promise(resolve=>{const im=new Image();PAINTED.images['lurk_'+p.file]=im;im.onload=im.onerror=()=>resolve();im.src='assets/painted/creatures/lurk/'+p.file+'.webp'})));
@@ -456,8 +456,7 @@ PAINTED.interiorLoaded=Promise.all([['cargo','crate'],['ammo','ammo']].map(([typ
  im.onerror=()=>resolve();
  im.src='assets/painted/interior/'+type+'-case.webp';
 }))).then(()=>{
- if(typeof buildArt==='function')INT=null;
- if(typeof stBuildBuf==='function')STBUF=null;
+ if(typeof artDirty==='function')artDirty();
  if(typeof invDirty!=='undefined')invDirty=1;
 });
 function paintedMachine(d,t,on,e){if(paintedConsole(d,t,on))return true;if(d.k==='o2'&&paintedReady('oxygen')){const im=PAINTED.images.oxygen,w=32,h=w*im.naturalHeight/im.naturalWidth;X.save();if(!on)X.filter='brightness(.68)';X.drawImage(im,-w/2,-8-h,w,h);X.fillStyle=on&&d.on?'#c8c397':'#4e4632';X.fillRect(-9,-8-h+h*.18,3,1);X.restore();return true}
@@ -938,8 +937,7 @@ PAINTED.shipFixturesLoaded=Promise.all(SHIP_FIXTURE_FILES.map(name=>new Promise(
  if(name==='helm'||name==='switchboard')loadDetailedModel(im,path,resolve);
  else{im.onload=im.onerror=resolve;im.src=path+'.webp'}
 }))).then(()=>{
- if(typeof INT!=='undefined')INT=null;
- if(typeof STBUF!=='undefined')STBUF=null;
+ if(typeof artDirty==='function')artDirty();
 });
 function shipFixture(g,name,x,y,w,h){
  const key='ship_'+name;
@@ -1035,7 +1033,7 @@ PAINTED.hullLoaded=Promise.all([...Object.values(HULL_SURFACES),'tower','sonar-d
  im.onload=im.onerror=()=>resolve();
  im.src='assets/painted/hull/'+name+'.webp'
 }))).then(()=>{
- if(typeof EXT!=='undefined')EXT=null;
+ if(typeof artDirty==='function')artDirty();
  if(typeof TILESPR!=='undefined')for(const key in TILESPR)delete TILESPR[key];
  if(typeof PE!=='undefined'&&PE){PE.cache=null;if(PE.tool==='arm')peCatUI()}
 });

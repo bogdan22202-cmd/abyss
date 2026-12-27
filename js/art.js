@@ -1,6 +1,15 @@
 'use strict';
 /* ===== статичная графика лодки (рисуется один раз в буфер) ===== */
-let INT=null,EXT=null;const ASC=2,EXM=80;
+let INT=null,EXT=null;const EXM=80;
+// v195: заготовки лодки и станции рисуются в той чёткости, которую покажет экран (раньше всегда 2×: 4168 точек в ширину).
+// Холст шире 4096 многие телефоны не держат в видеопамяти и заново передают в каждом кадре
+let ASC_MADE=0;
+function artNeed(){return Math.max(1,Math.min(2,Math.ceil(dpr*Math.max(.8,Math.min(2,Math.min(W,H*1.25)/(13*T)))*1.15*4)/4))}
+function artScale(w){const n=artNeed();ASC_MADE=ASC_MADE?Math.min(ASC_MADE,n):n;return Math.min(n,4096/w)}
+// догрузилась картинка: заготовки обновляются один раз, когда всё пришло, а до тех пор показываются прежние
+let artT=0;
+function artDirty(){clearTimeout(artT);artT=setTimeout(()=>{if(typeof STILL!=='undefined')STILL.clear();INT=null;EXT=null;if(typeof STBUF!=='undefined')STBUF=null;ASC_MADE=0;if(typeof S!=='undefined'&&S)S.wires=null},250)}
+
 function sr(n){const v=Math.sin(n*91.73+17.1)*43758.5453;return v-Math.floor(v)}
 function G(g,x0,y0,x1,y1,...c){const q=g.createLinearGradient(x0,y0,x1,y1);c.forEach((k,i)=>q.addColorStop(i/(c.length-1),k));return q}
 function rivet(g,x,y,r){r=r||1.3;g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.arc(x+.6,y+.6,r,0,7);g.fill();g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(x-.2,y-.2,r*.8,0,7);g.fill()}
@@ -275,7 +284,7 @@ function paintWalls(g){for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){const q=S.gri
   if(S.grid[y-1]&&S.grid[y-1][x]===3){g.fillStyle='rgba(255,255,255,.1)';g.fillRect(X0,Y0,T,2)}}
  // лестница
  for(const l of S.lads||[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}])drawLadder(g,l.x,l.y0,l.y1);}
-function buildArt(){INT=document.createElement('canvas');INT.width=NOSE*ASC;INT.height=GH*T*ASC;const g=INT.getContext('2d');g.scale(ASC,ASC);
+function buildArt(){const ASC=artScale(NOSE+EXM*2);INT=document.createElement('canvas');INT.width=NOSE*ASC;INT.height=GH*T*ASC;const g=INT.getContext('2d');g.scale(ASC,ASC);
  ROOMS.forEach((r,i)=>paintRoom(g,i,r));if(typeof cmpRooms==='function')cmpRooms(g);
  const panes=panoramaGroups(shipD(),ROOMS);
  paintPanoramas(g,panes,'inner');

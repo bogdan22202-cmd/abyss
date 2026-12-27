@@ -3,7 +3,8 @@
    Решено владельцем по листам сравнения: часть наших рисунков кодом заменяется картинками
    из сборки брата (assets/metal). Надписи, счётчики и огоньки остаются нашими — рисуются поверх. */
 const METAL={};
-function metalImg(k){let i=METAL[k];if(!i){i=METAL[k]=new Image();i.src='assets/metal/'+k+'.webp'}return i.complete&&i.naturalWidth?i:null}
+function metalImg(k){let i=METAL[k];if(!i){i=METAL[k]=new Image();if(k==='ladder')i.onload=()=>{if(typeof artDirty==='function')artDirty()};i.src='assets/metal/'+k+'.webp'}return i.complete&&i.naturalWidth?i:null}
+metalImg('ladder');metalImg('purif');// v195: нужны в первом же кадре лодки
 // картинка по ширине w, низом на y (пропорции сохраняются)
 function metalAt(k,cx,y,w){const im=metalImg(k);if(!im)return 0;const h=w*im.naturalHeight/im.naturalWidth;X.drawImage(im,cx-w/2,y-h,w,h);return h}
 

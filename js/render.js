@@ -1,13 +1,31 @@
 'use strict';
 /* ===== рисование ===== */
 const cv=$('c');let X=cv.getContext('2d');
+/* v195: большие листы (снаряжение 1254×1254, реактор 1280×1424) на экране занимают 30–90 точек, а телефон держал в памяти
+   и сжимал их целиком на каждом рисовании (до 76 раз за кадр). Для каждой картинки один раз готовим уменьшенную копию
+   (в 2, 4 или 8 раз) не мельче, чем она видна на экране: вид тот же, памяти и работы в десятки раз меньше. */
+const MIPS=new WeakMap();
+function mipOf(im,k){let m=MIPS.get(im);if(!m)MIPS.set(im,m={src:im.currentSrc});if(m.src!==im.currentSrc){m={src:im.currentSrc};MIPS.set(im,m)}
+ if(m[k])return m[k];
+ // уменьшаем вдвое шаг за шагом — без ряби и потери тонких линий
+ const from=k>2?mipOf(im,k/2):im,c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(im.naturalWidth/k));c.height=Math.max(1,Math.ceil(im.naturalHeight/k));
+ const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(from,0,0,c.width,c.height);return m[k]=c}
+{const raw=X.drawImage;X.drawImage=function(im,a,b,c,d,e,f,g,h){const n=arguments.length;
+ if(im instanceof HTMLImageElement&&im.naturalWidth*im.naturalHeight>16000){
+  const w=im.naturalWidth,q=im.naturalHeight,m=this.getTransform();
+  const rx=(n>5?Math.abs(g/c):n>3?Math.abs(c/w):1)*Math.hypot(m.a,m.b),ry=(n>5?Math.abs(h/d):n>3?Math.abs(d/q):1)*Math.hypot(m.c,m.d),r=Math.max(rx,ry);
+  if(r>0&&r<=.5){const k=r>.25?2:r>.125?4:8,s=mipOf(im,k);
+   if(n>5){const kx=s.width/w,ky=s.height/q;return raw.call(this,s,a*kx,b*ky,c*kx,d*ky,e,f,g,h)}
+   return n>3?raw.call(this,s,a,b,c,d):raw.call(this,s,a,b,w,q)}}
+ return n>5?raw.call(this,im,a,b,c,d,e,f,g,h):n>3?raw.call(this,im,a,b,c,d):raw.call(this,im,a,b)}}
 let W=0,H=0,dpr=1,cam={x:0,y:0,z:1};
 // качество графики: предел плотности пикселей (на телефоне это главный расход кадра). «Авто» снижает сам, если кадры тормозят
 // v160: автокачество на телефоне стартует с 1.5× и помнит, до чего опустилось (abyss-qcap)
 const QTOUCH=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;// v189: ступени автокачества опускаются до 0,75 (слабым телефонам не хватало 1×); «Низкое» — тоже 0,75
 const QLEV=[2,1.5,1.25,1,.75],QMIN=.75;
 let QCAP=(()=>{const v=+localStorage.getItem('abyss-qcap');return v>=QMIN&&v<=2?v:QTOUCH?1.5:2})();const qCap=()=>SET.q==='hi'?2:SET.q==='mid'?1.5:SET.q==='lo'?.75:QCAP;
-function fit(){dpr=Math.min(devicePixelRatio||1,qCap());W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr}
+function fit(){dpr=Math.min(devicePixelRatio||1,qCap());W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+ if(typeof artNeed==='function'&&ASC_MADE&&artNeed()>ASC_MADE){INT=null;EXT=null;STBUF=null;ASC_MADE=0}}
 addEventListener('resize',fit);fit();
 const snow=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:rnd(.3,1)}));
 const OL='#0b1215';
@@ -53,7 +71,7 @@ function draw(t){
  X.save();X.translate(nx,ny);X.rotate(la);const bg=X.createRadialGradient(0,0,10,0,0,720);bg.addColorStop(0,'rgba(170,240,230,.2)');bg.addColorStop(1,'rgba(170,240,230,0)');X.fillStyle=bg;X.beginPath();X.moveTo(0,-20);X.lineTo(720,-320);X.lineTo(720,320);X.lineTo(0,20);X.fill();X.restore();
  calcVis();calcLOS();if(S.onSt)VIS=ROOMS.map(()=>false);bgLayers(vx0,vx1,paintedBack);if(!S.docked){terrain(vx0,vx1,vy0,vy1);station()}
  // v189: станцию после отплытия не рисуем, когда она ушла за край экрана (раньше рисовалась целиком весь рейс — ~30% кадра)
- {const so=stOff();if(so){const k=ST;ST=so[0];const ox=ST.ox+so[1];if(S.docked||(ox+(ST.w||0)+900>vx0&&ox-900<vx1)){X.save();X.translate(ox,ST.oy+so[2]);drawStationScene(t,!!(S.docked&&S.onSt),!!S.docked);X.restore()}ST=k}}
+ {const so=stOff();if(so){const k=ST;ST=so[0];const ox=ST.ox+so[1];if(S.docked||(ox+(ST.w||0)+900>vx0&&ox-900<vx1&&ST.oy+so[2]+(ST.H||0)+900>vy0&&ST.oy+so[2]-900<vy1)){X.save();X.translate(ox,ST.oy+so[2]);drawStationScene(t,!!(S.docked&&S.onSt),!!S.docked);X.restore()}ST=k}}
  if(crab&&crab.x>vx0-400&&crab.x<vx1+400){
   X.save();clipOutSub();
   paintedColossalCrab(crab.x,S.t,crab.face,CRAWL_GND,0,1.4);
@@ -149,14 +167,18 @@ function wires(){if(S.wires)return S.wires;const W_=[];const R=S.D.reactor,rc={}
 function drawWires(t){
  X.save();X.clip(S.wireMask??=wireRoomMask(ROOMS));
  const inspect=S.P.role==='eng'&&held(S.P)&&held(S.P).k==='screw';X.lineJoin='round';X.lineCap='round';
- for(const w of wires()){const live=w.box===-2?S.sub.out>1:(w.d?powered(w.d):boxLive(S.boxes[w.box]))&&S.sub.pw>0;
-  const path=()=>{X.beginPath();w.p.forEach((q,i)=>i?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]))};
-  path();X.strokeStyle='#1e1c17';X.lineWidth=w.main?3.6:2.4;X.stroke();
-  X.strokeStyle=w.main?'#3c3a33':!live?'#5d5a52':w.c;X.lineWidth=w.main?2.2:1.2;X.stroke();
-  if(w.main){X.strokeStyle=w.c;X.lineWidth=.7;X.setLineDash([5,4]);X.stroke();X.setLineDash([])}
+ for(const w of wires()){
+  // v195: рамка, контур и скобы провода считаются один раз; провода за краем экрана не рисуются
+  if(!w.bb){const xs=w.p.map(q=>q[0]),ys=w.p.map(q=>q[1]);w.bb=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];w.pt=new Path2D();w.p.forEach((q,i)=>i?w.pt.lineTo(q[0],q[1]):w.pt.moveTo(q[0],q[1]));
+   w.br=new Path2D();for(let i=1;!w.covered&&i<w.p.length;i++){const[a0,b0]=w.p[i-1],[a1,b1]=w.p[i];if(Math.abs(b1-b0)<.5&&Math.abs(a1-a0)>30){const s=Math.sign(a1-a0);for(let x=a0+s*18;s>0?x<a1-8:x>a1+8;x+=s*42)w.br.rect(x-1,b0-2.2,2,4.4)}}}
+  if(!onScr(w.bb[0]-3,w.bb[1]-3,w.bb[2]-w.bb[0]+6,w.bb[3]-w.bb[1]+6))continue;
+  const live=w.box===-2?S.sub.out>1:(w.d?powered(w.d):boxLive(S.boxes[w.box]))&&S.sub.pw>0;
+  X.strokeStyle='#1e1c17';X.lineWidth=w.main?3.6:2.4;X.stroke(w.pt);
+  X.strokeStyle=w.main?'#3c3a33':!live?'#5d5a52':w.c;X.lineWidth=w.main?2.2:1.2;X.stroke(w.pt);
+  if(w.main){X.strokeStyle=w.c;X.lineWidth=.7;X.setLineDash([5,4]);X.stroke(w.pt);X.setLineDash([])}
   // скобы крепления на горизонтальных участках
-  X.fillStyle='#57595a';for(let i=1;!w.covered&&i<w.p.length;i++){const[a0,b0]=w.p[i-1],[a1,b1]=w.p[i];if(Math.abs(b1-b0)<.5&&Math.abs(a1-a0)>30){const s=Math.sign(a1-a0);for(let x=a0+s*18;s>0?x<a1-8:x>a1+8;x+=s*42)X.fillRect(x-1,b0-2.2,2,4.4)}}
-  if(live&&inspect){path();X.setLineDash([2,18]);X.lineDashOffset=-t*24;X.strokeStyle='rgba(238,209,140,.8)';X.lineWidth=1.2;X.stroke();X.setLineDash([])}
+  X.fillStyle='#57595a';X.fill(w.br);
+  if(live&&inspect){X.setLineDash([2,18]);X.lineDashOffset=-t*24;X.strokeStyle='rgba(238,209,140,.8)';X.lineWidth=1.2;X.stroke(w.pt);X.setLineDash([])}
   const end=w.p[w.p.length-1];X.fillStyle=live?'#bda26d':'#6a6050';X.fillRect(end[0]-1.8,end[1]-1.5,3.6,3)}
  X.restore()
 }
@@ -1239,7 +1261,17 @@ function devArt(d,t,on,e){if(typeof broDev==='function'&&broDev(d,t,on,e))return
   X.fillStyle='rgba(120,200,255,.25)';rr(-11,-34,16,14,2);X.fill();for(let i=0;i<Math.min(4,d.cont.items.length);i++)X.drawImage(ICON[d.cont.items[i].k],-11+(i%2)*8,-34+(i/2|0)*7,8,7);
   X.fillStyle='rgba(0,0,0,.35)';X.fillRect(-13,-4,26,3);return true}
  return false}
+/* v195: неподвижные двери, люки и проёмы — готовые картинки. Раньше каждый болт, полоска и обод штурвала рисовались
+   заново: около 700 операций за кадр из 1900. Движущиеся створки рисуются по-прежнему. Картинка в полтора раза чётче экрана. */
+const STILL=new Map();
+function still(key,x,y,w,h,f){const m=X.getTransform(),s=Math.min(4,Math.ceil(Math.hypot(m.a,m.b)*1.5*4)/4);key+='|'+s;
+ let c=STILL.get(key);
+ if(!c){if(STILL.size>160)STILL.clear();c=document.createElement('canvas');c.width=Math.ceil(w*s);c.height=Math.ceil(h*s);const keep=X;X=c.getContext('2d');X.scale(s,s);X.translate(-x,-y);try{f()}finally{X=keep}STILL.set(key,c)}
+ X.drawImage(c,x,y,c.width/s,c.height/s)}
 function drawDoorV(d,x,y,hh){
+ if(d.oa===0||d.oa===1)still('d|'+[d.oa,hh,d.oa?0:d.i||0,d.win?1:0,d.outer?1:0,d.tank?1:0,CMP.doors],x-2,y-2,28,hh+4,()=>doorArt(d,x,y,hh));
+ else doorArt(d,x,y,hh)}
+function doorArt(d,x,y,hh){
  const dh=hh*(1-d.oa),sy=y+dh-hh,w=14;
  X.save();
  X.fillStyle=lg(x,0,x+24,0,'#28363c','#708081','#273339');rr(x+1,y,22,hh,2);X.fill();
@@ -1291,6 +1323,10 @@ function hatchLadder(x,y){const cx=x+T/2,L=(typeof S!=='undefined'&&S&&S.lads)||
  for(const l of L)if(Math.abs(l.x-cx)<T*.6&&l.y0<=y+T&&l.y1>=y)return l;
  return{x:cx,y0:y-T*4,y1:y+T*5}}
 function drawHatch(d,x,y){
+ const o=d.broken?1:clamp(d.oa||0,0,1);
+ if(o===0||o===1||o===.95){const l=o?hatchLadder(x,y):null;still('h|'+[o,d.broken?1:0,CMP.doors,l?[l.x-x,l.y0-y,Math.min(l.y1-y,T*2)]:''],x-5,y-2,T+12,T+4,()=>hatchArt(d,x,y))}
+ else hatchArt(d,x,y)}
+function hatchArt(d,x,y){
  const o=d.broken?1:clamp(d.oa||0,0,1),gw=T*o;
  X.save();
  if(o>0){// проём: пустота шахты сквозь перекрытие

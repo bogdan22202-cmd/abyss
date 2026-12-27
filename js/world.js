@@ -312,13 +312,14 @@ function waterBack(t,Z){if(!MURK)MURK=murkTex();const dt=Math.min(.1,Math.max(0,
  X.save();X.globalAlpha=1;X.imageSmoothingEnabled=true;X.drawImage(MURKB,0,0,W,H);X.restore();
  const vio=an>0?`rgba(200,140,255,`:`rgba(180,230,235,`;
  for(let L=0;L<2;L++){const ps=[.25,.45][L],al=[.22,.32][L];X.fillStyle=vio+al+')';
-  for(const s of WSN[L]){const px=((s.x*W-cam.x*1.5*ps+WDR[L][0]*1.5*ps)%W+W)%W,py=((s.y*H-cam.y*1.5*ps+WDR[L][1]*1.5*ps)%H+H)%H,r=s.s*(1+L*.6);
+  // v195: на низкой чёткости рисуем каждую вторую частицу
+  const st=qCap()<=1?2:1;for(let i=0;i<WSN[L].length;i+=st){const s=WSN[L][i];const px=((s.x*W-cam.x*1.5*ps+WDR[L][0]*1.5*ps)%W+W)%W,py=((s.y*H-cam.y*1.5*ps+WDR[L][1]*1.5*ps)%H+H)%H,r=s.s*(1+L*.6);
    if(an>.3&&Math.sin(t*9+s.ph*7)>.93){X.fillStyle=`rgba(230,190,255,${.5*an})`;X.fillRect(px-r,py-r,r*2.4,r*2.4);X.fillStyle=vio+al+')'}else X.fillRect(px,py,r,r)}}}
 // ближняя взвесь — в мире, перед тьмой (видна только в свете прожектора и ламп), не внутри лодки
 function waterNear(t,Z,sx,sy){const[cvx,cvy]=curAt(cam.x),sp=hyp(cvx,cvy),an=anomNear(cam.x);
  X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));X.save();clipOutSub();
  const vw=W/Z,vh=H/Z,x0=cam.x-vw/2,y0=cam.y-vh/2;X.strokeStyle=an>0?'rgba(215,170,255,.55)':'rgba(200,240,245,.5)';X.fillStyle=X.strokeStyle;X.lineWidth=1.2/Math.max(.6,Z*.6);
- for(const s of WSN[2]){const px=x0+((s.x*vw+WDR[2][0])%vw+vw)%vw,py=y0+((s.y*vh+WDR[2][1])%vh+vh)%vh;if(py<tAt(S.ter.C,px)||py>tAt(S.ter.F,px))continue;
+ for(let i=0,st=qCap()<=1?2:1;i<WSN[2].length;i+=st){const s=WSN[2][i];const px=x0+((s.x*vw+WDR[2][0])%vw+vw)%vw,py=y0+((s.y*vh+WDR[2][1])%vh+vh)%vh;if(py<tAt(S.ter.C,px)||py>tAt(S.ter.F,px))continue;
   if(sp>30){const k=.1+sp/2500;X.beginPath();X.moveTo(px,py);X.lineTo(px-cvx*k,py-cvy*k);X.stroke()}else{const r=s.s*1.6;X.fillRect(px,py+Math.sin(t+s.ph)*2,r,r)}}
  X.restore();X.setTransform(dpr,0,0,dpr,0,0)}
 // аномалия на сонаре: рябь помех, ложные отметки и «призраки», чем ближе — тем сильнее

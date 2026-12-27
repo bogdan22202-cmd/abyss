@@ -22,7 +22,10 @@ function cmpSave(){
  try{localStorage.setItem(CMP_KEY,JSON.stringify(Object.fromEntries(CMP_OPT.map(([key])=>[key,CMP[key]]))))}catch(e){}
 }
 const BRO={};
-function broImg(p){let i=BRO[p];if(!i){i=BRO[p]=new Image();i.onload=()=>{if(p.startsWith('rooms/')){STBUF=null;INT=null}};i.src='assets/bro/'+p+'.webp'}return i.complete&&i.naturalWidth?i:null}
+function broImg(p){let i=BRO[p];if(!i){i=BRO[p]=new Image();i.onload=()=>{if(!p.startsWith('rooms/'))return;
+  // распаковываем сразу (на экране загрузки), иначе телефон распаковывал все комнаты разом в первом кадре станции
+  const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);i.cv=c;artDirty()};i.src='assets/bro/'+p+'.webp'}
+ return i.complete&&i.naturalWidth?i.cv||i:null}
 // Границы цельных секций по ширине в тысячных долях исходного фона.
 // У узкого отсека оставляем целую секцию, у широкого продолжаем стальную стену.
 const BRO_SECTIONS={
@@ -34,10 +37,12 @@ const BRO_SECTIONS={
  sci:[[0,320],[320,796],[320,1000]],yard:[[408,726],[210,726],[210,1000]],
  crew:[[380,830],[0,830]],hall:[[236,777]],motor:[[250,710]],atomic:[[283,716]]
 };
+// v195: фоны комнат загружаются на экране загрузки. Раньше они приходили по одной уже на станции, и всё перерисовывалось по нескольку раз
+if(CMP.st==='bro'||CMP.rooms==='bro')for(const id of[...Object.keys(BRO_SECTIONS),'shaft','wall'])broImg('rooms/'+id);
 function broPlate(g,id,x,y,w,h){
  const im=broImg('rooms/'+id);
  if(!im||w<=0||h<=0)return false;
- const W0=im.naturalWidth,H0=im.naturalHeight,a=w/h;
+ const W0=im.naturalWidth||im.width,H0=im.naturalHeight||im.height,a=w/h;
  let l=0,r=1000;
  for(const [u,v] of BRO_SECTIONS[id]||[]){
   const width=(v-u)*W0/1000;

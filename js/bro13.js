@@ -143,8 +143,8 @@ function stLamp13(s){if(typeof LAMP_ART==='undefined'||s.k==='shaft')return null
  const k=['dock','yard','mine','gen'].includes(s.k)?'lampStrip':['ward','med','quarters'].includes(s.k)?'lampDome':'lampCage';if(w<LAMP_ART[k].w)return null;
  const off=({board:.45,shop:.66,med:.68,bar:.74,crew:.56,hall:.5,dock:.39})[s.k]||.5;return fixPt13(k,s.x0+w*off,s.y0)}
 // конусы под лампами помещений станции (рисуется поверх буфера станции)
-function stCones13(st,t){if(typeof CMP!=='undefined'&&CMP.st!=='bro')return;
- for(const s of st.secs){const q=stLamp13(s);if(!q)continue;const h=s.fl-s.y0;if(h<=64)continue;
+function stCones13(st,t,sIn){if(typeof CMP!=='undefined'&&CMP.st!=='bro')return;
+ for(const s of st.secs){const q=stLamp13(s);if(!q)continue;const h=s.fl-s.y0;if(h<=64||sIn&&!sIn(s.x0,s.x1,s.y0,s.fl))continue;
   // как на лодке: помещение в полутени, под лампой вырезан светлый конус (тень строится один раз)
   const w=s.x1-s.x0;if(!s._sh||s._sh.w!==w){const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);const g=c.getContext('2d');
    g.fillStyle='rgba(2,5,10,.5)';g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-out';const mx=q[0]-s.x0,ly=q[1]-s.y0,fl=h-3,sp=(fl-ly)*.79;
@@ -152,6 +152,42 @@ function stCones13(st,t){if(typeof CMP!=='undefined'&&CMP.st!=='bro')return;
    const pool=g.createRadialGradient(mx,fl,0,mx,fl,sp*.9);pool.addColorStop(0,'rgba(0,0,0,.5)');pool.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=pool;g.fillRect(0,0,w,h);s._sh=c;c.w=w}
   X.drawImage(s._sh,s.x0,s.y0,w,h);
   volume13({x:s.x0,y:s.y0,w,h,id:s.k,visible:true,lights:[],fix:[q]},t,[],st.dead?0:1,0)}}
+// заготовки света: полутень комнаты и лампы при полной яркости. Поля LPX/LPY — отсвет на балках за краем комнаты
+const LPX=38,LPY=16,dims13=new Map(),bakes13=new Map()
+function onCanvas13(cw,ch,f){const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(cw));c.height=Math.max(1,Math.ceil(ch));const keep=X;X=c.getContext('2d');X.scale(c.width/cw,c.height/ch);try{f()}finally{X=keep}return c}
+function bakeDim13(w,h,fl){const k=w+'|'+h+'|'+fl;let c=dims13.get(k);if(c)return c
+ if(dims13.size>80)dims13.clear()
+ c=onCanvas13(w,h,()=>{
+  const ao=X.createLinearGradient(0,0,w,0)
+  for(const [v,c] of [[0,'#020711bb'],[.1,'#04091444'],[.28,'#03071308'],[.73,'#03071308'],[.91,'#04091455'],[1,'#020711ce']])ao.addColorStop(v,c)
+  X.fillStyle=ao;X.fillRect(0,0,w,h)
+  const top=X.createLinearGradient(0,0,0,fl)
+  top.addColorStop(0,'#00030bd9');top.addColorStop(.21,'#04062008');top.addColorStop(.73,'#00010900');top.addColorStop(1,'#03060c82')
+  X.fillStyle=top;X.fillRect(0,0,w,h)})
+ dims13.set(k,c);return c}
+function bakeLight13(x,y,w,h,floor,low,smoke,L){
+ const k=w+'|'+h+'|'+low+'|'+smoke+'|'+(floor-y)+L.map(l=>'|'+(l[0]-x).toFixed(1)+','+(l[1]-y).toFixed(1)+','+l[2]+','+(l[4]||0)+','+(l[5]?1:0)).join('')
+ let c=bakes13.get(k);if(c)return c
+ if(bakes13.size>120)bakes13.clear()
+ c=onCanvas13(w+2*LPX,h+2*LPY,()=>{
+  X.translate(LPX-x,LPY-y);X.globalCompositeOperation='screen'
+  X.save();X.beginPath();X.rect(x,y,w,h);X.clip()
+  for(const [lx,ly,col,,tilt,bar] of L){
+   const depth=floor-ly,span=depth*(bar?.98:.79)
+   X.save();X.translate(lx,ly);X.transform(1,0,tilt||0,1,0,0)
+   X.globalAlpha=Math.min(1,.58+smoke*.65)
+   X.drawImage(beam13(col),-span,0,2*span,depth)
+   radiance12(0,depth*.63,span*.84,depth*.68,col,.13)
+   radiance12(0,depth-1,span*.58,4,col,.32)
+   radiance12(0,depth-1,span*.47,.78,col,.62)
+   X.restore()
+   radiance12(lx,ly,bar?37:19,bar?13:12,col,.61)
+   radiance12(lx,ly,bar?51:22,1.8,col,.46)
+  }
+  X.restore()
+  // отсвет на балках и кабельных лотках
+  for(const [lx,ly,col] of L){radiance12(lx,y+1,34,8,col,.17);radiance12(lx,floor+5,31,9,col,.14)}})
+ bakes13.set(k,c);return c}
 function volume13(p,t,people,power,smoke=0){
  if(!p.visible||!p.lights)return
  const {x,y,w,h,id}=p,base=zone13[id]||brass13
@@ -172,51 +208,38 @@ function volume13(p,t,people,power,smoke=0){
    lights.push([L.x,L.y,color,brightness12(t,L,power)*(L.k==='w'?.52:.76),L.k==='d'?-.22:0])
   }
  }
- X.save();X.beginPath();X.rect(x,y,w,h);X.clip()
- const ao=X.createLinearGradient(x,0,x+w,0)
- for(const [v,c] of [[0,'#020711bb'],[.1,'#04091444'],[.28,'#03071308'],[.73,'#03071308'],[.91,'#04091455'],[1,'#020711ce']])ao.addColorStop(v,c)
- X.fillStyle=ao;X.fillRect(x,y,w,h)
- const top=X.createLinearGradient(0,y,0,floor)
- top.addColorStop(0,'#00030bd9');top.addColorStop(.21,'#04062008');top.addColorStop(.73,'#00010900');top.addColorStop(1,'#03060c82')
- X.fillStyle=top;X.fillRect(x,y,w,h)
- for(const [lx,ly,col,a,tilt,bar] of lights){
-  const depth=floor-ly
-  if(depth<6)continue
-  const span=depth*(bar?.98:.79)
-  X.save();X.globalCompositeOperation='screen'
-  X.translate(lx,ly);X.transform(1,0,tilt,1,0,0)
-  X.globalAlpha=Math.min(1,a*(.58+smoke*.65))
-  X.drawImage(beam13(col),-span,0,2*span,depth)
-  radiance12(0,depth*.63,span*.84,depth*.68,col,a*.13)
-  radiance12(0,depth-1,span*.58,4,col,a*.32)
-  radiance12(0,depth-1,span*.47,.78,col,a*.62)
-  if(!low&&cam.z>.8){
-   X.fillStyle=col
+ // v195: свет собирается один раз в картинку (bakeLight13), в кадре — одно рисование на группу ламп с общей яркостью.
+ // Яркость входит множителем, поэтому мерцание сохраняется. С дымом конус гуще — своя картинка на каждую ступень дыма
+ X.drawImage(bakeDim13(w,h,floor-y),x,y,w,h)
+ const sm=Math.round(smoke*8)/8,groups=new Map()
+ for(const L of lights){if(floor-L[1]<6)continue;const k=L[3].toFixed(3);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(L)}
+ for(const G of groups.values()){
+  X.globalCompositeOperation='screen';X.globalAlpha=Math.max(0,Math.min(1,G[0][3]))
+  X.drawImage(bakeLight13(x,y,w,h,floor,low,sm,G),x-LPX,y-LPY,w+2*LPX,h+2*LPY)
+ }
+ X.globalAlpha=1;X.globalCompositeOperation='source-over'
+ // пылинки мельче точки экрана не рисуем
+ if(!low&&cam.z>.8&&dpr*cam.z>1.4){
+  X.save();X.beginPath();X.rect(x,y,w,h);X.clip();X.globalCompositeOperation='screen'
+  for(const [lx,ly,col,a,tilt,bar] of lights){
+   const depth=floor-ly
+   if(depth<6)continue
+   const span=depth*(bar?.98:.79)
+   X.save();X.translate(lx,ly);X.transform(1,0,tilt,1,0,0);X.fillStyle=col
    for(let j=0;j<14;j++){
     const seed=lx*.73+ly+31*j,dy=((seed*.131+t*(.026+.011*Math.sin(seed)))%1+1)%1
     const dx=.49*Math.sin(seed*9.7+Math.sin(t*.45+j)*.25)
     X.globalAlpha=a*(.28+.24*Math.sin(t*1.8+seed))*Math.sin(dy*Math.PI)
     X.fillRect(dx*span*(dy+.1),dy*depth,.44,.62)
    }
+   X.restore()
   }
   X.restore()
-  X.save();X.globalCompositeOperation='screen'
-  radiance12(lx,ly,bar?37:19,bar?13:12,col,a*.61)
-  radiance12(lx,ly,bar?51:22,1.8,col,a*.46)
-  X.restore()
-  if(!low&&a>.55)for(const c of people){
-   if(c.out||c.dead||c.x<x||c.x>x+w||Math.abs(c.y-floor)>7)continue
-   shadow13(X,lx,ly,c.x,c.y-44,floor,15,a)
-  }
  }
- X.restore()
- // Spill on the flanges and cable trays, confined to the deck edge.
- X.save();X.globalCompositeOperation='screen'
- for(const [lx,ly,col,a] of lights){
-  radiance12(lx,y+1,34,8,col,a*.17)
-  radiance12(lx,floor+5,31,9,col,a*.14)
+ if(!low&&people.length)for(const [lx,ly,,a] of lights)if(a>.55&&floor-ly>=6)for(const c of people){
+  if(c.out||c.dead||c.x<x||c.x>x+w||Math.abs(c.y-floor)>7)continue
+  X.save();X.beginPath();X.rect(x,y,w,h);X.clip();shadow13(X,lx,ly,c.x,c.y-44,floor,15,a);X.restore()
  }
- X.restore()
  p.front13=lights
 }
 function mist13(p,t){

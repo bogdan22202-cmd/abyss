@@ -293,7 +293,7 @@ function stShaft(g,st,l){const x=l.c*T,y0=(st.decks[l.b].row+5)*T,y1=st.decks[l.
  for(let y=y0;y<y1;y+=T){g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x,y+T-2,T,2)}
  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,y0,3,y1-y0);g.fillRect(x+T-3,y0,3,y1-y0);
  for(let y=y0+20;y<y1-8;y+=72){g.fillStyle='rgba(255,236,190,.85)';g.fillRect(x+T-6,y,3,8);const r=g.createRadialGradient(x+T-4,y+4,1,x+T-4,y+4,22);r.addColorStop(0,'rgba(255,236,190,.22)');r.addColorStop(1,'rgba(255,236,190,0)');g.fillStyle=r;g.fillRect(x-4,y-18,T+8,44)}}
-function stBuildBuf(){const st=ST,Wp=st.w,Hp=st.H;const c=document.createElement('canvas');c.width=(Wp+T+SB_PAD.l+SB_PAD.r)*ASC;c.height=(Hp+SB_PAD.t+SB_PAD.b)*ASC;const g=c.getContext('2d');g.scale(ASC,ASC);g.translate(SB_PAD.l,SB_PAD.t);
+function stBuildBuf(){const st=ST,Wp=st.w,Hp=st.H,ASC=artScale(Math.max(Wp+T+SB_PAD.l+SB_PAD.r,Hp+SB_PAD.t+SB_PAD.b));const c=document.createElement('canvas');c.width=(Wp+T+SB_PAD.l+SB_PAD.r)*ASC;c.height=(Hp+SB_PAD.t+SB_PAD.b)*ASC;const g=c.getContext('2d');g.scale(ASC,ASC);g.translate(SB_PAD.l,SB_PAD.t);
  const top=st.decks[st.decks.length-1],bot=st.decks[0];
  // надстройка на верхнем ярусе: рубка с окнами и антенна
  {const tx0=top.x0+T*2,tx1=Math.min(top.x1-T*2,tx0+T*9),ty=top.y0-T;g.fillStyle=G(g,0,ty-64,0,ty,'#7a8a92','#4a5a62');g.beginPath();g.moveTo(tx0,ty+4);g.lineTo(tx0+14,ty-58);g.lineTo(tx1-14,ty-58);g.lineTo(tx1,ty+4);g.closePath();g.fill();g.strokeStyle='#0b1215';g.lineWidth=2.5;g.stroke();
@@ -336,7 +336,8 @@ function stBuildBuf(){const st=ST,Wp=st.w,Hp=st.H;const c=document.createElement
  STBUF=c;STBUF_FOR=st}
 
 // открытый проём переборки: створка убрана вверх, видно продолжение пола
-function stDoorway(x,y,hh){X.fillStyle=lg(0,y,0,y+hh,'#3e4a50','#262e32');X.fillRect(x,y,T,hh);X.fillStyle='rgba(0,0,0,.25)';X.fillRect(x,y,T,6);
+function stDoorway(x,y,hh){still('w|'+hh,x-1,y-1,T+2,hh+2,()=>stDoorwayArt(x,y,hh))}
+function stDoorwayArt(x,y,hh){X.fillStyle=lg(0,y,0,y+hh,'#3e4a50','#262e32');X.fillRect(x,y,T,hh);X.fillStyle='rgba(0,0,0,.25)';X.fillRect(x,y,T,6);
  X.fillStyle='#2a2e30';X.fillRect(x,y+hh-8,T,8);X.fillStyle=lg(0,y+hh-8,0,y+hh-3,'#7a7466','#4a463e');X.fillRect(x,y+hh-8,T,4);
  X.fillStyle=lg(x,0,x+T,0,'#8a7a50','#c8a850','#7a6a40');X.fillRect(x+3,y,T-6,9);X.fillStyle='#2a2a2a';X.fillRect(x+3,y+8,T-6,1.5);
  for(const sx of[x,x+T-4]){X.fillStyle='#1a2024';X.fillRect(sx,y,4,hh);for(let k=0;k<hh;k+=8){X.fillStyle=(k/8)%2?'#1a1a1a':'#c9a227';X.fillRect(sx+1,y+k,2,4)}}}
@@ -344,11 +345,11 @@ function stDoorway(x,y,hh){X.fillStyle=lg(0,y,0,y+hh,'#3e4a50','#262e32');X.fill
 // вертикальный переход к люку лодки
 function stVTube(st,Hp){const hy=st.hy??(st.dm==='top'?0:13*T),x=st.hatch,y0=st.dm==='top'?Hp-3:hy+T-st.oy,y1=st.dm==='top'?hy-st.oy+2:-8,a=Math.min(y0,y1),h=Math.abs(y1-y0);
  // герметичная шахта: стенки из тех же стальных блоков, что у корпуса, внутри — отсек с лестницей
- X.save();X.beginPath();X.rect(x-48,a,96,h);X.clip();
+ still('t|'+h,x-48,a,96,h,()=>{X.save();X.beginPath();X.rect(x-48,a,96,h);X.clip();
  X.fillStyle=lg(x-24,0,x+24,0,'#2c363a','#46525a','#2c363a');X.fillRect(x-24,a,48,h);
  for(let y=a;y<a+h;y+=T){X.fillStyle='rgba(0,0,0,.18)';X.fillRect(x-24,y+T-2,48,2);X.fillStyle='rgba(255,255,255,.05)';X.fillRect(x-24,y,48,1)}
  for(let y=a;y<a+h;y+=T){stBlock(X,x-48,y,true);stBlock(X,x+24,y,true)}
- X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x-24,a,5,h);X.fillRect(x+19,a,5,h);X.restore();
+ X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x-24,a,5,h);X.fillRect(x+19,a,5,h);X.restore()});
  drawLadder(X,x,a,a+h);
  for(let y=a+30;y<a+h-10;y+=78){X.fillStyle='rgba(255,240,200,.9)';X.fillRect(x+16,y,4,10);const g=X.createRadialGradient(x+18,y+5,1,x+18,y+5,30);g.addColorStop(0,'rgba(255,240,200,.25)');g.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g;X.fillRect(x-24,y-24,48,58)}
  const w=st.drain||0;if(w>0){const wh=h*w,wy=st.dm==='top'?a+h-wh:a+h-wh;X.fillStyle='rgba(40,120,150,.6)';X.fillRect(x-24,wy,48,wh);X.fillStyle='rgba(180,240,255,.5)';X.fillRect(x-24,wy,48,2);
@@ -374,7 +375,7 @@ function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=
   X.fillStyle=lg(0,fl0-78,0,fl0,'#3a464c','#232c30');X.fillRect(tx+4,fl0-78,tw-8,78);for(let x=tx+10;x<tx+tw-6;x+=14){X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x,fl0-78,3,78);X.fillStyle='rgba(255,255,255,.06)';X.fillRect(x+3,fl0-78,1,78)}
   for(const rx of[tx+30,tx+tw-30]){X.fillStyle='#2a3236';X.fillRect(rx-4,fl0-92,8,104)}X.fillStyle='#5a5446';X.fillRect(tx+4,fl0-5,tw-8,5);X.fillStyle='rgba(255,240,200,.5)';X.fillRect(tx+50,fl0-76,24,2);X.fillRect(tx+96,fl0-76,24,2)}
  X.drawImage(STBUF,-SB_PAD.l,-SB_PAD.t,Wp+T+SB_PAD.l+SB_PAD.r,Hp+SB_PAD.t+SB_PAD.b);
- if(typeof stCones13==='function')stCones13(st,t);
+ if(typeof stCones13==='function')stCones13(st,t,sIn);
  // двери переборок (открыты) и наружная дверь шлюза
  for(const s of st.secs){if(!st.secs.some(q=>q.f===s.f&&q.c0===s.c1+2))continue;const dx=(s.c1+1)*T,y=s.y0+T;if(!sIn(dx-T,dx+2*T,y,y+3*T))continue;stDoorway(dx,y,3*T);drawDoorV({oa:1,i:20+s.c1+s.f*7,hp:100},dx,y,3*T,t)}
  if(st.dm==='side')drawDoorV({oa:tube&&!(st.drain>0)?1:0,i:9},st.mir?st.decks[0].x0-T:st.W*T,st.decks[0].y0+T,3*T,t);
