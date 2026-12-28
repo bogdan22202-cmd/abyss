@@ -83,13 +83,17 @@ function devRect(d){const w=DEVW[d.k]||34,h=DEVH[d.k]||46;return[d.px-w/2,d.py-h
 const DEVW={reactor:64,engine:70,turret:34,nav:40,fab:44,o2:40,pump:44,bat:30,locker:30,bunk:60,purif:36},DEVH={reactor:70,engine:52,nav:52,fab:56,o2:54,pump:36,bat:50,locker:56,bunk:30,purif:40};
 let HOVL=null;const hovIn=o=>!!HOVL&&HOVL[0]>=o[0]-3&&HOVL[0]<=o[0]+o[2]+3&&HOVL[1]>=o[1]-3&&HOVL[1]<=o[1]+o[3]+3;
 // зелёный контур у того, с чем можно взаимодействовать (рисуется в координатах лодки)
-function interactMark(t){HOVL=null;if(mouseLook&&S&&!S.P.out){const[wx,wy]=s2w(mouseLook[0],mouseLook[1]);HOVL=W2L(wx,wy)}
+let silN=0;
+function interactMark(t){HOVL=null;silN=0;if(mouseLook&&S&&!S.P.out){const[wx,wy]=s2w(mouseLook[0],mouseLook[1]);HOVL=W2L(wx,wy)}
  if(S.gun||S.helm||S.view||S.P.out||S.P.dead)return;const A=targets(),top=A[0],L=A.filter(q=>q.o);if(!L.length)return;
  for(const q of L){const on=q===top;if(!(q.dr&&silhouette(q,on?.75+.2*Math.sin(t*5):.32,on))){const[x,y,w,h]=q.o;X.save();X.lineWidth=1.2;X.strokeStyle=`rgba(120,255,150,${on?.8:.32})`;X.beginPath();X.roundRect(x,y,w,h,4);X.stroke();X.restore()}}}
 // контур по силуэту: предмет перерисовывается в отдельный холст, обводка — его расширенная тень минус сам предмет
 const SIL=[document.createElement('canvas'),document.createElement('canvas')];
 function silhouette(q,al,glow){const m=X.getTransform(),[x,y,w,h]=q.o,P=Math.max(w,h)*.9+24; /* с запасом: рисунок прибора часто больше его рамки */const pts=[[x-P,y-P],[x+w+P,y-P],[x-P,y+h+P],[x+w+P,y+h+P]].map(([a,b])=>[m.a*a+m.c*b+m.e,m.b*a+m.d*b+m.f]);
  const bx=Math.floor(Math.min(...pts.map(p=>p[0]))),by=Math.floor(Math.min(...pts.map(p=>p[1]))),bw=Math.ceil(Math.max(...pts.map(p=>p[0])))-bx,bh=Math.ceil(Math.max(...pts.map(p=>p[1])))-by;if(bw<4||bh<4||bw>1600||bh>1600)return false;
+ if(GLX&&X===GLX){// v197: предмет рисуется в отдельную картинку прямо на видеочипе, контур считает шейдер. Раньше это были два холста и 7 мс на каждый кадр
+  const G=GLX,np=S.pl.length,nw=S.pw.length,_=G.push('sil'+silN++,bw,bh);G.setTransform(m.a,m.b,m.c,m.d,m.e-bx,m.f-by);let ok=true;try{q.dr()}catch(e){ok=false}X=G;const R=G.pop();S.pl.length=Math.min(S.pl.length,np);S.pw.length=Math.min(S.pw.length,nw);if(!ok)return false;
+  G.save();G.setTransform(1,0,0,1,0,0);G.outline(R,bw,bh,bx,by,Math.max(1.5,Math.hypot(m.a,m.b)*1.1),'#78ff96',al,glow);G.restore();return true}
  const[A,B]=SIL;for(const c of SIL)if(c.width<bw||c.height<bh){c.width=Math.max(c.width,bw);c.height=Math.max(c.height,bh)}const a=dynCtx(A),b=dynCtx(B);a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,A.width,A.height);b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,B.width,B.height);
  a.setTransform(m.a,m.b,m.c,m.d,m.e-bx,m.f-by);const X0=X,np=S.pl.length,nw=S.pw.length;X=a;try{q.dr()}catch(e){X=X0;return false}X=X0;S.pl.length=Math.min(S.pl.length,np);S.pw.length=Math.min(S.pw.length,nw);
  const k=Math.max(1.5,Math.hypot(m.a,m.b)*1.1);for(let i=0;i<8;i++){const an=i*Math.PI/4;b.drawImage(A,Math.cos(an)*k,Math.sin(an)*k)}

@@ -840,12 +840,15 @@ body.bare :is(#btns,#hot,#joy,#top,#me,#hpbtn,#crew,#crewt,#fs,#snd,#pz,#radio,#
  const onL=e=>{if(mine(e)){n++;show(.6*Math.min(1,n/SCR),'Загрузка игры')}},onE=e=>{if(mine(e))bad++};
  document.addEventListener('load',onL,true);document.addEventListener('error',onE,true);
  try{document.fonts.load('700 40px Oswald','БЕЗДНА').then(()=>el.classList.add('f'),()=>{})}catch(e){el.classList.add('f')}
- const close=()=>{if(over)return;over=true;clearInterval(tm);
-  // большие листы распаковываем и уменьшаем здесь, а не в первом кадре игры (js/render.js, mipOf)
-  if(typeof mipOf==='function')for(const i of imgs)if(i.complete&&i.naturalWidth*i.naturalHeight>(GLX?4e3:25e4)&&!/biomes|rooms|menu/.test(i.src))try{GLX?GLX.warm(i):mipOf(i,8)}catch(e){}
+ // большие листы распаковываем и передаём видеочипу здесь, понемногу: полоска движется, а первый кадр игры уже ничего не ждёт
+ const warm=async()=>{if(typeof mipOf!=='function')return;const t0=performance.now(),L=imgs.filter(i=>i.complete&&i.naturalWidth*i.naturalHeight>(GLX?4e3:25e4)&&!/menu/.test(i.src)&&(GLX||!/biomes|rooms/.test(i.src)));
+  let q=[],t=performance.now();for(let k=0;k<L.length;k++){try{const p=GLX?GLX.warm(L[k]):(mipOf(L[k],8),null);if(p)q.push(p)}catch(e){}
+   if(q.length>5||performance.now()-t>24){if(performance.now()-t0<4000)await Promise.race([Promise.all(q),new Promise(r=>setTimeout(r,900))]);q=[];await new Promise(r=>setTimeout(r));t=performance.now();if(!over2)show(.99,'Готовлю картинки')}}};
+ let over2=false;const close=()=>{if(over)return;over=true;clearInterval(tm);warm().catch(()=>{}).then(done)};
+ const done=()=>{if(over2)return;over2=true;
   window.Image=Img;imgs.length=0;document.removeEventListener('load',onL,true);document.removeEventListener('error',onE,true);
   show(1,'Готово');el.classList.add('off');setTimeout(()=>el.remove(),400)};
- document.getElementById('bootr').onclick=()=>location.reload();document.getElementById('booto').onclick=close;
+ document.getElementById('bootr').onclick=()=>location.reload();document.getElementById('booto').onclick=()=>{over=true;clearInterval(tm);done()};
  // пейзаж меню задан через CSS: грузим его тем же списком и ставим сразу, без медленного проявления
  const scene=()=>{const m=[...document.querySelectorAll('.msc')].find(e=>e.style.opacity==='1');if(!m)return;
   const u=/url\("?([^")]+)/.exec(getComputedStyle(m).backgroundImage);if(u){const i=new Image();i.src=u[1]}

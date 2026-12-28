@@ -333,7 +333,7 @@ function stBuildBuf(){const st=ST,Wp=st.w,Hp=st.H,ASC=artScale(Math.max(Wp+T+SB_
  // лестницы между ярусами
  for(const l of st.lads)drawLadder(g,l.x,st.floors[l.b]-62,st.floors[l.a]);
  if(st.dead&&typeof stDecay==='function')stDecay(g);
- STBUF=c;STBUF_FOR=st}
+ c._once=true;STBUF=c;STBUF_FOR=st}
 
 // открытый проём переборки: створка убрана вверх, видно продолжение пола
 function stDoorway(x,y,hh){still('w|'+hh,x-1,y-1,T+2,hh+2,()=>stDoorwayArt(x,y,hh))}

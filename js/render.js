@@ -22,7 +22,7 @@ if(!GLX)mipCtx(X);
 // браузер не отдаёт картинки видеочипу (игра открыта файлом или во вложенной странице чужого адреса): рисуем обычным холстом под прежним.
 // Прежний остаётся прозрачным и ловит касания
 let cv2=null;
-function glFallback(){if(!GLX)return;GLX=null;cv2=document.createElement('canvas');cv2.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';cv.before(cv2);cv.style.opacity='0';X=mipCtx(cv2.getContext('2d'));QCAP=Math.min(QCAP,QTOUCH?1.5:2);fit()}
+function glFallback(){if(!GLX)return;GLX=null;if(typeof INT!=='undefined'){INT=null;EXT=null}if(typeof STBUF!=='undefined')STBUF=null;cv2=document.createElement('canvas');cv2.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';cv.before(cv2);cv.style.opacity='0';X=mipCtx(cv2.getContext('2d'));QCAP=Math.min(QCAP,QTOUCH?1.5:2);fit()}
 let W=0,H=0,dpr=1,cam={x:0,y:0,z:1};
 // качество графики: предел плотности пикселей (на телефоне это главный расход кадра). «Авто» снижает сам, если кадры тормозят
 // v160: автокачество на телефоне стартует с 1.5× и помнит, до чего опустилось (abyss-qcap)
@@ -807,8 +807,8 @@ function cone(g,x,y,ang,len,spr,a){const q=g.createRadialGradient(x,y,0,x,y,len)
  const ga=g.globalAlpha;for(const[k,w]of CONE_L){g.globalAlpha=ga*a*w;g.beginPath();g.moveTo(x,y);g.arc(x,y,len*(1.05-k*.15),ang-spr*k,ang+spr*k);g.closePath();g.fill()}g.globalAlpha=ga;lamp(g,x,y,len*.18,a*.8)}
 let wallP=null;
 function lightPass(t,Z,sx,sy,crab,spiderCrab){
- const w=Math.ceil(W*LS),h=Math.ceil(H*LS);if(LM.width!==w||LM.height!==h){LM.width=w;LM.height=h}
- const g=LG,sub=S.sub,pw=sub.pw,pon=pw>.15;
+ const w=Math.ceil(W*LS),h=Math.ceil(H*LS),gx=GLX&&X===GLX?GLX:null;if(!gx&&(LM.width!==w||LM.height!==h)){LM.width=w;LM.height=h}
+ const g=gx?gx.push('light',w,h):LG,sub=S.sub,pw=sub.pw,pon=pw>.15;
  g.globalCompositeOperation='source-over';g.setTransform(1,0,0,1,0,0);g.fillStyle='rgb(1,4,8)';g.globalAlpha=S.view?.72:(!S.gun&&!S.helm&&!S.P.out)?Math.max(.95,biomeAt(sub.x+SCX).amb):biomeAt(sub.x+SCX).amb; /* изнутри снаружи темнее, как у брата */g.fillRect(0,0,w,h);g.globalAlpha=1;
  g.globalCompositeOperation='destination-out';
  g.setTransform(LS*Z,0,0,LS*Z,LS*(W/2-cam.x*Z+sx),LS*(H/2-cam.y*Z+sy));
@@ -862,7 +862,7 @@ if(S.docked){if(st.dm==='top')g.fillRect(ox+st.hatch-50,oy+st.H,100,-st.oy-st.H+
   g.globalCompositeOperation='source-over';const la=S.P.look!=null?S.P.look:LOS.face>0?0:Math.PI,cx_=Math.cos(la),cy_=Math.sin(la),bx=LOS.ex-cx_*30,by=LOS.ey-cy_*30,gr=g.createLinearGradient(bx,by,bx-cx_*260,by-cy_*260);gr.addColorStop(0,'rgba(1,4,8,0)');gr.addColorStop(1,'rgba(1,4,8,.55)');
   g.fillStyle=gr;g.beginPath();if(S.shape)skinPath(g);else g.roundRect(HB.cx-HB.hx,HB.cy-HB.hy,HB.hx*2,HB.hy*2,HB.r);g.fill();g.globalCompositeOperation='destination-out'}
  g.restore();
- X.setTransform(1,0,0,1,0,0);X.save();X.scale(dpr,dpr);X.imageSmoothingEnabled=true;X.drawImage(LM,0,0,w,h,0,0,W,H);X.restore();
+ const lt=gx&&gx.pop();X.setTransform(1,0,0,1,0,0);X.save();X.scale(dpr,dpr);X.imageSmoothingEnabled=true;if(gx)gx.drawTarget(lt,w,h,0,0,W,H);else X.drawImage(LM,0,0,w,h,0,0,W,H);X.restore();
  // цветное свечение поверх
  X.setTransform(dpr*Z,0,0,dpr*Z,dpr*(W/2-cam.x*Z+sx),dpr*(H/2-cam.y*Z+sy));X.globalCompositeOperation='lighter';
  if(pon){const[nx,ny]=L2W(NOSE-.4*T,SCY+4);X.save();X.translate(nx,ny);X.rotate(sub.p);const q=X.createRadialGradient(0,0,0,0,0,900);q.addColorStop(0,'rgba(150,230,220,.16)');q.addColorStop(1,'rgba(150,230,220,0)');X.fillStyle=q;X.beginPath();X.moveTo(0,0);X.arc(0,0,900,-.42,.42);X.fill();for(let k=0;k<6;k++){const a=-.36+k*.14+Math.sin(t*.4+k)*.03;X.fillStyle=`rgba(170,240,230,${.03+.02*Math.sin(t*.7+k*2)})`;X.beginPath();X.moveTo(0,0);X.arc(0,0,820,a-.025,a+.025);X.fill()}X.restore()}
