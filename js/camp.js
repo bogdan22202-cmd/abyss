@@ -282,8 +282,11 @@ function snapRun(){if(!S||S.over||state!=='play'||S.docked||!RUN)return;try{cons
   el:(S.elamps||[]).map(L=>L?Math.round(L.cond):null),vt:(S.airv||[]).map(V=>V?[Math.round(V.cond),V.open?1:0]:null),dev:S.dev.map(d=>({cond:d.cond,on:d.on,charge:d.charge,rate:d.rate,drain:d.drain,vent:d.vent,job:d.job,tank:d.tank,cont:d.cont?d.cont.items:null})),boxes:S.boxes.map(b=>{const L=typeof bxWL==='function'?bxWL(b):b.wires;return{cond:b.cond,main:b.main,w:L.map(w=>w.hp),wo:L.map(w=>w.off?1:w.g?2:w.lz?3:0),wc:L.map(w=>w.cl),wm:L.map(w=>w.m?packModule(w.m):0),wd:L.map(w=>w.d),npe:b.npe?1:0,wv:3}}),
   crew:S.crew.map(c=>({id:c.id,x:c.x,y:c.y,room:c.room,hp:c.hp,ox:c.ox,belt:c.belt,bag:c.bag,gear:c.gear||null,lh:c.lh||null,hand:c.hand,suit:c.suit,out:c.out,lk:c.lk||0,dead:c.dead,uncon:c.uncon,lb:c.lb,aff:c.aff,order:c.order,holdR:c.holdR,holdX:c.holdX,face:c.face,food:c.food,drink:c.drink,
    // v199: без этого продолжение рейса стирало опыт, усталость и страх, а беглые заключённые снова считались запертыми
-   xp:c.xp,xpl:c.xpl,pst:c.pst,will:c.will,fear:c.fear,sleep:c.sleep})),
-  items:S.items.map(i=>({it:i.it,x:i.x,y:i.y})),mons:S.mons.map(m=>({t:m.t,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,boss:m.boss,qboss:m.qboss,life:m.life,aw:m.aw,aggro:m.aggro,gid:m.gid,hx:m.hx,hy:m.hy,lair:m.lair})),inside:S.inside.filter(m=>m.kind!=='claw').map(m=>({kind:m.kind,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,room:m.room})),
+   xp:c.xp,xpl:c.xpl,pst:c.pst,will:c.will,fear:c.fear,sleep:c.sleep,
+    // v200: по этим полям погибшие, которых уже нет в списке экипажа, собираются заново вместе с вещами
+    slot:c.slot,role:c.role,name:c.name,ti:c.ti,post:c.post,bot:c.bot,pris:c.pris,skin:c.skin,hair:c.hair,turned:c.turned,gone:c.gone})),pid:S.P.id,
+   survs:(S.survs||[]).filter(c=>!c.saved).map(c=>({id:c.id,role:c.role,name:c.name,x:c.x,y:c.y,air:c.air,warn:c.warn,dead:c.dead,uncon:c.uncon,skin:c.skin,hair:c.hair,fid:c.f?c.f.id:-1})),rescued:S.rescued||[],
+  items:S.items.map(i=>({it:i.it,x:i.x,y:i.y})),mons:S.mons.map(m=>({t:m.t,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,boss:m.boss,qboss:m.qboss,life:m.life,aw:m.aw,aggro:m.aggro,gid:m.gid,hx:m.hx,hy:m.hy,lair:m.lair})),inside:S.inside.filter(m=>m.kind!=='claw').map(m=>({kind:m.kind,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,room:m.room,t:m.t,skin:m.skin,role:m.role})),
   spawns:S.spawns,mis:S.mis,npc:S.npc?Object.assign({},S.npc,{fol:null,st:S.npc.st==='follow'?'wait':S.npc.st}):null,relic:S.relic,bilge:S.bilge,extStand:S.extStand,turs:S.turs.map(t=>({a:t.a,ch:t.ch,heat:t.heat||0})),evT:S.evT,bossDead:S.bossDead,qbossDead:S.qbossDead,riotT:S.riotT,presT:S.presT,revT:S.revT,rockN:S.rockN,lurkers:S.lurkers,cheer:CHEER?1:0,kills:S.kills||0,inC:(S.inC||[]).slice(-20),
   corpses:(S.corpses||[]).map(c=>({t:c.t,x:c.x,y:c.y,ang:c.ang,seg:c.seg.map(s=>({x:s.x,y:s.y})),big:c.big,looted:c.looted,hp:c.hp,rest:c.rest,ph:c.ph,roll:c.roll})),
   // мир рейса (v171): обломки, капсула, мины, руда и т.п. стоят на этой пещере — без них при продолжении всё появлялось заново
@@ -302,11 +305,15 @@ function resumeRun(){let o;try{o=JSON.parse(localStorage.getItem(RKEY))}catch(e)
  if(o.el&&typeof eInit==='function'){eInit();o.el.forEach((v,i)=>{const L=S.elamps[i];if(L&&v!=null)L.cond=v})}
  o.boxes.forEach((b,i)=>{const q=S.boxes[i];q.cond=b.cond;q.main=b.main;b.w.forEach((hp,k)=>{if(q.wires[k])q.wires[k].hp=hp});q.npe=!!b.npe;(b.wo||[]).forEach((o,k)=>{const w=q.wires[k];if(w){w.off=o===1;w.g=o===2;w.lz=o===3;if(b.wc&&b.wc[k]!=null)w.cl=b.wc[k];const m=b.wm&&b.wm[k];w.m=m?unpackModule(m):null}});
   if(!b.wv)q.wires.forEach(w=>{const d=w.d>=0&&S.dev[w.d];if(d&&!d.on&&d.k!=='pump'&&d.k!=='o2'){d.on=true;w.off=true}})});
- S.crew=S.crew.filter(c=>o.crew.some(q=>q.id===c.id));for(const q of o.crew){const c=S.crew.find(z=>z.id===q.id);if(c){Object.assign(c,q);c.lb=restoreBody(c.lb)}}S.P=S.crew.find(c=>!c.bot);
+ // v200: newGame() собирает только живых. Погибших (и прежнее тело игрока) добавляем из сохранения, иначе они пропадали вместе с вещами
+ S.crew=o.crew.map(q=>{let c=S.crew.find(z=>z.id===q.id);if(!c){if(!q.role||!ROOMS[q.room])return null;c=newCrewObj({id:q.id,slot:q.slot,role:q.role,name:q.name,room:q.room})}Object.assign(c,q);c.lb=restoreBody(c.lb);return c}).filter(Boolean);
+ S.P=S.crew.find(c=>c.id===o.pid)||S.crew.find(c=>!c.bot&&!c.dead)||S.crew.find(c=>!c.bot);role=S.P.role;
+ S.rescued=o.rescued||[];S.survs=(o.survs||[]).map(q=>{const c=newCrewObj({id:q.id,role:q.role,name:q.name,room:0});Object.assign(c,q,{out:true,swim:true,suit:mk('suit'),rsv:1,f:S.crew.find(z=>z.id===q.fid&&!z.dead)||null});return c});
  S.items=o.items.map(i=>({it:i.it,x:i.x,y:i.y,vx:0,vy:0}));S.mons=[];for(const m of o.mons){spawnMon(m.t,m.x,m.y);const n=S.mons[S.mons.length-1];n.hp=m.hp;n.mhp=m.mhp;n.boss=m.boss;n.qboss=!!m.qboss;n.life=m.life;for(const k of['aw','aggro','gid','hx','hy','lair'])if(m[k]!==undefined)n[k]=m[k]}
  S.inside=o.inside.map(m=>Object.assign({vx:0,vy:0,cd:0,flash:0,ph:0},m));S.spawns=o.spawns;S.mis=o.mis;S.npc=o.npc;S.relic=o.relic;S.bilge=o.bilge;o.turs.forEach((t,i)=>Object.assign(S.turs[i],t));S.evT=o.evT;S.bossDead=o.bossDead;S.qbossDead=!!o.qbossDead;CHEER=o.cheer===undefined?!!(SAVE&&SAVE.cheer):!!o.cheer;S.corpses=(o.corpses||[]).map(c=>Object.assign({vx:0,vy:0,bl:0,t0:0},c));for(const k of['riotT','presT','revT','rockN','lurkers','kills','inC'])if(o[k]!==undefined)S[k]=o[k];
  if(o.extStand!==undefined)S.extStand=o.extStand;
- state='play';$('menu').hidden=true;$('station').hidden=true;S.wires=null;wallP=null;INT=null;EXT=null;cam.x=S.sub.x+SCX;cam.y=S.sub.y+SCY;closeAll();invDirty=1;hud();toast('Рейс продолжен');return true}
+ state='play';$('menu').hidden=true;$('station').hidden=true;S.wires=null;wallP=null;INT=null;EXT=null;cam.x=S.sub.x+SCX;cam.y=S.sub.y+SCY;closeAll();invDirty=1;hud();toast('Рейс продолжен');
+ if(S.P.dead){if(S.crew.some(q=>!q.dead&&!q.pris)){S.pick=true;showPick()}else end(false,'Весь экипаж погиб')}return true}
 /* буксир (v171): выход из безнадёжного рейса через меню паузы, со вторым касанием для подтверждения */
 let towArm=0,stuckX=null,stuckT=0;
 function towFine(){return SAVE?Math.min(SAVE.money,80+SAVE.route*20):0}
