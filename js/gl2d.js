@@ -51,7 +51,7 @@ const GLUNITS=6;
 
 class GL2D{
  constructor(cv){this.canvas=cv;this.ok=false;
-  const gl=cv.getContext('webgl2',{alpha:true,antialias:true,stencil:true,depth:false,premultipliedAlpha:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:!GL2D.force});
+  const gl=cv.getContext('webgl2',{alpha:false,antialias:true,stencil:true,depth:false,premultipliedAlpha:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:!GL2D.force});
   if(!gl)return;this.gl=gl;this.meas=document.createElement('canvas').getContext('2d');
   this.st=[];this.reset();
   this.cap=65536;this.ab=new ArrayBuffer(this.cap*24);this.F=new Float32Array(this.ab);this.U=new Uint32Array(this.ab);this.I=new Uint32Array(this.cap*3);
@@ -68,13 +68,14 @@ class GL2D{
   gl.attachShader(p,sh(gl.VERTEX_SHADER,`#version 300 es
 layout(location=0)in vec2 p;layout(location=1)in vec2 t;layout(location=2)in vec4 c;layout(location=3)in uvec4 k;uniform vec2 s;out highp vec2 u;out mediump vec4 v;flat out highp uvec4 q;
 void main(){gl_Position=vec4(p.x*s.x-1.,1.-p.y*s.y,0.,1.);u=t;v=c;q=k;}`));
+  // v198: texture вместо textureGrad — на телефонных видеочипах она заметно дешевле. Вид краски у всех точек треугольника один, поэтому ветки безопасны
   // вид краски q.x: 0 цвет, 1 картинка, 2 градиент вдоль линии, 3 круговой градиент, 4 надпись, 5 размытое свечение, 6 зелёный контур по силуэту
   gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`#version 300 es
 precision mediump float;in highp vec2 u;in vec4 v;flat in highp uvec4 q;uniform sampler2D T[${GLUNITS}];uniform highp sampler2D R;uniform sampler2D A;uniform mat3 M;uniform bool f;out vec4 o;
-void main(){vec4 c=v;highp vec2 dx=dFdx(u),dy=dFdy(u);
- if(q.x==1u){${Array.from({length:GLUNITS},(_,i)=>(i?'else ':'')+(i<GLUNITS-1?`if(q.y==${i}u)`:'')+`c*=textureGrad(T[${i}],u,dx,dy);`).join('')}}
+void main(){vec4 c=v;
+ if(q.x==1u){${Array.from({length:GLUNITS},(_,i)=>(i?'else ':'')+(i<GLUNITS-1?`if(q.y==${i}u)`:'')+`c*=texture(T[${i}],u);`).join('')}}
  else if(q.x==2u||q.x==3u){highp float g=q.x==2u?u.x:length(u);c*=texelFetch(R,ivec2(int(clamp(g,0.,1.)*255.+.5),int(q.z)+int(q.w)*256),0);}
- else if(q.x==4u)c*=textureGrad(A,u,dx,dy);
+ else if(q.x==4u)c*=texture(A,u);
  else if(q.x==5u)c*=exp(-4.5*dot(u,u));
  else if(q.x==6u){highp vec2 e=float(q.z)/16./vec2(textureSize(T[0],0));float a=0.,b=0.;for(int i=0;i<8;i++){float n=float(i)*.7853982;highp vec2 d=vec2(cos(n),sin(n))*e;a=max(a,textureLod(T[0],u+d,0.).a);b+=textureLod(T[0],u+d*3.,0.).a;}
   float z=textureLod(T[0],u,0.).a;c*=max(a,float(q.w)*b*.05)*(1.-z);}
@@ -87,7 +88,7 @@ void main(){vec4 c=v;highp vec2 dx=dFdx(u),dy=dFdy(u);
   gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,24,16);gl.enableVertexAttribArray(3);gl.vertexAttribIPointer(3,4,gl.UNSIGNED_BYTE,24,20);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.enable(gl.BLEND);
   const mk=(u,w,h,f)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,f);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return t};
-  this.rampT=mk(GLUNITS,256,1024,gl.NEAREST);this.ramp=new Map();this.rampN=0;this.rampB=new Uint8Array(1024);
+  this.rampT=mk(GLUNITS,256,1024,gl.NEAREST);this.ramp=new Map();this.rq=new Map();this.rampN=0;this.rampB=new Uint8Array(1024);
   this.AT=1024;this.atlT=mk(GLUNITS+1,this.AT,this.AT,gl.LINEAR);this.txt=new Map();this.ax=this.ay=this.ah=0;this.maxT=Math.min(8192,gl.getParameter(gl.MAX_TEXTURE_SIZE))}
  // ---------- состояние ----------
  save(){this.st.push([this.m,this.fillStyle,this.strokeStyle,this.lineWidth,this.lineCap,this.lineJoin,this.globalAlpha,this.globalCompositeOperation,this.font,this.textAlign,this.textBaseline,this.shadowBlur,this.shadowColor,this.filter,this.imageSmoothingEnabled,this.lineDashOffset,this.dash,this.cl,this.cs])}
@@ -161,7 +162,7 @@ void main(){vec4 c=v;highp vec2 dx=dFdx(u),dy=dFdy(u);
  static mul(a,b){return[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]]}
  static pk(r,g,b,a){return(r+.5|0)|(g+.5|0)<<8|(b+.5|0)<<16|(a+.5|0)<<24}
  // общая прозрачность градиента вынесена в множитель mx: огни и вспышки меняют только её, и новая строка текстуры им не нужна
- _ramp(g){if(g.nk!==g.s.length){let mx=0;const q=g.s.map(([o,c])=>[o,glColor(c)]);for(const e of q)mx=Math.max(mx,e[1][3]);g.mx=mx;g.q=q.map(([o,c])=>[o,[c[0],c[1],c[2],mx?Math.round(c[3]/mx*255)/255:0]]);g.nk=g.s.length;g.key=(g.r?Math.round(g.a[2]/(g.a[5]||1e-9)*512)/512:0)+(g.r?'r':'|')+g.q.join(';')}
+ _ramp(g){if(g.nk!==g.s.length){const raw=(g.r?g.a[2]/(g.a[5]||1e-9):'|')+g.k,h=this.rq.get(raw);if(h){g.mx=h.mx;g.q=h.q;g.key=h.key;g.nk=g.s.length}else{let mx=0;const q=g.s.map(([o,c])=>[o,glColor(c)]);for(const e of q)mx=Math.max(mx,e[1][3]);g.mx=mx;g.q=q.map(([o,c])=>[o,[c[0],c[1],c[2],mx?Math.round(c[3]/mx*255)/255:0]]);g.nk=g.s.length;g.key=(g.r?Math.round(g.a[2]/(g.a[5]||1e-9)*512)/512:0)+(g.r?'r':'|')+g.q.join(';');if(this.rq.size>3000)this.rq.clear();this.rq.set(raw,{mx,q:g.q,key:g.key})}}
   const key=g.key;let e=this.ramp.get(key);if(e){e.f=this.frame;return e}
   // строки идут по кругу; если строка ещё нужна этому кадру — сначала отдаём накопленное
   const n=this.rampN;this.rampN=(n+1)%1024;const old=this.rampO||(this.rampO=[]);if(old[n]){if(old[n].f===this.frame)this._flush();this.ramp.delete(old[n].key)}
@@ -208,10 +209,10 @@ void main(){vec4 c=v;highp vec2 dx=dFdx(u),dy=dFdy(u);
  // ---------- рисование в отдельную картинку на видеочипе (свет, контур предмета) ----------
  // темнота ('light') между кадрами не стирается: новый кадр ложится поверх прошлого, и вдали от огней становится совсем темно. Так было и на холсте
  // между push и pop все команды идут в неё; выполняются они раньше основного кадра
- push(name,w,h){const gl=this.gl;let T=this.tg_.get(name);if(!T||T.w<w||T.h<h||name==='light'&&(T.w!==w||T.h!==h)){if(T){gl.deleteTexture(T.t);gl.deleteFramebuffer(T.fb);gl.deleteFramebuffer(T.fr);gl.deleteRenderbuffer(T.c);gl.deleteRenderbuffer(T.s)}
-   const q=name==='light'?1:64;T={w:Math.ceil(w/q)*q,h:Math.ceil(h/q)*q,k:1,t:gl.createTexture(),fb:gl.createFramebuffer(),fr:gl.createFramebuffer(),c:gl.createRenderbuffer(),s:gl.createRenderbuffer()};
+ push(name,w,h){const gl=this.gl;let T=this.tg_.get(name);if(!T||T.w<w||T.h<h||(name==='light'||name==='back')&&(T.w!==w||T.h!==h)){if(T){gl.deleteTexture(T.t);gl.deleteFramebuffer(T.fb);gl.deleteFramebuffer(T.fr);gl.deleteRenderbuffer(T.c);gl.deleteRenderbuffer(T.s)}
+   const q=name==='light'||name==='back'?1:64;T={w:Math.ceil(w/q)*q,h:Math.ceil(h/q)*q,k:1,t:gl.createTexture(),fb:gl.createFramebuffer(),fr:gl.createFramebuffer(),c:gl.createRenderbuffer(),s:gl.createRenderbuffer()};
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,T.w,T.h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
-   const n=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));gl.bindRenderbuffer(gl.RENDERBUFFER,T.c);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.RGBA8,T.w,T.h);gl.bindRenderbuffer(gl.RENDERBUFFER,T.s);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.DEPTH24_STENCIL8,T.w,T.h);
+   const n=name==='back'?0:Math.min(4,gl.getParameter(gl.MAX_SAMPLES));gl.bindRenderbuffer(gl.RENDERBUFFER,T.c);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.RGBA8,T.w,T.h);gl.bindRenderbuffer(gl.RENDERBUFFER,T.s);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.DEPTH24_STENCIL8,T.w,T.h);
    gl.bindFramebuffer(gl.FRAMEBUFFER,T.fb);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,T.c);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_STENCIL_ATTACHMENT,gl.RENDERBUFFER,T.s);
    gl.bindFramebuffer(gl.FRAMEBUFFER,T.fr);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,T.t,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);this.tg_.set(name,T)}
   this.save();const back={st:this.st,W:this.W,H:this.H,L:this.L,sub:this.sub,pt:this.pt};this.st=[];this.reset();this.beginPath();this.W=w;this.H=h;this.cur=null;this.L={cmd:[],cs:null,T,clear:true,keep:name==='light',back};this.lists.push(this.L);return this}
@@ -231,8 +232,11 @@ void main(){vec4 c=v;highp vec2 dx=dFdx(u),dy=dFdy(u);
  _quad(x,y,w,h){const m=this.m,a=m[0]*w,b=m[1]*w,c=m[2]*h,d=m[3]*h,X=m[0]*x+m[2]*y+m[4],Y=m[1]*x+m[3]*y+m[5];return[X,Y,X+a,Y+b,X+a+c,Y+b+d,X+c,Y+d]}
  // ---------- накопление ----------
  _cmd(){const s=this.cur,cs=this.cs,b=this.globalCompositeOperation,f=this.filter;if(s&&s.k===0&&s.cs===cs&&s.b===b&&s.f===f)return s;if(cs&&cs!==this.L.cs)this._mask(cs);this.L.cmd.push(this.cur={k:0,cs,b,f,i0:this.ni,n:0,t:[]});return this.cur}
- // трафарет сложной обрезки: 9 — очистить, 4 — контур, 5 — стереть всё вне контура, 6 — убрать счётчики. Пока обрезка та же, второй раз не строится
- _mask(cs){this.L.cs=cs;const C=this.L.cmd,W=this.W,H=this.H;C.push({k:9,n:1});for(const c of cs){this._tri(c.s,4,c.eo);const q=[[0,0,W,0,W,H,0,H]];this._tri(q,5);this._tri(q,6)}this.cur=null}
+ // трафарет сложной обрезки: 9 — очистить, 4 — контур, 6 — стереть всё вне контура (для второй обрезки и дальше), 5 — внутри контура поставить бит 128.
+ // Пока обрезка та же, второй раз не строится. v198: проходы идут только по рамке контура, а не по всему экрану
+ _mask(cs){this.L.cs=cs;const C=this.L.cmd;C.push({k:9,n:1});let B=null;cs.forEach((c,i)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of c.s)for(let j=0;j<p.length;j+=2){x0=Math.min(x0,p[j]);x1=Math.max(x1,p[j]);y0=Math.min(y0,p[j+1]);y1=Math.max(y1,p[j+1])}
+   x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);x1=Math.min(this.W,x1+1);y1=Math.min(this.H,y1+1);if(!B)B=[x0,y0,x1,y1];const q=[[B[0],B[1],B[2],B[1],B[2],B[3],B[0],B[3]]];
+   this._tri(c.s,4,c.eo).cs=i?cs:null;if(i)this._tri(q,6);this._tri(q,5)});this.cur=null}
  _tri(S,k,eo){const s={k,eo,cs:null,i0:this.ni,n:0};for(const p of S){const n=p.length>>1,v0=this.nv,F=this.F,U=this.U;let o=v0*6;for(let i=0;i<p.length;i+=2,o+=6){F[o]=p[i];F[o+1]=p[i+1];U[o+4]=0;U[o+5]=0}const I=this.I;for(let i=2;i<n;i++){I[this.ni++]=v0;I[this.ni++]=v0+i-1;I[this.ni++]=v0+i}this.nv+=n}s.n=this.ni-s.i0;this.L.cmd.push(s);return s}
  _room(v,i){if(this.nv+v>this.cap||this.ni+i>this.I.length)this._flush()}
  _emit(p,pa){if(this.capt){this.capt.push(p);return}if(!pa||pa.k===0&&pa.a<=0&&this.globalCompositeOperation!=='copy')return;const n=p.length>>1;if(n<3)return;
@@ -334,13 +338,13 @@ void main(){vec4 c=v;highp vec2 dx=dFdx(u),dy=dFdy(u);
   if(L.clear){gl.clearColor(0,0,0,0);gl.stencilMask(255);gl.clearStencil(0);gl.colorMask(true,true,true,true);gl.clear(L.keep&&T.old?gl.STENCIL_BUFFER_BIT:gl.COLOR_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);if(T)T.old=true;L.clear=false}
   let bl=null,fl=null,st=-1;
   for(const c of L.cmd){if(!c.n)continue;
-   if(c.k===9){gl.stencilMask(255);gl.clearStencil(128);gl.clear(gl.STENCIL_BUFFER_BIT);st=-1;continue}
+   if(c.k===9){gl.stencilMask(255);gl.clearStencil(0);gl.clear(gl.STENCIL_BUFFER_BIT);st=-1;continue}
    const on=c.cs?128:0,k=c.k*2+(on?1:0)+(c.eo?32:0);
    if(k!==st){st=k;
     if(c.k===0){gl.colorMask(true,true,true,true);gl.stencilMask(0);if(on){gl.enable(S.STENCIL_TEST);gl.stencilFunc(S.EQUAL,128,128);gl.stencilOp(S.KEEP,S.KEEP,S.KEEP)}else gl.disable(S.STENCIL_TEST)}
-    else{gl.enable(S.STENCIL_TEST);gl.stencilMask(c.k===5?128:127);
+    else{gl.enable(S.STENCIL_TEST);gl.stencilMask(c.k>4?255:127);
      if(c.k===1||c.k===4){gl.colorMask(false,false,false,false);gl.stencilFunc(on?S.EQUAL:S.ALWAYS,128,128);if(c.eo)gl.stencilOp(S.KEEP,S.KEEP,S.INVERT);else{gl.stencilOpSeparate(S.FRONT,S.KEEP,S.KEEP,S.INCR_WRAP);gl.stencilOpSeparate(S.BACK,S.KEEP,S.KEEP,S.DECR_WRAP)}}
-     else if(c.k>4){gl.colorMask(false,false,false,false);gl.stencilFunc(c.k===5?S.EQUAL:S.ALWAYS,0,127);gl.stencilOp(S.KEEP,S.KEEP,S.ZERO)}
+     else if(c.k>4){gl.colorMask(false,false,false,false);gl.stencilFunc(c.k===5?S.NOTEQUAL:S.EQUAL,c.k===5?128:0,127);gl.stencilOp(S.KEEP,S.KEEP,c.k===5?S.REPLACE:S.ZERO)}
      else{gl.colorMask(c.k===2,c.k===2,c.k===2,c.k===2);gl.stencilFunc(S.NOTEQUAL,0,127);gl.stencilOp(S.KEEP,S.ZERO,S.ZERO)}}}
    if(c.k===0||c.k===2){if(c.b!==bl){bl=c.b;const B=GLBL[bl]||GLBL['source-over'];gl.blendFunc(B[0],B[1])}
     if(c.f!==fl){fl=c.f;const M=glFilter(fl);gl.uniform1i(this.uf,M?1:0);if(M)gl.uniformMatrix3fv(this.uM,true,M)}

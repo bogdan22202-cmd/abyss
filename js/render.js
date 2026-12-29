@@ -62,9 +62,14 @@ function camTarget(){const sub=S.sub,p=S.P;const base=clamp(Math.min(W,H*1.25)/(
  if(S.view){const v=S.vpan||{x:0,y:0};return[sub.x+SCX+v.x,sub.y+SCY+v.y,Math.min(W/((GW+4)*T),H/((GH+8)*T))]}
  const[wx,wy]=L2W(p.x,p.y-30);return[wx,wy,base*wz]}
 function draw(t){if(!GLX)return drawScene(t);const G=GLX;G.begin();try{drawScene(t);G.end()}catch(e){X=G;if(e.name!=='SecurityError')throw e;glFallback();drawScene(t)}}
+let BACKK=0;
+function backDone(){if(!BACKK)return;const k=BACKK,T=GLX.pop();BACKK=0;X.setTransform(dpr,0,0,dpr,0,0);X.globalAlpha=1;X.globalCompositeOperation='source-over';X.drawTarget(T,Math.ceil(W*k),Math.ceil(H*k),0,0,Math.ceil(W*k)/k,Math.ceil(H*k)/k)}
 function drawScene(t){
  labelBounds=[];
- X.setTransform(dpr,0,0,dpr,0,0);
+ // v198: небо, дальний фон и муть — пять полных заливок экрана. Они и так размыты, поэтому рисуются в отдельную картинку
+ // с чёткостью самого фона и ложатся на экран одной заливкой. Закрывает её backDone() в waterBack, до мелкой взвеси
+ BACKK=GLX&&X===GLX&&S&&dpr>1.3?Math.min(dpr,H<700?1.5:1.1):0;if(BACKK)GLX.push('back',Math.ceil(W*BACKK),Math.ceil(H*BACKK));
+ X.setTransform(BACKK||dpr,0,0,BACKK||dpr,0,0);
  const sk=S?biomeAt(S.sub.x+SCX).sky:[6,40,50];
  X.fillStyle=lg(0,0,0,H,`rgb(${sk[0]},${sk[1]},${sk[2]})`,'#010507');X.fillRect(0,0,W,H);
  if(!S)return;
@@ -1020,7 +1025,7 @@ function gunTerm(d,t,on){const tu=S.turs[d.ti],im=PAINTED.images.cabinet,ratio=i
  X.restore();
  // табличка: какое орудие
  X.fillStyle='#1a1e1c';X.fillRect(-w*.2,top+h*.575,w*.4,h*.05);X.fillStyle=on?'#ffb84a':'#665';X.font='700 3.6px Inter';X.textAlign='center';X.fillText(['ВЕРХ','НИЗ','НОС','КОРМА'][d.ti]||'',0,top+h*.618);X.textAlign='start';
- ammoTray(d.cont.n,d.cont.items,-20,0,40)}
+ still('tray|'+d.cont.n+'|'+Array.from({length:d.cont.n},(_,i)=>d.cont.items[i]?1:0),-22,-20,44,22,()=>ammoTray(d.cont.n,d.cont.items,-20,0,40))}
 const LOCKER_PALETTES={
  1:['#a2aeae','#536267','#6aa19d'],
  16:['#959d82','#546052','#c4aa65'],
