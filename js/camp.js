@@ -45,7 +45,7 @@ function fixBase(s){const ob=v=>v&&typeof v==='object'&&!Array.isArray(v);if(!ob
  if(!s.map||!Array.isArray(s.map.nodes)||!s.map.nodes[s.map.pos])s.map=null;
  const d=freshSave(s.role,s.diff);for(const k of['up','crew','stats'])if(!ob(s[k]))s[k]=d[k];else for(const q in d[k])if(s[k][q]===undefined||s[k][q]===null)s[k][q]=d[k][q];
  for(const k of['stock','board','missions'])if(!Array.isArray(s[k]))s[k]=d[k];return s}
-function fixSave(s){if(!fixBase(s))return null;if(!s.tt)s.tt=['std','std','std','std'];if(!s.rep)s.rep={};if(!s.logs)s.logs=[];if(!s.qdone)s.qdone=[];if(s.quest&&!s.quest.id)s.quest=null;if(!s.diff)s.diff='norm';if(s.qs===undefined)s.qs=0;if(!s.map)s.map=genMap();if(!s.goods)s.goods=[];SLOTS.forEach(([sl],i)=>{if(!s.crew[sl])s.crew[sl]={n:DEFN[i],alive:1}});return s}
+function fixSave(s){if(!fixBase(s))return null;if(!s.tt)s.tt=['std','std','std','std'];if(!s.rep)s.rep={};if(!s.logs)s.logs=[];for(const k of['qdone','goods'])if(!Array.isArray(s[k]))s[k]=[];s.goods=s.goods.filter(k=>IT[k]);if(s.quest&&!s.quest.id)s.quest=null;if(!['easy','norm','hard'].includes(s.diff))s.diff='norm';if(s.qs===undefined)s.qs=0;if(!s.map)s.map=genMap();if(s.map.nodes)for(const n of s.map.nodes)if(!Array.isArray(n.ev))n.ev=[];if(!s.goods)s.goods=[];SLOTS.forEach(([sl],i)=>{if(!s.crew[sl])s.crew[sl]={n:DEFN[i],alive:1}});return s}
 function freshSave(ro,df){const crew={};SLOTS.forEach(([sl],i)=>crew[sl]={n:DEFN[i],alive:1});
  return{v:1,role:ro,money:250,route:1,up:{hull:0,eng:0,pump:0,reac:0,gun:0,sonar:0,bat:0},crew,stock:[],board:genBoard(1,'trade'),missions:[],stats:{runs:0,done:0},map:genMap(),goods:[],diff:df||'norm',quest:null,qs:0,rep:{},logs:[],qdone:[]}}
 
@@ -271,7 +271,7 @@ $('newc').addEventListener('click',()=>{mscreen('mroles');renderRoles();if(typeo
 $('howb').addEventListener('click',()=>mscreen('mhow'));$('back1').addEventListener('click',()=>mscreen('mhome'));$('back2').addEventListener('click',()=>mscreen('mhome'));
 $('snd2').addEventListener('click',()=>{audioInit();setSnd(!sndOn);$('snd2').textContent=sndOn?'🔊 Звук':'🔇 Без звука'});
 $('go').addEventListener('click',()=>{clearRun();RUN=null;if(SAVE&&!$('go').dataset.sure){$('go').dataset.sure=1;$('go').textContent='Точно? Нажми ещё раз';return}delete $('go').dataset.sure;SAVE=freshSave(role,DIFSEL);if(typeof NEEDSEL!=='undefined')SAVE.need=Object.assign({},NEEDSEL);if(typeof shipPick==='function')shipPick();store();REPORT=null;STAB='mis';openStation()});
-$('cont').addEventListener('click',()=>{if(SAVE&&hasRun()){if(!resumeRun())openStation()}else if(SAVE)openStation()});
+$('cont').addEventListener('click',()=>{if(SAVE&&hasRun()){let r=false;try{r=resumeRun()}catch(e){console.error(e);clearRun()}if(!r){openStation();toast('Сохранённый рейс повреждён. Лодка вернулась на станцию')}}else if(SAVE)openStation()});
 loadSave();if(SAVE&&SAVE.role)role=SAVE.role;showMenu();
 window.__abyss={get S(){return S},get SAVE(){return SAVE},update:dt=>update(dt),newGame:()=>{if(!SAVE){SAVE=freshSave(role)}startRun()},end:(w,y)=>end(w,y)};
 
@@ -280,15 +280,19 @@ var RKEY='abyss-run13',runT=30;
 function snapRun(){if(!S||S.over||state!=='play'||S.docked||!RUN)return;try{const sub={};for(const k in S.sub)if(typeof S.sub[k]!=='object')sub[k]=S.sub[k];
  const o={v:1,run:RUN,role,lvl:S.lvl,L:S.L,ter:S.ter,t:S.t,sub,rs:S.rs.map(r=>({w:r.w,o2:r.o2,fire:r.fire,soot:r.soot,smoke:r.smoke})),hull:S.hull.map(h=>h.hp),doors:S.doors.map(d=>[d.open,d.hp,d.broken]),brk:S.brk||[],
   el:(S.elamps||[]).map(L=>L?Math.round(L.cond):null),vt:(S.airv||[]).map(V=>V?[Math.round(V.cond),V.open?1:0]:null),dev:S.dev.map(d=>({cond:d.cond,on:d.on,charge:d.charge,rate:d.rate,drain:d.drain,vent:d.vent,job:d.job,tank:d.tank,cont:d.cont?d.cont.items:null})),boxes:S.boxes.map(b=>{const L=typeof bxWL==='function'?bxWL(b):b.wires;return{cond:b.cond,main:b.main,w:L.map(w=>w.hp),wo:L.map(w=>w.off?1:w.g?2:w.lz?3:0),wc:L.map(w=>w.cl),wm:L.map(w=>w.m?packModule(w.m):0),wd:L.map(w=>w.d),npe:b.npe?1:0,wv:3}}),
-  crew:S.crew.map(c=>({id:c.id,x:c.x,y:c.y,room:c.room,hp:c.hp,ox:c.ox,belt:c.belt,bag:c.bag,gear:c.gear||null,lh:c.lh||null,hand:c.hand,suit:c.suit,out:c.out,lk:c.lk||0,dead:c.dead,uncon:c.uncon,lb:c.lb,aff:c.aff,order:c.order,holdR:c.holdR,holdX:c.holdX,face:c.face,food:c.food,drink:c.drink})),
+  crew:S.crew.map(c=>({id:c.id,x:c.x,y:c.y,room:c.room,hp:c.hp,ox:c.ox,belt:c.belt,bag:c.bag,gear:c.gear||null,lh:c.lh||null,hand:c.hand,suit:c.suit,out:c.out,lk:c.lk||0,dead:c.dead,uncon:c.uncon,lb:c.lb,aff:c.aff,order:c.order,holdR:c.holdR,holdX:c.holdX,face:c.face,food:c.food,drink:c.drink,
+   // v199: без этого продолжение рейса стирало опыт, усталость и страх, а беглые заключённые снова считались запертыми
+   xp:c.xp,xpl:c.xpl,pst:c.pst,will:c.will,fear:c.fear,sleep:c.sleep})),
   items:S.items.map(i=>({it:i.it,x:i.x,y:i.y})),mons:S.mons.map(m=>({t:m.t,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,boss:m.boss,qboss:m.qboss,life:m.life,aw:m.aw,aggro:m.aggro,gid:m.gid,hx:m.hx,hy:m.hy,lair:m.lair})),inside:S.inside.filter(m=>m.kind!=='claw').map(m=>({kind:m.kind,x:m.x,y:m.y,hp:m.hp,mhp:m.mhp,room:m.room})),
-  spawns:S.spawns,mis:S.mis,npc:S.npc?Object.assign({},S.npc,{fol:null,st:S.npc.st==='follow'?'wait':S.npc.st}):null,relic:S.relic,bilge:S.bilge,extStand:S.extStand,turs:S.turs.map(t=>({a:t.a,ch:t.ch,heat:t.heat||0})),evT:S.evT,bossDead:S.bossDead,qbossDead:S.qbossDead,riotT:S.riotT,presT:S.presT,revT:S.revT,rockN:S.rockN,lurkers:S.lurkers,
+  spawns:S.spawns,mis:S.mis,npc:S.npc?Object.assign({},S.npc,{fol:null,st:S.npc.st==='follow'?'wait':S.npc.st}):null,relic:S.relic,bilge:S.bilge,extStand:S.extStand,turs:S.turs.map(t=>({a:t.a,ch:t.ch,heat:t.heat||0})),evT:S.evT,bossDead:S.bossDead,qbossDead:S.qbossDead,riotT:S.riotT,presT:S.presT,revT:S.revT,rockN:S.rockN,lurkers:S.lurkers,cheer:CHEER?1:0,kills:S.kills||0,inC:(S.inC||[]).slice(-20),
+  corpses:(S.corpses||[]).map(c=>({t:c.t,x:c.x,y:c.y,ang:c.ang,seg:c.seg.map(s=>({x:s.x,y:s.y})),big:c.big,looted:c.looted,hp:c.hp,rest:c.rest,ph:c.ph,roll:c.roll})),
   // мир рейса (v171): обломки, капсула, мины, руда и т.п. стоят на этой пещере — без них при продолжении всё появлялось заново
   world:{vents:S.vents,wrecks:S.wrecks,mines:S.mines,rocks:S.rocks,falls:S.falls,currents:S.currents,pod:S.pod,samples:S.samples,ores:S.ores,crates:S.crates,anoms:S.anoms,qrelic:S.qrelic}};
  localStorage.setItem(RKEY,JSON.stringify(o));if(typeof cloudChanged==='function')cloudChanged()}catch(e){}}
 function hasRun(){try{return!!localStorage.getItem(RKEY)}catch(e){return false}}
 function clearRun(){try{if(hasRun()){localStorage.removeItem(RKEY);if(typeof cloudChanged==='function')cloudChanged()}}catch(e){}}
-function resumeRun(){let o;try{o=JSON.parse(localStorage.getItem(RKEY))}catch(e){o=null}if(!o||!o.run||!o.ter||!o.L){clearRun();return false}
+function resumeRun(){let o;try{o=JSON.parse(localStorage.getItem(RKEY))}catch(e){o=null}// v199: повреждённый рейс не оставляем — иначе «Продолжить рейс» молча не работала бы всегда
+ if(!o||!o.run||!o.ter||!o.L||!o.role||!o.sub||!o.bilge||['rs','hull','doors','dev','boxes','crew','items','mons','inside','spawns','mis','turs'].some(k=>!Array.isArray(o[k]))){clearRun();return false}
  role=o.role;lvl=o.lvl;RUN=o.run||null;newGame();S.L=o.L;S.ter=o.ter;S.t=o.t;Object.assign(S.sub,o.sub);
  if(o.world)Object.assign(S,o.world);else{worldFeatures();if(S.qrelic)S.qrelic.y=tAt(S.ter.F,S.qrelic.x)-14}
  o.rs.forEach((r,i)=>Object.assign(S.rs[i],r));o.hull.forEach((hp,i)=>{if(S.hull[i])S.hull[i].hp=hp});o.doors.forEach((d,i)=>{const q=S.doors[i];if(q){q.open=d[0];q.hp=d[1];q.broken=d[2]}});S.brk=(o.brk||[]).map(q=>Object.assign({},q));
@@ -300,7 +304,7 @@ function resumeRun(){let o;try{o=JSON.parse(localStorage.getItem(RKEY))}catch(e)
   if(!b.wv)q.wires.forEach(w=>{const d=w.d>=0&&S.dev[w.d];if(d&&!d.on&&d.k!=='pump'&&d.k!=='o2'){d.on=true;w.off=true}})});
  S.crew=S.crew.filter(c=>o.crew.some(q=>q.id===c.id));for(const q of o.crew){const c=S.crew.find(z=>z.id===q.id);if(c){Object.assign(c,q);c.lb=restoreBody(c.lb)}}S.P=S.crew.find(c=>!c.bot);
  S.items=o.items.map(i=>({it:i.it,x:i.x,y:i.y,vx:0,vy:0}));S.mons=[];for(const m of o.mons){spawnMon(m.t,m.x,m.y);const n=S.mons[S.mons.length-1];n.hp=m.hp;n.mhp=m.mhp;n.boss=m.boss;n.qboss=!!m.qboss;n.life=m.life;for(const k of['aw','aggro','gid','hx','hy','lair'])if(m[k]!==undefined)n[k]=m[k]}
- S.inside=o.inside.map(m=>Object.assign({vx:0,vy:0,cd:0,flash:0,ph:0},m));S.spawns=o.spawns;S.mis=o.mis;S.npc=o.npc;S.relic=o.relic;S.bilge=o.bilge;o.turs.forEach((t,i)=>Object.assign(S.turs[i],t));S.evT=o.evT;S.bossDead=o.bossDead;S.qbossDead=!!o.qbossDead;for(const k of['riotT','presT','revT','rockN','lurkers'])if(o[k]!==undefined)S[k]=o[k];
+ S.inside=o.inside.map(m=>Object.assign({vx:0,vy:0,cd:0,flash:0,ph:0},m));S.spawns=o.spawns;S.mis=o.mis;S.npc=o.npc;S.relic=o.relic;S.bilge=o.bilge;o.turs.forEach((t,i)=>Object.assign(S.turs[i],t));S.evT=o.evT;S.bossDead=o.bossDead;S.qbossDead=!!o.qbossDead;CHEER=o.cheer===undefined?!!(SAVE&&SAVE.cheer):!!o.cheer;S.corpses=(o.corpses||[]).map(c=>Object.assign({vx:0,vy:0,bl:0,t0:0},c));for(const k of['riotT','presT','revT','rockN','lurkers','kills','inC'])if(o[k]!==undefined)S[k]=o[k];
  if(o.extStand!==undefined)S.extStand=o.extStand;
  state='play';$('menu').hidden=true;$('station').hidden=true;S.wires=null;wallP=null;INT=null;EXT=null;cam.x=S.sub.x+SCX;cam.y=S.sub.y+SCY;closeAll();invDirty=1;hud();toast('Рейс продолжен');return true}
 /* буксир (v171): выход из безнадёжного рейса через меню паузы, со вторым касанием для подтверждения */

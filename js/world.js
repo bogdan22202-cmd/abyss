@@ -140,7 +140,7 @@ function nodeName(){const A=['Глубь','Риф','Колония','Шахта'
 const DEPTH=y=>Math.round(300+clamp(y,0,1)*2900);
 function depthBiomes(y){return y<.3?['shelf','shelf','glow']:y<.62?['ice','glow','vent','shelf']:['abyss','abyss','vent','ice']}
 function depthTypes(y){return y<.3?['trade','trade','hosp','yard','sci']:y<.62?['trade','yard','hosp','mine','sci']:['mine','mine','sci','yard','trade']}
-function genMap(){const M={v:2,seed:(Math.random()*1e9)|0,nodes:[],edges:[],pos:0};M.nodes.push({id:0,layer:0,y:.14,type:'trade',name:'Глубь-1',biome:'shelf'});extendMap(M,6);return M}
+function genMap(){const M={v:2,seed:(Math.random()*1e9)|0,nodes:[],edges:[],pos:0};M.nodes.push({id:0,layer:0,y:.14,type:'trade',name:'Глубь-1',biome:'shelf',ev:[]});extendMap(M,6);return M}
 function extendMap(M,upto){if(!M.seed)M.seed=(Math.random()*1e9)|0;let maxL=Math.max(...M.nodes.map(n=>n.layer));while(maxL<upto){const prev=M.nodes.filter(n=>n.layer===maxL),L=maxL+1,cnt=3+(Math.random()<.45?1:0);
   const cur=[];for(let i=0;i<cnt;i++){const y=clamp((i+.5)/cnt+rnd(-.07,.07)+Math.min(.12,L*.012),.04,.97);const rr=Math.random();const ty=L>=1&&rr<.13?'sos':L>=1&&rr<.25?'outpost':pick(depthTypes(y));cur.push({id:M.nodes.length+i,layer:L,y,type:ty,name:nodeName(),biome:pick(depthBiomes(y)),len:rnd(.75,1.3),ev:['mines','rockfall','current','distress','wreck'].filter(()=>Math.random()<.3+y*.15),known:false})}
   for(const n of cur)if(n.type==='sos')n.sos=newSos(n.y);

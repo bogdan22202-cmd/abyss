@@ -32,7 +32,7 @@ function gibBody(t,x,y,ang,vx,vy,seg,big){
 function corpseR(t){return MT[t]?MT[t].r:14}
 
 function pushFromSub(o,r){const[lx,ly]=W2L(o.x,o.y),d=sdSub(lx,ly);if(d>=r)return false;const cx=S.sub.x+SCX,cy=S.sub.y+SCY,dx=o.x-cx,dy=o.y-cy,q=hyp(dx,dy)||1;
- const ny=Math.abs(dy/q)>.25?Math.sign(dy):0,nx=ny?0:Math.sign(dx)||1;o.x+=nx*(r-d+1);o.y+=ny*(r-d+1);if(ny<0){o.vy=Math.min(o.vy,0);o.vx=(S.sub.vx||0)*.6;o.rest=0}return true}
+ const ny=Math.abs(dy/q)>.25?Math.sign(dy):0,nx=ny?0:Math.sign(dx)||1;o.x+=nx*(r-d+1);o.y+=ny*(r-d+1);if(ny<0){o.vy=Math.min(o.vy||0,0);o.vx=(S.sub.vx||0)*.6;o.rest=0}return true}
 function updCorpses(dt){
  if(!S.corpses)S.corpses=[];if(!S.gibs)S.gibs=[];updInC(dt);
  const cx=S.sub.x+SCX;

@@ -697,6 +697,10 @@ body.nocrew #crew{display:none}
 #sheet .tankRow input{flex:1;min-width:50px;width:0;margin:0;accent-color:#58d9c1}
 @media(min-width:680px){.tankGrid{grid-template-columns:1fr 1.15fr}#tankRows{max-height:75vh;overflow-y:auto}.tankRow{padding:5px 8px;margin-bottom:4px}#sheet .tankGrid button{min-height:32px;padding:4px 7px}}
 body.hm #toast{z-index:7;bottom:20%}
+/* v199: стоя сообщения прятались под стиком и кнопками — теперь над панелью предметов, а при подсказке — над ней */
+@media(orientation:portrait) and (max-width:640px){body:not(.hm) #toast{left:8px;right:calc(56px + env(safe-area-inset-right));transform:none;max-width:none;bottom:calc(214px + env(safe-area-inset-bottom))}body:not(.hm) #tut:not([hidden])~#toast{bottom:calc(290px + env(safe-area-inset-bottom))}}
+/* палец попадает по «Здоровью» и чуть мимо неё */
+#hpbtn{overflow:visible!important}#hpbtn::after{content:'';position:absolute;inset:-8px -8px -5px;pointer-events:auto}
 body.hm :is(#joy,#tut,#hsn,#ov){display:none}
 #helm[hidden]{display:none!important}
 #helm{position:fixed;inset:0;z-index:6;background:radial-gradient(ellipse at center,#0a2831,#041116 76%);display:grid;padding:max(6px,env(safe-area-inset-top)) max(2vw,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(2vw,env(safe-area-inset-left));color:#cbe8e8;font:600 clamp(12px,2vmin,20px) Inter,sans-serif;font-variant-numeric:tabular-nums}
