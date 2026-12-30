@@ -699,6 +699,8 @@ body.nocrew #crew{display:none}
 body.hm #toast{z-index:7;bottom:20%}
 /* v199: стоя сообщения прятались под стиком и кнопками — теперь над панелью предметов, а при подсказке — над ней */
 @media(orientation:portrait) and (max-width:640px){body:not(.hm) #toast{left:8px;right:calc(56px + env(safe-area-inset-right));transform:none;max-width:none;bottom:calc(214px + env(safe-area-inset-bottom))}body:not(.hm) #tut:not([hidden])~#toast{bottom:calc(290px + env(safe-area-inset-bottom))}}
+/* v201: лёжа подсказка обучения закрывала сообщения — теперь они над ней */
+@media(orientation:landscape) and (max-height:560px){body:not(.hm) #tut:not([hidden])~#toast{bottom:calc(132px + env(safe-area-inset-bottom))}}
 /* палец попадает по «Здоровью» и чуть мимо неё */
 #hpbtn{overflow:visible!important}#hpbtn::after{content:'';position:absolute;inset:-8px -8px -5px;pointer-events:auto}
 body.hm :is(#joy,#tut,#hsn,#ov){display:none}
