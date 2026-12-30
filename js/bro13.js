@@ -95,26 +95,23 @@ function ceilingPower(i,t,pw){
  return Math.min(1,pw*1.16)*(.96+.025*Math.sin(t*5.3+i*23)-Math.max(0,.75-pw)*Math.pow(Math.max(0,Math.cos(i*13+t*4)),10))
 }
 const beams13=new Map()
+function beamAll13(){return[...new Set([brass13,med13,hazard13,...Object.values(zone13)])]}
 function beam13(rgb){
  if(beams13.has(rgb))return beams13.get(rgb)
  const c=document.createElement('canvas');c.width=160;c.height=144
  const g=c.getContext('2d'),img=g.createImageData(c.width,c.height)
  const color=[1,3,5].map(i=>parseInt(rgb.slice(i,i+2),16))
+ // v202: конус симметричен — считается половина, а затухание по глубине общее для всей строки. Картинка та же, втрое быстрее
+ const Zq=[],Zt=[]
  for(let y=0;y<c.height;y++){
-  const h=(y+.5)/c.height,r=.115+h*.84
-  for(let x=0;x<c.width;x++){
-   const u=(x+.5)/80-1
+  const h=(y+.5)/c.height,r=.115+h*.84,rr2=r*r,hh=.15+h*h,fade=23*(1-h**4)
+  for(let j=0;j<16;j++){const z=(j+.5)/8-1;Zq[j]=z*z;Zt[j]=Math.exp(-.65*(z+1)-1.1*h)}
+  for(let x=0;x<80;x++){
+   const u=(x+.5)/80-1,uu=u*u
    let sum=0
-   for(let j=0;j<16;j++){
-    const z=(j+.5)/8-1
-    const d=(u*u+z*z)/(r*r)
-    if(d>=1)continue
-    const transmittance=Math.exp(-.65*(z+1)-1.1*h)
-    sum+=transmittance*(1-d)**1.65/(.15+h*h+z*z+u*u)
-   }
-   const idx=4*(x+y*c.width)
-   for(let i=0;i<3;i++)img.data[idx+i]=color[i]
-   img.data[idx+3]=Math.min(252,sum*23*(1-h**4)*(.935+.065*Math.cos(32*u/r)))
+   for(let j=0;j<16;j++){const d=(uu+Zq[j])/rr2;if(d<1)sum+=Zt[j]*(1-d)**1.65/(hh+Zq[j]+uu)}
+   const a=Math.min(252,sum*fade*(.935+.065*Math.cos(32*u/r)))
+   for(const xx of [x,159-x]){const idx=4*(xx+y*c.width);for(let i=0;i<3;i++)img.data[idx+i]=color[i];img.data[idx+3]=a}
   }
  }
  g.putImageData(img,0,0);beams13.set(rgb,c);return c

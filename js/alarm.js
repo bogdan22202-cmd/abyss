@@ -46,7 +46,7 @@ function alarmOne(A,t){const on=A.on,img=on?alarmImg:alarmOff;X.save();X.transla
  X.restore()}
 // рисунок сирен и красный отсвет по отсеку
 function alarmDraw(t){if(!S.alarms||S.docked)return;
- for(const A of S.alarms){if(!A||typeof VIS!=='undefined'&&VIS&&!VIS[A.r])continue;alarmOne(A,t);
+ for(const A of S.alarms){if(!A||typeof VIS!=='undefined'&&VIS&&!VIS[A.r])continue;const R0=ROOMS[A.r];if(!onScr(R0.L,R0.top,R0.wd*T,R0.ht*T))continue;alarmOne(A,t);
   if(A.on){const r=ROOMS[A.r],p=.5+.5*Math.sin(t*6+A.r);X.save();X.beginPath();X.rect(r.L,r.top,r.wd*T,r.ht*T);X.clip();X.globalCompositeOperation='lighter';
    const g=X.createRadialGradient(A.px,A.py+8,4,A.px,A.py+8,r.wd*T*.7);g.addColorStop(0,`rgba(255,30,20,${.18*p})`);g.addColorStop(1,'rgba(255,30,20,0)');X.fillStyle=g;X.fillRect(r.L,r.top,r.wd*T,r.ht*T);X.restore()}}}
 // в карте света: мигающий красный свет немного разгоняет темноту

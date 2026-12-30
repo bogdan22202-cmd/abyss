@@ -761,6 +761,9 @@ function paintedSpiderCrab(x,t,face,ground,raise=0){
 // Дальний план загружается по биомам текущего маршрута.
 const COMPACT_SCENES=matchMedia('(max-width:1000px), (pointer:coarse) and (max-width:1400px)');
 const BIOME_TEXTURES=new Map(), BIOME_TILES=new WeakMap(), BIOME_PATTERNS=new WeakMap();
+// v202: пейзаж распаковывается в стороне и заранее уходит видеочипу, первый кадр с ним не ждёт
+function biomeWarm(keys){if(!GLX||typeof CMP!=='undefined'&&(CMP.bg==='old'||CMP.scene==='bro'))return Promise.resolve();
+ return Promise.all([...new Set(keys)].map(k=>{const im=biomeBackImage(k);if(!im||!im.decode)return;return im.decode().then(()=>{if(GLX&&!GLX.lost)GLX._tex(biomeTile(im),true)}).catch(()=>{})}))}
 function biomeBackImage(key){
  const width=COMPACT_SCENES.matches?1920:3840, id=key+'-'+width;
  if(BIOME_TEXTURES.has(id))return BIOME_TEXTURES.get(id);

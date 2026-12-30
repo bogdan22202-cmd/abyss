@@ -128,7 +128,7 @@ function end(win,why){if(S.over)return;glog((win?'Рейс завершён':'Р
  setTimeout(()=>{if(SAVE)openStation();else{$('menu').hidden=false}},900)}
 
 /* --- экран станции --- */
-function openStation(){$('menu').hidden=true;$('wmap').hidden=true;RUN=null;role=SAVE.role;lvl=SAVE.route;buildStation();if(REPORT)ST.drain=1;newGame({dock:true});if(ST.drain>0)S.doors[0].open=false;state='play';S.wires=null;wallP=null;INT=null;EXT=null;S.P.x=3*T;S.P.y=5*T;S.P.room=0;closeAll();invDirty=1;stUI(true);ST.cx=null;cam.x=ST.ox+ST.p.x;cam.y=ST.oy+ST.floors[0]-50;cam.z=1;$('stname').textContent=STYPE[curNode().type].ic+' '+curNode().name;$('stmoney').textContent=SAVE.money+' кр';$('station').hidden=!REPORT;if(REPORT){STAB='mis';renderStation()}}
+function openStation(){if(typeof biomeWarm==='function')biomeWarm([curNode().biome||'shelf']);$('menu').hidden=true;$('wmap').hidden=true;RUN=null;role=SAVE.role;lvl=SAVE.route;buildStation();if(REPORT)ST.drain=1;newGame({dock:true});if(ST.drain>0)S.doors[0].open=false;state='play';S.wires=null;wallP=null;INT=null;EXT=null;S.P.x=3*T;S.P.y=5*T;S.P.room=0;closeAll();invDirty=1;stUI(true);ST.cx=null;cam.x=ST.ox+ST.p.x;cam.y=ST.oy+ST.floors[0]-50;cam.z=1;$('stname').textContent=STYPE[curNode().type].ic+' '+curNode().name;$('stmoney').textContent=SAVE.money+' кр';$('station').hidden=!REPORT;if(REPORT){STAB='mis';renderStation()}}
 // портреты для меню станции: голова с головным убором по роли, цвет кожи и волос — по имени
 const AVC={};
 function avatar(role,seed){const key=role+'|'+seed;if(AVC[key])return AVC[key];const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');let h=0;for(const ch of String(seed))h=(h*31+ch.charCodeAt(0))>>>0;
@@ -345,7 +345,7 @@ function enterSt(){if(!S||!ST||S.onSt)return;if(ST.drain>0){toast('Идёт от
 function boardSub(fromTube){if(!S||!ST)return;const sd=!ST.dm||ST.dm==='side';if(sd&&!S.doors[0].open){toast('Шлюз лодки закрыт');return}S.onSt=false;const P=S.P;P.vx=0;P.vy=0;if(sd){const L=S.locks[0],r=ROOMS[L.r];P.room=L.r;P.x=L.od.x<r.x0?r.L+10:r.R-10;P.y=r.floor}else{const h=dockH(ST.dm),R=ROOMS[h.r];P.x=clamp(h.x,R.L+12,R.R-12);P.room=h.r;if(ST.dm==='top'&&!S.shape){P.y=fromTube?T+46:R.floor;if(fromTube)P.climb=true}else P.y=R.floor}P.face=1;P.out=false;stUI(false);$('station').hidden=true;$('wmap').hidden=true;sfx('door');hud();invDirty=1}
 function undock(){if(!S||!S.docked)return;glog('Отплытие: '+(RUN&&SAVE?SAVE.map.nodes[RUN.dest].name:'?'),'РЕЙС');if(!RUN){toast('Сначала проложи курс: карта — в диспетчерской или у шлюза станции');return}
  if(S.onSt)boardSub();holdSnap();lvl=SAVE.route;role=SAVE.role;CHEER=!!(SAVE&&SAVE.cheer);
- const L=RUN.len,ter=routeCave(L,RUN),cy0=(tAt(ter.C,0)+tAt(ter.F,0))/2;S.L=L;S.ter=ter;S.lvl=lvl;S.sub.hold=false;S.sub.x=-SCX;S.sub.y=cy0-SCY;S.sub.vx=0;S.sub.vy=0;
+ if(typeof biomeWarm==='function')biomeWarm(RUN.b);const L=RUN.len,ter=routeCave(L,RUN),cy0=(tAt(ter.C,0)+tAt(ter.F,0))/2;S.L=L;S.ter=ter;S.lvl=lvl;S.sub.hold=false;S.sub.x=-SCX;S.sub.y=cy0-SCY;S.sub.vx=0;S.sub.vy=0;
  S.dep={st:ST,dx:S.sub.x,dy:S.sub.y};genSpawns();S.docked=false;S.onSt=false;S.doors[0].open=false;campMissions();
  ST=null;stUI(false);$('station').hidden=true;$('wmap').hidden=true;closeAll();shake=.4;sfx('latch');sfx('rumble');hud();runT=5;
  toast('Отстыковка! Курс: '+SAVE.map.nodes[RUN.dest].name+' · '+BIO[RUN.b[1]].n);if(S.mis.length)toast('Задания: '+S.mis.map(m=>m.title).join('; '))}

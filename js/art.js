@@ -8,7 +8,7 @@ function artNeed(){return Math.max(1,Math.min(2,Math.ceil(dpr*Math.max(.8,Math.m
 function artScale(w){const n=artNeed();ASC_MADE=ASC_MADE?Math.min(ASC_MADE,n):n;return Math.min(n,4096/w)}
 // догрузилась картинка: заготовки обновляются один раз, когда всё пришло, а до тех пор показываются прежние
 let artT=0;
-function artDirty(){clearTimeout(artT);artT=setTimeout(()=>{if(typeof STILL!=='undefined')STILL.clear();INT=null;EXT=null;if(typeof STBUF!=='undefined')STBUF=null;ASC_MADE=0;if(typeof S!=='undefined'&&S)S.wires=null},250)}
+function artDirty(){clearTimeout(artT);artT=setTimeout(()=>{if(typeof STILL!=='undefined'){STILL.clear();STLAST.clear()}INT=null;EXT=null;if(typeof STBUF!=='undefined')STBUF=null;ASC_MADE=0;if(typeof S!=='undefined'&&S)S.wires=null},250)}
 
 function sr(n){const v=Math.sin(n*91.73+17.1)*43758.5453;return v-Math.floor(v)}
 function G(g,x0,y0,x1,y1,...c){const q=g.createLinearGradient(x0,y0,x1,y1);c.forEach((k,i)=>q.addColorStop(i/(c.length-1),k));return q}
@@ -284,14 +284,14 @@ function paintWalls(g){for(let y=0;y<GH;y++)for(let x=1;x<=HR;x++){const q=S.gri
   if(S.grid[y-1]&&S.grid[y-1][x]===3){g.fillStyle='rgba(255,255,255,.1)';g.fillRect(X0,Y0,T,2)}}
  // лестница
  for(const l of S.lads||[{x:LX,y0:T,y1:(GH-1)*T},{x:LX2,y0:T,y1:(GH-1)*T}])drawLadder(g,l.x,l.y0,l.y1);}
-function buildArt(){const ASC=artScale(NOSE+EXM*2);INT=document.createElement('canvas');INT._once=true;INT.width=NOSE*ASC;INT.height=GH*T*ASC;const g=INT.getContext('2d');g.scale(ASC,ASC);
+function buildInt(){const ASC=artScale(NOSE+EXM*2);INT=document.createElement('canvas');INT._once=true;INT.width=NOSE*ASC;INT.height=GH*T*ASC;const g=INT.getContext('2d');g.scale(ASC,ASC);
  ROOMS.forEach((r,i)=>paintRoom(g,i,r));if(typeof cmpRooms==='function')cmpRooms(g);
  const panes=panoramaGroups(shipD(),ROOMS);
  paintPanoramas(g,panes,'inner');
  S.cableLoops=(shipD()?.dc||[]).filter(([k,i,x])=>k==='cableLoop'&&ROOMS[i]&&cableAnchor(ROOMS[i],x,S.shape?S.grid:null));
  ROOMS.forEach((r,i)=>{r.fixtures=roomLamps(r,i,shipD())});
- decoPaint(g);paintWalls(g);
- EXT=document.createElement('canvas');EXT._once=true;EXT.width=(NOSE+EXM*2)*ASC;EXT.height=(GH*T+EXM*2)*ASC;const e=EXT.getContext('2d');e.scale(ASC,ASC);e.translate(EXM,EXM);paintHull(e);paintPanoramas(e,panes,'outer')}
+ decoPaint(g);paintWalls(g)}
+function buildExt(){const ASC=artScale(NOSE+EXM*2),panes=panoramaGroups(shipD(),ROOMS);EXT=document.createElement('canvas');EXT._once=true;EXT.width=(NOSE+EXM*2)*ASC;EXT.height=(GH*T+EXM*2)*ASC;const e=EXT.getContext('2d');e.scale(ASC,ASC);e.translate(EXM,EXM);paintHull(e);paintPanoramas(e,panes,'outer')}
 function paintHull(g){if(S.shape){g.fillStyle="#243b46";g.beginPath();skinPath(g);g.fill();return}const x0=HB.cx-HB.hx,y0=HB.cy-HB.hy,w=HB.hx*2,h=HB.hy*2;
  // плавники и рули
  g.fillStyle=G(g,-30,PRY-42,0,PRY+42,'#727367','#454b43','#272f2c');for(const s of[-1,1]){g.beginPath();g.moveTo(5,PRY+s*12);g.quadraticCurveTo(-4,PRY+s*23,-20,PRY+s*38);g.lineTo(-30,PRY+s*36);g.quadraticCurveTo(-21,PRY+s*16,-13,PRY+s*9);g.closePath();g.fill();g.strokeStyle='#171f1d';g.lineWidth=1.5;g.stroke();g.strokeStyle='rgba(189,179,143,.35)';g.lineWidth=.8;g.beginPath();g.moveTo(-17,PRY+s*16);g.lineTo(-25,PRY+s*33);g.stroke()}
@@ -319,5 +319,6 @@ function paintHull(g){if(S.shape){g.fillStyle="#243b46";g.beginPath();skinPath(g
  }
  g.font='700 16px Oswald,Inter';g.fillStyle='rgba(230,230,220,.28)';g.fillText('БЕЗДНА-7',5*T,y0+h-34);g.font='700 12px Oswald,Inter';g.fillStyle='rgba(250,240,216,.78)';g.fillText('07',18.63*T,-17);
 }
-function drawExt(){if(!EXT)buildArt();X.drawImage(EXT,-EXM,-EXM,NOSE+EXM*2,GH*T+EXM*2)}
-function drawInt(){if(!INT)buildArt();X.drawImage(INT,0,0,NOSE,GH*T)}
+function buildArt(){buildInt();buildExt()}
+function drawExt(){if(!EXT){if(!INT)buildInt();buildExt()}X.drawImage(EXT,-EXM,-EXM,NOSE+EXM*2,GH*T+EXM*2)}
+function drawInt(){if(!INT)buildInt();X.drawImage(INT,0,0,NOSE,GH*T)}

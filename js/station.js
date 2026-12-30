@@ -354,8 +354,10 @@ function stVTube(st,Hp){const hy=st.hy??(st.dm==='top'?0:13*T),x=st.hatch,y0=st.
  for(let y=a+30;y<a+h-10;y+=78){X.fillStyle='rgba(255,240,200,.9)';X.fillRect(x+16,y,4,10);const g=X.createRadialGradient(x+18,y+5,1,x+18,y+5,30);g.addColorStop(0,'rgba(255,240,200,.25)');g.addColorStop(1,'rgba(255,240,200,0)');X.fillStyle=g;X.fillRect(x-24,y-24,48,58)}
  const w=st.drain||0;if(w>0){const wh=h*w,wy=st.dm==='top'?a+h-wh:a+h-wh;X.fillStyle='rgba(40,120,150,.6)';X.fillRect(x-24,wy,48,wh);X.fillStyle='rgba(180,240,255,.5)';X.fillRect(x-24,wy,48,2);
   for(let k=0;k<4;k++){const by=wy+((performance.now()/20+k*40)%Math.max(10,wh));X.fillStyle='rgba(200,240,255,.5)';X.beginPath();X.arc(x-10+k*7,a+h-(by-wy),2,0,7);X.fill()}}}
+// v202: ферма не меняется — её линии (209 штук) считаются один раз
+function stTrussPath(x,y0,top){const X=new Path2D();for(let y=y0;y>top;y-=34){X.moveTo(x-12,y);X.lineTo(x+12,y-34);X.moveTo(x+12,y);X.lineTo(x-12,y-34);X.moveTo(x-14,y);X.lineTo(x+14,y)}return X}
 function stTruss(st){const d=st.decks[st.decks.length-1],xs=[d.x0+60,(d.x0+d.x1)/2,d.x1-T*4],top=-760,y0=-8;
- X.save();for(const x of xs){X.fillStyle='#1e282c';X.fillRect(x-14,top,4,y0-top);X.fillRect(x+10,top,4,y0-top);X.strokeStyle='#2c383e';X.lineWidth=2.5;X.beginPath();for(let y=y0;y>top;y-=34){X.moveTo(x-12,y);X.lineTo(x+12,y-34);X.moveTo(x+12,y);X.lineTo(x-12,y-34);X.moveTo(x-14,y);X.lineTo(x+14,y)}X.stroke();
+ X.save();for(const x of xs){X.fillStyle='#1e282c';X.fillRect(x-14,top,4,y0-top);X.fillRect(x+10,top,4,y0-top);X.strokeStyle='#2c383e';X.lineWidth=2.5;const P=(st._tr||(st._tr={}))[x]||(st._tr[x]=stTrussPath(x,y0,top));X.stroke(P);
   X.fillStyle='#3a464c';X.fillRect(x-24,y0-10,48,12);X.fillStyle='#14191c';X.fillRect(x-20,y0-7,4,4);X.fillRect(x+16,y0-7,4,4)}
  X.fillStyle='#26323a';X.fillRect(xs[0]-14,-150,xs[2]-xs[0]+28,8);X.strokeStyle='#2c383e';X.lineWidth=2;X.beginPath();for(let i=0;i<xs.length-1;i++){X.moveTo(xs[i],-142);X.lineTo((xs[i]+xs[i+1])/2,-60);X.lineTo(xs[i+1],-142)}X.stroke();X.restore()}
 function drawStationScene(t,showP,tube){const st=ST,p=st.p,fl0=st.floors[0],fl1=st.floors[1],pf=st.pf||fl0,Wp=st.w,Hp=st.H;

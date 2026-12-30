@@ -8,6 +8,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   p.on('pageerror',e=>errors.push(e.message));
   await p.goto(require('url').pathToFileURL(path.resolve(__dirname,'../index.html')).href);
   await p.evaluate(()=>freeOpen(-1,false));
+  // в заводской лодке уже есть предметы — считаем от них
+  const base=await p.evaluate(()=>PE.D.dc.length);
   await p.tap('[data-g=furn]');await p.tap('[data-t=deco]');
   for(const [i,k] of ['lampCage','lampDome','lampStrip','cableLoop'].entries()){
    await p.tap('[data-dk='+k+']');
@@ -18,7 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    await p.touchscreen.tap(...xy);
    assert.equal(await p.evaluate(()=>PE.D.dc.at(-1)?.[0]),k)
   }
-  await p.tap('#planundo');assert.equal(await p.evaluate(()=>PE.D.dc.length),3);
+  await p.tap('#planundo');assert.equal(await p.evaluate(()=>PE.D.dc.length),base+3);
   await p.tap('#planredo');await p.tap('[data-g=hull]');await p.tap('[data-mat=v]');
   await p.evaluate(()=>{peArmTap(ROOMS[1].cx,10);peTest()});
   await p.waitForFunction(()=>PE?.test&&S.hull.some(h=>h.rectWin),null,{timeout:3500});

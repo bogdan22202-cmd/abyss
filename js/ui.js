@@ -926,10 +926,15 @@ function qAuto(raw){if(raw<=0)return;raw=Math.min(raw,2000);QA.ft+=raw;QA.fps++;
  if(avg>20.8){if((++QA.bad>=2||avg>28)&&QCAP>QMIN){const L=QLEV.filter(v=>v<QCAP);QCAP=avg>90&&L.length>1?L[1]:L[0];fit();QA.bad=0;QA.hold=1.5;try{localStorage.setItem(QKEY,QCAP)}catch(e){}glog('Качество авто: плотность '+QCAP,'fps')}}else QA.bad=0}
 /* v196: первый кадр новой игры собирает корпус, комнаты и станцию — это до секунды. Раньше игра в это время висела с 1 к/с,
    теперь её прикрывает короткая заставка: уходит, как только кадры пошли ровно (не дольше 2,5 с). Нажатиям не мешает. */
+function veilStep(k){const up=c=>{if(GLX&&!GLX.lost&&c&&!c._gone)GLX._tex(c)},st=S.onSt||S.docked?ST:null;
+ const L=[()=>INT||buildInt(),()=>up(INT),()=>EXT||buildExt(),()=>up(EXT),()=>st&&(STBUF&&STBUF_FOR===st||stBuildBuf()),()=>st&&up(STBUF)];
+ try{L[k]()}catch(e){if(e.name==='SecurityError')glFallback();else throw e}return k+1}
 const VEIL={s:null,n:0,ok:0,t:0,el:null};
 function veil(raw,now){if(state!=='play'||!S||!$('menu').hidden)return false;
- if(VEIL.s!==S){VEIL.s=S;VEIL.n=0;VEIL.ok=0;VEIL.t=now;VEIL.el?.remove();const e=VEIL.el=document.createElement('div');e.id='veil';e.innerHTML='<b>Готовим лодку…</b>';document.body.appendChild(e)}
+ if(VEIL.s!==S){VEIL.s=S;VEIL.st=0;VEIL.go=0;VEIL.n=0;VEIL.ok=0;VEIL.t=now;VEIL.el?.remove();const e=VEIL.el=document.createElement('div');e.id='veil';e.innerHTML='<b>Готовим лодку…</b>';document.body.appendChild(e)}
  if(!VEIL.el)return false;VEIL.n++;if(VEIL.n<3)return true;// сначала показать заставку, потом считать тяжёлый кадр
+ // v202: корпус, комнаты и станция готовятся по одному шагу за кадр, а не всё разом: телефон не замирает и слышит нажатия
+ if(!VEIL.go){if(VEIL.st<6){VEIL.st=veilStep(VEIL.st);return true}VEIL.go=1;VEIL.n=3;VEIL.ok=0}
  VEIL.ok=raw<70?VEIL.ok+1:0;if(VEIL.n>5&&VEIL.ok>=3||now-VEIL.t>2500){const e=VEIL.el;VEIL.el=null;e.classList.add('off');setTimeout(()=>e.remove(),350)}return false}
 function loop(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(typeof PE!=='undefined'&&PE&&!PE.test){requestAnimationFrame(loop);return}qAuto(raw);if(veil(raw,now)){requestAnimationFrame(loop);return}
  if(S&&state==='play'&&!paused&&!S.pick){readInput();if(S.onSt&&ST){if(S.P.act&&ST.dead&&typeof stAttack==='function')stAttack();S.P.inp.mx=0;S.P.inp.my=0;S.P.act=false;let mx=jo.mx;if(keys.KeyA||keys.ArrowLeft)mx=-1;if(keys.KeyD||keys.ArrowRight)mx=1;let my=jo.my;if(keys.KeyW||keys.ArrowUp)my=-1;if(keys.KeyS||keys.ArrowDown)my=1;const fr=$('station').hidden&&$('wmap').hidden;J.mx=fr?mx:0;J.my=fr?my:0;updateStation(dt);if(S.onSt&&ST){const tg=stationTarget(),lab=tg?tg.lab:'—';if(useB.textContent!==lab)useB.textContent=lab;useB.disabled=!tg}}const n=dt>.025?2:1;for(let i=0;i<n&&state==='play';i++)update(dt/n);shake=Math.max(0,shake-dt*1.5);

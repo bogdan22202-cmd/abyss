@@ -49,6 +49,7 @@ function glFilter(s){if(!s||s==='none')return null;let m=GLFLT.get(s);if(m!==und
 const GLBL={'source-over':[1,771],lighter:[1,1],screen:[1,769],'destination-out':[0,771],'destination-in':[0,770],'source-atop':[772,771],'source-in':[772,0],copy:[1,0],multiply:[774,771]};
 const GLUNITS=6;
 
+const GLN=new Float64Array(1024);
 class GL2D{
  constructor(cv){this.canvas=cv;this.ok=false;
   const gl=cv.getContext('webgl2',{alpha:false,antialias:true,stencil:true,depth:false,premultipliedAlpha:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:!GL2D.force});
@@ -257,7 +258,10 @@ void main(){vec4 c=v;
  fillRect(x,y,w,h){const pa=this._paint(this.fillStyle);if(this.shadowBlur)this._glow([this._quad(x,y,w,h)]);this._emit(this._quad(x,y,w,h),pa)}
  clearRect(x,y,w,h){const b=this.globalCompositeOperation;this.globalCompositeOperation='destination-out';this._emit(this._quad(x,y,w,h),{k:0,x:0,c:-1,a:1,A:null});this.globalCompositeOperation=b}
  fill(a,b){if(a&&a.ops){this._with(a,()=>this._fill(b));return}this._fill(a)}
- _fill(rule){const S=[];for(const p of this.sub){const q=GL2D.clean(p);if(q)S.push(q)}if(!S.length)return;const pa=this._paint(this.fillStyle);if(!pa)return;if(this.shadowBlur)this._glow(S);
+ // v202: контур целиком за краем экрана или обрезки (с запасом e) — дальше не считаем
+ _off(p,e){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<p.length;i+=2){const x=p[i],y=p[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(!(x1+e>0&&y1+e>0&&x0-e<this.W&&y0-e<this.H))return true;const c=this.cl;return!!c&&(x1+e<=c.x0||x0-e>=c.x1||y1+e<=c.y0||y0-e>=c.y1)}
+ _fill(rule){if(!this.capt&&!this.shadowBlur){let v=false;for(const p of this.sub)if(!this._off(p,0)){v=true;break}if(!v)return}const S=[];for(const p of this.sub){const q=GL2D.clean(p);if(q)S.push(q)}if(!S.length)return;const pa=this._paint(this.fillStyle);if(!pa)return;if(this.shadowBlur)this._glow(S);
   let ok=true;for(const p of S)if(!GL2D.convex(p)){ok=false;break}
   if(ok&&S.length>1&&(rule==='evenodd'||pa.a<.995)&&S.length<60){// полупрозрачные фигуры одного контура не должны накладываться дважды
    const B=S.map(p=>GL2D.mkClip(p));for(let i=0;i<B.length&&ok;i++)for(let j=0;j<i;j++)if(B[i].x0<B[j].x1&&B[j].x0<B[i].x1&&B[i].y0<B[j].y1&&B[j].y0<B[i].y1){ok=false;break}}
@@ -278,14 +282,15 @@ void main(){vec4 c=v;
   if(!G){if(C.size>8)C.clear();this.capt=[];this.m=[zq,0,0,zq,0,0];try{this._with(a,()=>this._lines({k:9},this.lineWidth))}finally{this.m=m;G=this.capt.map(p=>p.map(v=>v/zq));this.capt=null}C.set(key,G)}
   let pa=this._paint(this.strokeStyle);if(!pa)return;const f=this.lineWidth*z;if(f<1&&pa.k===0){const c=pa.c,q=Math.max(.02,f);pa={...pa,c:GL2D.pk((c&255)*q,(c>>8&255)*q,(c>>16&255)*q,(c>>>24)*q)}}
   for(const p of G){const o=new Array(p.length);for(let i=0;i<p.length;i+=2){const x=p[i],y=p[i+1];o[i]=m[0]*x+m[2]*y+m[4];o[i+1]=m[1]*x+m[3]*y+m[5]}this._emit(o,pa)}}
- _stroke(){const pa=this._paint(this.strokeStyle);if(!pa||!this.sub.length)return;const m=this.m;if(Math.abs(m[0]*m[3]-m[1]*m[2])<1e-9)return;
+ _stroke(){if(!this.sub.length)return;const pa=this._paint(this.strokeStyle);if(!pa)return;const m=this.m;if(Math.abs(m[0]*m[3]-m[1]*m[2])<1e-9)return;
   if(this.shadowBlur){const c=glColor(this.shadowColor),al=c[3]*this.globalAlpha,z=Math.sqrt(Math.abs(m[0]*m[3]-m[1]*m[2])),lw=this.lineWidth;for(const k of [1.5,1,.55,.25]){const a=al*.2;this._lines({k:0,x:0,c:GL2D.pk(c[0]*a,c[1]*a,c[2]*a,a*255),a,A:null},lw+this.shadowBlur*k/z)}}
   this._lines(pa,this.lineWidth)}
  _lines(pa,lw){const m=this.m,det=m[0]*m[3]-m[1]*m[2],hw=lw/2,z=Math.sqrt(Math.abs(det));
   // тоньше точки экрана: ведём линию в одну точку и настолько же прозрачнее
   let H=hw;if(hw*z<.5&&pa.k===0){const f=Math.max(.02,hw*z/.5),c=pa.c;pa={...pa,c:GL2D.pk((c&255)*f,(c>>8&255)*f,(c>>16&255)*f,(c>>>24)*f)};H=.5/z}
   const i0=m[3]/det,i1=-m[1]/det,i2=-m[2]/det,i3=m[0]/det;
-  for(let p of this.sub){if(p.length<4){if(this.lineCap==='round'&&p.length===2)this._cap(p[0],p[1],0,H,pa,true);continue}
+  const far=this.capt?0:H*Math.max(Math.hypot(m[0],m[1]),Math.hypot(m[2],m[3]))*5+2;
+  for(let p of this.sub){if(far&&this._off(p,far))continue;if(p.length<4){if(this.lineCap==='round'&&p.length===2)this._cap(p[0],p[1],0,H,pa,true);continue}
    // убрать повторы
    const q=[p[0],p[1]];for(let i=2;i<p.length;i+=2){const l=q.length;if(Math.abs(q[l-2]-p[i])>.02||Math.abs(q[l-1]-p[i+1])>.02)q.push(p[i],p[i+1])}let cl=p.c;const l=q.length;if(l>6&&Math.abs(q[0]-q[l-2])<.02&&Math.abs(q[1]-q[l-1])<.02){q.length-=2;cl=true}
    if(q.length<4){if(this.lineCap==='round')this._cap(q[0],q[1],0,H,pa,true);continue}
@@ -295,7 +300,7 @@ void main(){vec4 c=v;
   if(c&&c.length>2)o.push(c);return o}
  _cap(x,y,a,h,pa,full){const m=this.m,n=Math.max(4,this._n(h*Math.hypot(m[0],m[1]))>>1),p=[],N=full?n*2:n,A=full?Math.PI*2:Math.PI;for(let i=0;i<(full?N:N+1);i++){const q=a+A*i/N,X=Math.cos(q)*h,Y=Math.sin(q)*h;p.push(x+m[0]*X+m[2]*Y,y+m[1]*X+m[3]*Y)}this._emit(p,pa)}
  // линия = четырёхугольники со стыками «в угол»: соседние куски делят общую кромку и не накладываются
- _strip(q,cl,h,pa,i0,i1,i2,i3){const m=this.m,n=q.length>>1,sg=cl?n:n-1,N=new Float64Array(sg*2);
+ _strip(q,cl,h,pa,i0,i1,i2,i3){const m=this.m,n=q.length>>1,sg=cl?n:n-1,N=sg<=512?GLN:new Float64Array(sg*2);
   for(let i=0;i<sg;i++){const j=(i+1)%n,dx=q[j*2]-q[i*2],dy=q[j*2+1]-q[i*2+1],ux=i0*dx+i2*dy,uy=i1*dx+i3*dy,l=Math.hypot(ux,uy)||1e-9;N[i*2]=-uy/l;N[i*2+1]=ux/l}
   const cap=this.lineCap,rj=this.lineJoin!=='miter'||this.lineCap==='round';
   // смещение кромки в точке i между отрезками a и b; null — угол слишком острый

@@ -42,7 +42,7 @@ function ventOne(V,t){const w=24,h=w*246/292,s=w/292,on=ventSpin(V);X.save();X.t
  const o=S.rs[V.r]?S.rs[V.r].o2:100,col=o<30?'#ff5040':o<60?'#ffb84a':'#6effb0';X.fillStyle='rgba(0,0,0,.6)';X.fillRect(-w/2,h/2+1.5,w,3);X.fillStyle=col;X.fillRect(-w/2+.5,h/2+2,(w-1)*o/100,2);
  if(o<60){X.fillStyle=col;X.font='700 5px Inter';X.textAlign='center';X.fillText('O₂ '+Math.round(o)+'%',0,h/2+10);X.textAlign='start'}
  X.restore()}
-function ventDraw(t){if(!S.airv)return;for(const V of S.airv){if(!V||typeof VIS!=='undefined'&&VIS&&!VIS[V.r])continue;ventOne(V,t)}}
+function ventDraw(t){if(!S.airv)return;for(const V of S.airv){if(!V||typeof VIS!=='undefined'&&VIS&&!VIS[V.r]||!onScr(V.px-14,V.py-12,28,36))continue;ventOne(V,t)}}
 // рукой — перекрыть или открыть решётку
 function ventTargets(p,L){if(!S.airv||p.out)return;const V=S.airv[p.room];if(!V)return;const dx=Math.abs(p.x-V.px);if(dx>20)return;
  const o=[V.px-12,V.py-10,24,20];L.push({d:hovIn(o)?dx-300:dx+14,o,dr:()=>ventOne(V,S.t),lab:V.open?'Перекрыть вентиляцию':'Открыть вентиляцию',f:()=>{V.open=!V.open;sfx('click');toast(ROOMS[V.r].n+': вентиляция '+(V.open?'открыта':'перекрыта'),'vt')}})}

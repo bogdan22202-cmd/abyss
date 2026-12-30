@@ -701,6 +701,9 @@ body.hm #toast{z-index:7;bottom:20%}
 @media(orientation:portrait) and (max-width:640px){body:not(.hm) #toast{left:8px;right:calc(56px + env(safe-area-inset-right));transform:none;max-width:none;bottom:calc(214px + env(safe-area-inset-bottom))}body:not(.hm) #tut:not([hidden])~#toast{bottom:calc(290px + env(safe-area-inset-bottom))}}
 /* v201: лёжа подсказка обучения закрывала сообщения — теперь они над ней */
 @media(orientation:landscape) and (max-height:560px){body:not(.hm) #tut:not([hidden])~#toast{bottom:calc(132px + env(safe-area-inset-bottom))}}
+/* v202: стоя круг стика заходил под пояс с предметами */
+@media(orientation:portrait) and (max-width:640px){#joy .base{bottom:calc(28px + env(safe-area-inset-bottom))}}
+@media(orientation:portrait) and (max-width:380px){#hot{transform:scale(.94)!important;transform-origin:left bottom}}
 /* палец попадает по «Здоровью» и чуть мимо неё */
 #hpbtn{overflow:visible!important}#hpbtn::after{content:'';position:absolute;inset:-8px -8px -5px;pointer-events:auto}
 body.hm :is(#joy,#tut,#hsn,#ov){display:none}
@@ -849,7 +852,10 @@ body.bare :is(#btns,#hot,#joy,#top,#me,#hpbtn,#crew,#crewt,#fs,#snd,#pz,#radio,#
  // большие листы распаковываем и передаём видеочипу здесь, понемногу: полоска движется, а первый кадр игры уже ничего не ждёт
  const warm=async()=>{if(typeof mipOf!=='function')return;const t0=performance.now(),L=imgs.filter(i=>i.complete&&i.naturalWidth*i.naturalHeight>(GLX?4e3:25e4)&&!/menu/.test(i.src)&&(GLX||!/biomes|rooms/.test(i.src)));
   let q=[],t=performance.now();for(let k=0;k<L.length;k++){try{const p=GLX?GLX.warm(L[k]):(mipOf(L[k],8),null);if(p)q.push(p)}catch(e){}
-   if(q.length>5||performance.now()-t>24){if(performance.now()-t0<4000)await Promise.race([Promise.all(q),new Promise(r=>setTimeout(r,900))]);q=[];await new Promise(r=>setTimeout(r));t=performance.now();if(!over2)show(.99,'Готовлю картинки')}}};
+   if(q.length>5||performance.now()-t>24){if(performance.now()-t0<4000)await Promise.race([Promise.all(q),new Promise(r=>setTimeout(r,900))]);q=[];await new Promise(r=>setTimeout(r));t=performance.now();if(!over2)show(.99,'Готовлю картинки')}}
+  // лучи ламп считаются по точкам — тоже заранее, по одному цвету за раз
+  if(typeof beamAll13==='function')for(const c of beamAll13()){beam13(c);await new Promise(r=>setTimeout(r))}
+  if(typeof biomeWarm==='function'){let b='shelf';try{b=curNode().biome||b}catch(e){}await Promise.race([biomeWarm([b]),new Promise(r=>setTimeout(r,900))])}};
  let over2=false;const close=()=>{if(over)return;over=true;clearInterval(tm);warm().catch(()=>{}).then(done)};
  const done=()=>{if(over2)return;over2=true;
   window.Image=Img;imgs.length=0;document.removeEventListener('load',onL,true);document.removeEventListener('error',onE,true);

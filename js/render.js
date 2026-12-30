@@ -375,6 +375,7 @@ function drawBilgeValve(i,r,t){
  const wheels=S.bilgeWheels||(S.bilgeWheels=[]);
  const wheel=wheels[i]||(wheels[i]={angle:wanted,t});
  wheel.angle=lerp(wheel.angle,wanted,clamp((t-wheel.t)*12,0,1));wheel.t=t;
+ if(!onScr(x-14,y-14,28,r.floor-y+16))return;
  X.save();X.translate(x,y);
  X.strokeStyle='#5a6a72';X.lineWidth=3;X.beginPath();X.moveTo(0,r.floor-y);X.lineTo(0,0);X.stroke();
  if(!shipFixture(X,'valve-body',-11,-6,22,12))panel(-10,-5,20,10,'#5a6a72','#343a3d',2);
@@ -388,7 +389,7 @@ function drawBilgeValve(i,r,t){
  X.fillStyle=open?'#76ddab':'#9c7455';X.fillRect(x-11,y-8,2.5,2);
  if(open&&S.rs[i].w>.05&&Math.random()<.3)S.pl.push({x:x+rnd(-4,4),y:r.floor-2,vx:0,vy:-rnd(5,15),l:.5,c:'rgba(200,240,255,.5)',s:1.5,bub:1});
 }
-function decorDyn(i,r,t){X.save();if(!r.bal){X.fillStyle='#2a363c';X.beginPath();X.arc(r.R-14,r.top+28,6,0,7);X.fill();X.strokeStyle='#e0a940';X.lineWidth=1;X.stroke();X.strokeStyle='#ff6b6b';X.beginPath();X.moveTo(r.R-14,r.top+28);const a=-2.4+lvlT(i)/r.ht*2.4;X.lineTo(r.R-14+Math.cos(a)*5,r.top+28+Math.sin(a)*5);X.stroke()}X.restore()}
+function decorDyn(i,r,t){if(r.bal||!onScr(r.R-24,r.top+18,20,20))return;X.save();{X.fillStyle='#2a363c';X.beginPath();X.arc(r.R-14,r.top+28,6,0,7);X.fill();X.strokeStyle='#e0a940';X.lineWidth=1;X.stroke();X.strokeStyle='#ff6b6b';X.beginPath();X.moveTo(r.R-14,r.top+28);const a=-2.4+lvlT(i)/r.ht*2.4;X.lineTo(r.R-14+Math.cos(a)*5,r.top+28+Math.sin(a)*5);X.stroke()}X.restore()}
 function decorOld(i,r,t){X.save();
  if(i===17){for(let x=r.L+8;x<r.R-30;x+=44){if(i===16){X.fillStyle='#4a3f30';X.fillRect(x,r.top+30,34,3);X.fillRect(x,r.top+50,34,3)}X.fillStyle='#6a5a3a';X.fillRect(x+2,r.floor-16,18,16);X.strokeStyle='#3a2f1e';X.lineWidth=1;X.strokeRect(x+2,r.floor-16,18,16);X.beginPath();X.moveTo(x+2,r.floor-16);X.lineTo(x+20,r.floor);X.stroke();if(i===16){X.fillStyle='#5a6a70';X.fillRect(x+4,r.top+38,10,12);X.fillStyle='#8a4a2a';X.fillRect(x+18,r.top+40,12,10)}}}
  if(i===15){X.fillStyle='#5a4a3a';X.fillRect(r.L+8,r.floor-26,58,5);X.fillStyle='#3a3026';X.fillRect(r.L+12,r.floor-21,4,21);X.fillRect(r.L+60,r.floor-21,4,21);X.fillStyle='#8a9aa0';X.fillRect(r.L+20,r.floor-34,10,8);X.fillStyle='#b8c4c8';X.fillRect(r.L+40,r.floor-31,14,5);X.strokeStyle='#3a4448';X.lineWidth=1;for(let k=0;k<6;k++){X.beginPath();X.moveTo(r.L+10+k*9,r.top+18);X.lineTo(r.L+10+k*9,r.top+30);X.stroke()}}
@@ -1277,10 +1278,12 @@ function devArt(d,t,on,e){if(typeof broDev==='function'&&broDev(d,t,on,e))return
  return false}
 /* v195: неподвижные двери, люки и проёмы — готовые картинки. Раньше каждый болт, полоска и обод штурвала рисовались
    заново: около 700 операций за кадр из 1900. Движущиеся створки рисуются по-прежнему. Картинка в полтора раза чётче экрана. */
-const STILL=new Map();
-function still(key,x,y,w,h,f){const m=X.getTransform(),s=Math.min(4,Math.ceil(Math.hypot(m.a,m.b)*1.5*4)/4);key+='|'+s;
+const STILL=new Map(),STLAST=new Map(),STLN={f:-1,n:0};
+function still(key,x,y,w,h,f){const m=X.getTransform(),s=Math.min(4,Math.ceil(Math.hypot(m.a,m.b)*1.5*4)/4),key0=key,keep0=X;key+='|'+s;
  let c=STILL.get(key);
- if(!c){if(STILL.size>160)STILL.clear();c=document.createElement('canvas');c.width=Math.ceil(w*s);c.height=Math.ceil(h*s);const keep=X;X=c.getContext('2d');X.scale(s,s);X.translate(-x,-y);try{f()}finally{X=keep}STILL.set(key,c)}
+ // v202: пока камера наезжает, старая картинка годится ещё на пару кадров. Новых — не больше трёх за кадр, иначе отплытие дёргается
+ if(!c&&GLX&&keep0===GLX){const o=STLAST.get(key0);if(GLX.frame!==STLN.f){STLN.f=GLX.frame;STLN.n=0}if(o&&STLN.n>=3){X.drawImage(o.c,x,y,o.c.width/o.s,o.c.height/o.s);return}if(o)STLN.n++}
+ if(!c){if(STILL.size>240){let n=60;for(const k of STILL.keys()){STILL.delete(k);if(!--n)break}if(STLAST.size>400)STLAST.clear()}c=document.createElement('canvas');c.width=Math.ceil(w*s);c.height=Math.ceil(h*s);const keep=X;X=c.getContext('2d');X.scale(s,s);X.translate(-x,-y);try{f()}finally{X=keep}STILL.set(key,c);STLAST.set(key0,{c,s})}
  X.drawImage(c,x,y,c.width/s,c.height/s)}
 function drawDoorV(d,x,y,hh){
  if(d.oa===0||d.oa===1)still('d|'+[d.oa,hh,d.oa?0:d.i||0,d.win?1:0,d.outer?1:0,d.tank?1:0,CMP.doors],x-2,y-2,28,hh+4,()=>doorArt(d,x,y,hh));

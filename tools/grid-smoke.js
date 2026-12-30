@@ -14,8 +14,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await tap('[data-view=list]');await tap('[data-room="5"]');
   assert.equal(await run(()=>PE.sel),5);
   await tap('[data-view=fit]');await tap('[data-g=wires]');
-  await tap('[data-circuit="2"]');await shot('panel');
-  await tap('[data-demand="40"]');assert.match(await run(()=>$('peWatts').textContent),/запас/);
+  // окно щита открывают касанием щита на схеме или кнопкой «Нагрузка щитов»
+  const panel=i=>p.evaluate(i=>pePanel(i),i);
+  await panel(2);await shot('panel');
+  await p.locator('[data-demand]').first().tap();assert.match(await run(()=>$('peWatts').textContent),/запас/);
   await shot('light');
   const engine=await run(()=>PE.devs.findIndex(d=>d.k==='engine'));
   await tap('[data-relay="'+engine+'"]');
@@ -23,11 +25,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await tap('[data-apply]');await tap('[data-close]');
   await tap('#planundo');assert.equal(await run(()=>Object.keys(PE.D.rel).length),0);
   await tap('#planredo');assert.equal(await run(()=>Object.keys(PE.D.rel).length),1);
-  await tap('[data-circuit="2"]');await p.selectOption('#peInput','0');
+  await panel(2);await p.selectOption('#peInput','0');
   await tap('[data-panel="0"]');assert.equal(await run(()=>$('peInput').querySelector('[value="2"]').disabled),true);
   await tap('[data-cut]');await p.waitForTimeout(120);await shot('failure');
   assert.deepEqual(await run(()=>[peLost(0),peLost(2),peLost(1)]),[true,true,false]);
   await tap('[data-all]');assert.equal(await run(()=>PE.cut),null);
+  // эта же галочка прячет провода всех щитов — показываем их снова
+  await tap('[data-all]');assert.equal(await run(()=>!PE.wf?.size),true);
   await tap('[data-view=fit]');
   // Один и тот же двигатель имеет силовой кабель и сигнал штурвала.
   assert.deepEqual(await run(()=>{
