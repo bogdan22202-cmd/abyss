@@ -138,6 +138,11 @@ function nodeName(){const A=['Глубь','Риф','Колония','Шахта'
 // Карта мира: по горизонтали — удаление от начала, по вертикали — глубина (выше — ближе к поверхности, ниже — глубже и опаснее).
 // Рёбра двусторонние: можно вернуться назад и плавать между глубинами. У каждого ребра свой сид — пещера на маршруте всегда одна и та же.
 const DEPTH=y=>Math.round(300+clamp(y,0,1)*2900);
+// v204: глубина на приборах та же, что на карте: от станции отплытия к станции назначения плюс подъём и спуск самой лодки.
+// S.sub.depth (от 2600 м) остаётся для давления и звука
+function shownDepth(){const s=S.sub;if(typeof SAVE==='undefined'||!SAVE||!SAVE.map||SAVE.sbx)return s.depth;const c=curNode();if(!c)return s.depth;const A=DEPTH(c.y||0);if(S.docked||!RUN||!SAVE.map.nodes[RUN.dest])return A;
+ const B=DEPTH(SAVE.map.nodes[RUN.dest].y||0),k=clamp((s.x+SCX-600)/Math.max(1,S.L-1200),0,1),D=clamp((RUN.dyv||0)*3600,-2400,2400);
+ return Math.max(10,A+(B-A)*k+(s.y+SCY-D*(RUN.back?1-k:k))/16)}
 function depthBiomes(y){return y<.3?['shelf','shelf','glow']:y<.62?['ice','glow','vent','shelf']:['abyss','abyss','vent','ice']}
 function depthTypes(y){return y<.3?['trade','trade','hosp','yard','sci']:y<.62?['trade','yard','hosp','mine','sci']:['mine','mine','sci','yard','trade']}
 function genMap(){const M={v:2,seed:(Math.random()*1e9)|0,nodes:[],edges:[],pos:0};M.nodes.push({id:0,layer:0,y:.14,type:'trade',name:'Глубь-1',biome:'shelf',ev:[]});extendMap(M,6);return M}
@@ -153,7 +158,7 @@ const curNode=()=>SAVE&&SAVE.map?SAVE.map.nodes[SAVE.map.pos]:{name:'Глубь-
 function nextNodes(){const M=SAVE.map,ids=new Set();for(const e of M.edges){if(e[0]===M.pos)ids.add(e[1]);else if(e[1]===M.pos)ids.add(e[0])}return[...ids].map(i=>M.nodes[i])}
 function edgeSeed(a,b){const M=SAVE&&SAVE.map,lo=Math.min(a,b),hi=Math.max(a,b);let h=((M&&M.seed)||12345)^(lo*73856093)^(hi*19349663);h=Math.imul(h^(h>>>16),2246822507);h=Math.imul(h^(h>>>13),3266489909);return(h^(h>>>16))>>>0||1}
 function routeOf(n){const c=curNode(),back=n.id<c.id,lo=back?n:c,hi=back?c:n,deep=clamp(Math.max(c.y||0,n.y||0)*.4+(n.y||0)*.6,0,1),dg=.9+n.layer*.05+deep*.65+BIO[n.biome].dg*.5;
- return{dyv:clamp((hi.y||0)-(lo.y||0),-1,1),b:[c.biome||'shelf',n.biome],len:Math.round((17000+Math.max(c.layer,n.layer)*1600)*(hi.len||1)/100)*100,dg,deep,dest:n.id,ev:n.ev||[],seed:edgeSeed(c.id,n.id),lv:1+Math.round(Math.max(c.layer,n.layer)*.7+Math.max(c.y||0,n.y||0)*2),back,cb:[lo.biome||'shelf',hi.biome]}}
+ return{dyv:clamp((hi.y||0)-(lo.y||0),-1,1),b:[c.biome||'shelf',n.biome],len:Math.round((17000+Math.max(c.layer,n.layer)*1600)*(hi.len||1)/100)*100,dg,deep,dest:n.id,ev:n.ev||[],seed:edgeSeed(c.id,n.id),lv:1+Math.round(Math.max(c.layer,n.layer)*.7+Math.max(c.y||0,n.y||0)*2),back,cb:[lo.biome||'shelf',hi.biome],lay:n.layer}}
 // пещера по сиду маршрута; при обратном пути — та же пещера, зеркально
 function seeded(seed,fn){const R=Math.random;let s=seed>>>0||1;Math.random=()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296};try{return fn()}finally{Math.random=R}}
 function routeCave(L,run){if(!run||!run.seed)return clearStart(genCave(L,run));const ter=seeded(run.seed,()=>genCave(L,Object.assign({},run,{b:run.cb||run.b})));if(!run.back)return clearStart(ter);
@@ -170,7 +175,8 @@ function openMap(){$('station').hidden=true;$('wmap').hidden=false;MSEL=null;MRC
 const MP={x:null,y:0,z:1,drag:null,raf:0,tx:null,ty:null,pts:new Map(),pin:null};
 const DGC=['#6fe39b','#b9e36f','#e0c040','#ff9a3a','#ff5a4a'],DGN=['спокойно','терпимо','опасно','очень опасно','смертельно'];
 function mapRoutes(){if(!MRC){MRC={};for(const n of nextNodes())MRC[n.id]=routeOf(n)}return MRC}
-const dgLv=r=>Math.max(1,Math.min(5,Math.round(r.dg*2-1)));
+// v204: точки опасности по замерам рейсов: шельф 1, лес 2, жерла и лёд 3, Бездна 4–5 (раньше Бездна считалась «терпимо»)
+const dgLv=r=>Math.max(1,Math.min(5,Math.round((r.dg-(r.lay||1)*.03)*4-3.2)));
 function mapGeo(){const c=$('mapc'),w=c.clientWidth,h=c.clientHeight,M=SAVE.map,z=MP.z||1,maxL=Math.max(...M.nodes.map(n=>n.layer)),colW=clamp(w/4.3,128,190)*z,AX=44;let gap=1;for(const a of M.nodes)for(const b of M.nodes)if(a!==b&&a.layer===b.layer)gap=Math.min(gap,Math.abs(a.y-b.y));const Hw=Math.max(h*.9,470,96+76/Math.max(.06,gap))*z;
  return{w,h,colW,Hw,AX,X:l=>AX+70+l*colW,Y:y=>44+y*(Hw-96),Ww:AX+140+maxL*colW}}
 // свободная от карточки и шапки часть карты (куда ставить выбранную станцию)

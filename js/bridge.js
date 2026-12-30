@@ -38,7 +38,7 @@ function helmKeys(e){
 function helmReadouts(){
  const s=S.sub;
  const val=(id,v)=>{const el=$(id);if(el.textContent!==v)el.textContent=v};
- val('hdepth',Math.round(s.depth)+' м');
+ val('hdepth',Math.round(shownDepth())+' м');
  val('hspeed',(s.vx*3.6/16).toFixed(1)+' км/ч');
  val('hdist',Math.round(Math.max(0,S.L-s.x-SCX)/16)+' м');
  val('htrim',(s.p*57.3).toFixed(1)+'°');

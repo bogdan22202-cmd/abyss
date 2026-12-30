@@ -128,5 +128,5 @@ function drawBallast(){
  g.restore();
  $('toNav').hidden=!S.con?.bridge;
  $('bm0').classList.toggle('on',auto===S.tanks.length);$('bm1').classList.toggle('on',!auto);
- $('trimStats').textContent=Math.round(sub.depth)+' м · дифферент '+(sub.p*57.3).toFixed(1)+'° · вода '+Math.round(tankFraction()*100)+'%'+(bad?' · недоступно '+bad:'')+(S.trimWarning?' · '+S.trimWarning:'')
+ $('trimStats').textContent=Math.round(shownDepth())+' м · дифферент '+(sub.p*57.3).toFixed(1)+'° · вода '+Math.round(tankFraction()*100)+'%'+(bad?' · недоступно '+bad:'')+(S.trimWarning?' · '+S.trimWarning:'')
 }
