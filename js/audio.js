@@ -16,7 +16,7 @@ const SNDP=(()=>{const O=window.OfflineAudioContext||window.webkitOfflineAudioCo
  // по четыре за раз, музыка последней
  const L=SNDS.filter(k=>k!=='battle').concat('battle'),run=()=>L.length?one(L.shift()).then(run):0;return Promise.all([run(),run(),run(),run()])})();
 if(SNDP)(window.BOOTP=window.BOOTP||[]).push(SNDP);
-function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
+function audioInit(){if(AC){if(AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{});return}
  // запас буфера: при занятом процессоре звук трещал
  try{AC=new(window.AudioContext||window.webkitAudioContext)({latencyHint:matchMedia('(pointer:coarse)').matches?.08:'interactive'})}catch(e){return}
  MG=AC.createGain();MG.gain.value=sndOn?.9*SET.vol:0;MUSG=AC.createGain();MUSG.gain.value=SET.mus;MUSG.connect(MG);const comp=AC.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;UWF=AC.createBiquadFilter();UWF.type='lowpass';UWF.frequency.value=20000;UWF.Q.value=.7;MG.connect(UWF);UWF.connect(comp);comp.connect(AC.destination);

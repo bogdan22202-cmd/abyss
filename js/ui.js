@@ -944,7 +944,11 @@ function loop(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(type
   hudT-=dt;if(hudT<=0){hudT=.2;hud();hudFast();conT++;if(invDirty||conT%2===0)renderInv()}
   updCon();if(HPC){tickECG(dt);hpT-=dt;if(hpT<=0){hpT=.5;if(!ptr)renderHealth()}}}
  audioTick(dt);if(typeof runTick==='function'&&S&&!paused)runTick(dt);/* под главным меню сцену не видно — не рисуем */if(!S?.helm&&$('menu').hidden)draw(now/1000);handSonar();gunMap();requestAnimationFrame(loop)}
-document.addEventListener('visibilitychange',()=>{paused=document.hidden;if(paused)stopECGSound();last=performance.now()});
+// v203: свернули игру — отпускаем всё зажатое, глушим звук; вернулись — пауза такая же, какой была (меню паузы, конструктор)
+function dropInput(){if(jo.id!==null)jend({pointerId:jo.id});if(ast.id!==null){ast.drag=true;actUp()}f2up();fu();if(S&&aimPid!==null)aimEnd({pointerId:aimPid});for(const k in keys)delete keys[k];if(S&&S.P)S.P.act=false}
+let hidP=null;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(hidP===null)hidP=paused;paused=true;dropInput();stopECGSound();if(AC&&AC.state==='running')AC.suspend().catch(()=>{})}else{if(hidP!==null)paused=hidP;hidP=null;if(AC&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})}last=performance.now()});
+addEventListener('blur',dropInput);
 
 // предметы, которых больше нет в игре (старое сохранение, переименование), убираются, чтобы окна шкафа и сумки не падали
 function fixItems(){if(!S)return;const ok=t=>!!(t&&IT[t.k]),nz=t=>t&&!IT[t.k]?null:t;

@@ -99,6 +99,11 @@ function campDraw(t){const n=S.npc;
  const R=S.relic;if(R&&!R.taken){X.save();X.translate(R.x,R.y+Math.sin(t*2)*2);X.rotate(Math.sin(t)*.2);X.drawImage(ICON.art,-14,-14,28,28);X.restore()}}
 
 /* --- конец рейса --- */
+// v203: экипажа почти нет и нанять не на что — на станции находятся добровольцы, иначе кампания заходит в тупик
+function volunteers(rep){const left=()=>Object.values(SAVE.crew).filter(c=>c.alive).length;if(left()>=4||SAVE.money>=(120+SAVE.route*10)*3)return;const got=[];
+ for(const ro of['cap','mech','med','eng','sec']){if(left()>=4)break;if(SLOTS.some(q=>q[1]===ro&&SAVE.crew[q[0]]&&SAVE.crew[q[0]].alive))continue;const q=SLOTS.find(q=>q[1]===ro&&SAVE.crew[q[0]]);if(!q)continue;
+  const used=Object.values(SAVE.crew).filter(c=>c.alive).map(c=>c.n),n=pick(NAMES.filter(n=>!used.includes(n)))||'Новичок';SAVE.crew[q[0]]={n,alive:1,xp:null,st:null};got.push(n+' ('+ROLES[ro].n.toLowerCase()+')')}
+ if(got.length)rep.lines.push('🤝 Добровольцы вступили в экипаж бесплатно: '+got.join(', '))}
 function end(win,why){if(S.over)return;glog((win?'Рейс завершён':'Рейс провален: '+why)+' · t='+Math.round(S.t)+' тварей='+(S.kills||0),'РЕЙС');glogSave();S.over=true;state='over';closeAll();clearRun();
  const rep={win,why,lines:[],sum:0,choices:[],stats:{t:Math.round(S.t),kills:S.kills||0,rocks:S.rockN||0,lost:S.crew.filter(c=>c.dead&&!c.pris).length,path:Math.round(clamp((S.sub.x+SCX)/Math.max(1,S.L),0,1)*100),food:countFood()}};
  if(SAVE){
@@ -123,12 +128,12 @@ function end(win,why){if(S.over)return;glog((win?'Рейс завершён':'Р
    const gv=items.filter(i=>i.k==='valu').length;if(gv)rep.lines.push('Ценности в трюме: '+gv+' — продай на торговой или научной станции');
    SAVE.money+=rep.sum;SAVE.route++;if(RUN&&RUN.dest>=0){SAVE.map.pos=RUN.dest;extendMap(SAVE.map,curNode().layer+5)}rep.title='Прибыли: '+curNode().name;if(sosNode(curNode()))rep.lines.push('🆘 Источник сигнала бедствия: станция не отвечает — обыщи её, будь готов к худшему');questCheck(rep,items,true)}
   else{addRep(curNode().type,-5);if(qStep()&&qStep().pkg){rep.lines.push('Незнакомец: «Ты утопил мой груз.» Задание провалено');SAVE.quest=null}
-  const fine=Math.min(SAVE.money,80+SAVE.route*20);SAVE.money-=fine;rep.title='Рейс провален';rep.lines.unshift(why+'. Лодку отбуксировали обратно. Ремонт и буксир: −'+fine+' кр');if(S.mis.length)rep.lines.push('Задания провалены')}
+  const fine=Math.min(SAVE.money,80+SAVE.route*20);SAVE.money-=fine;rep.title='Рейс провален';rep.lines.unshift(why+'. Лодку отбуксировали обратно. Ремонт и буксир: −'+fine+' кр');if(S.mis.length)rep.lines.push('Задания провалены');volunteers(rep)}
   holdEnd(win);SAVE.missions=[];SAVE.board=genBoard(SAVE.route,curNode().type);RUN=null;SAVE.cheer=false;SAVE.qoffer=null;SAVE.stats.runs++;store();REPORT=rep}
  setTimeout(()=>{if(SAVE)openStation();else{$('menu').hidden=false}},900)}
 
 /* --- экран станции --- */
-function openStation(){if(typeof biomeWarm==='function')biomeWarm([curNode().biome||'shelf']);$('menu').hidden=true;$('wmap').hidden=true;RUN=null;role=SAVE.role;lvl=SAVE.route;buildStation();if(REPORT)ST.drain=1;newGame({dock:true});if(ST.drain>0)S.doors[0].open=false;state='play';S.wires=null;wallP=null;INT=null;EXT=null;S.P.x=3*T;S.P.y=5*T;S.P.room=0;closeAll();invDirty=1;stUI(true);ST.cx=null;cam.x=ST.ox+ST.p.x;cam.y=ST.oy+ST.floors[0]-50;cam.z=1;$('stname').textContent=STYPE[curNode().type].ic+' '+curNode().name;$('stmoney').textContent=SAVE.money+' кр';$('station').hidden=!REPORT;if(REPORT){STAB='mis';renderStation()}}
+function openStation(){questRoute();if(typeof biomeWarm==='function')biomeWarm([curNode().biome||'shelf']);$('menu').hidden=true;$('wmap').hidden=true;RUN=null;role=SAVE.role;lvl=SAVE.route;buildStation();if(REPORT)ST.drain=1;newGame({dock:true});if(ST.drain>0)S.doors[0].open=false;state='play';S.wires=null;wallP=null;INT=null;EXT=null;S.P.x=3*T;S.P.y=5*T;S.P.room=0;closeAll();invDirty=1;stUI(true);ST.cx=null;cam.x=ST.ox+ST.p.x;cam.y=ST.oy+ST.floors[0]-50;cam.z=1;$('stname').textContent=STYPE[curNode().type].ic+' '+curNode().name;$('stmoney').textContent=SAVE.money+' кр';$('station').hidden=!REPORT;if(REPORT){STAB='mis';renderStation()}}
 // портреты для меню станции: голова с головным убором по роли, цвет кожи и волос — по имени
 const AVC={};
 function avatar(role,seed){const key=role+'|'+seed;if(AVC[key])return AVC[key];const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');let h=0;for(const ch of String(seed))h=(h*31+ch.charCodeAt(0))>>>0;
@@ -210,7 +215,7 @@ $('station').addEventListener('click',e=>{const b=e.target.closest('button');if(
  const a=b.dataset.s;
  if(a==='rumor'&&s.money>=25){s.money-=25;s.rumorAt=s.route;nextNodes().forEach(n=>n.known=true)}
  if(a==='cheer'&&s.money>=30){s.money-=30;s.cheer=true}
- if(a==='qtake'){s.quest={id:s.qoffer,step:0};s.qoffer=null;s.qs=0}
+ if(a==='qtake'){s.quest={id:s.qoffer,step:0};s.qoffer=null;s.qs=0;questRoute()}
  if(a==='heal1'||a==='healall'){for(const[sl]of SLOTS){if(a==='heal1'&&sl!==b.dataset.k)continue;const cs=s.crew[sl];if(!cs||!cs.st)continue;const cost=healCost(cs.st);if(cost&&s.money>=cost){s.money-=cost;cs.st=null}}flashNote('Экипаж подлечен');addRep(curNode().type,1)}
  if(a==='qdrop'){s.quest=null;s.qs=0}
  if(a==='close'){if(REPORT&&REPORT.choices&&REPORT.choices.length){flashNote('Сначала прими решение в отчёте');return}REPORT=null;$('station').hidden=true;return}
@@ -326,6 +331,11 @@ function runTick(dt){if(state!=='play'||!S)return;if(S.docked){holdTick(dt);retu
 document.addEventListener('visibilitychange',()=>{if(document.hidden)snapRun()});addEventListener('pagehide',snapRun);
 
 /* ===== квесты-цепочки ===== */
+// v203: нужная для шага станция всегда есть на видимой карте: если её нет, ею становится одна из ближайших впереди
+function questRoute(){const st=qStep();if(!st||st.t!=='arrive'&&st.t!=='samples')return;const M=SAVE.map,c=curNode(),bio=st.t==='samples'?'ice':st.biome;
+ const ok=n=>n.id!==c.id&&(!st.type||n.type===st.type)&&(!bio||n.biome===bio);if(M.nodes.some(n=>ok(n)&&Math.abs(n.layer-c.layer)<5))return;
+ const L=M.nodes.filter(n=>n.layer>c.layer+1&&n.layer<c.layer+5&&n.type!=='sos'&&n.type!=='yard');if(!L.length)return;
+ const n=L.sort((a,b)=>bio?b.y-a.y:(b.type==='outpost')-(a.type==='outpost')||a.layer-b.layer)[0];if(st.type)n.type=st.type;if(bio)n.biome=bio}
 function questCheck(rep,items,win){let guard=0;while(qStep()&&guard++<3){const q=SAVE.quest,st=qStep(),n=curNode();let ok=false;
  if(st.t==='bbox')ok=items.some(i=>i.k==='bbox');if(st.t==='samples')ok=SAVE.qs>=3;if(st.t==='kill')ok=!!S.qbossDead;if(st.t==='relic')ok=items.some(i=>i.k==='art')&&S.qrelic&&S.qrelic.taken;
  if(st.t==='arrive')ok=(!st.type||n.type===st.type)&&(!st.biome||n.biome===st.biome)&&(!st.pkg||items.some(i=>i.k==='pkg'));
@@ -337,7 +347,9 @@ function questCheck(rep,items,win){let guard=0;while(qStep()&&guard++<3){const q
 /* ===== смерть игрока: продолжить за бота ===== */
 function showPick(){const el=$('pick');const al=S.crew.filter(q=>!q.dead&&!q.pris);el.innerHTML=`<div class="pk"><h2>Ты погиб</h2><p>Рейс продолжается. Выбери, за кого играть дальше:</p><div class="pl">${al.map(q=>`<button data-c="${q.id}"><b>${esc(q.name)}</b><span>${ROLES[q.role].n} · здоровье ${Math.round(q.hp)}%${q.uncon?' · без сознания':''}</span></button>`).join('')}</div></div>`;el.hidden=false;closeAll()}
 $('pick').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const c=S.crew.find(q=>q.id===+b.dataset.c);if(!c||c.dead)return;
- const old=S.P;if(SAVE&&old&&SAVE.crew[old.slot])SAVE.crew[old.slot].alive=0;c.bot=false;c.task=null;c.order=null;c.dclose=null;S.P=c;S.pick=false;$('pick').hidden=true;if(SAVE){SAVE.slot=c.slot;SAVE.role=c.role;role=c.role;store()}toast('Теперь ты — '+c.name+' ('+ROLES[c.role].n.toLowerCase()+')');invDirty=1});
+ const old=S.P;if(SAVE&&old&&SAVE.crew[old.slot])SAVE.crew[old.slot].alive=0;c.bot=false;c.task=null;c.order=null;c.dclose=null;S.P=c;S.pick=false;$('pick').hidden=true;if(SAVE){SAVE.slot=c.slot;SAVE.role=c.role;role=c.role;store()}toast('Теперь ты — '+c.name+' ('+ROLES[c.role].n.toLowerCase()+')');invDirty=1;
+ // погиб на заброшенной станции: новый герой начинает у себя в лодке, а не на месте гибели среди заражённых
+ if(S.onSt&&ST){S.onSt=false;const p=ST.p;p.tube=null;p.lad=null;p.climb=false;p.vx=0;c.out=false;stUI(false);$('station').hidden=true;$('wmap').hidden=true;hud()}});
 
 /* --- стыковка: станция и лодка в одном мире --- */
 function stUI(on){document.body.classList.toggle('stm',!!on);document.body.classList.toggle('stdead',!!(on&&ST&&ST.dead));$('sthud').hidden=!on;if(on&&ST){$('stname').textContent=STYPE[ST.ty].ic+' '+ST.n.name;$('stmoney').textContent=SAVE.money+' кр';const hp=$('sthud').querySelector('p');if(hp)hp.textContent=ST.dead?(ST.kind==='cleared'?'Станция пуста — здесь уже побывали. «🗺 Карта» — уплыть.':'Заброшенная станция. Кнопка справа — обыскать ящики и говорить, «Удар» — бить тем, что в руке. Берегись заражённых. «🗺 Карта» — уплыть.'):'Ходи джойстиком, вверх/вниз у лестницы — сменить ярус. Говори с людьми кнопкой справа. «🏪 Аванпост» — магазин и услуги, «🗺 Карта» — маршрут.';if(hp){hp.classList.remove('fade');clearTimeout(stUI.t);stUI.t=setTimeout(()=>hp.classList.add('fade'),7000)}}}
